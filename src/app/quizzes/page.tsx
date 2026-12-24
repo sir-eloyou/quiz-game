@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Header } from "@/components/Header";
+import { HostQuizButton } from "@/components/HostQuizButton";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
 type QuizRow = {
@@ -70,11 +71,11 @@ export default async function QuizzesPage() {
               const count = quiz.questions?.[0]?.count ?? 0;
               const accents = ["bg-answer-red", "bg-answer-blue", "bg-answer-yellow", "bg-answer-green"];
               return (
-                <li key={quiz.id}>
-                  <Link
-                    href={`/quizzes/${quiz.id}`}
-                    className="group flex h-full flex-col rounded-3xl border border-white/10 bg-stage-800/70 p-5 transition hover:-translate-y-0.5 hover:border-sun-400/50 hover:bg-stage-700/70"
-                  >
+                                 <li key={quiz.id} className="flex flex-col gap-3">
+                   <Link
+                     href={`/quizzes/${quiz.id}`}
+                     className="group flex h-full flex-col rounded-3xl border border-white/10 bg-stage-800/70 p-5 transition hover:-translate-y-0.5 hover:border-sun-400/50 hover:bg-stage-700/70"
+                   >
                     <div className="flex items-center gap-2">
                       <span className={`h-2.5 w-2.5 rounded-full ${accents[i % accents.length]}`} />
                       <span className="text-xs font-bold tracking-wider text-white/50 uppercase">Edit quiz</span>
@@ -87,9 +88,12 @@ export default async function QuizzesPage() {
                         {count} {count === 1 ? "question" : "questions"}
                       </span>
                       <span>Updated {formatDate(quiz.updated_at)}</span>
-                    </div>
-                  </Link>
-                </li>
+                                         </div>
+                   </Link>
+                   <div className="flex justify-end">
+                     <HostQuizButton quizId={quiz.id} />
+                   </div>
+                 </li>
               );
             })}
           </ul>
