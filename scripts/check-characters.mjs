@@ -1,0 +1,32 @@
+// Sanity check for the generated character GLBs: node names, clips and triangle counts.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DIR = path.resolve(__dirname, "../public/characters");
+const IDS = ["fox", "panda", "dino", "robot", "cat", "penguin", "frog", "astronaut"];
+const loader = new GLTFLoader();
+
+function parseGlb(buf) {
+  return new Promise((resolve, reject) => loader.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), "", resolve, reject));
+}
+
+for (const id of IDS) {
+  const buf = fs.readFileSync(path.join(DIR, `${id}.glb`));
+  const gltf = await parseGlb(buf);
+  const names = [];
+  let tris = 0;
+  gltf.scene.traverse((o) => {
+    if (o.name) names.push(o.name);
+    if (o.isMesh) {
+      const g = o.geometry;
+      tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+    }
+  });
+  const need = ["Character", "Torso", "Head", "ArmL", "ArmR", "LegL", "LegR", "Item_hat", "Item_glasses", "Item_crown"];
+  const missing = need.filter((n) => !names.includes(n));
+  const anims = gltf.animations.map((a) => `${a.name}(${a.duration}s,${a.tracks.length}t)`);
+  console.log(`${id}: ${(buf.byteLength / 1024).toFixed(1)}KB, ~${Math.round(tris)} tris, missing=[${missing.join(",")}], clips=${anims.join(" ")}`);
+}
