@@ -17,10 +17,10 @@ export async function Header() {
         <span className="font-display text-xl font-bold tracking-tight text-white">Quiz Game</span>
       </Link>
 
-      <nav className="flex items-center gap-2 text-sm font-bold">
+      <nav className="flex shrink-0 items-center gap-1 text-xs font-bold sm:gap-2 sm:text-sm">
         <Link
           href="/join"
-          className="rounded-full px-3 py-2 text-white/80 transition hover:bg-white/10 hover:text-white"
+          className={`rounded-full px-2.5 py-2 text-white/80 transition hover:bg-white/10 hover:text-white sm:px-3 ${user ? "hidden sm:block" : ""}`}
         >
           Join game
         </Link>
@@ -28,7 +28,7 @@ export async function Header() {
           <>
             <Link
               href="/quizzes"
-              className="rounded-full px-3 py-2 text-white/80 transition hover:bg-white/10 hover:text-white"
+              className="hidden rounded-full px-3 py-2 text-white/80 transition hover:bg-white/10 hover:text-white sm:block"
             >
               My quizzes
             </Link>
