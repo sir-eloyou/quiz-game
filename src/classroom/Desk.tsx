@@ -275,7 +275,7 @@ export default function Desk({
       <section className="banner stack noPrint">
         <small>{email}</small>
         <div className="line">
-          <h1>Teacher desk</h1>
+          <h1>Teacher desk</h1><a href="/demo">Try demo ↗</a>
           <button className="primary" onClick={() => edit(blank())}>
             ＋ Create quiz
           </button>

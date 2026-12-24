@@ -19,6 +19,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
           <Link href={`/join?hero=${hero.id}`}>Join a game <span aria-hidden>→</span></Link>
           <Link href={signedIn ? "/classroom" : "/login"}>{signedIn ? "Teacher desk" : "Host a quiz"}</Link>
         </div>
+        <Link href="/demo" className="mt-5 inline-block font-bold text-teal-200 underline underline-offset-4">Try a classroom demo →</Link>
       </div>
       <div className="stage">
         <div className="orbit" aria-hidden><i>✦</i><i>✦</i><i>✦</i><i>✦</i></div>

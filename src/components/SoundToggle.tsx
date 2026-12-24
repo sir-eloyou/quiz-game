@@ -4,14 +4,16 @@ export function SoundToggle({
   enabled,
   onToggle,
   quiet = false,
+  urgency = 0,
   finished = false,
 }: {
   enabled: boolean;
   onToggle: () => void;
   quiet?: boolean;
+  urgency?: number;
   finished?: boolean;
 }) {
-  const { music, toggleMusic } = useMusic(quiet, finished);
+  const { music, toggleMusic } = useMusic(quiet, finished, urgency);
   const style =
     "rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-white/90 hover:bg-white/10";
   return (

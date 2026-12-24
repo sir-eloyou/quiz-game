@@ -77,7 +77,8 @@ export function useQuizSounds() {
   }, [play]);
   return { enabled, toggle, play };
 }
-export function useMusic(quiet: boolean, finished: boolean) {
+export function useMusic(quiet: boolean, finished: boolean, urgency = 0) {
+  const track = useRef<AudioBufferSourceNode | null>(null);
   const [music, set] = useState(false);
   const gain = useRef<GainNode | null>(null);
   useEffect(() => {
@@ -102,6 +103,7 @@ export function useMusic(quiet: boolean, finished: boolean) {
       gain.current.gain.value = 0.14;
       const node = (source = context.createBufferSource());
       node.loop = true;
+      track.current = node;
       node.connect(gain.current).connect(context.destination);
       buffer("loop")
         .then((sound) => {
@@ -119,18 +121,25 @@ export function useMusic(quiet: boolean, finished: boolean) {
       disposed = true;
       if (source?.buffer) source.stop();
       gain.current = null;
+      track.current = null;
       window.removeEventListener("pointerdown", start);
       document.removeEventListener("visibilitychange", start);
     };
   }, [music, finished]);
   useEffect(() => {
+    if (ctx && track.current)
+      track.current.playbackRate.setTargetAtTime(
+        1 + 0.22 * urgency,
+        ctx.currentTime,
+        0.2,
+      );
     if (gain.current && ctx)
       gain.current.gain.setTargetAtTime(
         quiet ? 0.055 : 0.19,
         ctx.currentTime,
         0.18,
       );
-  }, [quiet, music, finished]);
+  }, [quiet, music, finished, urgency]);
   return {
     music,
     toggleMusic: () => {

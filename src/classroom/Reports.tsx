@@ -219,6 +219,12 @@ export function Report({ g }: { g: Game }) {
           <button onClick={() => pick(undefined)}>Class results</button>
         )}
         {media.questions.map((q, i) => {
+          if (q.skipped)
+            return (
+              <p key={i}>
+                {i + 1}. {q.text} · Skipped, excluded from grades
+              </p>
+            );
           const n = players.filter((p) => p.answers[i]?.correct).length;
           const a = person?.answers[i];
           return (

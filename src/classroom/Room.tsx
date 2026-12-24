@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import { Rehearsal } from "./demo";
 import { SoundToggle } from "@/components/SoundToggle";
 import { useQuizSounds } from "@/lib/sounds";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
@@ -53,7 +55,7 @@ function Standings({ s }: { s: State }) {
       </div>
       {mover && gain(mover) > 0 && (
         <b className="gold">
-          ↗ {mover.name} climbed {gain(mover)} places!
+          ↑ {mover.name} climbed {gain(mover)} places!
         </b>
       )}
       <div
@@ -115,10 +117,31 @@ function Standings({ s }: { s: State }) {
 export default function Room({
   code,
   student,
+  demo = false,
 }: {
   code: string;
   student: boolean;
+  demo?: boolean;
 }) {
+  const simulation = useRef<Rehearsal | null>(null);
+  const [seats, resize] = useState(30);
+  const [wide, project] = useState(false);
+  const [queued, queue] = useState(false);
+  useEffect(() => {
+    const sync = () => project(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+  async function fullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (document.fullscreenEnabled)
+        await document.documentElement.requestFullscreen();
+      else project(!wide);
+    } catch {
+      project(!wide);
+    }
+  }
   const [left, remaining] = useState(0);
   const [s, set] = useState<State>(),
     [error, warn] = useState(""),
@@ -128,6 +151,7 @@ export default function Room({
   const heard = useRef("");
   useEffect(() => {
     if (!s) return;
+    if (s.countdown) return;
     const cue = s.idx + "-" + s.phase;
     if (heard.current === cue) return;
     const initial = !heard.current;
@@ -135,7 +159,7 @@ export default function Room({
     if (initial) return;
     if (s.phase === "finished") void play("finish");
     if (s.phase === "open") void play("start");
-    if (s.phase === "reveal") {
+    if (s.phase === "reveal" && !s.q.skipped) {
       const before = rank(s.board, "previous"),
         now = rank(s.board, "score");
       const rose = now.some(
@@ -149,6 +173,10 @@ export default function Room({
   }, [s, play]);
   useEffect(() => {
     if (s?.phase !== "open") return;
+    if (s.paused || s.countdown) {
+      remaining(s.left);
+      return;
+    }
     const end = performance.now() + s.left;
     const update = () => remaining(Math.max(0, end - performance.now()));
     update();
@@ -157,7 +185,14 @@ export default function Room({
   }, [s]);
   const tick = useRef("");
   useEffect(() => {
-    if (s?.phase !== "open" || left <= 0 || left > 5000) return;
+    if (
+      s?.phase !== "open" ||
+      s.paused ||
+      s.countdown ||
+      left <= 0 ||
+      left > 5000
+    )
+      return;
     const k = s.idx + "-" + Math.ceil(left / 1000);
     if (tick.current !== k) {
       tick.current = k;
@@ -173,61 +208,104 @@ export default function Room({
     };
   }
   useEffect(() => {
+    if (demo) {
+      const engine = new Rehearsal(seats);
+      simulation.current = engine;
+      const update = () => set(engine.read());
+      refresh.current = update;
+      update();
+      const timer = setInterval(update, 150);
+      return () => clearInterval(timer);
+    }
     let stop = false,
       timer: ReturnType<typeof setTimeout>,
-      running = false;
+      running = false,
+      requested = false;
     async function poll() {
-      if (stop || running) return;
+      if (stop) return;
+      if (running) {
+        requested = true;
+        return;
+      }
+      requested = false;
       running = true;
       clearTimeout(timer);
+      let delay = 1300;
       try {
         if (student && !args().token)
           throw Error("Please rejoin with your PIN.");
         const state = await rpc<State>("state", args());
         if (stop) return;
+        if (state.countdown) delay = Math.min(220, state.countdown + 25);
+        else if (state.phase === "finished") delay = 30000;
         set(state);
         connected(true);
         warn("");
         const saved = sessionStorage.getItem(key);
-        if (student && saved) {
+        if (student && saved && !state.paused) {
           const data = JSON.parse(saved);
           if (
             state.phase !== "open" ||
             state.left <= 0 ||
             state.idx !== data.idx ||
+            state.mine !== data.seat ||
             state.board.find((p) => p.id === state.mine)?.answered
           )
             sessionStorage.removeItem(key);
           else {
-            await rpc("answer", { ...args(), ...data });
+            await rpc("answer", {
+              ...args(),
+              idx: data.idx,
+              answer: data.answer,
+            });
             sessionStorage.removeItem(key);
             warn("");
           }
         }
+        queue(!!sessionStorage.getItem(key));
       } catch (e) {
         connected(false);
         warn((e as Error).message);
       } finally {
         running = false;
-        if (!stop) timer = setTimeout(poll, 1700);
+        if (!stop) timer = setTimeout(poll, requested ? 0 : delay);
       }
     }
     refresh.current = poll;
+    window.addEventListener("online", poll);
+    document.addEventListener("visibilitychange", poll);
     void poll();
     return () => {
+      window.removeEventListener("online", poll);
+      document.removeEventListener("visibilitychange", poll);
       stop = true;
       clearTimeout(timer);
     };
-  }, [code, student]);
-  async function act(answer?: string[]) {
-    if (!s || pending) return;
+  }, [code, student, demo, seats]);
+  async function act(answer?: string[], op = "advance") {
+    if (
+      op === "skip" &&
+      !confirm(
+        "Skip this question? Its answers and points will be removed from this session.",
+      )
+    )
+      return;
+    if (demo) {
+      simulation.current?.control(op);
+      refresh.current();
+      return;
+    }
+    if (!s || pending || (answer && (s.paused || queued))) return;
     busy(true);
     warn("");
-    const data = { idx: s.idx, phase: s.phase, answer };
+    const data = { idx: s.idx, phase: s.phase, answer, countdown: true };
     try {
-      if (answer) sessionStorage.setItem(key, JSON.stringify(data));
-      await rpc(answer ? "answer" : "advance", { ...args(), ...data });
-      sessionStorage.removeItem(key);
+      if (answer) {
+        queue(true);
+        sessionStorage.setItem(key, JSON.stringify({ ...data, seat: s.mine }));
+      }
+      await rpc(answer ? "answer" : op, { ...args(), ...data });
+      if (answer) sessionStorage.removeItem(key);
       refresh.current();
     } catch (e) {
       warn((e as Error).message);
@@ -256,42 +334,115 @@ export default function Room({
     for (const v of p.last?.value || [])
       counts.set(v, (counts.get(v) || 0) + 1);
   return (
-    <main className="desk stack">
+    <main
+      className={
+        "desk stack show-room" +
+        (wide ? " projector" : "") +
+        (s.host && !open && !lobby ? " results-stage" : "")
+      }
+    >
       <div className="line">
-        <a href={s.host ? "/classroom" : "/"}>
-          ← {s.host ? "Teacher desk" : "Home"}
+        <a href={demo ? "/" : s.host ? "/classroom" : "/"}>
+          ← {s.host && !demo ? "Teacher desk" : "Home"}
         </a>
         <b>{s.title}</b>
-        <span className="gold">Room {code}</span>
+        <span className="gold">
+          {demo ? "Demo · no grades saved" : "Room " + code}
+        </span>
+        {s.host && (
+          <button onClick={fullscreen}>
+            {wide ? "Exit fullscreen" : "Fullscreen"}
+          </button>
+        )}
         <SoundToggle
           enabled={enabled}
           onToggle={toggle}
           quiet={open}
+          urgency={
+            open && !s.countdown && !s.paused
+              ? Math.max(0, 1 - left / 10000)
+              : 0
+          }
           finished={done}
         />
       </div>
       {!online && <p>Reconnecting…</p>}
       {error && <p role="alert">{error}</p>}
-      {s.host && !done && (
-        <button
-          className="primary"
-          disabled={pending || !list.length}
-          onClick={() => act()}
-        >
-          {lobby
-            ? "Start game"
-            : open
-              ? "Reveal answers"
-              : s.idx === s.total - 1
-                ? "Show podium"
-                : "Next question"}{" "}
-          →
-        </button>
+      {s.host && !done && !s.countdown && (
+        <div className="line stage-tools">
+          {open && (
+            <>
+              <button
+                disabled={pending || (!s.paused && left <= 0)}
+                onClick={() => act(undefined, s.paused ? "resume" : "pause")}
+              >
+                {s.paused ? "Resume" : "Pause"}
+              </button>
+              <button disabled={pending} onClick={() => act(undefined, "skip")}>
+                Skip
+              </button>
+            </>
+          )}
+          <button
+            className="primary"
+            disabled={pending || !list.length || s.paused}
+            onClick={() => act()}
+          >
+            {lobby
+              ? "Start game"
+              : open
+                ? "Reveal answers"
+                : s.idx === s.total - 1
+                  ? "Show podium"
+                  : "Next question"}{" "}
+            →
+          </button>
+        </div>
       )}
-      {lobby ? (
+      {s.countdown ? (
+        <div className="count-in center sheet" role="status">
+          <p>Get ready</p>
+          <strong key={Math.ceil(s.countdown / 1000)}>
+            {Math.ceil(s.countdown / 1000)}
+          </strong>
+        </div>
+      ) : lobby ? (
         <section className="sheet stack center">
-          <h2>Join at {location.host}/join</h2>
-          <h1>{code}</h1>
+          {demo ? (
+            <>
+              <h2>Rehearse a live game</h2>
+              <p>
+                Five questions with simulated students. Choose your class size,
+                then start.
+              </p>
+              <div className="line seat-count">
+                {[30, 40, 50].map((n) => (
+                  <button
+                    key={n}
+                    aria-pressed={seats === n}
+                    onClick={() => resize(n)}
+                  >
+                    {n} players
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="join-sign">
+              <div>
+                <h2>Join at {location.host}/join</h2>
+                <h1>{code}</h1>
+              </div>
+              {s.host && (
+                <QRCodeSVG
+                  value={location.origin + "/join?code=" + code}
+                  size={168}
+                  marginSize={4}
+                  title="Scan to join this room"
+                />
+              )}
+            </div>
+          )}
           <p>
             {list.length} ready · {s.total} questions
           </p>
@@ -300,7 +451,7 @@ export default function Room({
               <HeroModel value={mine.look} />
             </div>
           )}
-          <div className="line">
+          <div className="seat-grid">
             {list.map((p) => (
               <div key={p.id}>
                 <CharacterAvatar {...p.look} size={52} />
@@ -330,7 +481,13 @@ export default function Room({
             {[1, 0, 2].map(
               (i) =>
                 list[i] && (
-                  <div key={i} style={{ animationDelay: (2 - i) * 0.8 + "s" }}>
+                  <div
+                    key={i}
+                    style={{
+                      animationDelay:
+                        (Math.min(3, list.length) - 1 - i) * 1.25 + "s",
+                    }}
+                  >
                     <CharacterAvatar
                       {...list[i].look}
                       size={i ? 86 : 108}
@@ -351,7 +508,12 @@ export default function Room({
               You finished #{index + 1} · {mine.score} points
             </h2>
           )}
-          {s.host && (
+          {demo && (
+            <button className="primary" onClick={() => location.reload()}>
+              Play demo again
+            </button>
+          )}
+          {s.host && !demo && (
             <a href={"/classroom?report=" + code}>View results & awards →</a>
           )}
         </section>
@@ -366,9 +528,24 @@ export default function Room({
             </span>
             {open && <b className="gold">{Math.ceil(left / 1000)}s</b>}
           </div>
+          {s.paused && (
+            <p className="freeze" role="status">
+              Paused · Your timer is frozen
+            </p>
+          )}
+          {queued && open && !mine?.answered && (
+            <p role="status">Waiting for confirmation… Keep this tab open.</p>
+          )}
           {open && <progress max={q.seconds * 1000} value={left} />}
-          {open && mine && !mine.answered && left > 0 ? (
-            <Response key={s.idx} q={q} send={act} locked={pending} />
+          {q.skipped ? (
+            <h2>Question skipped · No points or grades</h2>
+          ) : open && mine && !mine.answered && left > 0 ? (
+            <Response
+              key={s.idx}
+              q={q}
+              send={act}
+              locked={pending || queued || s.paused}
+            />
           ) : (
             <>
               <h2>{q.text}</h2>
@@ -403,7 +580,24 @@ export default function Room({
                         {!open &&
                           s.host &&
                           !["Matching", "Puzzle"].includes(q.kind) && (
-                            <small>{counts.get(o.id) || 0} votes</small>
+                            <div className="vote-bar">
+                              <i
+                                style={{
+                                  width:
+                                    (100 * (counts.get(o.id) || 0)) /
+                                      Math.max(1, voted) +
+                                    "%",
+                                }}
+                              />
+                              <strong>
+                                {counts.get(o.id) || 0} votes ·{" "}
+                                {Math.round(
+                                  (100 * (counts.get(o.id) || 0)) /
+                                    Math.max(1, voted),
+                                )}
+                                %
+                              </strong>
+                            </div>
                           )}
                       </div>
                     ))}
@@ -470,7 +664,7 @@ export default function Room({
           )}
         </section>
       )}
-      {!lobby && !open && <Standings s={s} />}
+      {!lobby && !open && <Standings key={s.idx} s={s} />}
     </main>
   );
 }

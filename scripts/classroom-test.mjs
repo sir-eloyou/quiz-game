@@ -15,6 +15,9 @@ create schema storage; create table storage.buckets(id text primary key,name tex
 create table storage.objects(bucket_id text,name text);
 create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`);
 await db.exec(readFileSync("supabase/migrations/0006_classroom.sql", "utf8"));
+await db.exec(
+  readFileSync("supabase/migrations/20261224175247_quiz_stage.sql", "utf8"),
+);
 const as = (uid) =>
   db.exec(`set role ${uid ? "authenticated" : "anon"}; set test.uid='${uid}'`);
 const rpc = async (op, args) =>
@@ -106,5 +109,75 @@ await rpc("advance", { code, idx: 9, phase: "reveal" });
 assert.equal((await rpc("state", { code })).board[0].score, 7350);
 console.log(
   "Classroom SQL passed • ownership, PIN, reconnect, 10 types, reveal, idempotent scoring and streaks",
+);
+// Synthetic class on a local, disposable Postgres instance. Use reduced bcrypt
+// cost for fixture PINs only, and exercise the real join and answer functions.
+const students = Array.from({ length: 50 }, (_, n) => ({
+  id: String(n),
+  name: "Seat " + n,
+}));
+await rpc("roster", { id: classId, name: "Simulation", students, pins: [] });
+await db.exec("reset role");
+await db.query(
+  "insert into desk_pins(owner,class_id,student,hash) select $1,$2,n::text,extensions.crypt('123456',extensions.gen_salt('bf',4)) from generate_series(0,49) n",
+  [teacher, classId],
+);
+await as(teacher);
+const room = await rpc("host", {
+  classId,
+  quiz: { ...quiz, questions: quiz.questions.slice(0, 2) },
+});
+await as("");
+const seats = await Promise.all(
+  students.map(async (s) => ({
+    code: room,
+    token: await rpc("join", {
+      ...join,
+      code: room,
+      name: s.name,
+      student: s.id,
+    }),
+  })),
+);
+await as(teacher);
+await rpc("advance", { code: room, idx: -1, phase: "lobby", countdown: true });
+assert.equal((await rpc("state", { code: room })).q, null);
+await as("");
+const answer = (seat, idx = 0) =>
+  rpc("answer", { ...seat, idx, answer: idx ? ["b", "a"] : ["a"] });
+await assert.rejects(answer(seats[0]));
+await new Promise((resolve) => setTimeout(resolve, 3100));
+await answer(seats[0]);
+await assert.rejects(rpc("skip", { ...seats[0], idx: 0 }));
+await as(teacher);
+await rpc("pause", { code: room, idx: 0 });
+await as("");
+const frozen = await rpc("state", seats[0]);
+assert.equal(frozen.paused, true);
+assert.ok(!frozen.q.key);
+await assert.rejects(answer(seats[1]));
+assert.equal((await rpc("state", seats[1])).left, frozen.left);
+await as(teacher);
+await rpc("resume", { code: room, idx: 0 });
+await rpc("skip", { code: room, idx: 0 });
+const skipped = await rpc("state", { code: room });
+assert.ok(
+  skipped.q.skipped && skipped.board.every((p) => !p.answered && p.score === 0),
+);
+await rpc("advance", { code: room, phase: "reveal", idx: 0 });
+await as("");
+await Promise.all(seats.flatMap((s) => [answer(s, 1), answer(s, 1)]));
+await as(teacher);
+await rpc("advance", { code: room, phase: "open", idx: 1 });
+await rpc("advance", { code: room, phase: "reveal", idx: 1 });
+const saved = (
+  await db.query("select players from desk_games where code=$1", [room])
+).rows[0].players;
+assert.equal(saved.length, 50);
+assert.ok(
+  saved.every((p) => p.score === 1000 && Object.keys(p.answers).length === 1),
+);
+console.log(
+  "50 seats passed: countdown, freeze, resume, skip, 100 submissions, 50 saved grades.",
 );
 await db.close();

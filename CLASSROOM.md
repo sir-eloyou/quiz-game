@@ -14,6 +14,16 @@ Music is opt-in on each browser. Enable it on the projector and leave it off on 
 
 ## Setup and verification
 
-Use the Supabase public URL and public client key listed in .env.example. Apply migrations through 0006_classroom.sql in order. Keep classroom_private out of exposed schemas. The desk_pins table intentionally has no client policies. The classroom RPC checks teacher identity or student credentials. Use npm run test:classroom for a local PGlite exercise with disposable data and stub auth and storage schemas. Run npm run build, node scripts/check-characters.mjs and npm run typecheck before publishing.
+Use the Supabase public URL and public client key listed in .env.example. Apply all migrations in order. Keep classroom_private out of exposed schemas. The desk_pins table intentionally has no client policies. The classroom RPC checks teacher identity or student credentials. Use npm run test:classroom for a local PGlite exercise with disposable data and stub auth and storage schemas. Run npm run build, node scripts/check-characters.mjs and npm run typecheck before publishing.
 
 Classroom sessions use polling and a per-session database lock for score changes. Test representative class sizes before a large event. Retain a protected backup per your school's retention policy. Archive hides records without deleting them.
+
+## Projector and rehearsal controls
+
+Open /demo or choose Try demo from the desk. Pick 30, 40 or 50 simulated students. The five practice questions run in memory only. Refresh to start over. Demo progress never enters a gradebook.
+
+For a live classroom session, project the lobby QR code. Scanning opens the join form with the room code filled in. Students still enter their own ID and PIN. Start runs a three-second countdown. Pause freezes both the server clock and answer acceptance. Resume restores the remaining time. Skip removes this round's answers and points and excludes the question from grades. The host still advances manually. A lost connection can recover a queued answer only in the same tab, for the same seat and while the round is still open. Check for the saved confirmation.
+
+Music is optional. Enable it from the game toolbar. It accelerates during the final ten seconds. Fullscreen uses the browser's fullscreen support when available, with a wider projector layout as fallback.
+
+Apply 20261224175247_quiz_stage.sql after 0006_classroom.sql for these controls. The local classroom test also runs a synthetic 50-player room with duplicate submissions. PGlite executes database requests serially, so this is a correctness test, not a production capacity measurement.

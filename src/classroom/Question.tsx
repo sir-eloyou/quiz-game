@@ -49,9 +49,11 @@ export function Picture({
   );
 }
 function Upload({
+  uploading,
   path,
   change,
 }: {
+  uploading: (busy: boolean) => void;
   path?: string;
   change: (v?: string) => void;
 }) {
@@ -74,6 +76,7 @@ function Upload({
   }, [path]);
   async function load(file?: File) {
     if (!file) return;
+    uploading(true);
     try {
       if (
         !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
@@ -112,13 +115,16 @@ function Upload({
       const {
         data: { user },
       } = await db().auth.getUser();
-      const key = user!.id + "/" + crypto.randomUUID() + ".webp";
+      if (!user) throw Error("Sign in again before uploading a picture.");
+      const key = user.id + "/" + crypto.randomUUID() + ".webp";
       const result = await db().storage.from("quiz-media").upload(key, blob);
       if (result.error) throw result.error;
       error("");
       change(key);
     } catch (e) {
       error((e as Error).message);
+    } finally {
+      uploading(false);
     }
   }
   return (
@@ -258,6 +264,7 @@ export function Editor({
   save: (q: Quiz) => Promise<void>;
   back: () => void;
 }) {
+  const [transferring, uploading] = useState(false);
   const [quiz, set] = useState(initial),
     [i, select] = useState(0),
     [msg, status] = useState(""),
@@ -323,7 +330,7 @@ export function Editor({
   }
   const multi = q.kind === "Multiple select";
   return (
-    <div className="stack">
+    <div className="stack" inert={transferring} aria-busy={transferring}>
       <div className="line">
         <button
           onClick={() =>
@@ -462,6 +469,7 @@ export function Editor({
             uploading.
           </p>
           <Upload
+            uploading={uploading}
             path={q.image}
             change={(v) =>
               update({
@@ -540,7 +548,11 @@ export function Editor({
                     </button>
                   )}
                 </div>
-                <Upload path={o.image} change={(image) => patch({ image })} />
+                <Upload
+                  uploading={uploading}
+                  path={o.image}
+                  change={(image) => patch({ image })}
+                />
               </div>
             );
           })}

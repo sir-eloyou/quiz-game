@@ -21,6 +21,7 @@ export type Option = {
   image?: string;
 };
 export type Question = {
+  skipped?: boolean;
   kind: Kind;
   text: string;
   path?: string;
@@ -83,6 +84,8 @@ export type Row = Omit<Player, "answers" | "student"> & {
   last?: Answer;
 };
 export type State = {
+  paused?: boolean;
+  countdown?: number;
   idx: number;
   phase: string;
   mine: string;
@@ -130,7 +133,8 @@ export const blank = (): Quiz => ({
   shuffle: false,
   questions: [question()],
 });
-export const graded = (q: Question) => !["Poll", "Word cloud"].includes(q.kind);
+export const graded = (q: Question) =>
+  !q.skipped && !["Poll", "Word cloud"].includes(q.kind);
 export function issue(q: Question) {
   if (!q.text.trim()) return "Write a prompt.";
   if (!Number.isInteger(q.seconds) || q.seconds < 5 || q.seconds > 120)

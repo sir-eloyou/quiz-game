@@ -15,9 +15,19 @@ import {
 
 const CODE_RE = /^[0-9]{6,7}$/;
 
-export function JoinForm({ hero }: { hero?: string }) {
+export function JoinForm({
+  hero,
+  initialCode = "",
+}: {
+  hero?: string;
+  initialCode?: string;
+}) {
   const router = useRouter();
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(
+    typeof initialCode === "string" && CODE_RE.test(initialCode)
+      ? initialCode
+      : "",
+  );
   const [student, setStudent] = useState(""),
     [pin, setPin] = useState("");
   const [nickname, setNickname] = useState("");
