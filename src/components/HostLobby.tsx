@@ -353,39 +353,39 @@ export function HostLobby({
             <p className="mt-1 text-sm text-white/60">Share the join code. The list updates live.</p>
           </div>
         ) : (
-          <ul className="mt-4 grid gap-2">
+          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
             {players.map((p, i) => (
               <li key={p.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sun-400 font-display text-sm font-bold text-stage-900">
+                  {i + 1}
+                </span>
                 <CharacterAvatar
                   characterId={p.character_id}
                   color={p.character_color}
                   item={p.character_item}
                   size={40}
                   forcePicture={i >= 12}
-                 />
-                <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">
-                    {p.nickname}
-                    {p.id === stored.playerId ? <span className="ml-2 text-xs font-bold text-sun-400">(you)</span> : null}
-                 </span>
+                />
+                <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">{p.nickname}</span>
               </li>
             ))}
           </ul>
         )}
 
-        {playing && question?.question_id ? (
-          <section className="animate-pop rounded-3xl border border-white/10 bg-stage-800/70 p-4 shadow-2xl shadow-black/40 sm:p-6">
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-display text-sm font-bold text-white/65">
-                Question {(question.current_question_index ?? 0) + 1} of {question.total_questions ?? 0}
+        {playing && currentQuestion ? (
+          <div className="mt-6 rounded-2xl border border-white/10 bg-stage-900/50 p-5">
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-display text-sm font-bold text-white/60">
+                Question {currentIndex + 1} of {totalQuestions}
               </p>
-              <span
-                role="timer"
-                className={`font-display text-2xl font-bold tabular-nums ${
-                  expired ? "text-answer-red" : remaining <= 5 ? "animate-pulse text-sun-400" : "text-sun-400"
-                }`}
-              >
-                {remaining}s
-              </span>
+              <div className="flex items-center gap-2">
+                <span
+                  role="timer"
+                  className={`font-display text-2xl font-bold tabular-nums ${expired ? "text-answer-red" : "text-sun-400"}`}
+                >
+                  {remaining}s
+                </span>
+              </div>
             </div>
             <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-white/10">
               <div
@@ -395,212 +395,143 @@ export function HostLobby({
                 style={{ width: `${progress}%` }}
               />
             </div>
-            <p className="mt-4 font-display text-xl leading-snug font-semibold text-white sm:text-2xl">{question.text}</p>
+            <p className="mt-3 font-display text-xl font-semibold text-white">{currentQuestion.text}</p>
+            <p className="mt-2 text-sm text-white/60">
+              Answered: <span className="font-bold text-white">{answeredCount}</span> / {players.length}
+            </p>
 
-          {revealed ? (
-            <div className="mt-4">
-              <div className="space-y-2">
-                {(question.options ?? []).map((opt) => {
-                  const style = answerStyle(opt.index);
-                  const isCorrect = opt.index === correctIndex;
-                  const isYeurs = Boolean(you?.answered) && you?.option_index === opt.index;
-                  return (
-                    <div
-                      key={opt.index}
-                      className={`flex items-center gap-2.5 rounded-2xl bg-gradient-to-br px-3 py-2.5 ${style.tile} ${style.text} $ {
-                         isCorrect || isYours ? "" : "opacity-45"
-                      } ${isCorrect ? "ring-2 ring-white" : isYours ? "ring-2 ring-white/60" : ""}`}
-                    >
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-black/15">
-                        <AnswerShape shape={style.shape} className="h-4 w-4 drop-shadow" />
-                      </span>
-                      <span className="min-w-0 flex-1 font-display text-sm leading-tight font-semibold break-words">
-                        {opt.text}
-                      </span>
-                      {isCorrect ? (
-                        <span className="shrink-0 text-[11px] font-extrabold uppercase">Correct</span>
-                      ) : isYours ? (
-                        <span className="shrink-0 text-[11px] font-extrabold uppercase">Yours</span>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {you ? (
-                <div
-                  className={`mt-3 rounded-2xl border px-4 py-4 text-center ${
-                    you.is_correct
-                      ? "border-answer-green/40 bg-answer-green/15"
-                      : you.answered
-                        ? "border-answer-red/40 bg-answer-red/15"
-                        : "border-sun-400/40 bg-sun-400/10"
-                  }`}
-                >
-                  <div className="mx-auto mb-2 w-20">
-                    <CharacterAvatar
-                      characterId={you.character_id ?? stored.characterId}
-                      color={you.character_color ?? stored.characterColor}
-                      item={you.character_item ?? stored.characterItem}
-                      size={80}
-                      turn
-                    />
+            <div className="mt-4 space-y-2">
+              {(currentQuestion.options ?? []).map((opt, oi) => {
+                const style = answerStyle(oi);
+                const correct = expired && opt.is_correct;
+                return (
+                  <div
+                    key={opt.id}
+                    className={`flex items-center gap-3 rounded-2xl bg-gradient-to-br p-3 shadow-md shadow-black/20 transition ${style.tile} ${style.text} ${correct ? "ring-4 ring-white" : ""}`}
+                  >
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-black/15">
+                      <AnswerShape shape={style.shape} className="h-5 w-5 drop-shadow" />
+                    </span>
+                    <span className="min-w-0 flex-1 font-display text-base font-semibold">{opt.text}</span>
+                    {correct ? <span className="text-xs font-extrabold">Correct</span> : null}
                   </div>
-                  <p className="font-display text-lg font-bold text-white">
-                    {you.is_correct ? "Correct!" : you.answered ? "Wrong answer" : "You did not answer"}
-                  </p>
-                  {you.is_correct && you.points != null ? (
-                    <p className="mt-1 font-display text-base font-bold text-[#7ef0b0]">+{you.points} points</p>
-                  ) : null}
-                  <p className="mt-2 text-sm text-white/70">
-                    Score: <span className="font-bold text-white">{you.score}</span>
-                    {you.rank ? (
-                      <>
-                        {" "}
-                        · Rank <span className="font-bold text-white">#{you.rank}</span>
-                      </>
-                    ) : null}
-                  </p>
-                </div>
-              ) : null}
+                );
+              })}
+            </div>
 
-              <ul className="mt-4 grid gap-2">
-                {scoreboard.map((p) => (
+            {expired ? (
+              <div className="mt-5">
+                <p className="font-display text-sm font-bold tracking-wide text-sun-400 uppercase">Scoreboard</p>
+                <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {ranked.map((p) => (
+                    <li key={p.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5">
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sun-400 font-display text-xs font-bold text-stage-900">
+                        {p.rank}
+                      </span>
+                      <CharacterAvatar
+                        characterId={p.character_id}
+                        color={p.character_color}
+                        item={p.character_item}
+                        size={p.rank <= 3 ? 52 : 36}
+                        forcePicture={p.rank > 12}
+                      />
+                      <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">{p.nickname}</span>
+                      <span className="font-display text-base font-bold text-sun-400">{p.score}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {finished ? (
+          <div className="mt-6 rounded-2xl border border-white/10 bg-stage-900/50 p-5">
+            <p className="text-center font-display text-sm font-bold tracking-[0.2em] text-sun-400 uppercase">Final top 3</p>
+            {top3.length ? (
+              <ol className="mt-4 grid gap-2">
+                {top3.map((p) => (
                   <li
                     key={p.id}
-                    className={`flex items-center gap-3 rounded-2xl border px-4 py-2.5 ${
-                      p.id === stored.playerId ? "border-sun-400/60 bg-sun-400/10" : "border-white/10 bg-white/5"
+                    className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${
+                      p.rank === 1 ? "border-sun-400/70 bg-sun-400/15" : "border-white/10 bg-white/5"
                     }`}
                   >
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sun-400 font-display text-xs font-bold text-stage-900">
+                    <span
+                      className={`grid h-9 w-9 place-items-center rounded-full font-display text-sm font-bold ${
+                        p.rank === 1 ? "bg-sun-400 text-stage-900" : "bg-white/15 text-white"
+                      }`}
+                    >
                       {p.rank}
                     </span>
                     <CharacterAvatar
                       characterId={p.character_id}
                       color={p.character_color}
                       item={p.character_item}
-                      size={p.rank <= 3 ? 44 : 32}
-                      forcePicture={p.rank > 12}
+                      size={72}
                     />
-                    <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">
-                      {p.nickname}
-                      {p.id === stored.playerId ? <span className="ml-2 text-xs font-bold text-sun-400">(you)</span> : null}
-                    </span>
-                    <span className="font-display text-base font-bold text-sun-400">{p.score}</span>
+                    <span className="min-w-0 flex-1 truncate font-display text-lg font-semibold text-white">{p.nickname}</span>
+                    <span className="font-display text-lg font-bold text-sun-400">{p.score}</span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="mt-3 text-center text-sm text-white/60">No players in this game.</p>
+            )}
+            {ranked.length > 3 ? (
+              <ul className="mt-3 grid gap-1.5">
+                {ranked.slice(3).map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm">
+                    <span className="w-5 text-center font-display font-bold text-white/60">{p.rank}</span>
+                    <CharacterAvatar characterId={p.character_id} color={p.character_color} item={p.character_item} size={32} forcePicture={p.rank > 20} />
+                    <span className="min-w-0 flex-1 truncate font-display font-semibold text-white">{p.nickname}</span>
+                    <span className="font-display font-bold text-sun-400">{p.score}</span>
                   </li>
                 ))}
               </ul>
-            </div>
-          ) : answered ? (
-            <div className="mt-4 rounded-2xl border border-answer-green/40 bg-answer-green/15 px-4 py-6 text-center">
-              <p className="font-display text-lg font-bold text-[#7ef0b0]">Answer submitted</p>
-              <p className="mt-1 text-sm text-white/60">Waiting for the next question…</p>
-            </div>
-          ) : expired ? (
-            <div className="mt-4 rounded-2xl border border-answer-red/40 bg-answer-red/15 px-4 py-6 text-center">
-              <p className="font-display text-lg font-bold text-[#ffb3bf]">Time&apos;s up</p>
-              <p className="mt-1 text-sm text-white/60">Checking the answer…</p>
-            </div>
-          ) : (
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
-              {(question.options ?? []).map((opt) => {
-                const style = answerStyle(opt.index);
-                return (
-                  <button
-                    key={opt.index}
-                    type="button"
-                    onClick={() => handleAnswer(opt.index)}
-                    disabled={submitting}
-                    className={`flex min-h-[6rem] touch-manipulation flex-col items-start justify-between gap-2 rounded-2xl bg-gradient-to-br p-3 text-left shadow-md shadow-black/20 transition select-none active:scale-[0.97] disabled:opacity-60 sm:min-h-[7rem] sm:p-4 ${style.tile} ${style.text}`}
-                  >
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-black/15">
-                      <AnswerShape shape={style.shape} className="h-5 w-5 drop-shadow" />
-                    </span>
-                    <span className="w-full font-display text-sm leading-tight font-semibold break-words sm:text-base">
-                      {opt.text}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {error ? (
-            <p role="alert" className="mt-4 rounded-xl bg-answer-red/25 px-4 py-3 text-sm font-bold text-white">
-              {error}
-            </p>
-          ) : null}
-        </section>
-      ) : null}
-
-      {finished ? (
-        <section className="animate-pop rounded-3xl border border-white/10 bg-stage-800/70 p-5 shadow-2xl shadow-black/40 sm:p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl font-semibold text-white">Final results</h2>
-            <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white/70">Finished</span>
+            ) : null}
           </div>
+        ) : null}
 
-          {you ? (
-            <div className="mt-4 mb-4 rounded-2xl border border-sun-400/40 bg-sun-400/10 px-4 py-4 text-center">
-              <div className="mx-auto mb-2 w-24">
-                <CharacterAvatar
-                  characterId={you.character_id ?? stored.characterId}
-                  color={you.character_color ?? stored.characterColor}
-                  item={you.character_item ?? stored.characterItem}
-                  size={96}
-                  turn
-                />
-              </div>
-              <p className="text-sm text-white/70">Your final score</p>
-              <p className="font-display text-4xl font-bold text-sun-400">{you.score}</p>
-              {you.rank ? (
-                <p className="mt-1 text-sm text-white/70">
-                  Rank <span className="font-bold text-white">#{you.rank}</span> of {scoreboard.length || players.length}
-                </p>
-              ) : null}
-            </div>
+        {error ? (
+          <p role="alert" className="mt-4 rounded-xl bg-answer-red/25 px-4 py-3 text-sm font-bold text-white">{error}</p>
+        ) : null}
+
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          {!playing && !finished ? (
+            <button
+              type="button"
+              onClick={handleStart}
+              disabled={starting || players.length === 0}
+              className="rounded-2xl bg-sun-400 px-6 py-3 font-display text-base font-bold text-stage-900 shadow-[0_4px_0_#b57f00] transition hover:bg-sun-500 active:translate-y-1 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {starting ? "Starting…" : "Start game"}
+            </button>
           ) : null}
 
-          {scoreboard.length ? (
-            <ol className="grid gap-2">
-              {scoreboard.map((p) => (
-                <li
-                  key={p.id}
-                  className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${
-                    p.rank <= 3 ? "border-sun-400/50 bg-sun-400/10" : "border-white/10 bg-white/5"
-                  }`}
-                >
-                  <span
-                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-full font-display text-sm font-bold ${
-                      p.rank === 1
-                        ? "bg-sun-400 text-stage-900"
-                        : p.rank <= 3
-                          ? "bg-white/20 text-white"
-                          : "bg-white/10 text-white/70"
-                    }`}
-                  >
-                    {p.rank}
-                  </span>
-                  <CharacterAvatar
-                    characterId={p.character_id}
-                    color={p.character_color}
-                    item={p.character_item}
-                    size={p.rank <= 3 ? 48 : 32}
-                    forcePicture={p.rank > 12}
-                  />
-                  <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">
-                    {p.nickname}
-                    {p.id === stored.playerId ? <span className="ml-2 text-xs font-bold text-sun-400">(you)</span> : null}
-                  </span>
-                  <span className="font-display text-base font-bold text-sun-400">{p.score}</span>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="mt-3 text-sm text-white/60">The game has ended. Thanks for playing!</p>
-          )}
-        </section>
-      ) : null}
+          {playing ? (
+            <button
+              type="button"
+              onClick={handleNext}
+              disabled={advancing}
+              className="rounded-2xl bg-sun-400 px-6 py-3 font-display text-base font-bold text-stage-900 shadow-[0_4px_0_#b57f00] transition hover:bg-sun-500 active:translate-y-1 active:shadow-none disabled:cursor-wait disabled:opacity-50"
+            >
+              {advancing ? "…" : currentIndex + 1 >= totalQuestions ? "Finish game" : "Next question"}
+            </button>
+          ) : null}
+
+          {!finished ? (
+            <button
+              type="button"
+              onClick={handleEnd}
+              disabled={ending}
+              className="rounded-2xl border-2 border-answer-red/50 px-5 py-3 font-display text-base font-bold text-[#ffb3bf] transition hover:bg-answer-red/15 disabled:cursor-wait disabled:opacity-50"
+            >
+              {ending ? "Ending…" : "End game"}
+            </button>
+          ) : null}
+        </div>
+      </section>
     </main>
   );
 }

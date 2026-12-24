@@ -411,7 +411,7 @@ export function PlayLobby({ code }: { code: string }) {
               style={{ width: `${progress}%` }}
             />
           </div>
-          <p className="mt-4 font-display text-exl leading-snug font-semibold text-white sm:text-2xl">{question.text}</p>
+          <p className="mt-4 font-display text-xl leading-snug font-semibold text-white sm:text-2xl">{question.text}</p>
 
           {revealed ? (
             <div className="mt-4">
@@ -419,12 +419,12 @@ export function PlayLobby({ code }: { code: string }) {
                 {(question.options ?? []).map((opt) => {
                   const style = answerStyle(opt.index);
                   const isCorrect = opt.index === correctIndex;
-                  const isYeurs = Boolean(you?.answered) && you?.option_index === opt.index;
+                  const isYours = Boolean(you?.answered) && you?.option_index === opt.index;
                   return (
                     <div
                       key={opt.index}
-                      className={`flex items-center gap-2.5 rounded-2xl bg-gradient-to-br px-3 py-2.5 ${style.tile} ${style.text} $ {
-                         isCorrect || isYours ? "" : "opacity-45"
+                      className={`flex items-center gap-2.5 rounded-2xl bg-gradient-to-br px-3 py-2.5 ${style.tile} ${style.text} ${
+                        isCorrect || isYours ? "" : "opacity-45"
                       } ${isCorrect ? "ring-2 ring-white" : isYours ? "ring-2 ring-white/60" : ""}`}
                     >
                       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-black/15">
