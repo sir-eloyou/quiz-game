@@ -10,8 +10,12 @@ type GameRow = {
   join_code: string;
   status: string;
   host_id: string;
+  current_question_index: number;
+  question_started_at: string | null;
   quizzes: { title: string } | null;
 };
+type QuestionOption = { id: string; text: string; is_correct: boolean; position: number };
+type QuestionRow = { id: string; text: string; time_limit: number; position: number; options: QuestionOption[] | null };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -28,7 +32,7 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
 
   const { data: game } = await supabase
     .from("games")
-    .select("id, quiz_id, join_code, status, host_id, quizzes(title)")
+    .select("id, quiz_id, join_code, status, host_id, current_question_index, question_started_at, quizzes(title)")
     .eq("id", id)
     .maybeSingle();
 
@@ -42,6 +46,13 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
     .eq("game_id", id)
     .order("joined_at", { ascending: true });
 
+  const { data: questions } = await supabase
+    .from("questions")
+    .select("id, text, time_limit, position, options(id, text, is_correct, position)")
+    .eq("quiz_id", g.quiz_id)
+    .order("position", { ascending: true })
+    .order("position", { referencedTable: "options", ascending: true });
+
   return (
     <>
       <Header />
@@ -50,7 +61,10 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
         joinCode={g.join_code}
         status={g.status}
         quizTitle={g.quizzes?.title ?? "Quiz"}
+        currentQuestionIndex={g.current_question_index ?? 0}
+        questionStartedAt={g.question_started_at}
         initialPlayers={(players ?? []) as PlayerRow[]}
+        questions={(questions ?? []) as QuestionRow[]}
       />
     </>
   );

@@ -1,61 +1,138 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { endGameAction } from "@/app/games/actions";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { answerStyle } from "@/lib/answer";
+import { AnswerShape } from "@/components/AnswerShape";
 
 type Player = { id: string; nickname: string; joined_at: string; score: number };
+type QuestionOption = { id: string; text: string; is_correct: boolean; position: number };
+type Question = { id: string; text: string; time_limit: number; position: number; options: QuestionOption[] | null };
 
 export function HostLobby({
   gameId,
   joinCode,
   status: initialStatus,
   quizTitle,
+  currentQuestionIndex: initialIndex,
+  questionStartedAt: initialStartedAt,
   initialPlayers,
+  questions,
 }: {
   gameId: string;
   joinCode: string;
   status: string;
   quizTitle: string;
+  currentQuestionIndex: number;
+  questionStartedAt: string | null;
   initialPlayers: Player[];
+  questions: Question[];
 }) {
   const router = useRouter();
   const [players, setPlayers] = useState<Player[]>(initialPlayers);
   const [status, setStatus] = useState(initialStatus);
+  const [currentIndex, setCurrentIndex] = useState(initialIndex);
+  const [startedAt, setStartedAt] = useState<string | null>(initialStartedAt);
+  const [answeredCount, setAnsweredCount] = useState(0);
   const [ending, setEnding] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [advancing, setAdvancing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const totalQuestions = questions.length;
+  const currentQuestion = questions[currentIndex] ?? null;
+
+  function remainingSeconds(): number {
+    if (!startedAt || !currentQuestion) return currentQuestion?.time_limit ?? 0;
+    const start = new Date(startedAt).getTime();
+    const elapsed = Math.floor((now - start) / 1000);
+    return Math.max(0, (currentQuestion.time_limit ?? 0) - elapsed);
+  }
 
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
     const channel = supabase
       .channel(`host-game:${gameId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "players", filter: `game_id=eq.${gameId}` },
-        async () => {
-          const { data } = await supabase
-            .from("players")
-            .select("id, nickname, joined_at, score")
-            .eq("game_id", gameId)
-            .order("joined_at", { ascending: true });
-          if (data) setPlayers(data as Player[]);
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "games", filter: `id=eq.${gameId}` },
-        (payload) => {
-          const next = (payload.new as { status?: string })?.status;
-          if (next) setStatus(next);
-        },
-      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "players", filter: `game_id=eq.${gameId}` }, async () => {
+        const { data } = await supabase.from("players").select("id, nickname, joined_at, score").eq("game_id", gameId).order("joined_at", { ascending: true });
+        if (data) setPlayers(data as Player[]);
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "games", filter: `id=eq.${gameId}` }, (payload) => {
+        const n = payload.new as { status?: string; current_question_index?: number; question_started_at?: string | null };
+        if (n.status) setStatus(n.status);
+        if (typeof n.current_question_index === "number") setCurrentIndex(n.current_question_index);
+        if (n.question_started_at !== undefined) setStartedAt(n.question_started_at);
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "answers", filter: `game_id=eq.${gameId}` }, async () => {
+        if (!currentQuestion) return;
+        const { count } = await supabase.from("answers").select("id", { count: "exact", head: true }).eq("game_id", gameId).eq("question_id", currentQuestion.id);
+        setAnsweredCount(count ?? 0);
+      })
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [gameId]);
+  }, [gameId, currentQuestion?.id]);
+
+  // Refresh answered count when question changes.
+  useEffect(() => {
+    if (status !== "playing" || !currentQuestion) {
+      setAnsweredCount(0);
+      return;
+    }
+    const supabase = createBrowserSupabaseClient();
+    supabase
+      .from("answers")
+      .select("id", { count: "exact", head: true })
+      .eq("game_id", gameId)
+      .eq("question_id", currentQuestion.id)
+      .then(({ count }) => setAnsweredCount(count ?? 0));
+  }, [gameId, status, currentQuestion?.id]);
+
+  // Timer tick.
+  useEffect(() => {
+    timerRef.current = setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, []);
+
+  async function handleStart() {
+    if (starting) return;
+    setStarting(true);
+    setError(null);
+    const supabase = createBrowserSupabaseClient();
+    const { error: rpcError } = await supabase.rpc("start_game", { p_game_id: gameId });
+    if (rpcError) {
+      setError(rpcError.message || "Could not start the game.");
+      setStarting(false);
+      return;
+    }
+    setStarting(false);
+  }
+
+  async function handleNext() {
+    if (advancing) return;
+    setAdvancing(true);
+    setError(null);
+    const supabase = createBrowserSupabaseClient();
+    const { data, error: rpcError } = await supabase.rpc("advance_question", { p_game_id: gameId });
+    if (rpcError) {
+      setError(rpcError.message || "Could not advance.");
+      setAdvancing(false);
+      return;
+    }
+    const row = (data ?? {}) as { finished?: boolean };
+    if (row.finished) {
+      setStatus("finished");
+    }
+    setAdvancing(false);
+  }
 
   async function handleEnd() {
     if (ending) return;
@@ -72,6 +149,9 @@ export function HostLobby({
   }
 
   const finished = status === "finished";
+  const playing = status === "playing";
+  const remaining = remainingSeconds();
+  const expired = playing && remaining <= 0;
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-20 sm:px-6">
@@ -89,6 +169,8 @@ export function HostLobby({
           </h2>
           {finished ? (
             <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white/70">Finished</span>
+          ) : playing ? (
+            <span className="rounded-full bg-sun-400/20 px-3 py-1 text-xs font-bold text-sun-400">In progress</span>
           ) : (
             <span className="rounded-full bg-answer-green/20 px-3 py-1 text-xs font-bold text-[#7ef0b0]">Lobby open</span>
           )}
@@ -102,36 +184,81 @@ export function HostLobby({
         ) : (
           <ul className="mt-4 grid gap-2 sm:grid-cols-2">
             {players.map((p, i) => (
-              <li
-                key={p.id}
-                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3"
-              >
+              <li key={p.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-sun-400 font-display text-sm font-bold text-stage-900">
                   {i + 1}
                 </span>
-                <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">
-                  {p.nickname}
-                </span>
+                <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">{p.nickname}</span>
               </li>
             ))}
           </ul>
         )}
 
+        {playing && currentQuestion ? (
+          <div className="mt-6 rounded-2xl border border-white/10 bg-stage-900/50 p-5">
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-display text-sm font-bold text-white/60">
+                Question {currentIndex + 1} of {totalQuestions}
+              </p>
+              <div className="flex items-center gap-2">
+                <span className={`font-display text-2xl font-bold ${expired ? "text-answer-red" : "text-sun-400"}`}>
+                  {remaining}s
+                </span>
+              </div>
+            </div>
+            <p className="mt-3 font-display text-xl font-semibold text-white">{currentQuestion.text}</p>
+            <p className="mt-2 text-sm text-white/60">
+              Answered: <span className="font-bold text-white">{answeredCount}</span> / {players.length}
+            </p>
+
+            <div className="mt-4 space-y-2">
+              {(currentQuestion.options ?? []).map((opt, oi) => {
+                const style = answerStyle(oi);
+                const correct = expired && opt.is_correct;
+                return (
+                  <div
+                    key={opt.id}
+                    className={`flex items-center gap-3 rounded-2xl bg-gradient-to-br p-3 shadow-md shadow-black/20 transition ${style.tile} ${style.text} ${correct ? "ring-4 ring-white" : ""}`}
+                  >
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-black/15">
+                      <AnswerShape shape={style.shape} className="h-5 w-5 drop-shadow" />
+                    </span>
+                    <span className="min-w-0 flex-1 font-display text-base font-semibold">{opt.text}</span>
+                    {correct ? <span className="text-xs font-extrabold">Correct</span> : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
         {error ? (
-          <p role="alert" className="mt-4 rounded-xl bg-answer-red/25 px-4 py-3 text-sm font-bold text-white">
-            {error}
-          </p>
+          <p role="alert" className="mt-4 rounded-xl bg-answer-red/25 px-4 py-3 text-sm font-bold text-white">{error}</p>
         ) : null}
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            disabled
-            title="Gameplay comes in the next step"
-            className="cursor-not-allowed rounded-2xl bg-white/10 px-6 py-3 font-display text-base font-bold text-white/40"
-          >
-            Start game (next step)
-          </button>
+          {!playing && !finished ? (
+            <button
+              type="button"
+              onClick={handleStart}
+              disabled={starting || players.length === 0}
+              className="rounded-2xl bg-sun-400 px-6 py-3 font-display text-base font-bold text-stage-900 shadow-[0_4px_0_#b57f00] transition hover:bg-sun-500 active:translate-y-1 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {starting ? "Starting…" : "Start game"}
+            </button>
+          ) : null}
+
+          {playing ? (
+            <button
+              type="button"
+              onClick={handleNext}
+              disabled={advancing}
+              className="rounded-2xl bg-sun-400 px-6 py-3 font-display text-base font-bold text-stage-900 shadow-[0_4px_0_#b57f00] transition hover:bg-sun-500 active:translate-y-1 active:shadow-none disabled:cursor-wait disabled:opacity-50"
+            >
+              {advancing ? "…" : currentIndex + 1 >= totalQuestions ? "Finish game" : "Next question"}
+            </button>
+          ) : null}
+
           {!finished ? (
             <button
               type="button"
