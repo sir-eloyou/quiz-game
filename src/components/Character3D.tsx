@@ -5,18 +5,13 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useAnimations, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import {
-  CHARACTER_IDS,
+
   characterModelUrl,
   colorHex,
   type CharacterColorId,
   type CharacterId,
   type CharacterItemId,
 } from "@/lib/characters";
-
-// Load all 8 models once and reuse them from the cache.
-for (const id of CHARACTER_IDS) {
-  useGLTF.preload(characterModelUrl(id));
-}
 
 type Prepared = {
   root: THREE.Group;
@@ -75,7 +70,10 @@ function CharacterRig({
   const prepared = useMemo(() => prepare(gltf), [gltf]);
   const { actions } = useAnimations(gltf.animations, pivot);
 
-  useEffect(() => {
+  const eyes = useMemo(() => prepared.root.getObjectByName("Eyes"), [prepared]);
+  const reduced = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+
+  useLayoutEffect(() => {
     prepared.body.color.set(colorHex(color as CharacterColorId));
     for (const key of ["Item_hat", "Item_glasses", "Item_crown"]) {
       const node = prepared.items[key];
@@ -93,17 +91,24 @@ function CharacterRig({
     else action.setLoop(THREE.LoopOnce, 1);
     action.clampWhenFinished = !loop;
     action.play();
+    action.paused = reduced;
     return () => {
       action.stop();
     };
-  }, [actions, clip, loop]);
+  }, [actions, clip, loop, reduced]);
 
   useEffect(() => {
     if (onReady) onReady(characterId as CharacterId);
   }, [characterId, onReady]);
 
-  useFrame((_, delta) => {
-    if (turn && pivot.current) pivot.current.rotation.y += Math.min(delta, 0.05) * 0.75;
+  useFrame(({clock, pointer}, delta) => {
+    if (reduced || !pivot.current) return;
+    const t = clock.elapsedTime;
+    if (eyes) eyes.scale.y = THREE.MathUtils.clamp(Math.abs(t % 3.6 - 3.4) * 12, .06, 1);
+    if (turn) {
+      const target = .17 * Math.sin(t * 1.3) + pointer.x * .64;
+      pivot.current.rotation.y = THREE.MathUtils.damp(pivot.current.rotation.y, target, 7, delta);
+    }
   });
 
   return (
@@ -156,12 +161,13 @@ export default function Character3D({
     <div style={containerStyle} className="relative">
       <Canvas
         dpr={[1, 1.5]}
+        onCreated={({gl}) => { gl.toneMapping = THREE.NoToneMapping; }}
         gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
         style={{ width: "100%", height: "100%", touchAction: "pan-y" }}
       >
-        <CameraSetup distance={4.9} />
-        <ambientLight intensity={2.2} />
-        <directionalLight position={[2.5, 5, 4]} intensity={2.4} />
+        <CameraSetup distance={clip === "Idle" ? 4.8 : 5.95} />
+        <ambientLight intensity={1.96} />
+        <directionalLight position={[2.5, 5, 4]} intensity={1.68} />
         <directionalLight position={[-3, 2, -2]} intensity={1.1} color="#a9b8ff" />
         <Suspense fallback={null}>
           <CharacterRig

@@ -5,15 +5,15 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { CharacterPicker } from "@/components/CharacterPicker";
-import { DEFAULT_LOOK, type CharacterLook } from "@/lib/characters";
+import { isCharacterId, characterDefaultColor, DEFAULT_LOOK, type CharacterLook } from "@/lib/characters";
 
 const CODE_RE = /^[0-9]{6}$/;
 
-export function JoinForm() {
+export function JoinForm({hero}: {hero?: string}) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [nickname, setNickname] = useState("");
-  const [look, setLook] = useState<CharacterLook>(DEFAULT_LOOK);
+  const [look, setLook] = useState<CharacterLook>(isCharacterId(hero) ? {characterId: hero, color: characterDefaultColor(hero), item: "none"} : DEFAULT_LOOK);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,12 +82,12 @@ export function JoinForm() {
   }
 
   return (
-    <div className="animate-pop rounded-3xl border border-white/10 bg-stage-800/80 p-5 shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
+    <div className="join-panel animate-pop rounded-3xl border border-white/10 bg-stage-800/80 p-5 shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
       <p className="font-display text-sm font-semibold tracking-widest text-sun-400 uppercase">Player join</p>
       <h1 className="mt-2 font-display text-3xl font-bold text-white">Join a game</h1>
       <p className="mt-2 text-white/70">Enter the code shown on the host screen, pick a nickname and a character.</p>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+      <form onSubmit={handleSubmit} className="join-fields mt-6 space-y-4" noValidate>
         <label className="block">
           <span className="mb-1.5 block text-sm font-bold text-white/80">Join code</span>
           <input

@@ -5,8 +5,10 @@ import { type CharacterLook } from "@/lib/characters";
 
 export default function CharacterPreview3D({
   look,
+  cheer,
   onReady,
 }: {
+  cheer: boolean;
   look: CharacterLook;
   onReady: (id: (typeof look)["characterId"]) => void;
 }) {
@@ -15,11 +17,11 @@ export default function CharacterPreview3D({
       characterId={look.characterId}
       color={look.color}
       item={look.item}
-      clip="Idle"
-      loop
+      clip={cheer ? "Cheer" : "Idle"}
+      loop={!cheer}
       turn
       fill
-      onReady={onReady as (id: any) => void}
+      onReady={onReady}
     />
   );
 }

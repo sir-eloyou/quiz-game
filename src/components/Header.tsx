@@ -6,15 +6,15 @@ export async function Header() {
   const user = await getCurrentUser();
 
   return (
-    <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-5 sm:px-6">
-      <Link href="/" className="group flex items-center gap-2.5">
+    <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-6">
+      <Link href="/" className="group flex items-center gap-1.5 sm:gap-2.5">
         <span className="grid grid-cols-2 gap-0.5 rounded-lg bg-white/10 p-1.5 ring-1 ring-white/15 transition group-hover:rotate-6">
           <span className="h-2.5 w-2.5 rounded-[3px] bg-answer-red" />
           <span className="h-2.5 w-2.5 rotate-45 rounded-[2px] bg-answer-blue" />
           <span className="h-2.5 w-2.5 rounded-full bg-answer-yellow" />
           <span className="h-2.5 w-2.5 rounded-[3px] bg-answer-green" />
         </span>
-        <span className="font-display text-xl font-bold tracking-tight text-white">Quiz Game</span>
+        <span className="font-display text-base sm:text-2xl font-bold tracking-tight text-white">Quiz Game</span>
       </Link>
 
       <nav className="flex shrink-0 items-center gap-1 text-xs font-bold sm:gap-2 sm:text-sm">
@@ -51,7 +51,7 @@ export async function Header() {
         ) : (
           <Link
             href="/login"
-            className="rounded-full bg-sun-400 px-4 py-2 text-stage-900 shadow-[0_3px_0_#b57f00] transition hover:bg-sun-500 active:translate-y-0.5 active:shadow-none"
+            className="rounded-full bg-sun-400 px-2 sm:px-4 py-2 text-stage-900 shadow-[0_3px_0_#b57f00] transition hover:bg-sun-500 active:translate-y-0.5 active:shadow-none"
           >
             Host sign in
           </Link>

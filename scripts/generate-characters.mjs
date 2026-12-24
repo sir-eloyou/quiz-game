@@ -32,7 +32,8 @@ if (typeof globalThis.FileReader === "undefined") {
 // ---------------------------------------------------------------------------
 // Geometry and material helpers
 // ---------------------------------------------------------------------------
-const SPH = (w = 10, h = 7) => new THREE.SphereGeometry(1, w, h);
+const sphere = new THREE.SphereGeometry(1, 24, 16);
+const SPH = () => sphere;
 const BOX = () => new THREE.BoxGeometry(1, 1, 1);
 const CONE = (seg = 5) => new THREE.ConeGeometry(1, 1, seg);
 const CYL = (seg = 12) => new THREE.CylinderGeometry(1, 1, 1, seg);
@@ -43,7 +44,7 @@ function mat(name, color, opts = {}) {
     color: new THREE.Color(color),
     roughness: 0.78,
     metalness: 0,
-    flatShading: true,
+    flatShading: false,
     ...opts,
   });
 }
@@ -76,23 +77,23 @@ function baseBody(M, opts = {}) {
   torso.name = "Torso";
   root.add(torso);
 
-  ell(torso, M.body, [0, 0.82, 0], [0.43, 0.47, 0.36]);
+  ell(torso, M.body, [0, 0.82, 0], [0.37, 0.423, 0.31]);
   if (opts.belly !== false) ell(torso, M.belly, [0, 0.78, 0.16], [0.29, 0.34, 0.24]);
 
   const head = new THREE.Group();
   head.name = "Head";
-  head.position.set(0, 1.45, 0);
+  head.position.set(0, 1.39, 0);
   torso.add(head);
-  ell(head, M.body, [0, 0.3, 0], [0.46, 0.42, 0.42]);
+
 
   const armL = new THREE.Group();
   armL.name = "ArmL";
-  armL.position.set(-0.44, 1.08, 0);
+  armL.position.set(-0.366, 1.008, 0);
   armL.rotation.z = -0.2;
   torso.add(armL);
   const armR = new THREE.Group();
   armR.name = "ArmR";
-  armR.position.set(0.44, 1.08, 0);
+  armR.position.set(0.366, 1.008, 0);
   armR.rotation.z = 0.2;
   torso.add(armR);
   ell(armL, armMat, [0, -0.26, 0], [0.14, 0.3, 0.14]);
@@ -115,14 +116,6 @@ function baseBody(M, opts = {}) {
   return { root, torso, head, armL, armR, legL, legR };
 }
 
-function eyePair(head, M, xs = 0.155, y = 0.37, z = 0.375, r = 0.06) {
-  for (const s of [-1, 1]) {
-    ell(head, M.accent, [s * xs, y, z], [r, r * 1.25, r * 0.75], null, SPH(8, 6));
-    ell(head, M.belly, [s * xs - r * 0.32, y + r * 0.38, z + r * 0.55], [r * 0.3, r * 0.3, r * 0.2], null, SPH(6, 4));
-  }
-}
-
-// Wearable items live under the Head node so they follow every animation.
 function addItems(head, M, o = {}) {
   const ty = o.topY ?? 0.7;
   const tz = o.topZ ?? 0.02;
@@ -158,173 +151,91 @@ function addItems(head, M, o = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// Character builders
-// ---------------------------------------------------------------------------
-function buildFox(M) {
-  const r = baseBody(M);
-  const { head, torso } = r;
-  eyePair(head, M, 0.175, 0.4, 0.36, 0.058);
-  // ears
-  for (const s of [-1, 1]) {
-    ell(head, M.body, [s * 0.25, 0.7, 0.0], [0.17, 0.34, 0.14], [0, 0, -s * 0.2], CONE(5));
-    ell(head, M.belly, [s * 0.24, 0.68, 0.07], [0.085, 0.19, 0.055], [0, 0, -s * 0.2], CONE(5));
-  }
-  // snout
-  ell(head, M.belly, [0, 0.21, 0.36], [0.2, 0.14, 0.2]);
-  ell(head, M.accent, [0, 0.25, 0.545], [0.055, 0.045, 0.05], null, SPH(7, 5));
-  // bushy tail
-  ell(torso, M.body, [0, 0.66, -0.44], [0.19, 0.19, 0.38], [0.6, 0, 0]);
-  ell(torso, M.belly, [0, 0.86, -0.71], [0.13, 0.13, 0.13]);
-  return r;
-}
-
-function buildPanda(M) {
-  const r = baseBody(M, { armMat: M.accent, legMat: M.accent });
-  const { head } = r;
-  // ears
-  for (const s of [-1, 1]) ell(head, M.accent, [s * 0.31, 0.64, -0.02], [0.165, 0.165, 0.12]);
-  // eye patches
-  for (const s of [-1, 1]) ell(head, M.accent, [s * 0.17, 0.38, 0.35], [0.12, 0.15, 0.06], [0, 0, s * 0.28]);
-  eyePair(head, M, 0.16, 0.385, 0.4, 0.05);
-  // muzzle
-  ell(head, M.belly, [0, 0.21, 0.37], [0.16, 0.115, 0.12]);
-  ell(head, M.accent, [0, 0.25, 0.475], [0.05, 0.04, 0.045], null, SPH(7, 5));
-  return r;
-}
-
-function buildDino(M) {
-  const r = baseBody(M);
-  const { head, torso } = r;
-  eyePair(head, M, 0.2, 0.43, 0.35, 0.055);
-  // snout
-  ell(head, M.body, [0, 0.2, 0.37], [0.26, 0.17, 0.22]);
-  for (const s of [-1, 1]) ell(head, M.accent, [s * 0.07, 0.26, 0.575], [0.026, 0.022, 0.022], null, SPH(6, 4));
-  // head spikes
-  ell(head, M.extra, [0, 0.72, 0.0], [0.11, 0.24, 0.09], [-0.15, 0, 0], CONE(5));
-  ell(head, M.extra, [0, 0.62, -0.2], [0.1, 0.21, 0.085], [-0.6, 0, 0], CONE(5));
-  ell(head, M.extra, [0, 0.48, -0.36], [0.09, 0.18, 0.08], [-1.0, 0, 0], CONE(5));
-  // back spikes
-  ell(torso, M.extra, [0, 1.26, -0.16], [0.12, 0.24, 0.1], [-0.35, 0, 0], CONE(5));
-  ell(torso, M.extra, [0, 1.04, -0.32], [0.12, 0.24, 0.1], [-0.7, 0, 0], CONE(5));
-  ell(torso, M.extra, [0, 0.78, -0.35], [0.11, 0.22, 0.09], [-1.0, 0, 0], CONE(5));
-  // tail with spike
-  ell(torso, M.body, [0, 0.6, -0.5], [0.16, 0.16, 0.42], [0.35, 0, 0]);
-  ell(torso, M.extra, [0, 0.84, -0.84], [0.08, 0.18, 0.07], [-1.1, 0, 0], CONE(5));
-  return r;
-}
-
-function buildRobot(M) {
-  const r = baseBody(M);
-  const { head, torso, armL, armR } = r;
-  // visor with glowing eyes
-  ell(head, M.accent, [0, 0.38, 0.39], [0.56, 0.18, 0.1], null, BOX());
-  for (const s of [-1, 1]) ell(head, M.extra, [s * 0.13, 0.385, 0.435], [0.045, 0.05, 0.035], null, SPH(7, 5));
-  // mouth
-  ell(head, M.accent, [0, 0.16, 0.395], [0.24, 0.045, 0.06], null, BOX());
-  // antenna
-  ell(head, M.accent, [0, 0.83, 0], [0.022, 0.24, 0.022], null, CYL(6));
-  ell(head, M.extra, [0, 0.97, 0], [0.07, 0.07, 0.07], null, SPH(7, 5));
-  // ear bolts
-  for (const s of [-1, 1]) ell(head, M.accent, [s * 0.47, 0.3, 0], [0.09, 0.045, 0.09], [0, 0, Math.PI / 2], CYL(8));
-  // hands
-  ell(armL, M.accent, [0, -0.5, 0], [0.1, 0.1, 0.1], null, SPH(8, 6));
-  ell(armR, M.accent, [0, -0.5, 0], [0.1, 0.1, 0.1], null, SPH(8, 6));
-  // chest panel with buttons
-  ell(torso, M.belly, [0, 0.9, 0.32], [0.32, 0.24, 0.08], null, BOX());
-  ell(torso, M.extra, [-0.07, 0.93, 0.37], [0.04, 0.04, 0.03], null, SPH(6, 4));
-  ell(torso, M.accent, [0.01, 0.93, 0.37], [0.04, 0.04, 0.03], null, SPH(6, 4));
-  ell(torso, M.red, [0.09, 0.93, 0.37], [0.04, 0.04, 0.03], null, SPH(6, 4));
-  return r;
-}
-
-function buildCat(M) {
-  const r = baseBody(M);
-  const { head, torso } = r;
-  eyePair(head, M, 0.16, 0.38, 0.365, 0.06);
-  for (const s of [-1, 1]) {
-    ell(head, M.body, [s * 0.24, 0.69, 0.0], [0.165, 0.28, 0.13], [0, 0, -s * 0.16], CONE(5));
-    ell(head, M.belly, [s * 0.23, 0.675, 0.06], [0.08, 0.16, 0.05], [0, 0, -s * 0.16], CONE(5));
-  }
-  // muzzle, nose, whiskers
-  ell(head, M.belly, [0, 0.22, 0.36], [0.17, 0.12, 0.14]);
-  ell(head, M.pink, [0, 0.26, 0.49], [0.045, 0.038, 0.035], null, SPH(7, 5));
-  for (const s of [-1, 1]) {
-    ell(head, M.accent, [s * 0.36, 0.25, 0.33], [0.2, 0.02, 0.02], [0, 0, s * 0.12], BOX());
-    ell(head, M.accent, [s * 0.35, 0.18, 0.32], [0.19, 0.02, 0.02], [0, 0, -s * 0.1], BOX());
-  }
-  // upright tail
-  ell(torso, M.body, [0, 0.92, -0.48], [0.11, 0.4, 0.11], [-0.25, 0, 0]);
-  ell(torso, M.belly, [0, 1.3, -0.58], [0.085, 0.085, 0.085]);
-  return r;
-}
-
-function buildPenguin(M) {
-  const r = baseBody(M, { footMat: M.extra });
-  const { head, torso } = r;
-  // big white front and face
-  ell(torso, M.belly, [0, 0.78, 0.1], [0.33, 0.42, 0.29]);
-  ell(head, M.belly, [0, 0.25, 0.22], [0.3, 0.26, 0.22]);
-  eyePair(head, M, 0.145, 0.37, 0.42, 0.055);
-  // beak
-  ell(head, M.extra, [0, 0.24, 0.5], [0.1, 0.22, 0.09], [Math.PI / 2, 0, 0], CONE(6));
-  return r;
-}
-
-function buildFrog(M) {
-  const r = baseBody(M, { belly: false, footScale: [0.18, 0.1, 0.26], footZ: 0.08 });
-  const { head, torso } = r;
-  // big pale belly
-  ell(torso, M.belly, [0, 0.72, 0.18], [0.32, 0.3, 0.24]);
-  // eye bumps on top of the head
-  for (const s of [-1, 1]) {
-    ell(head, M.body, [s * 0.2, 0.64, 0.06], [0.155, 0.155, 0.155]);
-    ell(head, M.belly, [s * 0.2, 0.665, 0.15], [0.105, 0.105, 0.1]);
-    ell(head, M.accent, [s * 0.2, 0.67, 0.225], [0.055, 0.068, 0.04], null, SPH(8, 6));
-    ell(head, M.belly, [s * 0.2 - 0.018, 0.69, 0.255], [0.018, 0.018, 0.012], null, SPH(6, 4));
-  }
-  // wide mouth
-  ell(head, M.accent, [0, 0.14, 0.395], [0.34, 0.03, 0.06], null, BOX());
-  return r;
-}
-
-function buildAstronaut(M) {
-  const r = baseBody(M);
-  const { head, torso } = r;
-  // bubble helmet (slightly larger than the head)
-  ell(head, M.body, [0, 0.3, 0], [0.5, 0.46, 0.46]);
-  // neck ring
-  ell(head, M.belly, [0, -0.08, 0], [0.34, 0.08, 0.34], null, CYL(14));
-  // visor
-  ell(head, M.accent, [0, 0.32, 0.26], [0.34, 0.26, 0.23]);
-  // glowing eyes on the visor
-  for (const s of [-1, 1]) ell(head, M.extra, [s * 0.13, 0.34, 0.47], [0.045, 0.055, 0.035], null, SPH(7, 5));
-  // visor shine
-  ell(head, M.belly, [-0.18, 0.44, 0.44], [0.1, 0.05, 0.025], [0, 0, 0.5]);
-  // backpack
-  ell(torso, M.accent, [0, 0.9, -0.44], [0.46, 0.5, 0.22], null, BOX());
-  ell(torso, M.extra, [0, 1.02, -0.56], [0.28, 0.08, 0.03], null, BOX());
-  // chest panel
-  ell(torso, M.belly, [0, 0.88, 0.33], [0.3, 0.2, 0.07], null, BOX());
-  ell(torso, M.accent, [-0.06, 0.9, 0.37], [0.035, 0.035, 0.025], null, SPH(6, 4));
-  ell(torso, M.extra, [0.04, 0.9, 0.37], [0.035, 0.035, 0.025], null, SPH(6, 4));
-  // gloves
-  ell(r.armL, M.belly, [0, -0.5, 0], [0.105, 0.105, 0.105]);
-  ell(r.armR, M.belly, [0, -0.5, 0], [0.105, 0.105, 0.105]);
-  return r;
-}
-
 const SPECS = [
-  { id: "fox", defaultColor: "#ff9f43", extra: "#fff1dc", build: buildFox, itemOpts: {} },
-  { id: "panda", defaultColor: "#ff7eb6", extra: "#fff1dc", build: buildPanda, itemOpts: {} },
-  { id: "dino", defaultColor: "#ff5d5d", extra: "#ffd84d", build: buildDino, itemOpts: {} },
-  { id: "robot", defaultColor: "#4f8cff", extra: "#ffe066", build: buildRobot, itemOpts: { topY: 0.68 } },
-  { id: "cat", defaultColor: "#9b6bff", extra: "#ff9fc4", build: buildCat, itemOpts: {} },
-  { id: "penguin", defaultColor: "#2ec4b6", extra: "#ff9f43", build: buildPenguin, itemOpts: {} },
-  { id: "frog", defaultColor: "#4fd06a", extra: "#ffd84d", build: buildFrog, itemOpts: {} },
-  { id: "astronaut", defaultColor: "#ffd84d", extra: "#9fe8ff", build: buildAstronaut, itemOpts: { topY: 0.75, glassesZ: 0.51, glassesY: 0.33 } },
-];
+  ["fox", "#ff9f43", "#9d3529", "#ffcca4", "#24ced2"],
+  ["panda", "#ff7eb6", "#352643", "#efaa87", "#f576b5"],
+  ["dino", "#ff5d5d", "#392555", "#bc704d", "#efae37"],
+  ["robot", "#4f8cff", "#97d7ff", "#ffcca4", "#4165ec"],
+  ["cat", "#9b6bff", "#582782", "#f9ae92", "#ea65cc"],
+  ["penguin", "#2ec4b6", "#152754", "#d08c62", "#32cafe"],
+  ["frog", "#4fd06a", "#146155", "#ffd2ae", "#99ca36"],
+  ["astronaut", "#ffd84d", "#ec6382", "#995138", "#55ddcd"],
+].map(([id, defaultColor, hair, skin, iris]) => ({id, defaultColor, hair, skin, iris}));
 
-// ---------------------------------------------------------------------------
+function buildHero(M, spec) {
+  const {id} = spec;
+  const rig = baseBody(M, {legMat:M.accent, belly:false});
+  const {head, torso} = rig;
+  const hair = mat("Hair", spec.hair);
+  const skin = mat("Skin", spec.skin);
+  const ink = mat("Ink", "#190f2b");
+  const shine = new THREE.MeshBasicMaterial({name:"Sparkle", color:0xffffff});
+  const iris = mat("Iris", spec.iris);
+  const blush = mat("Blush", "#fa777b");
+  const ball = (m,x,y,z,a,b,c,tilt=0) => ell(head,m,[x,y,z],[a,b,c],[0,0,tilt]);
+  // Oversized hood, bangs, and inset face.
+  ball(M.body,0,.25,-.06,.67,.61,.61);
+  ball(hair,0,.22,.13,.59,.53,.51);
+  ball(skin,0,.15,.29,.53,.445,.395);
+  const eyes = new THREE.Group();
+  eyes.name = "Eyes";
+  eyes.position.y = .12;
+  head.add(eyes);
+  for (const s of [-1,1]) {
+    const eye = (m,x,y,z,a,b,c) => ell(eyes,m,[s*x,y,z],[a,b,c],[0,s*.3,0]);
+    eye(ink,.213,.01,.646,.118,.156,.036);
+    eye(shine,.213,-.006,.65,.112,.141,.037);
+    eye(ink,.204,0,.666,.092,.137,.036);
+    eye(iris,.204,-.047,.68,.078,.082,.028);
+    eye(ink,.204,.016,.694,.055,.094,.021);
+    eye(shine,.168,.063,.72,.033,.038,.012);
+    eye(shine,.243,-.067,.712,.016,.019,.01);
+    ball(ink,s*.32,.22,.617,.062,.018,.018,s*.49);
+    ball(blush,s*.34,-.006,.574,.068,.028,.023);
+    ball(hair,s*.48,.2,.398,.099,.32,.131,s*.15);
+    ball(hair,s*.369,.42,.44,.14,.238,.136,s*.56);
+    ball(M.gold,s*.471,.312,.542,.022,.092,.02,-s*.66);
+    // Animal silhouettes and headset details.
+    if (id==="fox" || id==="cat") {
+      const h = id==="fox" ? .5 : .34;
+      for(const inset of [false,true])
+        add(head,CONE(12),inset?M.belly:M.body,[s*.47,.73,inset?.125:0],
+          inset?[.129,h*.65,.083]:[.233,h,.204],[0,0,-s*.4]);
+    } else if (id==="panda" || id==="frog") {
+      ball(id==="frog"?M.body:ink,s*.413,.705,0,.212,.204,.17);
+      ball(id==="frog"?shine:blush,s*.413,.723,.116,.14,.132,.073);
+      if(id==="frog") ball(ink,s*.413,.73,.18,.069,.07,.037);
+    } else {
+      ball(M.accent,s*.61,.2,0,.129,.226,.224);
+      ball(M.gold,s*.67,.2,.023,.098,.166,.155);
+      if(id==="robot"){
+        ball(M.accent,s*.57,.617,0,.024,.253,.024,-s*.25);
+        ball(iris,s*.624,.856,0,.084,.084,.084);
+      }
+    }
+    const arm = s<0 ? rig.armL : rig.armR;
+    ell(arm,M.accent,[0,-.387,0],[.134,.079,.134]);
+    ell(arm,M.belly,[0,-.486,.043],[.116,.13,.115]);
+    ell(torso,M.belly,[s*.121,.83,.293],[.017,.14,.019]);
+    ell(torso,M.gold,[s*.121,.696,.3],[.034,.04,.036]);
+  }
+  if(id==="dino") for(const x of [-.32,0,.32])
+    add(head,CONE(8),M.gold,[x,.87-x*x,0],[.14,.256,.14],[0,0,-x]);
+  if(id==="penguin") ball(M.gold,0,.723,.342,.177,.065,.115);
+  if(id==="astronaut") add(head,new THREE.TorusGeometry(.56,.067,10,48),M.belly,[0,.237,.335]);
+  for(const x of [-.231,-.051,.145,.29])
+    ball(hair,x,.506,.507-Math.abs(x)*.23,.129,.224+(x===-.051?.048:0),.146,x<0?-.54:.6);
+  ball(ink,0,-.078,.63,.084,.051,.02);
+  ball(blush,0,-.097,.645,.055,.028,.011);
+  ell(torso,M.accent,[0,1,0],[.46,.167,.398]);
+  add(torso,BOX(),M.gold,[0,.962,.404],[.114,.114,.038],[0,0,.785]);
+  ell(torso,M.accent,[0,.504,0],[.337,.128,.3]);
+  addItems(head,M,{topY:.846,glassesY:.12,glassesZ:.755});
+  head.getObjectByName("Item_glasses").scale.set(1.36,1.38,1);
+  head.getObjectByName("Item_glasses").position.y=-.046;
+  return rig;
+}
+
 // Animation clips
 // ---------------------------------------------------------------------------
 const qt = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
@@ -437,8 +348,7 @@ async function main() {
 
   for (const spec of SPECS) {
     const M = materialsFor(spec);
-    const r = spec.build(M);
-    addItems(r.head, M, spec.itemOpts);
+    const r = buildHero(M, spec);
     // Put the feet on the ground plane.
     r.root.position.y = -0.03;
 

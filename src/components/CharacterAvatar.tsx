@@ -56,26 +56,26 @@ export function CharacterAvatar({
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (forcePicture) return;
+    if (forcePicture || size <= 64) return;
     let ok = false;
     try {
       const canvas = document.createElement("canvas");
-      const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+      const gl = canvas.getContext("webgl2");
       ok = Boolean(gl);
       gl?.getExtension("WEBGL_lose_context")?.loseContext();
     } catch {
       ok = false;
     }
     setCanRender3D(ok);
-  }, [forcePicture]);
+  }, [forcePicture, size]);
 
   const handleError = useCallback(() => setFailed(true), []);
 
-  const show3d = !forcePicture && canRender3D && !failed;
+  const show3d = !forcePicture && size > 64 && canRender3D && !failed;
 
   if (!show3d) {
     return (
-      <div className={className} style={{ width: size, height: size }}>
+      <div className={className} data-reaction={clip} style={{ width: size, height: size }}>
         <CharacterPicture characterId={cid} color={ccol} item={citem} className="h-full w-full" />
       </div>
     );
