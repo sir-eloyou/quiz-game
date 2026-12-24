@@ -64,7 +64,6 @@ export function HostLobby({
 
   const refreshState = useCallback(
     async (supabase: BrowserClient) => {
-      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       const { data: game } = await supabase
         .from("games")
         .select("status, current_question_index, question_started_at")
