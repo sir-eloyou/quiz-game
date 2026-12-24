@@ -9,7 +9,15 @@ import { AnswerShape } from "@/components/AnswerShape";
 import { useQuizSounds, unlockAudio } from "@/lib/sounds";
 import { SoundToggle } from "@/components/SoundToggle";
 
-type Player = { id: string; nickname: string; joined_at: string; score: number };
+type Player = {
+  id: string;
+  nickname: string;
+  joined_at: string;
+  score: number;
+  character_id?: string;
+  character_color?: string;
+  character_item?: string;
+};
 type QuestionOption = { id: string; text: string; is_correct: boolean; position: number };
 type Question = { id: string; text: string; time_limit: number; position: number; options: QuestionOption[] | null };
 type BrowserClient = ReturnType<typeof createBrowserSupabaseClient>;
@@ -78,7 +86,7 @@ export function HostLobby({
       }
       const { data: ps } = await supabase
         .from("players")
-        .select("id, nickname, joined_at, score")
+        .select("id, nickname, joined_at, score, character_id, character_color, character_item")
         .eq("game_id", gameId)
         .order("joined_at", { ascending: true });
       if (ps) setPlayers(ps as Player[]);
@@ -106,7 +114,7 @@ export function HostLobby({
         async () => {
           const { data } = await supabase
             .from("players")
-            .select("id, nickname, joined_at, score")
+            .select("id, nickname, joined_at, score, character_id, character_color, character_item")
             .eq("game_id", gameId)
             .order("joined_at", { ascending: true });
           if (data) setPlayers(data as Player[]);
@@ -159,7 +167,6 @@ export function HostLobby({
     };
     const onOnline = () => {
       setOffline(false);
-      setNow(Date.now());
       refresh();
     };
     const onOffline = () => setOffline(true);
