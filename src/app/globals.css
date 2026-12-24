@@ -178,3 +178,15 @@ main :is(section,div,article)[class*="bg-stage-800"] {
   35% { transform:translateY(-22%) rotate(-12deg) }
   70% { transform:translateY(-9%) rotate(10deg) }
 }
+.move-tag{position:absolute;top:6%;right:10%;z-index:2;background:#ffda53;color:#21153f;border-radius:16px;padding:4px 12px;font-weight:900;transform:rotate(7deg);pointer-events:none}
+@media(min-width:820px){.join-fields:has(input[type=password]) .hero-preview{grid-row:4}.join-fields:has(input[type=password])>button{grid-row:5}.join-fields:has(input[type=password])>[role=alert]{grid-row:6}}
+[data-reaction=Bow] svg,.hero-model[data-move=Bow] .hop{animation:bow .95s both;transform-origin:bottom}
+[data-reaction=Wave] svg,.hero-model[data-move=Wave] .hop{animation:wave .6s 2;transform-origin:bottom}
+[role=button]{cursor:pointer}
+@keyframes bow{50%{transform:perspective(300px) rotateX(-35deg)}}
+@keyframes wave{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+@media(min-width:820px){
+.join-fields:has(input[type=password]) section > [aria-label=Characters]{grid-row:2/4}
+.join-fields:has(input[type=password]) section > .colors{grid-row:4;align-self:start}
+.join-fields:has(input[type=password]) section > div:last-child{grid-row:4;align-self:center}
+}

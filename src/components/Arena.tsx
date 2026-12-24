@@ -17,7 +17,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
         <p className="intro">Pick your hero and race your friends to the podium. Play on your phone or host on the big screen.</p>
         <div className="actions">
           <Link href={`/join?hero=${hero.id}`}>Join a game <span aria-hidden>→</span></Link>
-          <Link href={signedIn ? "/quizzes" : "/login"}>{signedIn ? "My quizzes" : "Host a quiz"}</Link>
+          <Link href={signedIn ? "/classroom" : "/login"}>{signedIn ? "Teacher desk" : "Host a quiz"}</Link>
         </div>
       </div>
       <div className="stage">
@@ -28,7 +28,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
         </div>
         <div className="cycle">
           <button aria-label="Previous hero" onClick={() => cycle(-1)}>‹</button>
-          <div aria-live="polite"><b>{hero.name}</b><small>Tap to cheer</small></div>
+          <div aria-live="polite"><b>{hero.name}</b><small>Tap for a move</small></div>
           <button aria-label="Next hero" onClick={() => cycle(1)}>›</button>
         </div>
       </div>

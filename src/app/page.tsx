@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/supabase/server";
 
 const steps = [
   ["Build your quiz", "Add questions, choose answers and set a timer for each round.", "M5 3h14v18H5z M9 8h6M9 12h6M9 16h3"],
-  ["Bring everyone in", "Share the six-digit code so players can join on their phones.", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 7M18 14q4 1 4 7"],
+  ["Bring everyone in", "Share the game code so players can join on their phones.", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 7M18 14q4 1 4 7"],
   ["Claim the podium", "Answer quickly and correctly to earn points and reach the top three.", "M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v6M7 21h10"],
 ];
 

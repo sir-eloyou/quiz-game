@@ -1,5 +1,5 @@
 // Generates the 8 low-poly quiz characters as .glb files in public/characters/.
-// Every character shares the same rig and the same 4 animation clips:
+// Every character shares the same rig and the same 6 animation clips:
 // Idle (loop), Cheer (once), Top move (once), Win (loop).
 // Run: node scripts/generate-characters.mjs
 import * as THREE from "three";
@@ -323,7 +323,16 @@ function buildClips() {
     qTrack("LegR", wt, [[0, 0, 0], [0.15, 0, 0], [0, 0, 0], [-0.15, 0, 0], [0, 0, 0]]),
   ]);
 
-  return [idle, cheer, topMove, win];
+  const wave = new THREE.AnimationClip("Wave", 1.2, [
+    qTrack("ArmR", [0,.2,.4,.6,.8,1,1.2], [.2,2.7,1.8,2.7,1.8,2.7,.2].map(z=>[0,0,z])),
+    qTrack("Head", wt, [0,.17,.1,.17,0].map(z=>[0,0,z])),
+  ]);
+  const bow = new THREE.AnimationClip("Bow",1.2, [
+    qTrack("Head", wt, [0,.34,.56,.28,0].map(x=>[x,0,0])),
+    qTrack("Torso", wt, [0,.18,.28,.18,0].map(x=>[x,0,0])),
+    ...["ArmR","ArmL"].map((name,i)=>qTrack(name,wt,[0,.7,1,.7,0].map(x=>[-x,0,(i?-1:1)*.24]))),
+  ]);
+  return [idle, cheer, topMove, win, wave, bow];
 }
 
 // ---------------------------------------------------------------------------

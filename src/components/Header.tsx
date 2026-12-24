@@ -27,13 +27,13 @@ export async function Header() {
         {user ? (
           <>
             <Link
-              href="/quizzes"
+              href="/classroom"
               className="hidden rounded-full px-3 py-2 text-white/80 transition hover:bg-white/10 hover:text-white sm:block"
             >
-              My quizzes
+              Teacher desk
             </Link>
             <Link
-              href="/quizzes/new"
+              href="/classroom?create=1"
               className="rounded-full bg-sun-400 px-3.5 py-2 text-stage-900 shadow-[0_3px_0_#b57f00] transition hover:bg-sun-500 active:translate-y-0.5 active:shadow-none"
             >
               New quiz

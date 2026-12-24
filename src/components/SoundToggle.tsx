@@ -1,15 +1,39 @@
 "use client";
-
-export function SoundToggle({ enabled, onToggle }: { enabled: boolean; onToggle: () => void }) {
+import { useMusic } from "@/lib/sounds";
+export function SoundToggle({
+  enabled,
+  onToggle,
+  quiet = false,
+  finished = false,
+}: {
+  enabled: boolean;
+  onToggle: () => void;
+  quiet?: boolean;
+  finished?: boolean;
+}) {
+  const { music, toggleMusic } = useMusic(quiet, finished);
+  const style =
+    "rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-white/90 hover:bg-white/10";
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-pressed={enabled}
-      aria-label={enabled ? "Turn sound off" : "Turn sound on"}
-      className="inline-flex min-h-11 shrink-0 touch-manipulation items-center rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition hover:bg-white/10 active:scale-95"
-    >
-      {enabled ? "Sound on" : "Sound off"}
-    </button>
+    <div className="flex flex-wrap gap-1">
+      {!finished && (
+        <button
+          type="button"
+          className={style}
+          aria-pressed={music}
+          onClick={toggleMusic}
+        >
+          ♫ Music {music ? "on" : "off"}
+        </button>
+      )}
+      <button
+        type="button"
+        className={style}
+        aria-pressed={enabled}
+        onClick={onToggle}
+      >
+        Effects {enabled ? "on" : "off"}
+      </button>
+    </div>
   );
 }

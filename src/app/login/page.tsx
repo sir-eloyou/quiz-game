@@ -11,7 +11,7 @@ export default async function LoginPage({
 }) {
   const params = await searchParams;
   const user = await getCurrentUser();
-  const next = params.next && params.next.startsWith("/") && !params.next.startsWith("//") ? params.next : "/quizzes";
+  const next = params.next && params.next.startsWith("/") && !params.next.startsWith("//") ? params.next : "/classroom";
 
   if (user) redirect(next);
 

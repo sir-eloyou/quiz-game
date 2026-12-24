@@ -39,7 +39,7 @@ export default async function QuizzesPage() {
       <main className="mx-auto w-full max-w-5xl px-4 pb-20 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-display text-sm font-semibold tracking-[0.2em] text-sun-400 uppercase">Host desk</p>
+            <Link href="/classroom" className="text-sun-400">← Teacher desk</Link>
             <h1 className="mt-1 font-display text-3xl font-bold text-white sm:text-4xl">My quizzes</h1>
             <p className="mt-1 text-white/65">Pick a quiz to edit it, or start a fresh one.</p>
           </div>

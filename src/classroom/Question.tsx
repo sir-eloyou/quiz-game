@@ -1,0 +1,601 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import {
+  db,
+  describe,
+  graded,
+  issue,
+  kinds,
+  option,
+  prepare,
+  question,
+  signImages,
+  type Kind,
+  type Question,
+  type Quiz,
+} from "./model";
+export function Picture({
+  src,
+  point,
+  mark,
+}: {
+  src: string;
+  point?: string[];
+  mark?: (v: string[]) => void;
+}) {
+  const [big, expand] = useState(false);
+  return (
+    <div className={big ? "zoomed" : ""}>
+      <div
+        className="target"
+        onClick={(e) => {
+          if (!mark) return expand(!big);
+          const r = e.currentTarget.getBoundingClientRect();
+          mark([
+            (((e.clientX - r.left) / r.width) * 100).toFixed(2),
+            (((e.clientY - r.top) / r.height) * 100).toFixed(2),
+          ]);
+        }}
+      >
+        <img src={src} alt="Question illustration" />
+        {point?.length === 2 && (
+          <i style={{ left: point[0] + "%", top: point[1] + "%" }} />
+        )}
+      </div>
+      <button type="button" onClick={() => expand(!big)}>
+        {big ? "Close" : "Expand"}
+      </button>
+    </div>
+  );
+}
+function Upload({
+  path,
+  change,
+}: {
+  path?: string;
+  change: (v?: string) => void;
+}) {
+  const [url, set] = useState(""),
+    [err, error] = useState(""),
+    [crop, toggle] = useState(false);
+  useEffect(() => {
+    let live = true;
+    set("");
+    if (path)
+      db()
+        .storage.from("quiz-media")
+        .createSignedUrl(path, 3600)
+        .then(({ data }) => {
+          if (live) set(data?.signedUrl || "");
+        });
+    return () => {
+      live = false;
+    };
+  }, [path]);
+  async function load(file?: File) {
+    if (!file) return;
+    try {
+      if (
+        !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+        file.size > 10000000
+      )
+        throw Error("Use PNG, JPEG or WebP under 10 MB.");
+      error("Uploading…");
+      const bitmap = await createImageBitmap(file),
+        canvas = document.createElement("canvas");
+      const w = crop ? Math.min(bitmap.width, bitmap.height) : bitmap.width,
+        h = crop ? w : bitmap.height;
+      const scale = Math.min(1, 1280 / Math.max(w, h));
+      canvas.width = w * scale;
+      canvas.height = h * scale;
+      canvas
+        .getContext("2d")!
+        .drawImage(
+          bitmap,
+          (bitmap.width - w) / 2,
+          (bitmap.height - h) / 2,
+          w,
+          h,
+          0,
+          0,
+          canvas.width,
+          canvas.height,
+        );
+      bitmap.close();
+      const blob = await new Promise<Blob>((resolve, reject) =>
+        canvas.toBlob(
+          (b) => (b ? resolve(b) : reject(Error("Conversion failed"))),
+          "image/webp",
+          0.82,
+        ),
+      );
+      const {
+        data: { user },
+      } = await db().auth.getUser();
+      const key = user!.id + "/" + crypto.randomUUID() + ".webp";
+      const result = await db().storage.from("quiz-media").upload(key, blob);
+      if (result.error) throw result.error;
+      error("");
+      change(key);
+    } catch (e) {
+      error((e as Error).message);
+    }
+  }
+  return (
+    <div
+      className="upload"
+      tabIndex={0}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        void load(e.dataTransfer.files[0]);
+      }}
+      onPaste={(e) => void load(e.clipboardData.files[0])}
+    >
+      {url && <img src={url} alt="Attachment" />}
+      <label>
+        ＋ {path ? "Replace" : "Picture"}
+        <input
+          hidden
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(e) => void load(e.target.files?.[0])}
+        />
+      </label>
+      <label>
+        <input type="checkbox" checked={crop} onChange={() => toggle(!crop)} />{" "}
+        Square crop
+      </label>
+      {path && <button onClick={() => change()}>Remove</button>}
+      {err}
+    </div>
+  );
+}
+export function Response({
+  q,
+  send,
+  locked = false,
+}: {
+  q: Question;
+  send: (v: string[]) => void;
+  locked?: boolean;
+}) {
+  const [v, set] = useState<string[]>([]);
+  const puzzle = q.kind === "Puzzle",
+    match = q.kind === "Matching",
+    multi = q.kind === "Multiple select";
+  const valid =
+    match || puzzle
+      ? v.filter(Boolean).length === q.options.length
+      : !!v[0]?.trim();
+  return (
+    <fieldset disabled={locked} className="stack">
+      <h2>{q.text}</h2>
+      {q.image && (
+        <Picture
+          src={q.image}
+          point={v}
+          mark={q.kind === "Pin image" && !locked ? set : undefined}
+        />
+      )}
+      {["Type answer", "Word cloud"].includes(q.kind) && (
+        <input
+          maxLength={120}
+          placeholder="Your answer"
+          value={v[0] || ""}
+          onChange={(e) => set([e.target.value])}
+        />
+      )}
+      {puzzle && (
+        <p>
+          Tap in order · {describe(q, v)}{" "}
+          <button onClick={() => set([])}>Restart</button>
+        </p>
+      )}
+      {multi && <p>Select all correct answers.</p>}
+      {q.kind === "Pin image" && <p>Tap the target on the picture.</p>}
+      <div className="choices">
+        {q.options.map((o, i) =>
+          match ? (
+            <label key={o.id}>
+              {o.image && <img src={o.image} alt="Match" />}
+              {o.text}
+              <select
+                value={v[i] || ""}
+                onChange={(e) => {
+                  const next = [...v];
+                  next[i] = e.target.value;
+                  set(next);
+                }}
+              >
+                <option value="">Choose a pair</option>
+                {q.bank?.map((s) => (
+                  <option key={s} disabled={v.includes(s) && s !== v[i]}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <button
+              key={o.id}
+              aria-pressed={v.includes(o.id)}
+              onClick={() =>
+                set(
+                  multi || puzzle
+                    ? v.includes(o.id)
+                      ? v.filter((t) => t !== o.id)
+                      : [...v, o.id]
+                    : [o.id],
+                )
+              }
+            >
+              {o.image && <img src={o.image} alt={"Option " + (i + 1)} />}
+              {v.includes(o.id)
+                ? (puzzle ? v.indexOf(o.id) + 1 : "✓") + " "
+                : ""}
+              {o.text}
+            </button>
+          ),
+        )}
+      </div>
+      <button
+        className="primary"
+        disabled={!valid || locked}
+        onClick={() => send(v)}
+      >
+        Submit answer
+      </button>
+    </fieldset>
+  );
+}
+export function Editor({
+  initial,
+  save,
+  back,
+}: {
+  initial: Quiz;
+  save: (q: Quiz) => Promise<void>;
+  back: () => void;
+}) {
+  const [quiz, set] = useState(initial),
+    [i, select] = useState(0),
+    [msg, status] = useState(""),
+    [preview, show] = useState<Question>(),
+    [seen, reveal] = useState(false),
+    [src, image] = useState("");
+  const current = useRef(quiz),
+    queue = useRef(Promise.resolve()),
+    drag = useRef(0);
+  const q = quiz.questions[i];
+  function edit(p: Partial<Quiz>) {
+    current.current = { ...current.current, ...p };
+    set(current.current);
+    status("Unsaved changes");
+  }
+  function update(p: Partial<Question>, idx = i) {
+    edit({
+      questions: current.current.questions.map((old, j) =>
+        j === idx ? { ...old, ...p } : old,
+      ),
+    });
+  }
+  function persist(doc: Quiz) {
+    status("Saving…");
+    queue.current = queue.current.catch(() => {}).then(() => save(doc));
+    return queue.current
+      .then(() => {
+        if (current.current === doc) status("Saved");
+      })
+      .catch((e) => {
+        status(e.message);
+        throw e;
+      });
+  }
+  useEffect(() => {
+    if (quiz === initial) return;
+    const timer = setTimeout(() => void persist(quiz).catch(() => {}), 900);
+    return () => clearTimeout(timer);
+  }, [quiz]);
+  useEffect(() => {
+    let live = true;
+    image("");
+    if (q.image && q.kind === "Pin image")
+      db()
+        .storage.from("quiz-media")
+        .createSignedUrl(q.image, 3600)
+        .then(({ data }) => {
+          if (live) image(data?.signedUrl || "");
+        });
+    return () => {
+      live = false;
+    };
+  }, [q.image, q.kind]);
+  function move(from: number, to: number) {
+    const questions = quiz.questions.slice();
+    questions.splice(to, 0, ...questions.splice(from, 1));
+    edit({ questions });
+    select(to);
+  }
+  function add(next: Question) {
+    edit({ questions: [...quiz.questions, next] });
+    select(quiz.questions.length);
+  }
+  const multi = q.kind === "Multiple select";
+  return (
+    <div className="stack">
+      <div className="line">
+        <button
+          onClick={() =>
+            void persist(quiz)
+              .then(back)
+              .catch(() => {})
+          }
+        >
+          ← Save & close
+        </button>
+        <span role="status">{msg}</span>
+        <button
+          className="primary"
+          onClick={() => {
+            if (issue(q)) return status(issue(q));
+            reveal(false);
+            signImages(quiz)
+              .then((copy) => show(prepare(copy.questions[i], quiz.mix)))
+              .catch((e) => status(e.message));
+          }}
+        >
+          Student preview
+        </button>
+      </div>
+      <section className="sheet stack">
+        <input
+          className="titleField"
+          placeholder="Name your quiz"
+          value={quiz.title}
+          onChange={(e) => edit({ title: e.target.value })}
+        />
+        <div className="line">
+          {(["subject", "grade", "quarter"] as const).map((k) => (
+            <label key={k}>
+              {k}
+              <input
+                value={quiz[k]}
+                onChange={(e) => edit({ [k]: e.target.value })}
+              />
+            </label>
+          ))}
+        </div>
+        <div className="line">
+          {(["speed", "bonus", "mix", "shuffle"] as const).map((k, n) => (
+            <label key={k}>
+              <input
+                type="checkbox"
+                checked={quiz[k]}
+                onChange={() => edit({ [k]: !quiz[k] })}
+              />{" "}
+              {
+                [
+                  "Speed points",
+                  "Streak bonus",
+                  "Shuffle answers",
+                  "Shuffle questions",
+                ][n]
+              }
+            </label>
+          ))}
+        </div>
+      </section>
+      <div className="studio">
+        <aside className="stack">
+          {quiz.questions.map((item, n) => (
+            <button
+              key={n}
+              draggable
+              onDragStart={() => (drag.current = n)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => move(drag.current, n)}
+              aria-pressed={i === n}
+              onClick={() => select(n)}
+            >
+              {n + 1}. {item.kind} {issue(item) ? "•" : ""}
+              <small>{item.text.slice(0, 34)}</small>
+            </button>
+          ))}
+          <button className="primary" onClick={() => add(question())}>
+            ＋ Question
+          </button>
+        </aside>
+        <section className="sheet stack" key={i}>
+          <div className="line">
+            <label>
+              Question type
+              <select
+                value={q.kind}
+                onChange={(e) => {
+                  if (
+                    q.options.some((o) => o.text || o.image) ||
+                    q.key.length
+                  ) {
+                    if (!confirm("Replace the current choices and key?"))
+                      return;
+                  }
+                  const next = question(e.target.value as Kind);
+                  update({ kind: next.kind, options: next.options, key: [] });
+                }}
+              >
+                {kinds.map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Seconds
+              <input
+                type="number"
+                min={5}
+                max={120}
+                value={q.seconds}
+                onChange={(e) => update({ seconds: +e.target.value })}
+              />
+            </label>
+            {graded(q) && (
+              <label>
+                Points
+                <select
+                  value={q.points}
+                  onChange={(e) => update({ points: +e.target.value })}
+                >
+                  <option value={1000}>Standard</option>
+                  <option value={2000}>Double</option>
+                </select>
+              </label>
+            )}
+          </div>
+          <textarea
+            placeholder="Ask your question…"
+            value={q.text}
+            onChange={(e) => update({ text: e.target.value })}
+          />
+          <p>
+            Drop, paste or upload a picture. Choose square crop before
+            uploading.
+          </p>
+          <Upload
+            path={q.image}
+            change={(v) =>
+              update({
+                image: v,
+                ...(q.kind === "Pin image" ? { key: [] } : {}),
+              })
+            }
+          />
+          {src && (
+            <Picture src={src} point={q.key} mark={(key) => update({ key })} />
+          )}
+          {q.kind === "Type answer" && (
+            <input
+              placeholder="Accepted answers separated by |"
+              value={q.key.join("|")}
+              onChange={(e) => update({ key: e.target.value.split("|") })}
+            />
+          )}
+          {q.kind === "Puzzle" && (
+            <p>
+              Enter items in the correct sequence. Students receive shuffled
+              items.
+            </p>
+          )}
+          {q.options.map((o, n) => {
+            const patch = (values: Partial<typeof o>) =>
+              update({
+                options: current.current.questions[i].options.map((x) =>
+                  x.id === o.id ? { ...x, ...values } : x,
+                ),
+              });
+            return (
+              <div className="option stack" key={o.id}>
+                <div className="line">
+                  {graded(q) && !["Puzzle", "Matching"].includes(q.kind) && (
+                    <label>
+                      <input
+                        type={multi ? "checkbox" : "radio"}
+                        checked={q.key.includes(o.id)}
+                        onChange={() =>
+                          update({
+                            key: multi
+                              ? q.key.includes(o.id)
+                                ? q.key.filter((k) => k !== o.id)
+                                : [...q.key, o.id]
+                              : [o.id],
+                          })
+                        }
+                      />{" "}
+                      Correct
+                    </label>
+                  )}
+                  <input
+                    disabled={q.kind === "True / false"}
+                    placeholder={"Choice " + (n + 1)}
+                    value={o.text}
+                    onChange={(e) => patch({ text: e.target.value })}
+                  />
+                  {q.kind === "Matching" && (
+                    <input
+                      placeholder="Pair"
+                      value={o.match}
+                      onChange={(e) => patch({ match: e.target.value })}
+                    />
+                  )}
+                  {q.options.length > 2 && (
+                    <button
+                      onClick={() =>
+                        update({
+                          options: q.options.filter((x) => x !== o),
+                          key: q.key.filter((k) => k !== o.id),
+                        })
+                      }
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <Upload path={o.image} change={(image) => patch({ image })} />
+              </div>
+            );
+          })}
+          {!!q.options.length &&
+            q.kind !== "True / false" &&
+            q.options.length < 6 && (
+              <button
+                onClick={() => update({ options: [...q.options, option()] })}
+              >
+                ＋ Add choice
+              </button>
+            )}
+          <textarea
+            placeholder="Explanation after reveal"
+            value={q.note}
+            onChange={(e) => update({ note: e.target.value })}
+          />
+          <p>{issue(q) || "✓ Ready to play"}</p>
+          <div className="line">
+            <button disabled={!i} onClick={() => move(i, i - 1)}>
+              ↑
+            </button>
+            <button
+              disabled={i === quiz.questions.length - 1}
+              onClick={() => move(i, i + 1)}
+            >
+              ↓
+            </button>
+            <button onClick={() => add(structuredClone(q))}>Duplicate</button>
+            <button
+              disabled={quiz.questions.length === 1}
+              onClick={() => {
+                edit({ questions: quiz.questions.filter((_, n) => n !== i) });
+                select(Math.max(0, i - 1));
+              }}
+            >
+              Delete question
+            </button>
+          </div>
+        </section>
+      </div>
+      {preview && (
+        <div className="overlay">
+          <section className="sheet stack">
+            <button onClick={() => show(undefined)}>Close preview</button>
+            <Response q={preview} send={() => reveal(true)} />
+            {seen && (
+              <p>
+                Key · {describe(preview, preview.key) || "Ungraded"}{" "}
+                {preview.note}
+              </p>
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

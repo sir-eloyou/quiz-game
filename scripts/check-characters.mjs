@@ -1,4 +1,6 @@
 // Sanity check for the generated character GLBs: node names, clips and triangle counts.
+import { AnimationMixer } from "three";
+import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,11 +8,27 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIR = path.resolve(__dirname, "../public/characters");
-const IDS = ["fox", "panda", "dino", "robot", "cat", "penguin", "frog", "astronaut"];
+const IDS = [
+  "fox",
+  "panda",
+  "dino",
+  "robot",
+  "cat",
+  "penguin",
+  "frog",
+  "astronaut",
+];
 const loader = new GLTFLoader();
 
 function parseGlb(buf) {
-  return new Promise((resolve, reject) => loader.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), "", resolve, reject));
+  return new Promise((resolve, reject) =>
+    loader.parse(
+      buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
+      "",
+      resolve,
+      reject,
+    ),
+  );
 }
 
 for (const id of IDS) {
@@ -25,8 +43,51 @@ for (const id of IDS) {
       tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
     }
   });
-  const need = ["Character", "Torso", "Head", "ArmL", "ArmR", "LegL", "LegR", "Item_hat", "Item_glasses", "Item_crown"];
+  const need = [
+    "Character",
+    "Torso",
+    "Head",
+    "ArmL",
+    "ArmR",
+    "LegL",
+    "LegR",
+    "Item_hat",
+    "Item_glasses",
+    "Item_crown",
+  ];
   const missing = need.filter((n) => !names.includes(n));
-  const anims = gltf.animations.map((a) => `${a.name}(${a.duration}s,${a.tracks.length}t)`);
-  console.log(`${id}: ${(buf.byteLength / 1024).toFixed(1)}KB, ~${Math.round(tris)} tris, missing=[${missing.join(",")}], clips=${anims.join(" ")}`);
+  assert.deepEqual(missing, []);
+  // Evaluate each clip against the loaded scene, including after a rapid swap.
+  const mixer = new AnimationMixer(gltf.scene);
+  const pose = () => {
+    const result = [];
+    gltf.scene.traverse((node) =>
+      result.push(...node.position, ...node.quaternion),
+    );
+    return result;
+  };
+  for (const name of [
+    "Idle",
+    "Cheer",
+    "Top move",
+    "Wave",
+    "Win",
+    "Bow",
+    "Cheer",
+  ]) {
+    mixer.stopAllAction();
+    const clip = gltf.animations.find((animation) => animation.name === name);
+    assert.ok(clip, id + " lacks " + name);
+    mixer.clipAction(clip).reset().play();
+    mixer.update(0);
+    const before = pose();
+    mixer.update(0.32);
+    assert.notDeepEqual(pose(), before, id + " did not move for " + name);
+  }
+  const anims = gltf.animations.map(
+    (a) => `${a.name}(${a.duration}s,${a.tracks.length}t)`,
+  );
+  console.log(
+    `${id}: ${(buf.byteLength / 1024).toFixed(1)}KB, ~${Math.round(tris)} tris, missing=[${missing.join(",")}], clips=${anims.join(" ")}`,
+  );
 }

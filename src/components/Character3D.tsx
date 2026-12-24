@@ -171,6 +171,7 @@ export default function Character3D({
         <directionalLight position={[-3, 2, -2]} intensity={1.1} color="#a9b8ff" />
         <Suspense fallback={null}>
           <CharacterRig
+            key={characterId}
             characterId={characterId}
             color={color ?? "orange"}
             item={item ?? "none"}

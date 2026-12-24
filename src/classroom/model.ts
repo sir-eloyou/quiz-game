@@ -1,0 +1,225 @@
+import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import type { CharacterLook } from "@/lib/characters";
+export const kinds = [
+  "Multiple choice",
+  "True / false",
+  "Multiple select",
+  "Type answer",
+  "Puzzle",
+  "Image quiz",
+  "Poll",
+  "Matching",
+  "Pin image",
+  "Word cloud",
+] as const;
+export type Kind = (typeof kinds)[number];
+export type Option = {
+  id: string;
+  text: string;
+  match: string;
+  path?: string;
+  image?: string;
+};
+export type Question = {
+  kind: Kind;
+  text: string;
+  path?: string;
+  image?: string;
+  options: Option[];
+  key: string[];
+  seconds: number;
+  points: number;
+  note: string;
+  bank?: string[];
+};
+export type Quiz = {
+  id: string;
+  title: string;
+  subject: string;
+  grade: string;
+  quarter: string;
+  questions: Question[];
+  speed: boolean;
+  bonus: boolean;
+  shuffle: boolean;
+  mix: boolean;
+  archived?: boolean;
+};
+export type Student = { id: string; name: string };
+export type Group = {
+  id: string;
+  name: string;
+  students: Student[];
+  archived?: boolean;
+};
+export type Answer = {
+  value: string[];
+  ms: number;
+  points: number;
+  correct: boolean | null;
+  streak: number;
+};
+export type Player = {
+  id: string;
+  student: string;
+  name: string;
+  score: number;
+  look: CharacterLook;
+  streak: number;
+  answers: Record<number, Answer>;
+};
+export type Game = {
+  code: string;
+  created: string;
+  phase: string;
+  quiz: Quiz;
+  roster: Group;
+  players: Player[];
+  archived: boolean;
+};
+export type Row = Omit<Player, "answers" | "student"> & {
+  previous: number;
+  answered: boolean;
+  last?: Answer;
+};
+export type State = {
+  idx: number;
+  phase: string;
+  mine: string;
+  host: boolean;
+  title: string;
+  total: number;
+  left: number;
+  q: Question;
+  board: Row[];
+};
+export const db = createBrowserSupabaseClient;
+export async function rpc<T>(op: string, args: object): Promise<T> {
+  const { data, error } = await db().rpc("classroom", { op, args });
+  if (error || data?.error) throw Error(error?.message || data.error);
+  return data;
+}
+export const option = (text = ""): Option => ({
+  id: crypto.randomUUID(),
+  text,
+  match: "",
+});
+export const question = (kind: Kind = kinds[0]): Question => ({
+  kind,
+  text: "",
+  key: [],
+  seconds: 30,
+  points: 1000,
+  note: "",
+  options:
+    kind === "True / false"
+      ? [option("True"), option("False")]
+      : ["Word cloud", "Pin image", "Type answer"].includes(kind)
+        ? []
+        : [option(), option()],
+});
+export const blank = (): Quiz => ({
+  id: crypto.randomUUID(),
+  title: "",
+  subject: "",
+  grade: "",
+  quarter: "",
+  speed: true,
+  bonus: false,
+  mix: false,
+  shuffle: false,
+  questions: [question()],
+});
+export const graded = (q: Question) => !["Poll", "Word cloud"].includes(q.kind);
+export function issue(q: Question) {
+  if (!q.text.trim()) return "Write a prompt.";
+  if (!Number.isInteger(q.seconds) || q.seconds < 5 || q.seconds > 120)
+    return "Set the timer between 5 and 120 seconds.";
+  if (["Image quiz", "Pin image"].includes(q.kind) && !q.image)
+    return "Upload an image.";
+  if (q.options.some((o) => !o.text.trim() && !o.image))
+    return "Fill each option.";
+  if (q.kind === "Matching")
+    return q.options.some((o) => !o.match.trim()) ||
+      new Set(q.options.map((o) => o.match.trim())).size !== q.options.length
+      ? "Enter distinct matching pairs."
+      : "";
+  if (q.kind === "Puzzle" || !graded(q)) return "";
+  if (q.kind === "Pin image")
+    return q.key.length === 2 ? "" : "Mark the target on the image.";
+  if (!q.key.some((k) => k.trim())) return "Choose a correct answer.";
+  if (q.kind === "Multiple select" && q.key.length < 2)
+    return "Select at least two correct answers.";
+  return "";
+}
+function shuffled<T>(items: T[]) {
+  const list = [...items];
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+export function prepare(q: Question, mix = true): Question {
+  const options = q.options;
+  const key =
+    q.kind === "Matching"
+      ? options.map((o) => o.match)
+      : q.kind === "Puzzle"
+        ? options.map((o) => o.id)
+        : q.key.map((k) => k.trim()).filter(Boolean);
+  return {
+    ...q,
+    key,
+    bank: q.kind === "Matching" ? shuffled(key) : [],
+    options:
+      q.kind === "Puzzle" ||
+      (mix && !["Matching", "True / false"].includes(q.kind))
+        ? shuffled(options)
+        : options,
+  };
+}
+export async function signImages(quiz: Quiz) {
+  const copy = structuredClone(quiz);
+  const fields = copy.questions
+    .flatMap((q) => [q, ...q.options])
+    .filter((o) => o.path || (o.image && !o.image.startsWith("https://")));
+  if (fields.length) {
+    const { data, error } = await db()
+      .storage.from("quiz-media")
+      .createSignedUrls(
+        fields.map((f) => f.path || f.image!),
+        86400,
+      );
+    if (error) throw error;
+    fields.forEach((o, i) => {
+      if (!data[i]?.signedUrl) throw Error("Replace the unavailable image.");
+      o.path = o.path || o.image;
+      o.image = data[i].signedUrl;
+    });
+  }
+  return copy;
+}
+export async function launch(quiz: Quiz, classId: string) {
+  if (!classId) throw Error("Choose a class first.");
+  if (!quiz.title.trim()) throw Error("Name the quiz first.");
+  quiz.questions.forEach((q, i) => {
+    if (issue(q)) throw Error("Question " + (i + 1) + " · " + issue(q));
+  });
+  const copy = await signImages(quiz);
+  copy.questions = (
+    copy.shuffle ? shuffled(copy.questions) : copy.questions
+  ).map((q) => prepare(q, copy.mix));
+  const code = await rpc<string>("host", { classId, quiz: copy });
+  location.assign("/room/" + code);
+}
+export const describe = (q: Question, values: string[] = []) =>
+  values
+    .map(
+      (v) =>
+        q.options.find((o) => o.id === v)?.text ||
+        (q.options.some((o) => o.id === v)
+          ? "Image " + (1 + q.options.findIndex((o) => o.id === v))
+          : v),
+    )
+    .join(" · ");

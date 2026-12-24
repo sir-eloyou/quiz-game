@@ -1,6 +1,13 @@
 "use client";
 
-import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
+import { useHeroMove } from "./useHeroMove";
+import {
+  Component,
+  useCallback,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import dynamic from "next/dynamic";
 import { CharacterPicture } from "@/components/CharacterPicture";
 import {
@@ -18,9 +25,15 @@ import {
 } from "@/lib/characters";
 
 // The 3D preview is loaded only in the browser, and only after a WebGL check passes.
-const CharacterPreview3D = dynamic(() => import("@/components/CharacterPreview3D"), { ssr: false, loading: () => null });
+const CharacterPreview3D = dynamic(
+  () => import("@/components/CharacterPreview3D"),
+  { ssr: false, loading: () => null },
+);
 
-class PreviewErrorBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
+class PreviewErrorBoundary extends Component<
+  { children: ReactNode; onError: () => void },
+  { failed: boolean }
+> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -33,7 +46,7 @@ class PreviewErrorBoundary extends Component<{ children: ReactNode; onError: () 
   }
 }
 
-export function HeroModel({value}: {value: CharacterLook}) {
+export function HeroModel({ value }: { value: CharacterLook }) {
   const [canRender3D, setCanRender3D] = useState(false);
   const [failed3d, setFailed3d] = useState(false);
   const [loadedChar, setLoadedChar] = useState<CharacterId | null>(null);
@@ -58,34 +71,48 @@ export function HeroModel({value}: {value: CharacterLook}) {
   // The picture shows until the 3D model is ready (or forever if WebGL is not available).
   const showPicture = !show3d || loadedChar !== value.characterId;
 
-  const [cheer, setCheer] = useState(false);
-  useEffect(() => {
-    if (!cheer) return;
-    const timer = setTimeout(() => setCheer(false), 1550);
-    return () => clearTimeout(timer);
-  }, [cheer]);
+  const { move, perform } = useHeroMove(
+    value.characterId,
+    show3d && showPicture,
+  );
 
   return (
-    <button type="button" className={`hero-model ${cheer && showPicture ? "hop" : ""}`}
-      aria-label={`Cheer with ${characterName(value.characterId)}`}
-      onClick={() => setCheer(true)}>
-          {showPicture ? (
-            <div className="absolute inset-0 grid place-items-center">
-              <CharacterPicture
-                characterId={value.characterId}
-                color={value.color}
-                item={value.item}
-                className="h-4/5 w-4/5"
-              />
-            </div>
-          ) : null}
-          {show3d ? (
-            <div className="absolute inset-0">
-              <PreviewErrorBoundary onError={handleError}>
-                <CharacterPreview3D look={value} cheer={cheer} onReady={handleReady} />
-              </PreviewErrorBoundary>
-            </div>
-          ) : null}
+    <button
+      type="button"
+      className="hero-model"
+      data-move={move}
+      aria-label={`Random move with ${characterName(value.characterId)}`}
+      onClick={perform}
+    >
+      {move !== "Idle" && (
+        <span className="move-tag" role="status">
+          {move === "Top move" ? "Spin" : move}!
+        </span>
+      )}
+      {showPicture ? (
+        <div
+          key={move}
+          className={`absolute inset-0 grid place-items-center ${move === "Idle" ? "" : "hop"}`}
+        >
+          <CharacterPicture
+            characterId={value.characterId}
+            color={value.color}
+            item={value.item}
+            className="h-4/5 w-4/5"
+          />
+        </div>
+      ) : null}
+      {show3d ? (
+        <div className="absolute inset-0">
+          <PreviewErrorBoundary onError={handleError}>
+            <CharacterPreview3D
+              look={value}
+              move={move}
+              onReady={handleReady}
+            />
+          </PreviewErrorBoundary>
+        </div>
+      ) : null}
     </button>
   );
 }
@@ -98,7 +125,11 @@ export function CharacterPicker({
   onChange: (next: CharacterLook) => void;
 }) {
   function setCharacter(characterId: CharacterId) {
-    onChange({ ...value, characterId, color: characterDefaultColor(characterId) });
+    onChange({
+      ...value,
+      characterId,
+      color: characterDefaultColor(characterId),
+    });
   }
   function setColor(color: CharacterColorId) {
     onChange({ ...value, color });
@@ -107,14 +138,19 @@ export function CharacterPicker({
     onChange({ ...value, item });
   }
   function reset() {
-    onChange({ ...value, color: characterDefaultColor(value.characterId), item: "none" });
+    onChange({
+      ...value,
+      color: characterDefaultColor(value.characterId),
+      item: "none",
+    });
   }
 
   return (
     <section className="mt-6" aria-label="Pick your character">
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-display text-lg font-semibold text-white">
-          Pick your character <span className="text-sm font-normal text-white/50">(optional)</span>
+          Pick your character{" "}
+          <span className="text-sm font-normal text-white/50">(optional)</span>
         </h2>
         <button
           type="button"
@@ -127,15 +163,23 @@ export function CharacterPicker({
 
       {/* One 3D preview that turns and plays Idle. */}
       <div className="hero-preview mt-3 rounded-3xl border border-white/10 bg-stage-900/60 p-3">
-        <div className="picker-stage"><HeroModel value={value} /></div>
-        <p className="text-center font-display text-base font-bold text-white">{characterName(value.characterId)}</p>
+        <div className="picker-stage">
+          <HeroModel value={value} />
+        </div>
+        <p className="text-center font-display text-base font-bold text-white">
+          {characterName(value.characterId)}
+        </p>
         <p className="mt-0.5 text-center text-xs text-white/50">
-          {colorLabel(value.color)} · {itemLabel(value.item)} · Tap to cheer
+          {colorLabel(value.color)} · {itemLabel(value.item)} · Tap for a move
         </p>
       </div>
 
       {/* 8 characters. */}
-      <div className="mt-3 grid grid-cols-4 gap-2" role="group" aria-label="Characters">
+      <div
+        className="mt-3 grid grid-cols-4 gap-2"
+        role="group"
+        aria-label="Characters"
+      >
         {CHARACTERS.map((c) => {
           const selected = c.id === value.characterId;
           return (
@@ -151,8 +195,14 @@ export function CharacterPicker({
                   : "border-white/10 bg-white/5 hover:border-white/25 hover:bg-white/10"
               }`}
             >
-              <CharacterPicture characterId={c.id} className="h-10 w-10" title={c.name} />
-              <span className={`font-display text-[11px] leading-none font-bold ${selected ? "text-sun-400" : "text-white/75"}`}>
+              <CharacterPicture
+                characterId={c.id}
+                className="h-10 w-10"
+                title={c.name}
+              />
+              <span
+                className={`font-display text-[11px] leading-none font-bold ${selected ? "text-sun-400" : "text-white/75"}`}
+              >
                 {c.name}
               </span>
             </button>
@@ -163,7 +213,11 @@ export function CharacterPicker({
       {/* Outfit color row. */}
       <div className="colors mt-4">
         <p className="text-sm font-bold text-white/80">Outfit color</p>
-        <div className="mt-2 flex items-center gap-1" role="group" aria-label="Outfit color">
+        <div
+          className="mt-2 flex items-center gap-1"
+          role="group"
+          aria-label="Outfit color"
+        >
           {CHARACTER_COLORS.map((c) => {
             const selected = c.id === value.color;
             return (
@@ -179,7 +233,12 @@ export function CharacterPicker({
               >
                 <span
                   className="block h-7 w-7 rounded-full"
-                  style={{ backgroundColor: c.hex, boxShadow: selected ? "0 0 0 2px rgba(255,255,255,0.35)" : undefined }}
+                  style={{
+                    backgroundColor: c.hex,
+                    boxShadow: selected
+                      ? "0 0 0 2px rgba(255,255,255,0.35)"
+                      : undefined,
+                  }}
                 />
               </button>
             );
@@ -190,7 +249,11 @@ export function CharacterPicker({
       {/* One item. */}
       <div className="mt-3">
         <p className="text-sm font-bold text-white/80">Item</p>
-        <div className="mt-2 grid grid-cols-4 gap-2" role="group" aria-label="Item">
+        <div
+          className="mt-2 grid grid-cols-4 gap-2"
+          role="group"
+          aria-label="Item"
+        >
           {CHARACTER_ITEMS.map((it) => {
             const selected = it.id === value.item;
             return (

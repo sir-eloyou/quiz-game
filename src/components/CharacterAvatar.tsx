@@ -1,6 +1,13 @@
 "use client";
 
-import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
+import { useHeroMove } from "./useHeroMove";
+import {
+  Component,
+  useCallback,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import dynamic from "next/dynamic";
 import { CharacterPicture } from "@/components/CharacterPicture";
 import {
@@ -12,9 +19,15 @@ import {
   type CharacterItemId,
 } from "@/lib/characters";
 
-const Character3D = dynamic(() => import("@/components/Character3D"), { ssr: false, loading: () => null });
+const Character3D = dynamic(() => import("@/components/Character3D"), {
+  ssr: false,
+  loading: () => null,
+});
 
-class AvatarErrorBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
+class AvatarErrorBoundary extends Component<
+  { children: ReactNode; onError: () => void },
+  { failed: boolean }
+> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -49,7 +62,8 @@ export function CharacterAvatar({
   className?: string;
 }) {
   const cid = (isCharacterId(characterId) ? characterId : "fox") as CharacterId;
-  const ccol = (isCharacterColor(color) ? color : undefined) as CharacterColorId | undefined;
+  const ccol = (isCharacterColor(color) ? color : undefined) as
+    CharacterColorId | undefined;
   const citem = (isCharacterItem(item) ? item : "none") as CharacterItemId;
 
   const [canRender3D, setCanRender3D] = useState(false);
@@ -73,23 +87,47 @@ export function CharacterAvatar({
 
   const show3d = !forcePicture && size > 64 && canRender3D && !failed;
 
+  const { move, perform } = useHeroMove(cid);
+  const action = move === "Idle" ? clip : move;
+  const controls = {
+    role: "button",
+    tabIndex: 0,
+    "aria-label": "Random move with " + cid,
+    onClick: perform,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        perform();
+      }
+    },
+  };
   if (!show3d) {
     return (
-      <div className={className} data-reaction={clip} style={{ width: size, height: size }}>
-        <CharacterPicture characterId={cid} color={ccol} item={citem} className="h-full w-full" />
+      <div
+        {...controls}
+        className={className}
+        data-reaction={action}
+        style={{ width: size, height: size }}
+      >
+        <CharacterPicture
+          characterId={cid}
+          color={ccol}
+          item={citem}
+          className="h-full w-full"
+        />
       </div>
     );
   }
 
   return (
-    <div className={className}>
+    <div {...controls} className={className}>
       <AvatarErrorBoundary onError={handleError}>
         <Character3D
           characterId={cid}
           color={ccol}
           item={citem}
-          clip={clip}
-          loop={loop}
+          clip={action}
+          loop={move === "Idle" && loop}
           turn={turn}
           size={size}
         />

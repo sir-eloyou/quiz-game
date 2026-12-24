@@ -1,138 +1,144 @@
 "use client";
-
-import { useCallback, useEffect, useRef, useState } from "react";
-
-export type SoundName = "start" | "tick" | "reveal" | "correct" | "wrong" | "finish";
-
-let audioCtx: AudioContext | null = null;
-
-function getAudioContext(): AudioContext | null {
-  if (typeof window === "undefined") return null;
-  const Ctor =
-    window.AudioContext ??
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctor) return null;
-  if (!audioCtx) audioCtx = new Ctor();
-  if (audioCtx.state === "suspended") {
-    void audioCtx.resume().catch(() => {});
+import { useEffect, useState, useRef, useCallback } from "react";
+export type SoundName =
+  "rise" | "start" | "reveal" | "correct" | "wrong" | "finish" | "tick";
+let ctx: AudioContext | undefined;
+const cache = new Map<string, Promise<AudioBuffer>>();
+const active = new Set<AudioBufferSourceNode>();
+function buffer(name: string) {
+  if (!cache.has(name)) {
+    const context = ctx!;
+    cache.set(
+      name,
+      fetch("/audio/" + name + ".mp3")
+        .then((r) => r.arrayBuffer())
+        .then((a) => context.decodeAudioData(a))
+        .catch((e) => {
+          cache.delete(name);
+          throw e;
+        }),
+    );
   }
-  return audioCtx;
+  return cache.get(name)!;
 }
-
-/** Call from a tap or click so the browser lets the game play sounds. */
 export function unlockAudio() {
   try {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    gain.gain.value = 0.0001;
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.02);
-  } catch {
-    // Sound is optional.
-  }
+    ctx ??= new AudioContext();
+    void ctx.resume().catch(() => {});
+  } catch {}
 }
-
-function beep(
-  ctx: AudioContext,
-  freq: number,
-  startAt: number,
-  duration: number,
-  type: OscillatorType,
-  volume: number,
-) {
-  const t0 = ctx.currentTime + startAt;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, t0);
-  gain.gain.setValueAtTime(0.0001, t0);
-  gain.gain.exponentialRampToValueAtTime(volume, t0 + 0.015);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(t0);
-  osc.stop(t0 + duration + 0.02);
+function stopEffects() {
+  for (const source of active) source.stop();
+  active.clear();
 }
-
-export function playSound(name: SoundName) {
-  try {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    switch (name) {
-      case "start":
-        beep(ctx, 523, 0, 0.12, "triangle", 0.16);
-        beep(ctx, 659, 0.1, 0.12, "triangle", 0.16);
-        beep(ctx, 784, 0.2, 0.18, "triangle", 0.16);
-        break;
-      case "tick":
-        beep(ctx, 880, 0, 0.06, "triangle", 0.07);
-        break;
-      case "reveal":
-        beep(ctx, 659, 0, 0.14, "triangle", 0.14);
-        beep(ctx, 880, 0.12, 0.22, "triangle", 0.14);
-        break;
-      case "correct":
-        beep(ctx, 523, 0, 0.12, "triangle", 0.16);
-        beep(ctx, 659, 0.1, 0.12, "triangle", 0.16);
-        beep(ctx, 784, 0.2, 0.12, "triangle", 0.16);
-        beep(ctx, 1047, 0.3, 0.3, "triangle", 0.16);
-        break;
-      case "wrong":
-        beep(ctx, 220, 0, 0.18, "sawtooth", 0.07);
-        beep(ctx, 165, 0.16, 0.28, "sawtooth", 0.07);
-        break;
-      case "finish":
-        beep(ctx, 523, 0, 0.12, "triangle", 0.16);
-        beep(ctx, 659, 0.12, 0.12, "triangle", 0.16);
-        beep(ctx, 784, 0.24, 0.12, "triangle", 0.16);
-        beep(ctx, 1047, 0.36, 0.4, "triangle", 0.16);
-        break;
-    }
-  } catch {
-    // Sound is optional.
-  }
-}
-
-const STORAGE_KEY = "quiz-sound";
-
 export function useQuizSounds() {
-  const [enabled, setEnabled] = useState(true);
-  const enabledRef = useRef(true);
-
+  const [enabled, set] = useState(true),
+    on = useRef(true);
   useEffect(() => {
     try {
-      const off = localStorage.getItem(STORAGE_KEY) === "off";
-      enabledRef.current = !off;
-      setEnabled(!off);
-    } catch {
-      // Ignore storage errors.
-    }
+      on.current = localStorage.getItem("quiz-sound") !== "off";
+      set(on.current);
+    } catch {}
+    window.addEventListener("pointerdown", unlockAudio);
+    window.addEventListener("keydown", unlockAudio);
+    return () => {
+      window.removeEventListener("pointerdown", unlockAudio);
+      window.removeEventListener("keydown", unlockAudio);
+      stopEffects();
+    };
   }, []);
-
-  const play = useCallback((name: SoundName) => {
-    if (enabledRef.current) playSound(name);
+  const play = useCallback(async (name: SoundName) => {
+    if (!on.current || document.hidden) return;
+    unlockAudio();
+    if (!ctx) return;
+    try {
+      const sound = await buffer(
+        name === "start" || name === "reveal" ? "correct" : name,
+      );
+      if (!on.current || ctx.state !== "running") return;
+      const src = ctx.createBufferSource(),
+        gain = ctx.createGain();
+      gain.gain.value = name === "tick" ? 0.25 : 0.63;
+      src.buffer = sound;
+      src.connect(gain).connect(ctx.destination);
+      active.add(src);
+      src.onended = () => active.delete(src);
+      src.start();
+    } catch {}
   }, []);
-
   const toggle = useCallback(() => {
-    setEnabled((prev) => {
-      const next = !prev;
-      enabledRef.current = next;
-      try {
-        localStorage.setItem(STORAGE_KEY, next ? "on" : "off");
-      } catch {
-        // Ignore storage errors.
-      }
-      if (next) {
-        unlockAudio();
-        playSound("reveal");
-      }
-      return next;
-    });
-  }, []);
-
+    on.current = !on.current;
+    set(on.current);
+    try {
+      localStorage.setItem("quiz-sound", on.current ? "on" : "off");
+    } catch {}
+    if (on.current) void play("correct");
+    else stopEffects();
+  }, [play]);
   return { enabled, toggle, play };
+}
+export function useMusic(quiet: boolean, finished: boolean) {
+  const [music, set] = useState(false);
+  const gain = useRef<GainNode | null>(null);
+  useEffect(() => {
+    try {
+      set(localStorage.getItem("quiz-music") === "on");
+    } catch {}
+  }, []);
+  useEffect(() => {
+    if (!music || finished) return;
+    let disposed = false,
+      source: AudioBufferSourceNode | undefined;
+    function start() {
+      if (document.hidden) {
+        if (source?.buffer) source.stop();
+        source = undefined;
+        return;
+      }
+      unlockAudio();
+      if (!ctx || source) return;
+      const context = ctx;
+      gain.current = context.createGain();
+      gain.current.gain.value = 0.14;
+      const node = (source = context.createBufferSource());
+      node.loop = true;
+      node.connect(gain.current).connect(context.destination);
+      buffer("loop")
+        .then((sound) => {
+          if (!disposed && node === source) {
+            node.buffer = sound;
+            node.start();
+          }
+        })
+        .catch(() => set(false));
+    }
+    start();
+    window.addEventListener("pointerdown", start);
+    document.addEventListener("visibilitychange", start);
+    return () => {
+      disposed = true;
+      if (source?.buffer) source.stop();
+      gain.current = null;
+      window.removeEventListener("pointerdown", start);
+      document.removeEventListener("visibilitychange", start);
+    };
+  }, [music, finished]);
+  useEffect(() => {
+    if (gain.current && ctx)
+      gain.current.gain.setTargetAtTime(
+        quiet ? 0.055 : 0.19,
+        ctx.currentTime,
+        0.18,
+      );
+  }, [quiet, music, finished]);
+  return {
+    music,
+    toggleMusic: () => {
+      unlockAudio();
+      set(!music);
+      try {
+        localStorage.setItem("quiz-music", music ? "off" : "on");
+      } catch {}
+    },
+  };
 }

@@ -14,7 +14,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function safeNext(value: FormDataEntryValue | null): string {
   const next = typeof value === "string" ? value : "";
   // Only allow same-site paths.
-  if (!next.startsWith("/") || next.startsWith("//")) return "/quizzes";
+  if (!next.startsWith("/") || next.startsWith("//")) return "/classroom";
   return next;
 }
 

@@ -324,12 +324,13 @@ export function HostLobby({
     const topMovers = new Set<string>();
     currentRanks.forEach((newRank, id) => {
       const prevRank = prevRanksRef.current.get(id);
-      if (prevRank != null && newRank < prevRank && newRank <= 3) {
+      if (prevRank != null && newRank < prevRank) {
         moved.add(id);
         topMovers.add(id);
       }
     });
     if (moved.size > 0) {
+      play("rise");
       setMovedUp((prev) => {
         const next = new Set(prev);
         moved.forEach((id) => next.add(id));
@@ -407,7 +408,7 @@ export function HostLobby({
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-[max(5rem,env(safe-area-inset-bottom))] sm:px-6">
       <div className="mt-5 flex items-center justify-end">
-        <SoundToggle enabled={soundOn} onToggle={toggleSound} />
+        <SoundToggle quiet={playing && !expired} finished={finished} enabled={soundOn} onToggle={toggleSound} />
       </div>
 
       {reconnecting ? (

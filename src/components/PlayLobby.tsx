@@ -290,8 +290,9 @@ export function PlayLobby({ code }: { code: string }) {
         prevRankRef.current = you.rank;
       } else {
         const prev = prevRankRef.current;
-        if (prev != null && you.rank < prev && you.rank <= 3 && !sessionStorage.getItem(tk)) {
+        if (prev != null && you.rank < prev && !sessionStorage.getItem(tk)) {
           setTopMoveActive(true);
+          play("rise");
           sessionStorage.setItem(tk, "1");
         }
         prevRankRef.current = you.rank;
@@ -397,7 +398,7 @@ export function PlayLobby({ code }: { code: string }) {
             <span className="tracking-[0.15em] text-white/85">{code}</span>
           </p>
         </div>
-        <SoundToggle enabled={soundOn} onToggle={toggleSound} />
+        <SoundToggle quiet={playing && !revealed} finished={finished} enabled={soundOn} onToggle={toggleSound} />
       </div>
 
       {reconnecting ? (
