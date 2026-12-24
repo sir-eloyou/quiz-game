@@ -82,7 +82,7 @@ export function JoinForm() {
   }
 
   return (
-    <div className="animate-pop rounded-3xl border border-white/10 bg-stage-800/80 p-6 shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
+    <div className="animate-pop rounded-3xl border border-white/10 bg-stage-800/80 p-5 shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
       <p className="font-display text-sm font-semibold tracking-widest text-sun-400 uppercase">Player join</p>
       <h1 className="mt-2 font-display text-3xl font-bold text-white">Join a game</h1>
       <p className="mt-2 text-white/70">Enter the code shown on the host screen, pick a nickname and a character.</p>

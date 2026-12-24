@@ -148,7 +148,7 @@ export function CharacterPicker({
       {/* Body color row. */}
       <div className="mt-4">
         <p className="text-sm font-bold text-white/80">Body color</p>
-        <div className="mt-2 flex items-center justify-between gap-1.5" role="group" aria-label="Body color">
+        <div className="mt-2 flex items-center gap-1" role="group" aria-label="Body color">
           {CHARACTER_COLORS.map((c) => {
             const selected = c.id === value.color;
             return (
@@ -158,7 +158,7 @@ export function CharacterPicker({
                 onClick={() => setColor(c.id)}
                 aria-pressed={selected}
                 aria-label={`Body color ${c.label}`}
-                className={`grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-full border-2 transition active:scale-90 ${
+                className={`grid h-11 min-w-0 flex-1 touch-manipulation place-items-center rounded-full border-2 transition active:scale-90 ${
                   selected ? "border-white" : "border-white/15"
                 }`}
               >

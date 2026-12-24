@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useAnimations, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import {
@@ -103,6 +103,21 @@ function CharacterRig({
   );
 }
 
+// Place the camera explicitly so the whole character (with its item) fits the preview box.
+function CameraSetup() {
+  const camera = useThree((state) => state.camera);
+  useLayoutEffect(() => {
+    const cam = camera as THREE.PerspectiveCamera;
+    cam.position.set(0, 1.2, 4.9);
+    cam.fov = 32;
+    cam.near = 0.1;
+    cam.far = 30;
+    cam.lookAt(0, 1.2, 0);
+    cam.updateProjectionMatrix();
+  }, [camera]);
+  return null;
+}
+
 export default function CharacterPreview3D({
   look,
   onReady,
@@ -113,10 +128,10 @@ export default function CharacterPreview3D({
   return (
     <Canvas
       dpr={[1, 1.5]}
-      camera={{ position: [0, 1.15, 4.9], fov: 32, near: 0.1, far: 30 }}
       gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
       style={{ width: "100%", height: "100%", touchAction: "pan-y" }}
     >
+      <CameraSetup />
       <ambientLight intensity={2.2} />
       <directionalLight position={[2.5, 5, 4]} intensity={2.4} />
       <directionalLight position={[-3, 2, -2]} intensity={1.1} color="#a9b8ff" />
