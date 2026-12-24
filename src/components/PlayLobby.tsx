@@ -8,9 +8,33 @@ import { AnswerShape } from "@/components/AnswerShape";
 import { useQuizSounds } from "@/lib/sounds";
 import { SoundToggle } from "@/components/SoundToggle";
 
-type StoredPlayer = { playerId: string; gameId: string; nickname: string; quizTitle?: string };
+type StoredPlayer = {
+  playerId: string;
+  gameId: string;
+  nickname: string;
+  quizTitle?: string;
+  characterId?: string;
+  characterColor?: string;
+  characterItem?: string;
+};
 
-type ScoreboardRow = { id: string; nickname: string; score: number; rank: number };
+type LobbyPlayer = {
+  id: string;
+  nickname: string;
+  character_id?: string;
+  character_color?: string;
+  character_item?: string;
+};
+
+type ScoreboardRow = {
+  id: string;
+  nickname: string;
+  score: number;
+  rank: number;
+  character_id?: string;
+  character_color?: string;
+  character_item?: string;
+};
 
 type YouResult = {
   answered: boolean;
@@ -19,6 +43,9 @@ type YouResult = {
   points: number | null;
   score: number;
   rank: number | null;
+  character_id?: string;
+  character_color?: string;
+  character_item?: string;
 };
 
 type CurrentQuestion = {
@@ -40,7 +67,7 @@ export function PlayLobby({ code }: { code: string }) {
   const { enabled: soundOn, toggle: toggleSound, play } = useQuizSounds();
   const [stored, setStored] = useState<StoredPlayer | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [players, setPlayers] = useState<{ id: string; nickname: string }[]>([]);
+  const [players, setPlayers] = useState<LobbyPlayer[]>([]);
   const [status, setStatus] = useState<string>("lobby");
   const [quizTitle, setQuizTitle] = useState<string>("");
   const [question, setQuestion] = useState<CurrentQuestion | null>(null);
@@ -80,11 +107,11 @@ export function PlayLobby({ code }: { code: string }) {
 
       const { data: ps } = await supabase
         .from("players")
-        .select("id, nickname")
+        .select("id, nickname, character_id, character_color, character_item")
         .eq("game_id", me.gameId)
         .order("joined_at", { ascending: true });
       if (cancelled) return;
-      if (ps) setPlayers(ps as { id: string; nickname: string }[]);
+      if (ps) setPlayers(ps as LobbyPlayer[]);
 
       const { data } = await supabase.rpc("get_current_question", {
         p_game_id: me.gameId,
@@ -119,10 +146,10 @@ export function PlayLobby({ code }: { code: string }) {
         async () => {
           const { data } = await supabase
             .from("players")
-            .select("id, nickname")
+            .select("id, nickname, character_id, character_color, character_item")
             .eq("game_id", me.gameId)
             .order("joined_at", { ascending: true });
-          if (!cancelled && data) setPlayers(data as { id: string; nickname: string }[]);
+          if (!cancelled && data) setPlayers(data as LobbyPlayer[]);
         },
       )
       .subscribe((channelStatus) => {
@@ -137,7 +164,6 @@ export function PlayLobby({ code }: { code: string }) {
 
     const onOnline = () => {
       setOffline(false);
-      setNow(Date.now());
       void refreshAll();
     };
     const onOffline = () => setOffline(true);
