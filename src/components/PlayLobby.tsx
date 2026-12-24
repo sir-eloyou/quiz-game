@@ -137,11 +137,15 @@ export function PlayLobby({ code }: { code: string }) {
 
     const onOnline = () => {
       setOffline(false);
+      setNow(Date.now());
       void refreshAll();
     };
     const onOffline = () => setOffline(true);
     const onVisible = () => {
-      if (document.visibilityState === "visible") void refreshAll();
+      if (document.visibilityState === "visible") {
+        setNow(Date.now());
+        void refreshAll();
+      }
     };
 
     window.addEventListener("online", onOnline);
@@ -183,7 +187,7 @@ export function PlayLobby({ code }: { code: string }) {
     if (!question?.question_started_at || !question.time_limit) return question?.time_limit ?? 0;
     const start = new Date(question.question_started_at).getTime();
     const elapsed = Math.floor((now - start) / 1000);
-    return Math.max(0, question.time_limit - elapsed);
+    return Math.min(question.time_limit, Math.max(0, question.time_limit - elapsed));
   }
 
   const remaining = remainingSeconds();
