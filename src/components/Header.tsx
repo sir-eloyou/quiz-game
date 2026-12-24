@@ -18,6 +18,12 @@ export async function Header() {
       </Link>
 
       <nav className="flex items-center gap-2 text-sm font-bold">
+        <Link
+          href="/join"
+          className="rounded-full px-3 py-2 text-white/80 transition hover:bg-white/10 hover:text-white"
+        >
+          Join game
+        </Link>
         {user ? (
           <>
             <Link
