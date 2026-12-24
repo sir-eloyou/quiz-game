@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { endGameAction } from "@/app/games/actions";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { answerStyle } from "@/lib/answer";
 import { AnswerShape } from "@/components/AnswerShape";
+import { useQuizSounds, unlockAudio } from "@/lib/sounds";
+import { SoundToggle } from "@/components/SoundToggle";
 
 type Player = { id: string; nickname: string; joined_at: string; score: number };
 type QuestionOption = { id: string; text: string; is_correct: boolean; position: number };
 type Question = { id: string; text: string; time_limit: number; position: number; options: QuestionOption[] | null };
+type BrowserClient = ReturnType<typeof createBrowserSupabaseClient>;
 
 export function HostLobby({
   gameId,
@@ -31,6 +34,7 @@ export function HostLobby({
   questions: Question[];
 }) {
   const router = useRouter();
+  const { enabled: soundOn, toggle: toggleSound, play } = useQuizSounds();
   const [players, setPlayers] = useState<Player[]>(initialPlayers);
   const [status, setStatus] = useState(initialStatus);
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
@@ -40,8 +44,13 @@ export function HostLobby({
   const [starting, setStarting] = useState(false);
   const [advancing, setAdvancing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [channelDown, setChannelDown] = useState(false);
   const [now, setNow] = useState(Date.now());
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const revealSoundRef = useRef<string | null>(null);
+  const lastTickRef = useRef<number | null>(null);
+  const finishSoundRef = useRef(false);
 
   const totalQuestions = questions.length;
   const currentQuestion = questions[currentIndex] ?? null;
@@ -53,31 +62,123 @@ export function HostLobby({
     return Math.max(0, (currentQuestion.time_limit ?? 0) - elapsed);
   }
 
+  const refreshState = useCallback(
+    async (supabase: BrowserClient) => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      const { data: game } = await supabase
+        .from("games")
+        .select("status, current_question_index, question_started_at")
+        .eq("id", gameId)
+        .maybeSingle();
+      const g = game as { status: string; current_question_index: number; question_started_at: string | null } | null;
+      if (g) {
+        setStatus(g.status);
+        setCurrentIndex(g.current_question_index);
+        setStartedAt(g.question_started_at);
+      }
+      const { data: ps } = await supabase
+        .from("players")
+        .select("id, nickname, joined_at, score")
+        .eq("game_id", gameId)
+        .order("joined_at", { ascending: true });
+      if (ps) setPlayers(ps as Player[]);
+      const idx = g?.current_question_index ?? null;
+      const qid = idx != null ? questions[idx]?.id : null;
+      if (g?.status === "playing" && qid) {
+        const { count } = await supabase
+          .from("answers")
+          .select("id", { count: "exact", head: true })
+          .eq("game_id", gameId)
+          .eq("question_id", qid);
+        setAnsweredCount(count ?? 0);
+      }
+    },
+    [gameId, questions],
+  );
+
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
     const channel = supabase
       .channel(`host-game:${gameId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "players", filter: `game_id=eq.${gameId}` }, async () => {
-        const { data } = await supabase.from("players").select("id, nickname, joined_at, score").eq("game_id", gameId).order("joined_at", { ascending: true });
-        if (data) setPlayers(data as Player[]);
-      })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "games", filter: `id=eq.${gameId}` }, (payload) => {
-        const n = payload.new as { status?: string; current_question_index?: number; question_started_at?: string | null };
-        if (n.status) setStatus(n.status);
-        if (typeof n.current_question_index === "number") setCurrentIndex(n.current_question_index);
-        if (n.question_started_at !== undefined) setStartedAt(n.question_started_at);
-      })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "answers", filter: `game_id=eq.${gameId}` }, async () => {
-        if (!currentQuestion) return;
-        const { count } = await supabase.from("answers").select("id", { count: "exact", head: true }).eq("game_id", gameId).eq("question_id", currentQuestion.id);
-        setAnsweredCount(count ?? 0);
-      })
-      .subscribe();
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "players", filter: `game_id=eq.${gameId}` },
+        async () => {
+          const { data } = await supabase
+            .from("players")
+            .select("id, nickname, joined_at, score")
+            .eq("game_id", gameId)
+            .order("joined_at", { ascending: true });
+          if (data) setPlayers(data as Player[]);
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "games", filter: `id=eq.${gameId}` },
+        (payload) => {
+          const n = payload.new as { status?: string; current_question_index?: number; question_started_at?: string | null };
+          if (n.status) setStatus(n.status);
+          if (typeof n.current_question_index === "number") setCurrentIndex(n.current_question_index);
+          if (n.question_started_at !== undefined) setStartedAt(n.question_started_at);
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "answers", filter: `game_id=eq.${gameId}` },
+        async (payload) => {
+          const row = payload.new as { question_id?: string };
+          const qid = row.question_id ?? currentQuestion?.id;
+          if (!qid) return;
+          const { count } = await supabase
+            .from("answers")
+            .select("id", { count: "exact", head: true })
+            .eq("game_id", gameId)
+            .eq("question_id", qid);
+          setAnsweredCount(count ?? 0);
+        },
+      )
+      .subscribe((channelStatus) => {
+        if (channelStatus === "SUBSCRIBED") {
+          setChannelDown(false);
+          void refreshState(supabase);
+        } else if (channelStatus === "CHANNEL_ERROR" || channelStatus === "TIMED_OUT") {
+          setChannelDown(true);
+        }
+      });
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [gameId, currentQuestion?.id]);
+  }, [gameId, currentQuestion?.id, refreshState]);
+
+  // Refresh after a reconnect, when the tab becomes visible, and as a safety net.
+  useEffect(() => {
+    const supabase = createBrowserSupabaseClient();
+    const refresh = () => {
+      void refreshState(supabase);
+    };
+    const onOnline = () => {
+      setOffline(false);
+      refresh();
+    };
+    const onOffline = () => setOffline(true);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    document.addEventListener("visibilitychange", onVisible);
+    if (typeof navigator !== "undefined") setOffline(!navigator.onLine);
+    const poll = setInterval(() => {
+      if (navigator.onLine) refresh();
+    }, 4000);
+    return () => {
+      clearInterval(poll);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [refreshState]);
 
   // Refresh answered count when question changes.
   useEffect(() => {
@@ -92,7 +193,7 @@ export function HostLobby({
       .eq("game_id", gameId)
       .eq("question_id", currentQuestion.id)
       .then(({ count }) => setAnsweredCount(count ?? 0));
-  }, [gameId, status, currentQuestion?.id]);
+  }, [gameId, status, currentQuestion]);
 
   // Timer tick.
   useEffect(() => {
@@ -102,10 +203,49 @@ export function HostLobby({
     };
   }, []);
 
+  // Reset per-question sound markers.
+  useEffect(() => {
+    revealSoundRef.current = null;
+    lastTickRef.current = null;
+  }, [currentQuestion?.id]);
+
+  const finished = status === "finished";
+  const playing = status === "playing";
+  const remaining = remainingSeconds();
+  const expired = playing && remaining <= 0;
+  const timeLimit = currentQuestion?.time_limit ?? 0;
+  const progress = timeLimit > 0 ? Math.min(100, Math.max(0, (remaining / timeLimit) * 100)) : 0;
+
+  // Tick and reveal sounds.
+  useEffect(() => {
+    if (!playing || !currentQuestion) return;
+    if (expired) {
+      if (revealSoundRef.current !== currentQuestion.id) {
+        revealSoundRef.current = currentQuestion.id;
+        play("reveal");
+      }
+      return;
+    }
+    if (remaining > 0 && remaining <= 5 && lastTickRef.current !== remaining) {
+      lastTickRef.current = remaining;
+      play("tick");
+    }
+  }, [playing, expired, remaining, currentQuestion, play]);
+
+  // Finish sound.
+  useEffect(() => {
+    if (finished && !finishSoundRef.current) {
+      finishSoundRef.current = true;
+      play("finish");
+    }
+    if (status === "lobby") finishSoundRef.current = false;
+  }, [finished, status, play]);
+
   async function handleStart() {
     if (starting) return;
     setStarting(true);
     setError(null);
+    unlockAudio();
     const supabase = createBrowserSupabaseClient();
     const { error: rpcError } = await supabase.rpc("start_game", { p_game_id: gameId });
     if (rpcError) {
@@ -113,6 +253,7 @@ export function HostLobby({
       setStarting(false);
       return;
     }
+    play("start");
     setStarting(false);
   }
 
@@ -130,6 +271,8 @@ export function HostLobby({
     const row = (data ?? {}) as { finished?: boolean };
     if (row.finished) {
       setStatus("finished");
+    } else {
+      play("start");
     }
     setAdvancing(false);
   }
@@ -148,21 +291,32 @@ export function HostLobby({
     router.refresh();
   }
 
-  const finished = status === "finished";
-  const playing = status === "playing";
-  const remaining = remainingSeconds();
-  const expired = playing && remaining <= 0;
-
   const ranked = [...players]
     .sort((a, b) => b.score - a.score || a.joined_at.localeCompare(b.joined_at))
     .map((p, i) => ({ ...p, rank: i + 1 }));
   const top3 = ranked.slice(0, 3);
+  const reconnecting = offline || channelDown;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 pb-20 sm:px-6">
-      <div className="mt-6 rounded-[2rem] border border-white/10 bg-stage-800/70 p-6 text-center shadow-2xl shadow-black/40 sm:p-10">
+    <main className="mx-auto w-full max-w-3xl px-4 pb-[max(5rem,env(safe-area-inset-bottom))] sm:px-6">
+      <div className="mt-5 flex items-center justify-end">
+        <SoundToggle enabled={soundOn} onToggle={toggleSound} />
+      </div>
+
+      {reconnecting ? (
+        <div
+          role="status"
+          className="mt-3 rounded-2xl border border-sun-400/40 bg-sun-400/15 px-4 py-2.5 text-center text-sm font-bold text-sun-400"
+        >
+          Connection lost. Reconnecting…
+        </div>
+      ) : null}
+
+      <div className="mt-3 rounded-[2rem] border border-white/10 bg-stage-800/70 p-5 text-center shadow-2xl shadow-black/40 sm:p-10">
         <p className="font-display text-sm font-semibold tracking-[0.2em] text-sun-400 uppercase">Join code</p>
-        <p className="mt-2 font-display text-6xl font-bold tracking-[0.25em] text-white sm:text-7xl">{joinCode}</p>
+        <p className="mt-2 font-display text-5xl font-bold tracking-[0.12em] text-white sm:text-7xl sm:tracking-[0.25em]">
+          {joinCode}
+        </p>
         <p className="mt-3 text-white/65">Players enter this code on their phone to join.</p>
         <p className="mt-1 text-sm text-white/50">{quizTitle}</p>
       </div>
@@ -206,10 +360,21 @@ export function HostLobby({
                 Question {currentIndex + 1} of {totalQuestions}
               </p>
               <div className="flex items-center gap-2">
-                <span className={`font-display text-2xl font-bold ${expired ? "text-answer-red" : "text-sun-400"}`}>
+                <span
+                  role="timer"
+                  className={`font-display text-2xl font-bold tabular-nums ${expired ? "text-answer-red" : "text-sun-400"}`}
+                >
                   {remaining}s
                 </span>
               </div>
+            </div>
+            <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+              <div
+                className={`h-full rounded-full transition-[width] duration-500 ease-linear ${
+                  expired ? "bg-answer-red" : remaining <= 5 ? "bg-sun-400" : "bg-answer-green"
+                }`}
+                style={{ width: `${progress}%` }}
+              />
             </div>
             <p className="mt-3 font-display text-xl font-semibold text-white">{currentQuestion.text}</p>
             <p className="mt-2 text-sm text-white/60">
