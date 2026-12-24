@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { deleteQuizAction, saveQuizAction } from "@/app/quizzes/actions";
+import { HostQuizButton } from "@/components/HostQuizButton";
 import { PreviewPanel, type PreviewQuestion } from "@/components/PreviewPanel";
 import { QuestionCard } from "@/components/QuestionCard";
 import {
@@ -192,6 +193,7 @@ export function QuizEditor({ initial }: { initial: QuizDraft }) {
                   {quizId ? "Edit quiz" : "New quiz"}
                 </h1>
               </div>
+              {quizId ? <HostQuizButton quizId={quizId} /> : null}
               <div
                 role="group"
                 aria-label="Editor mode"
