@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, useLayoutEffect } from "react";
 import { useRouter } from "next/navigation";
 import { endGameAction } from "@/app/games/actions";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
@@ -56,10 +56,19 @@ export function HostLobby({
   const [offline, setOffline] = useState(false);
   const [channelDown, setChannelDown] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const [movedUp, setMovedUp] = useState<Set<string>>(new Set());
+  const [topMovePlayers, setTopMovePlayers] = useState<Set<string>>(new Set());
+
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const revealSoundRef = useRef<string | null>(null);
   const lastTickRef = useRef<number | null>(null);
   const finishSoundRef = useRef(false);
+  const prevRanksRef = useRef<Map<string, number>>(new Map());
+  const baselineRef = useRef(false);
+  const movedTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const topMoveTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const rowRefs = useRef<Map<string, HTMLLIElement>>(new Map());
+  const prevPosRef = useRef<Map<string, number>>(new Map());
 
   const totalQuestions = questions.length;
   const currentQuestion = questions[currentIndex] ?? null;
@@ -160,7 +169,6 @@ export function HostLobby({
     };
   }, [gameId, currentQuestion?.id, refreshState]);
 
-  // Refresh after a reconnect, when the tab becomes visible, and as a safety net.
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
     const refresh = () => {
@@ -192,7 +200,6 @@ export function HostLobby({
     };
   }, [refreshState]);
 
-  // Refresh answered count when question changes.
   useEffect(() => {
     if (status !== "playing" || !currentQuestion) {
       setAnsweredCount(0);
@@ -207,7 +214,6 @@ export function HostLobby({
       .then(({ count }) => setAnsweredCount(count ?? 0));
   }, [gameId, status, currentQuestion]);
 
-  // Timer tick.
   useEffect(() => {
     timerRef.current = setInterval(() => setNow(Date.now()), 1000);
     return () => {
@@ -215,7 +221,6 @@ export function HostLobby({
     };
   }, []);
 
-  // Reset per-question sound markers.
   useEffect(() => {
     revealSoundRef.current = null;
     lastTickRef.current = null;
@@ -228,7 +233,6 @@ export function HostLobby({
   const timeLimit = currentQuestion?.time_limit ?? 0;
   const progress = timeLimit > 0 ? Math.min(100, Math.max(0, (remaining / timeLimit) * 100)) : 0;
 
-  // Tick and reveal sounds.
   useEffect(() => {
     if (!playing || !currentQuestion) return;
     if (expired) {
@@ -244,7 +248,6 @@ export function HostLobby({
     }
   }, [playing, expired, remaining, currentQuestion, play]);
 
-  // Finish sound.
   useEffect(() => {
     if (finished && !finishSoundRef.current) {
       finishSoundRef.current = true;
@@ -309,6 +312,98 @@ export function HostLobby({
   const top3 = ranked.slice(0, 3);
   const reconnecting = offline || channelDown;
 
+  // Move detection: compare ranks; trigger Top move + glow when a player rises into/up top 3.
+  useEffect(() => {
+    const currentRanks = new Map(ranked.map((p) => [p.id, p.rank]));
+    if (!baselineRef.current) {
+      prevRanksRef.current = currentRanks;
+      baselineRef.current = true;
+      return;
+    }
+    const moved = new Set<string>();
+    const topMovers = new Set<string>();
+    currentRanks.forEach((newRank, id) => {
+      const prevRank = prevRanksRef.current.get(id);
+      if (prevRank != null && newRank < prevRank && newRank <= 3) {
+        moved.add(id);
+        topMovers.add(id);
+      }
+    });
+    if (moved.size > 0) {
+      setMovedUp((prev) => {
+        const next = new Set(prev);
+        moved.forEach((id) => next.add(id));
+        return next;
+      });
+      setTopMovePlayers((prev) => {
+        const next = new Set(prev);
+        topMovers.forEach((id) => next.add(id));
+        return next;
+      });
+      moved.forEach((id) => {
+        const t = movedTimersRef.current.get(id);
+        if (t) clearTimeout(t);
+        const nt = setTimeout(() => {
+          setMovedUp((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+          movedTimersRef.current.delete(id);
+        }, 2000);
+        movedTimersRef.current.set(id, nt);
+      });
+      topMovers.forEach((id) => {
+        const t = topMoveTimersRef.current.get(id);
+        if (t) clearTimeout(t);
+        const nt = setTimeout(() => {
+          setTopMovePlayers((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+          topMoveTimersRef.current.delete(id);
+        }, 3200);
+        topMoveTimersRef.current.set(id, nt);
+      });
+    }
+    prevRanksRef.current = currentRanks;
+  }, [players]);
+
+  // FLIP animation for row reordering.
+  useLayoutEffect(() => {
+    const rows = rowRefs.current;
+    const prev = prevPosRef.current;
+    const curr = new Map<string, number>();
+    rows.forEach((el, id) => {
+      curr.set(id, el.getBoundingClientRect().top);
+    });
+    if (prev.size > 0) {
+      rows.forEach((el, id) => {
+        const oldTop = prev.get(id);
+        const newTop = curr.get(id);
+        if (oldTop != null && newTop != null) {
+          const delta = oldTop - newTop;
+          if (Math.abs(delta) > 0.5) {
+            el.style.transition = "none";
+            el.style.transform = `translateY(${delta}px)`;
+          }
+        }
+      });
+      // force reflow
+      rows.forEach((el) => {
+        void el.offsetHeight;
+      });
+      requestAnimationFrame(() => {
+        rows.forEach((el) => {
+          el.style.transition = "transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)";
+          el.style.transform = "";
+        });
+      });
+    }
+    prevPosRef.current = curr;
+  }, [players]);
+
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-[max(5rem,env(safe-area-inset-bottom))] sm:px-6">
       <div className="mt-5 flex items-center justify-end">
@@ -352,7 +447,7 @@ export function HostLobby({
             <p className="font-display text-lg font-semibold text-white">Waiting for players…</p>
             <p className="mt-1 text-sm text-white/60">Share the join code. The list updates live.</p>
           </div>
-        ) : (
+        ) : status === "lobby" ? (
           <ul className="mt-4 grid gap-2 sm:grid-cols-2">
             {players.map((p, i) => (
               <li key={p.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
@@ -369,6 +464,57 @@ export function HostLobby({
                 <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">{p.nickname}</span>
               </li>
             ))}
+          </ul>
+        ) : (
+          <ul className="mt-4 space-y-2">
+            {ranked.map((p) => {
+              const isMoved = movedUp.has(p.id);
+              const isTopMover = topMovePlayers.has(p.id);
+              return (
+                <li
+                  key={p.id}
+                  ref={(el) => {
+                    if (el) rowRefs.current.set(p.id, el);
+                    else rowRefs.current.delete(p.id);
+                  }}
+                  className={`flex items-center gap-3 rounded-2xl border px-4 py-2.5 transition-colors duration-500 ${
+                    isMoved
+                      ? "border-sun-400/70 bg-sun-400/15 shadow-[0_0_18px_rgba(255,210,63,0.35)]"
+                      : p.rank <= 3
+                        ? "border-white/15 bg-white/5"
+                        : "border-white/10 bg-white/5"
+                  } ${p.rank === 1 ? "py-3" : ""}`}
+                >
+                  <span
+                    className={`grid shrink-0 place-items-center rounded-full font-display font-bold ${
+                      p.rank === 1
+                        ? "h-9 w-9 bg-sun-400 text-sm text-stage-900"
+                        : p.rank <= 3
+                          ? "h-8 w-8 bg-white/20 text-xs text-white"
+                          : "h-7 w-7 bg-white/10 text-xs text-white/70"
+                    }`}
+                  >
+                    {p.rank === 1 ? "👑" : p.rank}
+                  </span>
+                  {isMoved ? (
+                    <span className="shrink-0 text-sm font-bold text-sun-400 animate-bounce">↑</span>
+                  ) : null}
+                  <CharacterAvatar
+                    characterId={p.character_id}
+                    color={p.character_color}
+                    item={p.character_item}
+                    size={p.rank <= 3 ? (p.rank === 1 ? 72 : 52) : 36}
+                    clip={isTopMover ? "Top move" : finished && p.rank === 1 ? "Win" : "Idle"}
+                    loop={finished && p.rank === 1}
+                    forcePicture={p.rank > 12}
+                  />
+                  <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">
+                    {p.nickname}
+                  </span>
+                  <span className="font-display text-base font-bold text-sun-400">{p.score}</span>
+                </li>
+              );
+            })}
           </ul>
         )}
 
@@ -418,30 +564,6 @@ export function HostLobby({
                 );
               })}
             </div>
-
-            {expired ? (
-              <div className="mt-5">
-                <p className="font-display text-sm font-bold tracking-wide text-sun-400 uppercase">Scoreboard</p>
-                <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-                  {ranked.map((p) => (
-                    <li key={p.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5">
-                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sun-400 font-display text-xs font-bold text-stage-900">
-                        {p.rank}
-                      </span>
-                      <CharacterAvatar
-                        characterId={p.character_id}
-                        color={p.character_color}
-                        item={p.character_item}
-                        size={p.rank <= 3 ? 52 : 36}
-                        forcePicture={p.rank > 12}
-                      />
-                      <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">{p.nickname}</span>
-                      <span className="font-display text-base font-bold text-sun-400">{p.score}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
           </div>
         ) : null}
 
@@ -462,13 +584,15 @@ export function HostLobby({
                         p.rank === 1 ? "bg-sun-400 text-stage-900" : "bg-white/15 text-white"
                       }`}
                     >
-                      {p.rank}
+                      {p.rank === 1 ? "👑" : p.rank}
                     </span>
                     <CharacterAvatar
                       characterId={p.character_id}
                       color={p.character_color}
                       item={p.character_item}
                       size={72}
+                      clip={p.rank === 1 ? "Win" : "Idle"}
+                      loop={p.rank === 1}
                     />
                     <span className="min-w-0 flex-1 truncate font-display text-lg font-semibold text-white">{p.nickname}</span>
                     <span className="font-display text-lg font-bold text-sun-400">{p.score}</span>

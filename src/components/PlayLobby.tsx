@@ -83,6 +83,14 @@ export function PlayLobby({ code }: { code: string }) {
   const revealSoundRef = useRef<string | null>(null);
   const lastTickRef = useRef<number | null>(null);
   const finishSoundRef = useRef(false);
+  const [cheerActive, setCheerActive] = useState(false);
+  const [shakeActive, setShakeActive] = useState(false);
+  const [topMoveActive, setTopMoveActive] = useState(false);
+  const [movedUpPlayers, setMovedUpPlayers] = useState<Set<string>>(new Set());
+  const prevRankRef = useRef<number | null>(null);
+  const rankBaselineRef = useRef(false);
+  const prevScoreboardRanksRef = useRef<Map<string, number>>(new Map());
+  const scoreboardBaselineRef = useRef(false);
 
   useEffect(() => {
     let parsed: StoredPlayer | null = null;
@@ -200,6 +208,10 @@ export function PlayLobby({ code }: { code: string }) {
     setSubmitted(false);
     revealFetchRef.current = false;
     lastTickRef.current = null;
+    setCheerActive(false);
+    setShakeActive(false);
+    setTopMoveActive(false);
+    setMovedUpPlayers(new Set());
   }, [question?.question_id]);
 
   // Timer tick.
@@ -254,6 +266,57 @@ export function PlayLobby({ code }: { code: string }) {
     revealSoundRef.current = question.question_id;
     play(you?.is_correct ? "correct" : "wrong");
   }, [revealed, question?.question_id, you?.is_correct, play]);
+
+  // Reactions: Cheer on correct, shake on wrong, Top move on rank rise into/up top 3.
+  // Gated by sessionStorage so a refresh does not replay.
+  useEffect(() => {
+    if (!revealed || !question?.question_id || !you) return;
+    const qid = question.question_id;
+    const ck = `reacted:${stored?.playerId}:${qid}:cheer`;
+    const sk = `reacted:${stored?.playerId}:${qid}:shake`;
+    const tk = `reacted:${stored?.playerId}:${qid}:topmove`;
+    if (you.is_correct && !sessionStorage.getItem(ck) && !sessionStorage.getItem(sk)) {
+      setCheerActive(true);
+      sessionStorage.setItem(ck, "1");
+    } else if (you.answered && !you.is_correct && !sessionStorage.getItem(sk) && !sessionStorage.getItem(ck)) {
+      setShakeActive(true);
+      sessionStorage.setItem(sk, "1");
+      setTimeout(() => setShakeActive(false), 600);
+    }
+    // rank rise detection
+    if (you.rank != null) {
+      if (!rankBaselineRef.current) {
+        rankBaselineRef.current = true;
+        prevRankRef.current = you.rank;
+      } else {
+        const prev = prevRankRef.current;
+        if (prev != null && you.rank < prev && you.rank <= 3 && !sessionStorage.getItem(tk)) {
+          setTopMoveActive(true);
+          sessionStorage.setItem(tk, "1");
+        }
+        prevRankRef.current = you.rank;
+      }
+    }
+  }, [revealed, question?.question_id, you?.is_correct, you?.answered, you?.rank, stored?.playerId]);
+
+  // Scoreboard row move detection on player screen.
+  useEffect(() => {
+    const sb = question?.scoreboard;
+    if (!revealed || !sb) return;
+    const current = new Map(sb.map((r) => [r.id, r.rank]));
+    if (!scoreboardBaselineRef.current) {
+      scoreboardBaselineRef.current = true;
+      prevScoreboardRanksRef.current = current;
+      return;
+    }
+    const moved = new Set<string>();
+    current.forEach((newRank, id) => {
+      const prevRank = prevScoreboardRanksRef.current.get(id);
+      if (prevRank != null && newRank < prevRank && newRank <= 3) moved.add(id);
+    });
+    if (moved.size > 0) setMovedUpPlayers(moved);
+    prevScoreboardRanksRef.current = current;
+  }, [revealed, question?.scoreboard]);
 
   // Finish sound when the game ends.
   useEffect(() => {
@@ -453,13 +516,27 @@ export function PlayLobby({ code }: { code: string }) {
                         : "border-sun-400/40 bg-sun-400/10"
                   }`}
                 >
-                  <div className="mx-auto mb-2 w-20">
+                  <div className={`mx-auto mb-2 w-20 ${shakeActive ? "animate-shake" : ""}`}>
                     <CharacterAvatar
                       characterId={you.character_id ?? stored.characterId}
                       color={you.character_color ?? stored.characterColor}
                       item={you.character_item ?? stored.characterItem}
                       size={80}
-                      turn
+                      clip={
+                        finished
+                          ? you?.rank === 1
+                            ? "Win"
+                            : "Idle"
+                          : revealed
+                            ? topMoveActive
+                              ? "Top move"
+                              : cheerActive
+                                ? "Cheer"
+                                : "Idle"
+                            : "Idle"
+                      }
+                      loop={Boolean(finished && you?.rank === 1)}
+                      turn={!(cheerActive || topMoveActive || (finished && you?.rank === 1))}
                     />
                   </div>
                   <p className="font-display text-lg font-bold text-white">
@@ -496,6 +573,8 @@ export function PlayLobby({ code }: { code: string }) {
                       color={p.character_color}
                       item={p.character_item}
                       size={p.rank <= 3 ? 44 : 32}
+                      clip={movedUpPlayers.has(p.id) ? "Top move" : "Idle"}
+                      loop={false}
                       forcePicture={p.rank > 12}
                     />
                     <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">
@@ -564,7 +643,9 @@ export function PlayLobby({ code }: { code: string }) {
                   color={you.character_color ?? stored.characterColor}
                   item={you.character_item ?? stored.characterItem}
                   size={96}
-                  turn
+                  clip={you?.rank === 1 ? "Win" : "Idle"}
+                  loop={you?.rank === 1}
+                  turn={you?.rank !== 1}
                 />
               </div>
               <p className="text-sm text-white/70">Your final score</p>
@@ -602,6 +683,8 @@ export function PlayLobby({ code }: { code: string }) {
                     color={p.character_color}
                     item={p.character_item}
                     size={p.rank <= 3 ? 48 : 32}
+                    clip={p.rank === 1 ? "Win" : "Idle"}
+                    loop={p.rank === 1}
                     forcePicture={p.rank > 12}
                   />
                   <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">
