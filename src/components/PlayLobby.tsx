@@ -77,7 +77,6 @@ export function PlayLobby({ code }: { code: string }) {
 
     async function refreshAll() {
       if (cancelled) return;
-      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
 
       const { data: ps } = await supabase
         .from("players")
