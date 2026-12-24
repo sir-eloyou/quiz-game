@@ -5,6 +5,8 @@ import Link from "next/link";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { answerStyle } from "@/lib/answer";
 import { AnswerShape } from "@/components/AnswerShape";
+import { useQuizSounds } from "@/lib/sounds";
+import { SoundToggle } from "@/components/SoundToggle";
 
 type StoredPlayer = { playerId: string; gameId: string; nickname: string; quizTitle?: string };
 
@@ -35,6 +37,7 @@ type CurrentQuestion = {
 };
 
 export function PlayLobby({ code }: { code: string }) {
+  const { enabled: soundOn, toggle: toggleSound, play } = useQuizSounds();
   const [stored, setStored] = useState<StoredPlayer | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [players, setPlayers] = useState<{ id: string; nickname: string }[]>([]);
@@ -44,9 +47,14 @@ export function PlayLobby({ code }: { code: string }) {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [channelDown, setChannelDown] = useState(false);
   const [now, setNow] = useState(Date.now());
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const revealFetchRef = useRef(false);
+  const revealSoundRef = useRef<string | null>(null);
+  const lastTickRef = useRef<number | null>(null);
+  const finishSoundRef = useRef(false);
 
   useEffect(() => {
     let parsed: StoredPlayer | null = null;
@@ -60,68 +68,108 @@ export function PlayLobby({ code }: { code: string }) {
     setLoaded(true);
   }, [code]);
 
-  // Load game + players + current question.
+  // Load game + players + current question, keep in sync, and recover after refresh or disconnect.
   useEffect(() => {
     if (!stored) return;
     const supabase = createBrowserSupabaseClient();
+    const me = stored;
     let cancelled = false;
 
-    async function loadGame() {
-      if (stored!.quizTitle) setQuizTitle(stored!.quizTitle);
+    async function refreshAll() {
+      if (cancelled) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
 
       const { data: ps } = await supabase
         .from("players")
         .select("id, nickname")
-        .eq("game_id", stored!.gameId)
+        .eq("game_id", me.gameId)
         .order("joined_at", { ascending: true });
-      if (!cancelled && ps) setPlayers(ps as { id: string; nickname: string }[]);
+      if (cancelled) return;
+      if (ps) setPlayers(ps as { id: string; nickname: string }[]);
 
-      await refreshQuestion(stored!.gameId, stored!.playerId, supabase, cancelled);
-    }
-
-    async function refreshQuestion(
-      gameId: string,
-      playerId: string,
-      sb: ReturnType<typeof createBrowserSupabaseClient>,
-      cancelFlag: boolean
-    ) {
-      const { data } = await sb.rpc("get_current_question", { p_game_id: gameId, p_player_id: playerId });
-      if (cancelFlag) return;
+      const { data } = await supabase.rpc("get_current_question", {
+        p_game_id: me.gameId,
+        p_player_id: me.playerId,
+      });
+      if (cancelled) return;
       const q = (data ?? null) as CurrentQuestion | null;
-      setQuestion(q);
-      if (q?.status) setStatus(q.status);
+      if (q) {
+        setQuestion(q);
+        if (q.status) setStatus(q.status);
+      }
     }
 
-    loadGame();
+    if (me.quizTitle) setQuizTitle(me.quizTitle);
+    void refreshAll();
 
     const channel = supabase
       .channel(`play-game:${code}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "games", filter: `id=eq.${stored.gameId}` }, async (payload) => {
-        const n = payload.new as { status?: string };
-        if (n.status) setStatus(n.status);
-        setSubmitted(false);
-        await refreshQuestion(stored!.gameId, stored!.playerId, supabase, false);
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "players", filter: `game_id=eq.${stored.gameId}` }, async () => {
-        const { data } = await supabase
-          .from("players")
-          .select("id, nickname")
-          .eq("game_id", stored!.gameId)
-          .order("joined_at", { ascending: true });
-        if (data) setPlayers(data as { id: string; nickname: string }[]);
-      })
-      .subscribe();
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "games", filter: `id=eq.${me.gameId}` },
+        async (payload) => {
+          const n = payload.new as { status?: string };
+          if (n.status) setStatus(n.status);
+          setSubmitted(false);
+          await refreshAll();
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "players", filter: `game_id=eq.${me.gameId}` },
+        async () => {
+          const { data } = await supabase
+            .from("players")
+            .select("id, nickname")
+            .eq("game_id", me.gameId)
+            .order("joined_at", { ascending: true });
+          if (!cancelled && data) setPlayers(data as { id: string; nickname: string }[]);
+        },
+      )
+      .subscribe((channelStatus) => {
+        if (cancelled) return;
+        if (channelStatus === "SUBSCRIBED") {
+          setChannelDown(false);
+          void refreshAll();
+        } else if (channelStatus === "CHANNEL_ERROR" || channelStatus === "TIMED_OUT") {
+          setChannelDown(true);
+        }
+      });
+
+    const onOnline = () => {
+      setOffline(false);
+      void refreshAll();
+    };
+    const onOffline = () => setOffline(true);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refreshAll();
+    };
+
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    document.addEventListener("visibilitychange", onVisible);
+    if (typeof navigator !== "undefined") setOffline(!navigator.onLine);
+
+    // Safety net: pick up changes even when Realtime drops.
+    const poll = setInterval(() => {
+      if (navigator.onLine) void refreshAll();
+    }, 4000);
 
     return () => {
       cancelled = true;
+      clearInterval(poll);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      document.removeEventListener("visibilitychange", onVisible);
       supabase.removeChannel(channel);
     };
   }, [stored, code]);
 
-  // Reset submitted when question changes.
+  // Reset per-question state when the question changes (including after a refresh).
   useEffect(() => {
     setSubmitted(false);
     revealFetchRef.current = false;
+    lastTickRef.current = null;
   }, [question?.question_id]);
 
   // Timer tick.
@@ -143,6 +191,9 @@ export function PlayLobby({ code }: { code: string }) {
   const expired = remaining <= 0;
   const playing = status === "playing";
   const finished = status === "finished";
+  const you = question?.you ?? null;
+  const answered = submitted || Boolean(you?.answered);
+  const revealed = Boolean(question?.revealed);
 
   // When the timer runs out, fetch reveal data (correct answer, score, rank).
   useEffect(() => {
@@ -157,8 +208,33 @@ export function PlayLobby({ code }: { code: string }) {
     });
   }, [stored, playing, expired, question?.revealed, question?.question_id]);
 
+  // Tick sound during the last 5 seconds.
+  useEffect(() => {
+    if (!playing || revealed || expired) return;
+    if (remaining > 0 && remaining <= 5 && lastTickRef.current !== remaining) {
+      lastTickRef.current = remaining;
+      play("tick");
+    }
+  }, [playing, revealed, expired, remaining, play]);
+
+  // Correct or wrong sound once the answer is revealed.
+  useEffect(() => {
+    if (!revealed || !question?.question_id) return;
+    if (revealSoundRef.current === question.question_id) return;
+    revealSoundRef.current = question.question_id;
+    play(you?.is_correct ? "correct" : "wrong");
+  }, [revealed, question?.question_id, you?.is_correct, play]);
+
+  // Finish sound when the game ends.
+  useEffect(() => {
+    if (finished && !finishSoundRef.current) {
+      finishSoundRef.current = true;
+      play("finish");
+    }
+  }, [finished, play]);
+
   async function handleAnswer(optionIndex: number) {
-    if (submitting || submitted || !stored || !question?.question_id) return;
+    if (submitting || answered || !stored || !question?.question_id) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -194,7 +270,10 @@ export function PlayLobby({ code }: { code: string }) {
         <div className="rounded-3xl border border-white/10 bg-stage-800/70 p-8">
           <p className="font-display text-xl font-semibold text-white">You have not joined this game yet</p>
           <p className="mt-2 text-white/65">Enter the code and a nickname to join.</p>
-          <Link href="/join" className="mt-6 inline-block rounded-2xl bg-sun-400 px-5 py-3 font-display text-base font-bold text-stage-900 shadow-[0_4px_0_#b57f00] transition hover:bg-sun-500 active:translate-y-1 active:shadow-none">
+          <Link
+            href="/join"
+            className="mt-6 inline-block rounded-2xl bg-sun-400 px-5 py-3 font-display text-base font-bold text-stage-900 shadow-[0_4px_0_#b57f00] transition hover:bg-sun-500 active:translate-y-1 active:shadow-none"
+          >
             Join a game
           </Link>
         </div>
@@ -203,177 +282,158 @@ export function PlayLobby({ code }: { code: string }) {
   }
 
   const title = quizTitle || stored.quizTitle || "Quiz";
-  const you = question?.you ?? null;
   const scoreboard = question?.scoreboard ?? [];
   const correctIndex = question?.correct_index ?? null;
-  const revealed = Boolean(question?.revealed);
+  const timeLimit = question?.time_limit ?? 0;
+  const progress = timeLimit > 0 ? Math.min(100, Math.max(0, (remaining / timeLimit) * 100)) : 0;
+  const reconnecting = offline || channelDown;
 
   return (
-    <main className="mx-auto w-full max-w-md px-4 pt-8 pb-20 sm:px-6">
-      <div className="animate-pop rounded-3xl border border-white/10 bg-stage-800/70 p-6 text-center shadow-2xl shadow-black/40">
-        <p className="font-display text-sm font-semibold tracking-[0.2em] text-sun-400 uppercase">You joined</p>
-        <p className="mt-2 font-display text-2xl font-bold text-white">{stored.nickname}</p>
-        <p className="mt-1 text-white/65">{title}</p>
-        <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-bold text-white">
-          Code <span className="tracking-[0.2em]">{code}</span>
-        </div>
+    <main className="mx-auto w-full max-w-md px-4 pt-4 pb-[max(5rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-8">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <p className="min-w-0 truncate text-sm font-bold text-white/65">
+          <span className="text-white">{stored.nickname}</span> · Code{" "}
+          <span className="tracking-[0.15em] text-white/85">{code}</span>
+        </p>
+        <SoundToggle enabled={soundOn} onToggle={toggleSound} />
       </div>
 
-      <section className="mt-6 rounded-3xl border border-white/10 bg-stage-800/70 p-5 sm:p-6">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-semibold text-white">
-            {finished ? "Final results" : "Players"}{" "}
-            {!finished ? <span className="text-white/50">({(scoreboard.length ? scoreboard : players).length})</span> : null}
-          </h2>
-          {finished ? (
-            <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white/70">Finished</span>
-          ) : playing ? (
-            <span className="rounded-full bg-sun-400/20 px-3 py-1 text-xs font-bold text-sun-400">In progress</span>
-          ) : (
-            <span className="rounded-full bg-answer-green/20 px-3 py-1 text-xs font-bold text-[#7ef0b0]">Waiting</span>
-          )}
+      {reconnecting ? (
+        <div
+          role="status"
+          className="mb-4 rounded-2xl border border-sun-400/40 bg-sun-400/15 px-4 py-2.5 text-center text-sm font-bold text-sun-400"
+        >
+          Connection lost. Reconnecting…
         </div>
+      ) : null}
 
-        {status === "lobby" ? (
-          <p className="mt-3 text-sm text-white/60">Waiting for the host to start the game…</p>
-        ) : null}
+      {status === "lobby" ? (
+        <>
+          <div className="animate-pop rounded-3xl border border-white/10 bg-stage-800/70 p-6 text-center shadow-2xl shadow-black/40">
+            <p className="font-display text-sm font-semibold tracking-[0.2em] text-sun-400 uppercase">You joined</p>
+            <p className="mt-2 font-display text-2xl font-bold text-white">{stored.nickname}</p>
+            <p className="mt-1 text-white/65">{title}</p>
+            <p className="mt-4 text-sm text-white/60">Waiting for the host to start the game…</p>
+          </div>
 
-        {playing && question?.question_id ? (
-          <div className="mt-4">
+          <section className="mt-5 rounded-3xl border border-white/10 bg-stage-800/70 p-5 sm:p-6">
             <div className="flex items-center justify-between">
-              <p className="font-display text-sm font-bold text-white/60">
-                Question {(question.current_question_index ?? 0) + 1} of {question.total_questions ?? 0}
-              </p>
-              <span className={`font-display text-2xl font-bold ${expired ? "text-answer-red" : "text-sun-400"}`}>
-                {remaining}s
-              </span>
+              <h2 className="font-display text-xl font-semibold text-white">
+                Players <span className="text-white/50">({players.length})</span>
+              </h2>
+              <span className="rounded-full bg-answer-green/20 px-3 py-1 text-xs font-bold text-[#7ef0b0]">Waiting</span>
             </div>
-            <p className="mt-3 font-display text-xl font-semibold text-white">{question.text}</p>
+            <ul className="mt-4 grid gap-2">
+              {players.map((p) => (
+                <li
+                  key={p.id}
+                  className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${
+                    p.id === stored.playerId ? "border-sun-400/60 bg-sun-400/10" : "border-white/10 bg-white/5"
+                  }`}
+                >
+                  <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">
+                    {p.nickname}
+                    {p.id === stored.playerId ? <span className="ml-2 text-xs font-bold text-sun-400">(you)</span> : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      ) : null}
 
-            {revealed ? (
-              <div className="mt-4">
-                <div className="rounded-2xl border border-white/10 bg-stage-900/50 p-4">
-                  <p className="font-display text-sm font-bold tracking-wide text-sun-400 uppercase">Correct answer</p>
-                  <p className="mt-1 font-display text-lg font-semibold text-white">
-                    {(question.options ?? []).find((o) => o.index === correctIndex)?.text ?? "—"}
-                  </p>
-                </div>
+      {playing && question?.question_id ? (
+        <section className="animate-pop rounded-3xl border border-white/10 bg-stage-800/70 p-4 shadow-2xl shadow-black/40 sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-display text-sm font-bold text-white/65">
+              Question {(question.current_question_index ?? 0) + 1} of {question.total_questions ?? 0}
+            </p>
+            <span
+              role="timer"
+              className={`font-display text-2xl font-bold tabular-nums ${
+                expired ? "text-answer-red" : remaining <= 5 ? "animate-pulse text-sun-400" : "text-sun-400"
+              }`}
+            >
+              {remaining}s
+            </span>
+          </div>
+          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+            <div
+              className={`h-full rounded-full transition-[width] duration-500 ease-linear ${
+                expired ? "bg-answer-red" : remaining <= 5 ? "bg-sun-400" : "bg-answer-green"
+              }`}
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <p className="mt-4 font-display text-xl leading-snug font-semibold text-white sm:text-2xl">{question.text}</p>
 
-                {you ? (
-                  <div
-                    className={`mt-3 rounded-2xl border px-4 py-4 text-center ${
-                      you.is_correct
-                        ? "border-answer-green/40 bg-answer-green/15"
-                        : "border-answer-red/40 bg-answer-red/15"
-                    }`}
-                  >
-                    <p className="font-display text-lg font-bold text-white">
-                      {you.is_correct
-                        ? "Correct!"
-                        : you.answered
-                          ? "Wrong answer"
-                          : "You did not answer"}
-                    </p>
-                    {you.is_correct && you.points != null ? (
-                      <p className="mt-1 font-display text-base font-bold text-[#7ef0b0]">+{you.points} points</p>
-                    ) : null}
-                    <p className="mt-2 text-sm text-white/70">
-                      Score: <span className="font-bold text-white">{you.score}</span>
-                      {you.rank ? (
-                        <>
-                          {" "}
-                          · Rank <span className="font-bold text-white">#{you.rank}</span>
-                        </>
-                      ) : null}
-                    </p>
-                  </div>
-                ) : null}
-
-                <ul className="mt-4 grid gap-2">
-                  {scoreboard.map((p) => (
-                    <li
-                      key={p.id}
-                      className={`flex items-center gap-3 rounded-2xl border px-4 py-2.5 ${
-                        p.id === stored.playerId ? "border-sun-400/60 bg-sun-400/10" : "border-white/10 bg-white/5"
-                      }`}
-                    >
-                      <span className="grid h-7 w-7 place-items-center rounded-full bg-sun-400 font-display text-xs font-bold text-stage-900">
-                        {p.rank}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">
-                        {p.nickname}
-                        {p.id === stored.playerId ? <span className="ml-2 text-xs font-bold text-sun-400">(you)</span> : null}
-                      </span>
-                      <span className="font-display text-base font-bold text-sun-400">{p.score}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : submitted ? (
-              <div className="mt-4 rounded-2xl border border-answer-green/40 bg-answer-green/15 px-4 py-6 text-center">
-                <p className="font-display text-lg font-bold text-[#7ef0b0]">Answer submitted</p>
-                <p className="mt-1 text-sm text-white/60">Waiting for the next question…</p>
-              </div>
-            ) : expired ? (
-              <div className="mt-4 rounded-2xl border border-answer-red/40 bg-answer-red/15 px-4 py-6 text-center">
-                <p className="font-display text-lg font-bold text-[#ffb3bf]">Time&apos;s up</p>
-              </div>
-            ) : (
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {revealed ? (
+            <div className="mt-4">
+              <div className="space-y-2">
                 {(question.options ?? []).map((opt) => {
                   const style = answerStyle(opt.index);
+                  const isCorrect = opt.index === correctIndex;
+                  const isYours = Boolean(you?.answered) && you?.option_index === opt.index;
                   return (
-                    <button
+                    <div
                       key={opt.index}
-                      type="button"
-                      onClick={() => handleAnswer(opt.index)}
-                      disabled={submitting}
-                      className={`flex items-center gap-3 rounded-2xl bg-gradient-to-br p-4 shadow-md shadow-black/20 transition active:scale-[0.98] disabled:opacity-60 ${style.tile} ${style.text}`}
+                      className={`flex items-center gap-2.5 rounded-2xl bg-gradient-to-br px-3 py-2.5 ${style.tile} ${style.text} ${
+                        isCorrect || isYours ? "" : "opacity-45"
+                      } ${isCorrect ? "ring-2 ring-white" : isYours ? "ring-2 ring-white/60" : ""}`}
                     >
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-black/15">
-                        <AnswerShape shape={style.shape} className="h-5 w-5 drop-shadow" />
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-black/15">
+                        <AnswerShape shape={style.shape} className="h-4 w-4 drop-shadow" />
                       </span>
-                      <span className="min-w-0 flex-1 text-left font-display text-base font-semibold sm:text-lg">{opt.text}</span>
-                    </button>
+                      <span className="min-w-0 flex-1 font-display text-sm leading-tight font-semibold break-words">
+                        {opt.text}
+                      </span>
+                      {isCorrect ? (
+                        <span className="shrink-0 text-[11px] font-extrabold uppercase">Correct</span>
+                      ) : isYours ? (
+                        <span className="shrink-0 text-[11px] font-extrabold uppercase">Yours</span>
+                      ) : null}
+                    </div>
                   );
                 })}
               </div>
-            )}
-          </div>
-        ) : null}
 
-        {finished ? (
-          <div className="mt-4">
-            {you ? (
-              <div className="mb-4 rounded-2xl border border-sun-400/40 bg-sun-400/10 px-4 py-4 text-center">
-                <p className="text-sm text-white/70">Your final score</p>
-                <p className="font-display text-4xl font-bold text-sun-400">{you.score}</p>
-                {you.rank ? (
-                  <p className="mt-1 text-sm text-white/70">
-                    Rank <span className="font-bold text-white">#{you.rank}</span> of {scoreboard.length || players.length}
+              {you ? (
+                <div
+                  className={`mt-3 rounded-2xl border px-4 py-4 text-center ${
+                    you.is_correct
+                      ? "border-answer-green/40 bg-answer-green/15"
+                      : you.answered
+                        ? "border-answer-red/40 bg-answer-red/15"
+                        : "border-sun-400/40 bg-sun-400/10"
+                  }`}
+                >
+                  <p className="font-display text-lg font-bold text-white">
+                    {you.is_correct ? "Correct!" : you.answered ? "Wrong answer" : "You did not answer"}
                   </p>
-                ) : null}
-              </div>
-            ) : null}
+                  {you.is_correct && you.points != null ? (
+                    <p className="mt-1 font-display text-base font-bold text-[#7ef0b0]">+{you.points} points</p>
+                  ) : null}
+                  <p className="mt-2 text-sm text-white/70">
+                    Score: <span className="font-bold text-white">{you.score}</span>
+                    {you.rank ? (
+                      <>
+                        {" "}
+                        · Rank <span className="font-bold text-white">#{you.rank}</span>
+                      </>
+                    ) : null}
+                  </p>
+                </div>
+              ) : null}
 
-            {scoreboard.length ? (
-              <ol className="grid gap-2">
+              <ul className="mt-4 grid gap-2">
                 {scoreboard.map((p) => (
                   <li
                     key={p.id}
-                    className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${
-                      p.rank <= 3 ? "border-sun-400/50 bg-sun-400/10" : "border-white/10 bg-white/5"
+                    className={`flex items-center gap-3 rounded-2xl border px-4 py-2.5 ${
+                      p.id === stored.playerId ? "border-sun-400/60 bg-sun-400/10" : "border-white/10 bg-white/5"
                     }`}
                   >
-                    <span
-                      className={`grid h-8 w-8 place-items-center rounded-full font-display text-sm font-bold ${
-                        p.rank === 1
-                          ? "bg-sun-400 text-stage-900"
-                          : p.rank <= 3
-                            ? "bg-white/20 text-white"
-                            : "bg-white/10 text-white/70"
-                      }`}
-                    >
+                    <span className="grid h-7 w-7 place-items-center rounded-full bg-sun-400 font-display text-xs font-bold text-stage-900">
                       {p.rank}
                     </span>
                     <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">
@@ -383,32 +443,101 @@ export function PlayLobby({ code }: { code: string }) {
                     <span className="font-display text-base font-bold text-sun-400">{p.score}</span>
                   </li>
                 ))}
-              </ol>
-            ) : (
-              <p className="mt-3 text-sm text-white/60">The game has ended. Thanks for playing!</p>
-            )}
+              </ul>
+            </div>
+          ) : answered ? (
+            <div className="mt-4 rounded-2xl border border-answer-green/40 bg-answer-green/15 px-4 py-6 text-center">
+              <p className="font-display text-lg font-bold text-[#7ef0b0]">Answer submitted</p>
+              <p className="mt-1 text-sm text-white/60">Waiting for the next question…</p>
+            </div>
+          ) : expired ? (
+            <div className="mt-4 rounded-2xl border border-answer-red/40 bg-answer-red/15 px-4 py-6 text-center">
+              <p className="font-display text-lg font-bold text-[#ffb3bf]">Time&apos;s up</p>
+              <p className="mt-1 text-sm text-white/60">Checking the answer…</p>
+            </div>
+          ) : (
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
+              {(question.options ?? []).map((opt) => {
+                const style = answerStyle(opt.index);
+                return (
+                  <button
+                    key={opt.index}
+                    type="button"
+                    onClick={() => handleAnswer(opt.index)}
+                    disabled={submitting}
+                    className={`flex min-h-[6rem] touch-manipulation flex-col items-start justify-between gap-2 rounded-2xl bg-gradient-to-br p-3 text-left shadow-md shadow-black/20 transition select-none active:scale-[0.97] disabled:opacity-60 sm:min-h-[7rem] sm:p-4 ${style.tile} ${style.text}`}
+                  >
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-black/15">
+                      <AnswerShape shape={style.shape} className="h-5 w-5 drop-shadow" />
+                    </span>
+                    <span className="w-full font-display text-sm leading-tight font-semibold break-words sm:text-base">
+                      {opt.text}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {error ? (
+            <p role="alert" className="mt-4 rounded-xl bg-answer-red/25 px-4 py-3 text-sm font-bold text-white">
+              {error}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
+      {finished ? (
+        <section className="animate-pop rounded-3xl border border-white/10 bg-stage-800/70 p-5 shadow-2xl shadow-black/40 sm:p-6">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-xl font-semibold text-white">Final results</h2>
+            <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white/70">Finished</span>
           </div>
-        ) : null}
 
-        {!finished ? (
-          <ul className="mt-4 grid gap-2">
-            {players.map((p) => (
-              <li
-                key={p.id}
-                className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${p.id === stored.playerId ? "border-sun-400/60 bg-sun-400/10" : "border-white/10 bg-white/5"}`}
-              >
-                <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">
-                  {p.nickname}
-                  {p.id === stored.playerId ? <span className="ml-2 text-xs font-bold text-sun-400">(you)</span> : null}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </section>
+          {you ? (
+            <div className="mt-4 mb-4 rounded-2xl border border-sun-400/40 bg-sun-400/10 px-4 py-4 text-center">
+              <p className="text-sm text-white/70">Your final score</p>
+              <p className="font-display text-4xl font-bold text-sun-400">{you.score}</p>
+              {you.rank ? (
+                <p className="mt-1 text-sm text-white/70">
+                  Rank <span className="font-bold text-white">#{you.rank}</span> of {scoreboard.length || players.length}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
-      {error ? (
-        <p role="alert" className="mt-4 rounded-xl bg-answer-red/25 px-4 py-3 text-sm font-bold text-white">{error}</p>
+          {scoreboard.length ? (
+            <ol className="grid gap-2">
+              {scoreboard.map((p) => (
+                <li
+                  key={p.id}
+                  className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${
+                    p.rank <= 3 ? "border-sun-400/50 bg-sun-400/10" : "border-white/10 bg-white/5"
+                  }`}
+                >
+                  <span
+                    className={`grid h-8 w-8 place-items-center rounded-full font-display text-sm font-bold ${
+                      p.rank === 1
+                        ? "bg-sun-400 text-stage-900"
+                        : p.rank <= 3
+                          ? "bg-white/20 text-white"
+                          : "bg-white/10 text-white/70"
+                    }`}
+                  >
+                    {p.rank}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">
+                    {p.nickname}
+                    {p.id === stored.playerId ? <span className="ml-2 text-xs font-bold text-sun-400">(you)</span> : null}
+                  </span>
+                  <span className="font-display text-base font-bold text-sun-400">{p.score}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-3 text-sm text-white/60">The game has ended. Thanks for playing!</p>
+          )}
+        </section>
       ) : null}
     </main>
   );
