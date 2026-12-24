@@ -59,7 +59,8 @@ export function HostLobby({
     if (!startedAt || !currentQuestion) return currentQuestion?.time_limit ?? 0;
     const start = new Date(startedAt).getTime();
     const elapsed = Math.floor((now - start) / 1000);
-    return Math.max(0, (currentQuestion.time_limit ?? 0) - elapsed);
+    const limit = currentQuestion.time_limit ?? 0;
+    return Math.min(limit, Math.max(0, limit - elapsed));
   }
 
   const refreshState = useCallback(
@@ -158,11 +159,15 @@ export function HostLobby({
     };
     const onOnline = () => {
       setOffline(false);
+      setNow(Date.now());
       refresh();
     };
     const onOffline = () => setOffline(true);
     const onVisible = () => {
-      if (document.visibilityState === "visible") refresh();
+      if (document.visibilityState === "visible") {
+        setNow(Date.now());
+        refresh();
+      }
     };
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
