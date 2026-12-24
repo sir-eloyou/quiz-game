@@ -18,6 +18,9 @@ await db.exec(readFileSync("supabase/migrations/0006_classroom.sql", "utf8"));
 await db.exec(
   readFileSync("supabase/migrations/20261224175247_quiz_stage.sql", "utf8"),
 );
+await db.exec(
+  readFileSync("supabase/migrations/20261224234643_quiz_heroes.sql", "utf8"),
+);
 const as = (uid) =>
   db.exec(`set role ${uid ? "authenticated" : "anon"}; set test.uid='${uid}'`);
 const rpc = async (op, args) =>
@@ -68,7 +71,13 @@ await as(other);
 assert.equal((await db.query("select * from desk_games")).rows.length, 0);
 await assert.rejects(rpc("state", { code }));
 await as("");
-const join = { code, name: "Player", student: "001", pin: "123456", look: {} };
+const join = {
+  code,
+  name: "Player",
+  student: "001",
+  pin: "123456",
+  look: { characterId: "fox", color: "red", item: "none" },
+};
 assert.ok((await rpc("join", { ...join, pin: "000000" })).error);
 const token = await rpc("join", join);
 assert.equal(await rpc("join", join), token);
@@ -110,6 +119,51 @@ assert.equal((await rpc("state", { code })).board[0].score, 7350);
 console.log(
   "Classroom SQL passed • ownership, PIN, reconnect, 10 types, reveal, idempotent scoring and streaks",
 );
+assert.equal((await rpc("state", { code })).profile, null);
+await assert.rejects(rpc("advance", { code, idx: 9, phase: "reveal" }));
+const second = await rpc("host", { classId, quiz });
+await as("");
+assert.deepEqual((await rpc("state", { code, token })).profile, {
+  xp: 185,
+  coins: 75,
+  unlocked: [],
+});
+const look = {
+  characterId: "dragon",
+  color: "teal",
+  item: "halo",
+  hair: "tails",
+  outfit: "armor",
+};
+await assert.rejects(rpc("equip", { code, token, look }));
+await assert.rejects(rpc("join", { ...join, code: second, look }));
+const seat = {
+  code: second,
+  token: await rpc("join", { ...join, code: second }),
+};
+await assert.rejects(rpc("equip", { ...seat, look }));
+await assert.rejects(
+  rpc("equip", { ...seat, look: { ...look, hair: "x" }, purchase: "dragon" }),
+);
+for (let i = 0; i < 2; i++)
+  await rpc("equip", { ...seat, look, purchase: "dragon" });
+assert.deepEqual((await rpc("state", seat)).profile, {
+  xp: 185,
+  coins: 45,
+  unlocked: ["dragon"],
+});
+await as(teacher);
+const third = await rpc("host", { classId, quiz });
+await as("");
+const restored = await rpc("join", { ...join, code: third, restore: true });
+assert.deepEqual(
+  (await rpc("state", { code: third, token: restored })).board[0].look,
+  look,
+);
+await as(teacher);
+console.log(
+  "Hero rewards, authorization, repeat purchase and restoration passed",
+);
 // Synthetic class on a local, disposable Postgres instance. Use reduced bcrypt
 // cost for fixture PINs only, and exercise the real join and answer functions.
 const students = Array.from({ length: 50 }, (_, n) => ({
@@ -139,10 +193,15 @@ const seats = await Promise.all(
     }),
   })),
 );
+await assert.rejects(
+  rpc("equip", { ...seats[0], look, purchase: "dragon" }),
+  /Hero locked/,
+);
 await as(teacher);
 await rpc("advance", { code: room, idx: -1, phase: "lobby", countdown: true });
 assert.equal((await rpc("state", { code: room })).q, null);
 await as("");
+await assert.rejects(rpc("equip", { ...seats[0], look, purchase: "dragon" }));
 const answer = (seat, idx = 0) =>
   rpc("answer", { ...seat, idx, answer: idx ? ["b", "a"] : ["a"] });
 await assert.rejects(answer(seats[0]));
@@ -180,4 +239,10 @@ assert.ok(
 console.log(
   "50 seats passed: countdown, freeze, resume, skip, 100 submissions, 50 saved grades.",
 );
+await as("");
+assert.deepEqual((await rpc("state", seats[0])).profile, {
+  xp: 25,
+  coins: 10,
+  unlocked: [],
+});
 await db.close();

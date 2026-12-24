@@ -1,6 +1,27 @@
-// Shared character avatar lists. The same allowed values are checked by the Supabase join_game function.
+// The first eight heroes and four items are supported by classic games.
 
-export const CHARACTER_IDS = ["fox", "panda", "dino", "robot", "cat", "penguin", "frog", "astronaut"] as const;
+export const CHARACTER_IDS = [
+  "fox",
+  "panda",
+  "dino",
+  "robot",
+  "cat",
+  "penguin",
+  "frog",
+  "astronaut",
+  "bunny",
+  "bear",
+  "bee",
+  "mouse",
+  "dragon",
+  "deer",
+  "shark",
+  "owl",
+  "lotus",
+  "comet",
+  "frost",
+  "sun",
+] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 
 export const CHARACTER_COLORS = [
@@ -20,10 +41,16 @@ export const CHARACTER_ITEMS = [
   { id: "hat", label: "Hat" },
   { id: "glasses", label: "Glasses" },
   { id: "crown", label: "Crown" },
+  { id: "halo", label: "Halo" },
+  { id: "phones", label: "Headset" },
 ] as const;
 export type CharacterItemId = (typeof CHARACTER_ITEMS)[number]["id"];
 
-export const CHARACTERS: { id: CharacterId; name: string; defaultColor: CharacterColorId }[] = [
+export const CHARACTERS: {
+  id: CharacterId;
+  name: string;
+  defaultColor: CharacterColorId;
+}[] = [
   { id: "fox", name: "Fox", defaultColor: "orange" },
   { id: "panda", name: "Panda", defaultColor: "pink" },
   { id: "dino", name: "Dino", defaultColor: "red" },
@@ -32,26 +59,54 @@ export const CHARACTERS: { id: CharacterId; name: string; defaultColor: Characte
   { id: "penguin", name: "Penguin", defaultColor: "teal" },
   { id: "frog", name: "Frog", defaultColor: "green" },
   { id: "astronaut", name: "Astronaut", defaultColor: "yellow" },
+  { id: "bunny", name: "Bunny", defaultColor: "pink" },
+  { id: "bear", name: "Bear", defaultColor: "orange" },
+  { id: "bee", name: "Bee", defaultColor: "yellow" },
+  { id: "mouse", name: "Mouse", defaultColor: "blue" },
+  { id: "dragon", name: "Dragon", defaultColor: "red" },
+  { id: "deer", name: "Deer", defaultColor: "green" },
+  { id: "shark", name: "Shark", defaultColor: "teal" },
+  { id: "owl", name: "Owl", defaultColor: "purple" },
+  { id: "lotus", name: "Lotus", defaultColor: "pink" },
+  { id: "comet", name: "Comet", defaultColor: "orange" },
+  { id: "frost", name: "Frost", defaultColor: "blue" },
+  { id: "sun", name: "Sun", defaultColor: "yellow" },
 ];
-
+export const starters = CHARACTERS.slice(0, 8);
+export const heroCost = 30;
+export const hairstyles = ["short", "tails", "buns", "spikes"] as const;
+export const outfits = ["hoodie", "armor", "scarf", "suit"] as const;
 export type CharacterLook = {
   characterId: CharacterId;
   color: CharacterColorId;
+  hair?: (typeof hairstyles)[number];
+  outfit?: (typeof outfits)[number];
   item: CharacterItemId;
 };
 
-export const DEFAULT_LOOK: CharacterLook = { characterId: "fox", color: "orange", item: "none" };
+export const DEFAULT_LOOK: CharacterLook = {
+  characterId: "fox",
+  color: "orange",
+  item: "none",
+};
 
 export function isCharacterId(value: unknown): value is CharacterId {
-  return typeof value === "string" && (CHARACTER_IDS as readonly string[]).includes(value);
+  return (
+    typeof value === "string" &&
+    (CHARACTER_IDS as readonly string[]).includes(value)
+  );
 }
 
 export function isCharacterColor(value: unknown): value is CharacterColorId {
-  return typeof value === "string" && CHARACTER_COLORS.some((c) => c.id === value);
+  return (
+    typeof value === "string" && CHARACTER_COLORS.some((c) => c.id === value)
+  );
 }
 
 export function isCharacterItem(value: unknown): value is CharacterItemId {
-  return typeof value === "string" && CHARACTER_ITEMS.some((i) => i.id === value);
+  return (
+    typeof value === "string" && CHARACTER_ITEMS.some((i) => i.id === value)
+  );
 }
 
 export function colorHex(id: CharacterColorId): string {
@@ -75,5 +130,5 @@ export function characterDefaultColor(id: CharacterId): CharacterColorId {
 }
 
 export function characterModelUrl(id: CharacterId): string {
-  return `/characters/${id}.glb?v=2`;
+  return `/characters/${id}.glb?v=3`;
 }

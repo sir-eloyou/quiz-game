@@ -14,9 +14,15 @@ export function useHeroMove(id: string, loading = false) {
   }, [move, loading]);
 
   function perform() {
-    const choices = ["Cheer", "Top move", "Win", "Wave", "Bow"].filter(
-      (m) => m !== last,
-    );
+    const choices = [
+      "Cheer",
+      "Top move",
+      "Win",
+      "Wave",
+      "Bow",
+      "Dance",
+      "Backflip",
+    ].filter((m) => m !== last);
     const next = choices[Math.floor(Math.random() * choices.length)];
     remember(next);
     play(next);

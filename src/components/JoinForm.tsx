@@ -7,6 +7,7 @@ import Link from "next/link";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { CharacterPicker } from "@/components/CharacterPicker";
 import {
+  starters,
   isCharacterId,
   characterDefaultColor,
   DEFAULT_LOOK,
@@ -31,8 +32,9 @@ export function JoinForm({
   const [student, setStudent] = useState(""),
     [pin, setPin] = useState("");
   const [nickname, setNickname] = useState("");
+  const [changed, mark] = useState(false);
   const [look, setLook] = useState<CharacterLook>(
-    isCharacterId(hero)
+    isCharacterId(hero) && starters.some((c) => c.id === hero)
       ? { characterId: hero, color: characterDefaultColor(hero), item: "none" }
       : DEFAULT_LOOK,
   );
@@ -61,6 +63,7 @@ export function JoinForm({
           pin,
           name: trimmedName,
           look,
+          restore: !changed && !hero,
         });
         sessionStorage.setItem("seat:" + trimmedCode, token);
         router.push("/room/" + trimmedCode + "?student=1");
@@ -188,7 +191,13 @@ export function JoinForm({
             </label>
           </div>
         )}
-        <CharacterPicker value={look} onChange={setLook} />
+        <CharacterPicker
+          value={look}
+          onChange={(v) => {
+            mark(true);
+            setLook(v);
+          }}
+        />
 
         {error ? (
           <p

@@ -11,7 +11,7 @@ import {
 import dynamic from "next/dynamic";
 import { CharacterPicture } from "@/components/CharacterPicture";
 import {
-  CHARACTERS,
+  starters,
   CHARACTER_COLORS,
   CHARACTER_ITEMS,
   characterDefaultColor,
@@ -97,6 +97,9 @@ export function HeroModel({ value }: { value: CharacterLook }) {
           <CharacterPicture
             characterId={value.characterId}
             color={value.color}
+            hair={value.hair}
+            outfit={value.outfit}
+            clip={move}
             item={value.item}
             className="h-4/5 w-4/5"
           />
@@ -180,7 +183,7 @@ export function CharacterPicker({
         role="group"
         aria-label="Characters"
       >
-        {CHARACTERS.map((c) => {
+        {starters.map((c) => {
           const selected = c.id === value.characterId;
           return (
             <button
@@ -254,7 +257,7 @@ export function CharacterPicker({
           role="group"
           aria-label="Item"
         >
-          {CHARACTER_ITEMS.map((it) => {
+          {CHARACTER_ITEMS.slice(0, 4).map((it) => {
             const selected = it.id === value.item;
             return (
               <button

@@ -5,6 +5,7 @@ import { Rehearsal } from "./demo";
 import { SoundToggle } from "@/components/SoundToggle";
 import { useQuizSounds } from "@/lib/sounds";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
+import { Studio, Progress } from "./Studio";
 import { HeroModel } from "@/components/CharacterPicker";
 import { describe, rpc, graded, type State, type Row } from "./model";
 import { Response, Picture } from "./Question";
@@ -199,6 +200,7 @@ export default function Room({
       void play("tick");
     }
   }, [s, left, play]);
+  const [editing, edit] = useState(false);
   const refresh = useRef(() => {}),
     key = "pending:" + code;
   function args() {
@@ -446,7 +448,26 @@ export default function Room({
           <p>
             {list.length} ready · {s.total} questions
           </p>
-          {mine && (
+          {mine && s.profile && (
+            <>
+              <Progress profile={s.profile} />
+              <button onClick={() => edit(!editing)}>
+                {editing ? "Close studio" : "Customize hero"}
+              </button>
+              {editing && (
+                <Studio
+                  initial={mine.look}
+                  profile={s.profile}
+                  save={async (look, purchase) => {
+                    await rpc("equip", { ...args(), look, purchase });
+                    edit(false);
+                    refresh.current();
+                  }}
+                />
+              )}
+            </>
+          )}
+          {mine && !editing && (
             <div className="picker-stage">
               <HeroModel value={mine.look} />
             </div>
@@ -477,6 +498,7 @@ export default function Room({
             ))}
           </div>
           <h1>Class champions</h1>
+          {s.profile && <Progress profile={s.profile} />}
           <div className="podium">
             {[1, 0, 2].map(
               (i) =>
@@ -626,11 +648,13 @@ export default function Room({
                             {...mine.look}
                             size={108}
                             clip={
-                              up > 0
-                                ? "Top move"
-                                : mine.last?.correct
-                                  ? "Cheer"
-                                  : "Idle"
+                              mine.last?.correct === false
+                                ? "Sad"
+                                : up > 0
+                                  ? "Top move"
+                                  : mine.last?.correct
+                                    ? "Cheer"
+                                    : "Idle"
                             }
                             loop={false}
                           />

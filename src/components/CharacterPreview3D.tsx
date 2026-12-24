@@ -16,6 +16,8 @@ export default function CharacterPreview3D({
     <Character3D
       characterId={look.characterId}
       color={look.color}
+      hair={look.hair}
+      outfit={look.outfit}
       item={look.item}
       clip={move}
       loop={move === "Idle"}

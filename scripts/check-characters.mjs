@@ -17,6 +17,18 @@ const IDS = [
   "penguin",
   "frog",
   "astronaut",
+  "bunny",
+  "bear",
+  "bee",
+  "mouse",
+  "dragon",
+  "deer",
+  "shark",
+  "owl",
+  "lotus",
+  "comet",
+  "frost",
+  "sun",
 ];
 const loader = new GLTFLoader();
 
@@ -54,6 +66,17 @@ for (const id of IDS) {
     "Item_hat",
     "Item_glasses",
     "Item_crown",
+    "Item_halo",
+    "Item_phones",
+    "Hair_buns",
+    "Hair_tails",
+    "Hair_spikes",
+    "Outfit_scarf",
+    "Outfit_suit",
+    "Outfit_armor",
+    "Mood_sad",
+    "Mood_normal",
+    "Mood_happy",
   ];
   const missing = need.filter((n) => !names.includes(n));
   assert.deepEqual(missing, []);
@@ -73,6 +96,9 @@ for (const id of IDS) {
     "Wave",
     "Win",
     "Bow",
+    "Dance",
+    "Backflip",
+    "Sad",
     "Cheer",
   ]) {
     mixer.stopAllAction();

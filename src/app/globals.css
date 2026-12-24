@@ -190,3 +190,11 @@ main :is(section,div,article)[class*="bg-stage-800"] {
 .join-fields:has(input[type=password]) section > .colors{grid-row:4;align-self:start}
 .join-fields:has(input[type=password]) section > div:last-child{grid-row:4;align-self:center}
 }
+
+[data-reaction=Dance] svg,.hero-model[data-move=Dance] .hop{animation:dance .6s 2}
+[data-reaction=Backflip] svg,.hero-model[data-move=Backflip] .hop{animation:flip 1.2s}
+[data-reaction=Sad] svg{animation:bow 1.2s}
+[data-reaction="Top move"] svg,.hero-model[data-move="Top move"] .hop{animation:spinHero 1.2s}
+@keyframes dance{25%{transform:translate(8%,-6%) rotate(14deg)}75%{transform:translate(-8%,-6%) rotate(-14deg)}}
+@keyframes flip{50%{transform:translateY(-12%) rotate(-180deg) scale(.76)}100%{transform:rotate(-360deg)}}
+@keyframes spinHero{100%{transform:rotateY(360deg)}}

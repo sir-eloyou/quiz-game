@@ -84,6 +84,7 @@ export type Row = Omit<Player, "answers" | "student"> & {
   last?: Answer;
 };
 export type State = {
+  profile?:import("./Studio").Profile | null;
   paused?: boolean;
   countdown?: number;
   idx: number;

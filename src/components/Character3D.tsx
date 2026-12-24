@@ -5,7 +5,6 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useAnimations, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import {
-
   characterModelUrl,
   colorHex,
   type CharacterColorId,
@@ -26,7 +25,7 @@ function prepare(gltf: { scene: THREE.Group }): Prepared {
   const items: Record<string, THREE.Object3D> = {};
 
   root.traverse((obj) => {
-    if (obj.name === "Item_hat" || obj.name === "Item_glasses" || obj.name === "Item_crown") {
+    if (/^(Item|Hair|Outfit|Mood)_/.test(obj.name)) {
       items[obj.name] = obj;
     }
     const mesh = obj as THREE.Mesh;
@@ -43,7 +42,12 @@ function prepare(gltf: { scene: THREE.Group }): Prepared {
   });
 
   if (!body) {
-    body = new THREE.MeshStandardMaterial({ name: "Body", color: "#ff9f43", roughness: 0.78, flatShading: true });
+    body = new THREE.MeshStandardMaterial({
+      name: "Body",
+      color: "#ff9f43",
+      roughness: 0.78,
+      flatShading: true,
+    });
   }
   return { root, body, items };
 }
@@ -51,6 +55,8 @@ function prepare(gltf: { scene: THREE.Group }): Prepared {
 function CharacterRig({
   characterId,
   color,
+  hair,
+  outfit,
   item,
   clip,
   loop,
@@ -59,6 +65,8 @@ function CharacterRig({
 }: {
   characterId: string;
   color: string;
+  hair?: string;
+  outfit?: string;
   item: string;
   clip: string;
   loop: boolean;
@@ -71,15 +79,30 @@ function CharacterRig({
   const { actions } = useAnimations(gltf.animations, pivot);
 
   const eyes = useMemo(() => prepared.root.getObjectByName("Eyes"), [prepared]);
-  const reduced = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+  const reduced = useMemo(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    [],
+  );
 
   useLayoutEffect(() => {
     prepared.body.color.set(colorHex(color as CharacterColorId));
-    for (const key of ["Item_hat", "Item_glasses", "Item_crown"]) {
+    const mood =
+      clip === "Sad"
+        ? "sad"
+        : ["Cheer", "Win", "Dance", "Top move"].includes(clip)
+          ? "happy"
+          : "normal";
+    const chosen = [
+      `Hair_${hair}`,
+      `Outfit_${outfit}`,
+      `Item_${item}`,
+      `Mood_${mood}`,
+    ];
+    for (const key of Object.keys(prepared.items)) {
       const node = prepared.items[key];
-      if (node) node.visible = key === `Item_${item}`;
+      if (node) node.visible = chosen.includes(key);
     }
-  }, [prepared, color, item]);
+  }, [prepared, color, item, hair, outfit, clip]);
 
   useEffect(() => {
     Object.values(actions).forEach((a) => a?.stop());
@@ -101,13 +124,23 @@ function CharacterRig({
     if (onReady) onReady(characterId as CharacterId);
   }, [characterId, onReady]);
 
-  useFrame(({clock, pointer}, delta) => {
+  useFrame(({ clock, pointer }, delta) => {
     if (reduced || !pivot.current) return;
     const t = clock.elapsedTime;
-    if (eyes) eyes.scale.y = THREE.MathUtils.clamp(Math.abs(t % 3.6 - 3.4) * 12, .06, 1);
+    if (eyes)
+      eyes.scale.y = THREE.MathUtils.clamp(
+        Math.abs((t % 3.6) - 3.4) * 12,
+        0.06,
+        1,
+      );
     if (turn) {
-      const target = .17 * Math.sin(t * 1.3) + pointer.x * .64;
-      pivot.current.rotation.y = THREE.MathUtils.damp(pivot.current.rotation.y, target, 7, delta);
+      const target = 0.17 * Math.sin(t * 1.3) + pointer.x * 0.64;
+      pivot.current.rotation.y = THREE.MathUtils.damp(
+        pivot.current.rotation.y,
+        target,
+        7,
+        delta,
+      );
     }
   });
 
@@ -135,6 +168,8 @@ function CameraSetup({ distance }: { distance: number }) {
 export default function Character3D({
   characterId,
   color,
+  hair,
+  outfit,
   item,
   clip = "Idle",
   loop = true,
@@ -145,6 +180,8 @@ export default function Character3D({
 }: {
   characterId: string;
   color?: string;
+  hair?: string;
+  outfit?: string;
   item?: string;
   clip?: string;
   loop?: boolean;
@@ -161,19 +198,29 @@ export default function Character3D({
     <div style={containerStyle} className="relative">
       <Canvas
         dpr={[1, 1.5]}
-        onCreated={({gl}) => { gl.toneMapping = THREE.NoToneMapping; }}
+        onCreated={({ gl }) => {
+          gl.toneMapping = THREE.NoToneMapping;
+        }}
         gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
         style={{ width: "100%", height: "100%", touchAction: "pan-y" }}
       >
-        <CameraSetup distance={clip === "Idle" ? 4.8 : 5.95} />
+        <CameraSetup
+          distance={clip === "Idle" ? 4.95 : clip === "Backflip" ? 6.5 : 5.95}
+        />
         <ambientLight intensity={1.96} />
         <directionalLight position={[2.5, 5, 4]} intensity={1.68} />
-        <directionalLight position={[-3, 2, -2]} intensity={1.1} color="#a9b8ff" />
+        <directionalLight
+          position={[-3, 2, -2]}
+          intensity={1.1}
+          color="#a9b8ff"
+        />
         <Suspense fallback={null}>
           <CharacterRig
             key={characterId}
             characterId={characterId}
             color={color ?? "orange"}
+            hair={hair}
+            outfit={outfit}
             item={item ?? "none"}
             clip={clip}
             loop={loop}

@@ -1,6 +1,4 @@
-// Generates the 8 low-poly quiz characters as .glb files in public/characters/.
-// Every character shares the same rig and the same 6 animation clips:
-// Idle (loop), Cheer (once), Top move (once), Win (loop).
+// Generate the shared hero rigs, wardrobe meshes and animations in public/characters/.
 // Run: node scripts/generate-characters.mjs
 import * as THREE from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
@@ -160,6 +158,18 @@ const SPECS = [
   ["penguin", "#2ec4b6", "#152754", "#d08c62", "#32cafe"],
   ["frog", "#4fd06a", "#146155", "#ffd2ae", "#99ca36"],
   ["astronaut", "#ffd84d", "#ec6382", "#995138", "#55ddcd"],
+  ["bunny", "#ff7eb6", "#e897cc", "#fdc6a9", "#814dce"],
+  ["bear", "#ff9f43", "#542619", "#985239", "#f8b740"],
+  ["bee", "#ffd84d", "#362139", "#c27d4e", "#56d0df"],
+  ["mouse", "#4f8cff", "#868bb9", "#f3ac86", "#983cbb"],
+  ["dragon", "#ff5d5d", "#241646", "#804631", "#ff8f42"],
+  ["deer", "#4fd06a", "#854530", "#d58d67", "#3fa985"],
+  ["shark", "#2ec4b6", "#154582", "#ffc398", "#31eada"],
+  ["owl", "#9b6bff", "#593588", "#b86b48", "#ffe043"],
+  ["lotus", "#ff7eb6", "#85234f", "#904435", "#4addd0"],
+  ["comet", "#ff9f43", "#a22639", "#ffcaa7", "#6366ff"],
+  ["frost", "#4f8cff", "#c4efff", "#a36344", "#289eca"],
+  ["sun", "#ffd84d", "#e35829", "#ffbe92", "#38aba4"],
 ].map(([id, defaultColor, hair, skin, iris]) => ({id, defaultColor, hair, skin, iris}));
 
 function buildHero(M, spec) {
@@ -225,8 +235,65 @@ function buildHero(M, spec) {
   if(id==="astronaut") add(head,new THREE.TorusGeometry(.56,.067,10,48),M.belly,[0,.237,.335]);
   for(const x of [-.231,-.051,.145,.29])
     ball(hair,x,.506,.507-Math.abs(x)*.23,.129,.224+(x===-.051?.048:0),.146,x<0?-.54:.6);
-  ball(ink,0,-.078,.63,.084,.051,.02);
-  ball(blush,0,-.097,.645,.055,.028,.011);
+  const group=(parent,name)=>{
+    const node=new THREE.Group();
+    node.name=name;
+    parent.add(node);
+    return node;
+  };
+  const normal=group(head,"Mood_normal"), happy=group(head,"Mood_happy"), sad=group(head,"Mood_sad");
+  ell(normal,ink,[0,-.078,.63],[.084,.051,.02]);
+  ell(normal,blush,[0,-.097,.645],[.055,.028,.011]);
+  ell(happy,ink,[0,-.077,.636],[.117,.078,.027]);
+  ell(happy,blush,[0,-.106,.656],[.08,.041,.015]);
+  add(sad,new THREE.TorusGeometry(.058,.013,6,16,Math.PI),ink,[0,-.115,.654]);
+  const buns=group(head,"Hair_buns"), tails=group(head,"Hair_tails"), spikes=group(head,"Hair_spikes");
+  const armor=group(torso,"Outfit_armor"), suit=group(torso,"Outfit_suit"), scarf=group(torso,"Outfit_scarf");
+  const phones=group(head,"Item_phones");
+  add(group(head,"Item_halo"),new THREE.TorusGeometry(.39,.034,8,40),M.gold,[0,1.024,0],null,[1.42,0,0]);
+  ell(armor,M.belly,[0,.77,.22],[.35,.25,.157]);
+  add(armor,BOX(),iris,[0,.77,.386],[.15,.15,.04],[0,0,.785]);
+  ell(suit,M.accent,[0,.78,.2],[.32,.27,.18]);
+  add(suit,BOX(),M.belly,[0,.84,.38],[.19,.19,.03],[0,0,.785]);
+  ell(suit,M.red,[0,.76,.41],[.053,.14,.024]);
+  ell(scarf,M.red,[0,1,.05],[.47,.164,.423]);
+  ell(scarf,M.red,[-.22,.795,.366],[.115,.302,.069],[0,0,-.24]);
+  for(const s of [-1,1]){
+    ell(sad,iris,[s*.25,-.035,.657],[.031,.067,.018]);
+    ell(buns,hair,[s*.53,.48,.33],[.213,.211,.185]);
+    ell(tails,hair,[s*.61,.006,.16],[.155,.55,.195],[0,0,s*.25]);
+    ell(tails,M.red,[s*.56,.345,.238],[.152,.063,.14]);
+    ell(phones,ink,[s*.69,.18,.149],[.14,.255,.225]);
+    ell(phones,iris,[s*.73,.18,.198],[.112,.212,.212]);
+    ell(armor,M.gold,[s*.395,.963,.146],[.197,.137,.19]);
+    if(["bunny","bear","mouse"].includes(id)){
+      const h=id==="bunny"?.378:.223,w=id==="mouse"?.273:.177;
+      ball(id==="bear"?hair:M.body,s*.446,.719,0,w,h,.149,-s*.32);
+      ball(blush,s*.446,.719,.115,w*.67,h*.74,.065,-s*.32);
+    }
+    if(id==="bee"){
+      ball(ink,s*.31,.83,0,.033,.244,.03,-s*.53);
+      ball(M.gold,s*.416,1,0,.101,.101,.101);
+      ell(torso,shine,[s*.521,.897,-.27],[.192,.412,.123],[0,0,-s*.84]);
+    }
+    if(id==="deer"||id==="dragon"){
+      add(head,CONE(8),id==="deer"?hair:M.gold,[s*.431,.818,0],[.113,.554,.114],[0,0,-s*.334]);
+      if(id==="deer")ball(hair,s*.554,.856,0,.053,.164,.051,-s*.92);
+      ball(M.body,s*.614,.556,0,.125,.239,.117,-s*1.07);
+    }
+    if(id==="owl"){
+      ball(hair,s*.31,.63,.341,.303,.121,.12,s*.51);
+      ball(M.gold,0,.59,.51,.061,.106,.054);
+    }
+    if(id==="comet")for(let i=0;i<3;i++)ball(i===1?M.red:M.gold,s*(.585+i*.068),.382+i*.122,.088,.092,.266,.086,-s*.93);
+  }
+  if(id==="shark") add(head,CONE(3),M.body,[0,.86,0],[.242,.48,.176],[0,0,-.28]);
+  for(let i=-3;i<=3;i++){
+    add(spikes,CONE(6),hair,[i*.139,.63-.018*i*i,.377],[.138,.38,.169],[0,0,-i*.27]);
+    const a=i*.36;
+    if(id==="lotus")ball(i%2?M.belly:blush,.54*Math.sin(a),.233+.54*Math.cos(a),.313,.116,.235,.095,-a);
+    if(id==="frost"||id==="sun")add(head,id==="sun"?CONE(8):new THREE.OctahedronGeometry(1),id==="sun"?M.gold:iris,[.7*Math.sin(a),.231+.7*Math.cos(a),.157],[.119,id==="sun"?.33:.173,.129],[0,0,-a]);
+  }
   ell(torso,M.accent,[0,1,0],[.46,.167,.398]);
   add(torso,BOX(),M.gold,[0,.962,.404],[.114,.114,.038],[0,0,.785]);
   ell(torso,M.accent,[0,.504,0],[.337,.128,.3]);
@@ -332,7 +399,28 @@ function buildClips() {
     qTrack("Torso", wt, [0,.18,.28,.18,0].map(x=>[x,0,0])),
     ...["ArmR","ArmL"].map((name,i)=>qTrack(name,wt,[0,.7,1,.7,0].map(x=>[-x,0,(i?-1:1)*.24]))),
   ]);
-  return [idle, cheer, topMove, win, wave, bow];
+  const beat=[0,.15,.3,.45,.6,.75,.9,1.05,1.2];
+  const swing=[0,1,0,-1,0,1,0,-1,0];
+  const dance=new THREE.AnimationClip("Dance",1.2,[
+    qTrack("Torso",beat,swing.map(v=>[0,.34*v,.16*v])),
+    pTrack("Character",beat,swing.map(v=>[.14*v,.1*Math.abs(v),0])),
+    ...[-1,1].flatMap(s=>[
+      qTrack(s<0?"ArmL":"ArmR",beat,swing.map(v=>[-.3,0,s*1.31+v])),
+      qTrack(s<0?"LegL":"LegR",beat,swing.map(v=>[-Math.max(0,s*v)*.85,0,.17*s]))
+    ])
+  ]);
+  // Rotate about the body's center while the center follows a jump arc.
+  const turn=beat.map(t=>-2*Math.PI*t/1.2);
+  const flip=new THREE.AnimationClip("Backflip",1.2,[
+    qTrack("Character",beat,turn.map(a=>[a,0,0])),
+    pTrack("Character",beat,turn.map(a=>[0,1.2*(1-Math.cos(a))-.43*Math.sin(a/2),-1.2*Math.sin(a)])),
+    ...["LegL","LegR"].map(n=>qTrack(n,wt,[0,-.67,-1,-.67,0].map(x=>[x,0,0])))
+  ]);
+  const sad=new THREE.AnimationClip("Sad",1.2,[
+    qTrack("Head",wt,[0,.32,.23,.25,.16].map(x=>[x,0,0])),
+    yTrack("Character",wt,[0,-.06,0,-.03,0])
+  ]);
+  return [idle, cheer, topMove, win, wave, bow, dance, flip, sad];
 }
 
 // ---------------------------------------------------------------------------
