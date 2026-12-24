@@ -11,6 +11,21 @@
   flex-wrap: wrap;
   align-items: center;
 }
+.desk .quiz-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+.desk .quiz-toolbar :is(select, input, button) {
+  height: 50px;
+  width: 100%;
+}
+@media (max-width: 760px) {
+  .desk .quiz-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .desk .stack {
   display: flex;
   flex-direction: column;

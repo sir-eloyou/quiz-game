@@ -325,9 +325,10 @@ export default function Desk({
       </nav>
       {msg && <p role="status">{msg}</p>}
       {tab === "Quizzes" && (
-        <div className="line">
+        <div className="quiz-toolbar">
           {chooser}
           <input
+            aria-label="Search quizzes"
             placeholder="Search title, grade, subject or quarter"
             value={search}
             onChange={(e) => filter(e.target.value)}
