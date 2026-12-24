@@ -153,6 +153,11 @@ export function HostLobby({
   const remaining = remainingSeconds();
   const expired = playing && remaining <= 0;
 
+  const ranked = [...players]
+    .sort((a, b) => b.score - a.score || a.joined_at.localeCompare(b.joined_at))
+    .map((p, i) => ({ ...p, rank: i + 1 }));
+  const top3 = ranked.slice(0, 3);
+
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-20 sm:px-6">
       <div className="mt-6 rounded-[2rem] border border-white/10 bg-stage-800/70 p-6 text-center shadow-2xl shadow-black/40 sm:p-10">
@@ -229,6 +234,64 @@ export function HostLobby({
                 );
               })}
             </div>
+
+            {expired ? (
+              <div className="mt-5">
+                <p className="font-display text-sm font-bold tracking-wide text-sun-400 uppercase">Scoreboard</p>
+                <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {ranked.map((p) => (
+                    <li key={p.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5">
+                      <span className="grid h-7 w-7 place-items-center rounded-full bg-sun-400 font-display text-xs font-bold text-stage-900">
+                        {p.rank}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">{p.nickname}</span>
+                      <span className="font-display text-base font-bold text-sun-400">{p.score}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {finished ? (
+          <div className="mt-6 rounded-2xl border border-white/10 bg-stage-900/50 p-5">
+            <p className="text-center font-display text-sm font-bold tracking-[0.2em] text-sun-400 uppercase">Final top 3</p>
+            {top3.length ? (
+              <ol className="mt-4 grid gap-2">
+                {top3.map((p) => (
+                  <li
+                    key={p.id}
+                    className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${
+                      p.rank === 1 ? "border-sun-400/70 bg-sun-400/15" : "border-white/10 bg-white/5"
+                    }`}
+                  >
+                    <span
+                      className={`grid h-9 w-9 place-items-center rounded-full font-display text-sm font-bold ${
+                        p.rank === 1 ? "bg-sun-400 text-stage-900" : "bg-white/15 text-white"
+                      }`}
+                    >
+                      {p.rank}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-display text-lg font-semibold text-white">{p.nickname}</span>
+                    <span className="font-display text-lg font-bold text-sun-400">{p.score}</span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="mt-3 text-center text-sm text-white/60">No players in this game.</p>
+            )}
+            {ranked.length > 3 ? (
+              <ul className="mt-3 grid gap-1.5">
+                {ranked.slice(3).map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm">
+                    <span className="w-5 text-center font-display font-bold text-white/60">{p.rank}</span>
+                    <span className="min-w-0 flex-1 truncate font-display font-semibold text-white">{p.nickname}</span>
+                    <span className="font-display font-bold text-sun-400">{p.score}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         ) : null}
 
