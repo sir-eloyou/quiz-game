@@ -3,7 +3,15 @@ import { Header } from "@/components/Header";
 import { HostLobby } from "@/components/HostLobby";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
-type PlayerRow = { id: string; nickname: string; joined_at: string; score: number };
+type PlayerRow = {
+  id: string;
+  nickname: string;
+  joined_at: string;
+  score: number;
+  character_id: string;
+  character_color: string;
+  character_item: string;
+};
 type GameRow = {
   id: string;
   quiz_id: string;
@@ -42,7 +50,7 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
 
   const { data: players } = await supabase
     .from("players")
-    .select("id, nickname, joined_at, score")
+    .select("id, nickname, joined_at, score, character_id, character_color, character_item")
     .eq("game_id", id)
     .order("joined_at", { ascending: true });
 

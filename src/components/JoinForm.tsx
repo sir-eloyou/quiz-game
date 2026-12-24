@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { CharacterPicker } from "@/components/CharacterPicker";
+import { DEFAULT_LOOK, type CharacterLook } from "@/lib/characters";
 
 const CODE_RE = /^[0-9]{6}$/;
 
@@ -11,6 +13,7 @@ export function JoinForm() {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [nickname, setNickname] = useState("");
+  const [look, setLook] = useState<CharacterLook>(DEFAULT_LOOK);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,12 +36,23 @@ export function JoinForm() {
       const { data, error: rpcError } = await supabase.rpc("join_game", {
         p_code: trimmedCode,
         p_nickname: trimmedName,
+        p_character_id: look.characterId,
+        p_character_color: look.color,
+        p_character_item: look.item,
       });
       if (rpcError) {
         setError(rpcError.message || "Could not join the game.");
         return;
       }
-      const row = (data ?? {}) as { game_id?: string; join_code?: string; player_id?: string; quiz_title?: string };
+      const row = (data ?? {}) as {
+        game_id?: string;
+        join_code?: string;
+        player_id?: string;
+        quiz_title?: string;
+        character_id?: string;
+        character_color?: string;
+        character_item?: string;
+      };
       if (!row.game_id || !row.player_id) {
         setError("Could not join the game.");
         return;
@@ -46,7 +60,15 @@ export function JoinForm() {
       try {
         localStorage.setItem(
           `quiz-player:${row.join_code}`,
-          JSON.stringify({ playerId: row.player_id, gameId: row.game_id, nickname: trimmedName, quizTitle: row.quiz_title }),
+          JSON.stringify({
+            playerId: row.player_id,
+            gameId: row.game_id,
+            nickname: trimmedName,
+            quizTitle: row.quiz_title,
+            characterId: row.character_id ?? look.characterId,
+            characterColor: row.character_color ?? look.color,
+            characterItem: row.character_item ?? look.item,
+          }),
         );
       } catch {
         // ignore storage errors
@@ -63,7 +85,7 @@ export function JoinForm() {
     <div className="animate-pop rounded-3xl border border-white/10 bg-stage-800/80 p-6 shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
       <p className="font-display text-sm font-semibold tracking-widest text-sun-400 uppercase">Player join</p>
       <h1 className="mt-2 font-display text-3xl font-bold text-white">Join a game</h1>
-      <p className="mt-2 text-white/70">Enter the code shown on the host screen and pick a nickname.</p>
+      <p className="mt-2 text-white/70">Enter the code shown on the host screen, pick a nickname and a character.</p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
         <label className="block">
@@ -91,6 +113,8 @@ export function JoinForm() {
             className="w-full rounded-2xl border-2 border-white/10 bg-stage-900/70 px-4 py-3.5 text-base text-white placeholder-white/35 outline-none transition focus:border-sun-400 focus:ring-4 focus:ring-sun-400/20"
           />
         </label>
+
+        <CharacterPicker value={look} onChange={setLook} />
 
         {error ? (
           <p role="alert" className="rounded-xl border border-answer-red/40 bg-answer-red/15 px-4 py-3 text-sm text-white">
