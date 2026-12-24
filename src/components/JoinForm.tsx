@@ -1,0 +1,117 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+
+const CODE_RE = /^[0-9]{6}$/;
+
+export function JoinForm() {
+  const router = useRouter();
+  const [code, setCode] = useState("");
+  const [nickname, setNickname] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const trimmedCode = code.trim();
+    const trimmedName = nickname.trim();
+    if (!CODE_RE.test(trimmedCode)) {
+      setError("Enter a valid 6-digit code.");
+      return;
+    }
+    if (trimmedName.length < 1 || trimmedName.length > 20) {
+      setError("Nickname must be 1 to 20 characters.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const supabase = createBrowserSupabaseClient();
+      const { data, error: rpcError } = await supabase.rpc("join_game", {
+        p_code: trimmedCode,
+        p_nickname: trimmedName,
+      });
+      if (rpcError) {
+        setError(rpcError.message || "Could not join the game.");
+        return;
+      }
+      const row = (data ?? {}) as { game_id?: string; join_code?: string; player_id?: string; quiz_title?: string };
+      if (!row.game_id || !row.player_id) {
+        setError("Could not join the game.");
+        return;
+      }
+      try {
+        localStorage.setItem(
+          `quiz-player:${row.join_code}`,
+          JSON.stringify({ playerId: row.player_id, gameId: row.game_id, nickname: trimmedName, quizTitle: row.quiz_title }),
+        );
+      } catch {
+        // ignore storage errors
+      }
+      router.push(`/play/${row.join_code}`);
+    } catch {
+      setError("Could not join the game. Check your connection and try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="animate-pop rounded-3xl border border-white/10 bg-stage-800/80 p-6 shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
+      <p className="font-display text-sm font-semibold tracking-widest text-sun-400 uppercase">Player join</p>
+      <h1 className="mt-2 font-display text-3xl font-bold text-white">Join a game</h1>
+      <p className="mt-2 text-white/70">Enter the code shown on the host screen and pick a nickname.</p>
+
+      <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-bold text-white/80">Join code</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={6}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            placeholder="123456"
+            className="w-full rounded-2xl border-2 border-white/10 bg-stage-900/70 px-4 py-3.5 text-center font-display text-2xl font-bold tracking-[0.3em] text-white placeholder-white/35 outline-none transition focus:border-sun-400 focus:ring-4 focus:ring-sun-400/20"
+          />
+        </label>
+
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-bold text-white/80">Nickname</span>
+          <input
+            type="text"
+            maxLength={20}
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            placeholder="Your name"
+            className="w-full rounded-2xl border-2 border-white/10 bg-stage-900/70 px-4 py-3.5 text-base text-white placeholder-white/35 outline-none transition focus:border-sun-400 focus:ring-4 focus:ring-sun-400/20"
+          />
+        </label>
+
+        {error ? (
+          <p role="alert" className="rounded-xl border border-answer-red/40 bg-answer-red/15 px-4 py-3 text-sm text-white">
+            {error}
+          </p>
+        ) : null}
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="w-full rounded-2xl bg-sun-400 px-5 py-3.5 font-display text-lg font-bold text-stage-900 shadow-[0_5px_0_#b57f00] transition hover:bg-sun-500 active:translate-y-1 active:shadow-none disabled:cursor-wait disabled:opacity-70"
+        >
+          {submitting ? "Joining…" : "Join game"}
+        </button>
+      </form>
+
+      <p className="mt-6 text-center text-sm text-white/55">
+        <Link href="/" className="underline decoration-white/30 underline-offset-4 hover:text-white">
+          Back to home
+        </Link>
+      </p>
+    </div>
+  );
+}
