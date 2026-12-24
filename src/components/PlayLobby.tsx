@@ -44,22 +44,13 @@ export function PlayLobby({ code }: { code: string }) {
     setLoaded(true);
   }, [code]);
 
-  // Load game + players + current question.
   useEffect(() => {
     if (!stored) return;
     const supabase = createBrowserSupabaseClient();
     let cancelled = false;
 
     async function loadGame() {
-      const { data: game } = await supabase
-        .from("games")
-        .select("id, status, quiz_id, quizzes(title)")
-        .eq("join_code", code)
-        .maybeSingle();
-      if (cancelled || !game) return;
-      const g = game as unknown as { status: string; quizzes: { title: string } | null };
-      setStatus(g.status);
-      if (g.quizzes?.title) setQuizTitle(g.quizzes.title);
+      if (stored!.quizTitle) setQuizTitle(stored!.quizTitle);
 
       const { data: ps } = await supabase
         .from("players")
@@ -105,12 +96,10 @@ export function PlayLobby({ code }: { code: string }) {
     };
   }, [stored, code]);
 
-  // Reset submitted when question changes.
   useEffect(() => {
     setSubmitted(false);
   }, [question?.question_id]);
 
-  // Timer tick.
   useEffect(() => {
     timerRef.current = setInterval(() => setNow(Date.now()), 1000);
     return () => {
