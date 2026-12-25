@@ -1,0 +1,8 @@
+# Netlify auto-detects Next.js and installs its maintained OpenNext adapter.
+# Use the npm script so prebuild generates the animated models and PDF worker.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24"
