@@ -55,3 +55,17 @@
     flex: auto;
   }
 }
+.smart .assistant-choice {
+  border: 1px solid #c6afff45;
+  border-radius: 16px;
+  background: #191331;
+  padding: 14px;
+}
+.smart .assistant-choice summary {
+  cursor: pointer;
+  font: 600 18px var(--font-display);
+  color: #90f5e0;
+}
+.smart .assistant-choice .stack {
+  margin-top: 14px;
+}

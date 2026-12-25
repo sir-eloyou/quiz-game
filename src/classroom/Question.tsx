@@ -402,6 +402,7 @@ export function Editor({
       </section>
       <div hidden={!smart}>
         <Smart
+          active={smart}
           library={library}
           existing={quiz.questions}
           grade={quiz.grade}

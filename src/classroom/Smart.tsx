@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { chatPrompt, parseReply } from "./draftPrompt";
+import { useRef, useState } from "react";
 import { describe, issue, type Quiz, type Question } from "./model";
 import {
   convert,
@@ -19,6 +20,7 @@ type Props = {
   existing: Question[];
   grade: string;
   append: (questions: Question[], grade?: string) => void;
+  active?: boolean;
   demo?: boolean;
 };
 export default function Smart({
@@ -26,8 +28,13 @@ export default function Smart({
   existing,
   grade,
   append,
+  active = true,
   demo = false,
 }: Props) {
+  const secret = useRef<HTMLInputElement>(null);
+  const confirmed = useRef<HTMLInputElement>(null);
+  const [reply, paste] = useState("");
+  const [manual, setManual] = useState("");
   const [tab, choose] = useState(0),
     [source, write] = useState(demo ? example : ""),
     [busy, wait] = useState(false),
@@ -91,7 +98,28 @@ export default function Smart({
       wait(false);
     }
   }
-  function generate(ai: boolean) {
+  function review(raw: unknown[]) {
+    const questions: Question[] = [];
+    for (const entry of raw.slice(0, settings.count)) {
+      try {
+        const item = entry as Draft;
+        if (!item.explanation.trim()) continue;
+        questions.push(convert(item, settings.kind, settings.difficulty));
+      } catch {
+        continue;
+      }
+    }
+    if (!questions.length)
+      throw Error(
+        "No valid questions. Check the format, answers and explanations.",
+      );
+    const skipped = raw.length - questions.length;
+    preview(questions, [
+      "Verify every answer before hosting.",
+      ...(skipped ? [skipped + " invalid or extra items omitted"] : []),
+    ]);
+  }
+  function generate(method: "local" | "gemini" | "copy" | "import") {
     return run(async () => {
       if (!source.trim() || source.trim().length < 30 || source.length > 24000)
         throw Error("Use 30–24,000 characters of lesson text.");
@@ -101,7 +129,25 @@ export default function Smart({
         settings.count > 15
       )
         throw Error("Choose 1–15 questions.");
-      if (!ai) {
+      if (method === "copy") {
+        const prompt = chatPrompt(settings, source);
+        try {
+          await navigator.clipboard.writeText(prompt);
+          setManual("");
+          say(
+            "Prompt copied. Paste it into ChatGPT, then bring the reply back here.",
+          );
+        } catch {
+          setManual(prompt);
+          say("Select and copy the prompt below.");
+        }
+        return;
+      }
+      if (method === "import") {
+        review(parseReply(reply));
+        return;
+      }
+      if (method === "local") {
         const questions = localDrafts(source, settings);
         if (!questions.length)
           throw Error("Try a longer lesson with several complete sentences.");
@@ -110,28 +156,28 @@ export default function Smart({
         ]);
         return;
       }
+      const key = secret.current?.value.trim();
+      if (!key || !confirmed.current?.checked)
+        throw Error(
+          "Use a Gemini key with billing disabled and confirm the free tier.",
+        );
+      if (secret.current) secret.current.value = "";
+      confirmed.current.checked = false;
       const response = await fetch("/api/quiz-draft", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-quiz-gemini-key": key,
+          "x-quiz-free-tier": "confirmed",
+        },
+        redirect: "error",
+        cache: "no-store",
         body: JSON.stringify({ ...settings, source }),
       });
       const result = await response.json();
       if (!response.ok)
         throw Error(result.error || "AI unavailable. Try local generation.");
-      const questions: Question[] = [];
-      for (const item of result.questions as Draft[]) {
-        try {
-          if (item.explanation.trim())
-            questions.push(convert(item, settings.kind, settings.difficulty));
-        } catch {
-          continue;
-        }
-      }
-      if (!questions.length)
-        throw Error(
-          "No valid questions returned. Try more lesson text or another format.",
-        );
-      preview(questions, ["AI draft · Verify every answer before hosting."]);
+      review(result.questions);
     });
   }
   function update(i: number, change: Partial<Question>) {
@@ -284,21 +330,114 @@ export default function Smart({
               </label>
             </div>
             <small>
-              Local practice uses lesson wording and source quotes. Difficulty
-              adjusts choice count where possible. AI uses grade and difficulty,
-              and can translate. Remove student information before sending
-              lesson text to Vercel AI Gateway.
+              Local practice runs on this device. Remove student information
+              before sharing lesson text with any AI service.
             </small>
-            <div className="line">
-              <button className="primary" onClick={() => generate(false)}>
-                Generate locally
-              </button>
-              {demo ? (
-                <a href="/classroom">Teacher sign-in for AI →</a>
-              ) : (
-                <button onClick={() => generate(true)}>Generate with AI</button>
-              )}
-            </div>
+            <button className="primary" onClick={() => generate("local")}>
+              Generate locally
+            </button>
+            <details className="assistant-choice">
+              <summary>Use ChatGPT · Copy and paste</summary>
+              <div className="stack">
+                <p>
+                  Copy the lesson and settings into your own ChatGPT chat. Use a
+                  free model and paste the JSON reply below. No API key or API
+                  charge. Remove private student information before sharing.
+                </p>
+                <div className="line">
+                  <button onClick={() => generate("copy")}>
+                    Copy quiz prompt
+                  </button>
+                  <a
+                    href="https://chatgpt.com/"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open ChatGPT ↗
+                  </a>
+                </div>
+                {manual && (
+                  <textarea
+                    aria-label="Quiz prompt"
+                    readOnly
+                    value={manual}
+                    onFocus={(e) => e.target.select()}
+                  />
+                )}
+                <label>
+                  ChatGPT reply
+                  <textarea
+                    value={reply}
+                    rows={4}
+                    placeholder="Paste the JSON reply here"
+                    onChange={(e) => paste(e.target.value)}
+                  />
+                </label>
+                <button
+                  disabled={!reply.trim()}
+                  onClick={() => generate("import")}
+                >
+                  Review ChatGPT questions
+                </button>
+              </div>
+            </details>
+            {active && (
+              <details
+                className="assistant-choice"
+                onToggle={(e) => {
+                  if (!e.currentTarget.open) {
+                    if (secret.current) secret.current.value = "";
+                    if (confirmed.current) confirmed.current.checked = false;
+                  }
+                }}
+              >
+                <summary>Generate with Gemini · Free-tier key</summary>
+                <div className="stack">
+                  <p>
+                    Gemini 3.1 Flash-Lite uses your Google project’s quota. Only
+                    use a free-tier project with billing disabled. Google may
+                    use free-tier content to improve its products.
+                  </p>
+                  {demo ? (
+                    <a href="/classroom">
+                      Sign in to the teacher desk to use Gemini →
+                    </a>
+                  ) : (
+                    <>
+                      <a
+                        href="https://aistudio.google.com/apikey"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Google AI Studio keys ↗
+                      </a>
+                      <label>
+                        Gemini API key
+                        <input
+                          ref={secret}
+                          type="password"
+                          autoComplete="off"
+                          spellCheck={false}
+                          placeholder="For this request only"
+                        />
+                      </label>
+                      <small>
+                        The server forwards your lesson and key to Google. The
+                        app does not save the key. Up to 20 requests per teacher
+                        per day.
+                      </small>
+                      <label>
+                        <input ref={confirmed} type="checkbox" /> My Google
+                        project is on the free tier with billing disabled.
+                      </label>
+                      <button onClick={() => generate("gemini")}>
+                        Generate with Gemini
+                      </button>
+                    </>
+                  )}
+                </div>
+              </details>
+            )}
           </>
         ) : tab === 1 ? (
           <>

@@ -429,4 +429,92 @@ export default function Desk({
         <Insights
           games={games}
           groups={groups}
-          initial={se
+          initial={selected}
+          edit={(q, classId) => {
+            pick(
+              groups.some((g) => g.id === classId && !g.archived)
+                ? classId
+                : "",
+            );
+            go("Quizzes");
+            edit(q);
+            window.scrollTo(0, 0);
+          }}
+        />
+      )}
+      {tab === "Gradebook" && (
+        <Book
+          groups={groups}
+          all={games}
+          defaultGroup={selected}
+          policy={policy}
+          change={(policy) =>
+            run(async () => {
+              await store("settings", { id: settings, policy });
+              rule(policy);
+            })
+          }
+        />
+      )}
+      {session ? (
+        <>
+          <div className="line noPrint">
+            <button onClick={() => view(undefined)}>← History</button>
+            {chooser}
+            <button
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  const quiz = quizzes.find((q) => q.id === session.quiz.id);
+                  if (!quiz) throw Error("Quiz deleted");
+                  await launch(quiz, selected);
+                })
+              }
+            >
+              Play latest version
+            </button>
+          </div>
+          <Report g={session} />
+        </>
+      ) : (
+        (tab === "History" || archived) &&
+        games
+          .filter((g) => g.archived === archived)
+          .map((g) => (
+            <div className="sheet line" key={g.code}>
+              <div className="grow">
+                <small>
+                  {new Date(g.created).toLocaleString()} · {g.roster.name}
+                </small>
+                <h2>{g.quiz.title}</h2>
+                {g.players.length} players · {g.phase}
+                {g.quiz.teamCount ? " · " + g.quiz.teamCount + " teams" : ""}
+              </div>
+              {g.phase !== "finished" && (
+                <a href={"/room/" + g.code}>Resume {g.code}</a>
+              )}
+              <button onClick={() => view(g.code)}>Results</button>
+              <button
+                onClick={() =>
+                  run(async () => {
+                    const { error } = await db()
+                      .from("desk_games")
+                      .update({ archived: !archived })
+                      .eq("code", g.code);
+                    if (error) throw error;
+                    history(
+                      games.map((x) =>
+                        x === g ? { ...g, archived: !archived } : x,
+                      ),
+                    );
+                  })
+                }
+              >
+                {archived ? "Restore" : "Archive"}
+              </button>
+            </div>
+          ))
+      )}
+    </main>
+  );
+}
