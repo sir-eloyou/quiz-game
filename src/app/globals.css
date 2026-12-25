@@ -82,7 +82,25 @@ main :is(button,a)[class*="rounded"], .actions a, .cycle button {
   main :is(button:enabled,a):not(.hero-model):hover { translate:0 -2px; filter:brightness(1.14) }
 }
 main :is(button:enabled,a):active { translate:0 2px }
-main :is(input,textarea,select):focus { border-color:#9e96ff; box-shadow:0 0 0 4px #9980ff33 }
+main :is(input,textarea):focus { border-color:#9e96ff; box-shadow:0 0 0 4px #9980ff33 }
+
+/* Keep the picker native and reserve space for the chevron at every zoom. */
+@media (forced-colors: none) {
+  main select:not([multiple], [size]) {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' stroke='%23eeeaff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px;
+    --chevron-space: 40px;
+    padding-right: var(--chevron-space);
+    text-overflow: ellipsis;
+  }
+}
+main select:focus {
+  outline: 2px solid #70f9eb;
+  outline-offset: -2px;
+}
 main :is(section,div,article)[class*="bg-stage-800"] {
   background-image:linear-gradient(120deg,#867fff0d,transparent);
   border-color:#c8beff30;

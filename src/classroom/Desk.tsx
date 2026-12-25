@@ -259,7 +259,8 @@ export default function Desk({
           {chooser}
           <input
             aria-label="Search quizzes"
-            placeholder="Search title, grade, subject or quarter"
+            placeholder="Search quizzes"
+            title="Search by title, grade, subject or quarter"
             value={search}
             onChange={(e) => filter(e.target.value)}
           />

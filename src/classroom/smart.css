@@ -48,8 +48,8 @@
   .smart-tabs {
     grid-template-columns: 1fr 1fr 1.35fr;
   }
-  .desk .smart label select {
-    padding: 10px 5px;
+  .smart-inputs label:has(select) {
+    grid-column: 1 / -1;
   }
   .smart .line button {
     flex: auto;

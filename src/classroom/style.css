@@ -106,9 +106,9 @@
   box-shadow: 0 0 0 2px #a98fff;
 }
 .desk :is(input:not([type="checkbox"], [type="radio"]), textarea, select) {
-  background: #16102e;
+  background-color: #16102e;
   color: white;
-  padding: 12px;
+  padding: 12px var(--chevron-space, 12px) 12px 12px;
   border-radius: 12px;
   border: 1px solid #ccbbff45;
   min-width: 0;
