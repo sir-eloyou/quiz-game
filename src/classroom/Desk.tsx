@@ -19,10 +19,12 @@ import { Book, Report } from "./Reports";
 const settings = "00000000-0000-4000-8000-000000000001";
 export default function Desk({
   email,
+  archive = false,
   report,
   create,
 }: {
   email: string;
+  archive?: boolean;
   report?: string;
   create: boolean;
 }) {
@@ -30,7 +32,9 @@ export default function Desk({
     [groups, setG] = useState<Group[]>([]),
     [games, history] = useState<Game[]>([]),
     [policy, rule] = useState("Highest");
-  const [tab, go] = useState(report ? "History" : "Quizzes"),
+  const [tab, go] = useState(
+      report ? "History" : archive ? "Archive" : "Quizzes",
+    ),
     [editing, edit] = useState<Quiz>(),
     [group, roster] = useState<Group>(),
     [selected, pick] = useState(""),
@@ -139,6 +143,18 @@ export default function Desk({
   }
   const archived = tab === "Archive",
     active = games.filter((g) => !g.archived && g.phase === "finished");
+  function changeTab(next: string) {
+    go(next);
+    if (next === "Archive" || archived)
+      window.history.replaceState(
+        null,
+        "",
+        next === "Archive" ? "/classroom?tab=archive" : "/classroom",
+      );
+    view(undefined);
+    roster(undefined);
+    filter("");
+  }
   const attempts = active.flatMap((g) =>
     g.players.map((p) => ({
       total: g.quiz.questions.filter(graded).length,
@@ -222,22 +238,22 @@ export default function Desk({
           "History",
           "Archive",
         ].map((t) => (
-          <button
-            key={t}
-            aria-pressed={tab === t}
-            onClick={() => {
-              go(t);
-              view(undefined);
-              roster(undefined);
-              filter("");
-            }}
-          >
+          <button key={t} aria-pressed={tab === t} onClick={() => changeTab(t)}>
             {t}
           </button>
         ))}
         <a href="/quizzes">Classic quizzes ↗</a>
       </nav>
-      {msg && <p role="status">{msg}</p>}
+      {msg && (
+        <p role="status">
+          {msg}{" "}
+          {msg === "Quiz archived." && tab === "Quizzes" && (
+            <button onClick={() => changeTab("Archive")}>
+              View in Archive
+            </button>
+          )}
+        </p>
+      )}
       {tab === "Quizzes" && (
         <div className="quiz-toolbar">
           {chooser}
@@ -251,6 +267,18 @@ export default function Desk({
             Import classic quizzes
           </button>
         </div>
+      )}
+      {archived && (
+        <section className="stack">
+          <h2>Archived quizzes</h2>
+          {!quizzes.some((q) => q.archived) &&
+            msg !== "Loading your classroom…" && (
+              <p>
+                No archived quizzes. Choose Archive on a quiz in Quizzes to move
+                it here.
+              </p>
+            )}
+        </section>
       )}
       {(tab === "Quizzes" || archived) && (
         <div className="tiles">
@@ -299,32 +327,47 @@ export default function Desk({
                     </>
                   )}
                   <button
+                    disabled={busy}
                     onClick={() =>
-                      run(() => save({ ...q, archived: !archived }))
+                      run(async () => {
+                        await save({ ...q, archived: !archived });
+                        if (!archived) warn("Quiz archived.");
+                      })
                     }
                   >
                     {archived ? "Restore" : "Archive"}
                   </button>
                   {archived && (
                     <button
+                      className="delete-quiz"
+                      disabled={busy}
                       onClick={() =>
                         run(async () => {
                           if (
                             !confirm(
-                              "Delete this draft permanently? Past results stay saved.",
+                              `Permanently delete “${q.title || "Untitled draft"}” and its questions? Past results stay saved.`,
                             )
                           )
                             return;
-                          const { error } = await db()
+                          const { data, error } = await db()
                             .from("desk_docs")
                             .delete()
-                            .eq("id", q.id);
+                            .eq("id", q.id)
+                            .eq("kind", "quiz")
+                            .eq("data->>archived", "true")
+                            .select("id")
+                            .maybeSingle();
                           if (error) throw error;
-                          setQ(quizzes.filter((x) => x !== q));
+                          if (!data)
+                            throw Error(
+                              "Quiz was not deleted. Refresh to check its archive status.",
+                            );
+                          setQ((prev) => prev.filter((x) => x.id !== q.id));
+                          warn("Quiz deleted. Past results stay saved.");
                         })
                       }
                     >
-                      Delete
+                      Delete quiz
                     </button>
                   )}
                 </div>
@@ -365,6 +408,7 @@ export default function Desk({
           }}
         />
       )}
+      {archived && groups.some((c) => c.archived) && <h2>Archived classes</h2>}
       {(tab === "Classes" || archived) &&
         groups
           .filter((c) => !!c.archived === archived)
@@ -383,7 +427,7 @@ export default function Desk({
               <button
                 onClick={() => {
                   pick(c.id);
-                  go("Gradebook");
+                  changeTab("Gradebook");
                   roster(undefined);
                 }}
               >
@@ -456,10 +500,21 @@ export default function Desk({
           }
         />
       )}
+      {archived && !session && games.some((g) => g.archived) && (
+        <section className="stack">
+          <h2>Archived game results</h2>
+          <p>
+            These are saved sessions with student scores. Deleting a quiz leaves
+            these results intact.
+          </p>
+        </section>
+      )}
       {session ? (
         <>
-          <div className="line noPrint">
-            <button onClick={() => view(undefined)}>← History</button>
+          <div className="quiz-toolbar report-toolbar noPrint">
+            <button onClick={() => view(undefined)}>
+              ← {archived ? "Archive" : "History"}
+            </button>
             {chooser}
             <button
               disabled={busy}
@@ -484,6 +539,7 @@ export default function Desk({
             <div className="sheet line" key={g.code}>
               <div className="grow">
                 <small>
+                  {archived && "Game result · "}
                   {new Date(g.created).toLocaleString()} · {g.roster.name}
                 </small>
                 <h2>{g.quiz.title}</h2>

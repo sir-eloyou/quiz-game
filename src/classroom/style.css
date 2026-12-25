@@ -21,6 +21,9 @@
   height: 50px;
   width: 100%;
 }
+.desk .report-toolbar {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
 @media (max-width: 760px) {
   .desk .quiz-toolbar {
     grid-template-columns: minmax(0, 1fr);
@@ -626,4 +629,13 @@
  .team-total b,.squads small {font-size:12px}
  .squads li {flex-wrap:wrap}
  .team-options .line {display:grid;grid-template-columns:1fr 1fr}
+}
+
+.desk button.delete-quiz {
+  background: #551b38;
+  border-color: #f9839b;
+  color: #fff1f4;
+}
+.desk button.delete-quiz:is(:hover, :focus-visible) {
+  background: #941b42;
 }

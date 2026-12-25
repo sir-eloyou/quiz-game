@@ -6,17 +6,24 @@ import "@/classroom/style.css";
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ report?: string; create?: string }>;
+  searchParams: Promise<{ report?: string; create?: string; tab?: string }>;
 }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/login?next=/classroom");
   const params = await searchParams;
+  const archive = params.tab === "archive" && !params.report && !params.create;
+  if (!user)
+    redirect(
+      archive
+        ? "/login?next=" + encodeURIComponent("/classroom?tab=archive")
+        : "/login?next=/classroom",
+    );
   return (
     <>
       <Header />
       <Desk
         key={JSON.stringify(params)}
         email={user.email || ""}
+        archive={archive}
         report={params.report}
         create={!!params.create}
       />
