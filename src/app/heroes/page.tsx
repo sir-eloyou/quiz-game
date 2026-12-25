@@ -13,7 +13,7 @@ export default function Heroes() {
       </div>
       <h1>Hero studio</h1>
       <p>
-        Try every look here. Join a seven-digit classroom to save your style and
+        Try every look and save it on this device. Equip a look in a classroom lobby to save it to your student profile and
         unlock heroes with quiz coins.
       </p>
       <Studio />

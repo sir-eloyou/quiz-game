@@ -7,6 +7,7 @@ import { answerStyle } from "@/lib/answer";
 import { AnswerShape } from "@/components/AnswerShape";
 import { useQuizSounds } from "@/lib/sounds";
 import { SoundToggle } from "@/components/SoundToggle";
+import { ClassicRaceHero } from "@/components/RaceHero";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
 
 type StoredPlayer = {
@@ -569,15 +570,7 @@ export function PlayLobby({ code }: { code: string }) {
                     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sun-400 font-display text-xs font-bold text-stage-900">
                       {p.rank}
                     </span>
-                    <CharacterAvatar
-                      characterId={p.character_id}
-                      color={p.character_color}
-                      item={p.character_item}
-                      size={p.rank <= 3 ? 44 : 32}
-                      clip={movedUpPlayers.has(p.id) ? "Top move" : "Idle"}
-                      loop={false}
-                      forcePicture={p.rank > 12}
-                    />
+                    <ClassicRaceHero player={p} size={48} celebrate={movedUpPlayers.has(p.id)?"Top move":p.id===stored.playerId&&you?.is_correct?"Cheer":"Idle"}/>
                     <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">
                       {p.nickname}
                       {p.id === stored.playerId ? <span className="ml-2 text-xs font-bold text-sun-400">(you)</span> : null}
@@ -679,15 +672,7 @@ export function PlayLobby({ code }: { code: string }) {
                   >
                     {p.rank}
                   </span>
-                  <CharacterAvatar
-                    characterId={p.character_id}
-                    color={p.character_color}
-                    item={p.character_item}
-                    size={p.rank <= 3 ? 48 : 32}
-                    clip={p.rank === 1 ? "Win" : "Idle"}
-                    loop={p.rank === 1}
-                    forcePicture={p.rank > 12}
-                  />
+                  <ClassicRaceHero player={p} size={p.rank<=3?62:44} podium={p.rank<=3} celebrate={p.rank===1?"Win":p.rank<=3?"Cheer":"Idle"}/>
                   <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">
                     {p.nickname}
                     {p.id === stored.playerId ? <span className="ml-2 text-xs font-bold text-sun-400">(you)</span> : null}

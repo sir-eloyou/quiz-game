@@ -43,6 +43,7 @@ class AvatarErrorBoundary extends Component<
 export function CharacterAvatar({
   characterId,
   color,
+  face,
   hair,
   outfit,
   item,
@@ -55,6 +56,7 @@ export function CharacterAvatar({
 }: {
   characterId?: string | null;
   color?: string | null;
+  face?: string;
   hair?: string;
   outfit?: string;
   item?: string | null;
@@ -116,6 +118,7 @@ export function CharacterAvatar({
         <CharacterPicture
           characterId={cid}
           color={ccol}
+          face={face}
           hair={hair}
           outfit={outfit}
           item={citem}
@@ -132,6 +135,7 @@ export function CharacterAvatar({
         <Character3D
           characterId={cid}
           color={ccol}
+          face={face}
           hair={hair}
           outfit={outfit}
           item={citem}

@@ -39,6 +39,12 @@ await db.exec(
     "utf8",
   ),
 );
+await db.exec(
+  readFileSync(
+    "supabase/migrations/20261225065000_quiz_face_presets.sql",
+    "utf8",
+  ),
+);
 const as = (uid) =>
   db.exec(`set role ${uid ? "authenticated" : "anon"}; set test.uid='${uid}'`);
 const rpc = async (op, args) =>
@@ -152,6 +158,7 @@ const look = {
   item: "halo",
   hair: "tails",
   outfit: "armor",
+  face: "242132",
 };
 await assert.rejects(rpc("equip", { code, token, look }));
 await assert.rejects(rpc("join", { ...join, code: second, look }));
@@ -163,6 +170,12 @@ await assert.rejects(rpc("equip", { ...seat, look }));
 await assert.rejects(
   rpc("equip", { ...seat, look: { ...look, hair: "x" }, purchase: "dragon" }),
 );
+for (const face of ["000040", "555555", "00000", 123123, null, {}, "0000000"]) {
+  await assert.rejects(
+    rpc("equip", { ...seat, look: { ...look, face }, purchase: "dragon" }),
+    /Invalid avatar/,
+  );
+}
 for (let i = 0; i < 2; i++)
   await rpc("equip", { ...seat, look, purchase: "dragon" });
 assert.deepEqual((await rpc("state", seat)).profile, {

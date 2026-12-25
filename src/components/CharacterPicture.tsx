@@ -1,3 +1,4 @@
+import { faceCode } from "@/lib/faces";
 import {
   characterDefaultColor,
   characterName,
@@ -16,6 +17,7 @@ const HAT = "#ff4d6d";
 export function CharacterPicture({
   characterId,
   color,
+  face,
   hair: style,
   outfit,
   clip,
@@ -25,6 +27,7 @@ export function CharacterPicture({
 }: {
   characterId: CharacterId;
   color?: CharacterColorId;
+  face?: string;
   hair?: string;
   outfit?: string;
   clip?: string;
@@ -32,6 +35,10 @@ export function CharacterPicture({
   className?: string;
   title?: string;
 }) {
+  const [shape, eye, pupil, brow, nose, mouth] = faceCode(characterId, face)
+    .split("")
+    .map(Number);
+  const joy = ["Cheer", "Win", "Top move", "Dance"].includes(clip ?? "");
   const body = colorHex(color ?? characterDefaultColor(characterId));
   const label = title ?? characterName(characterId);
   const [hair, skin, iris] = {
@@ -183,7 +190,18 @@ export function CharacterPicture({
         stroke={characterId === "astronaut" ? BELLY : "none"}
         strokeWidth="5"
       />
-      <ellipse cx="60" cy="61" rx="36" ry="30" fill={skin} />
+      <path
+        fill={skin}
+        d={
+          [
+            "M23 54Q60 -5 97 54Q97 83 60 94Q23 83 23 54",
+            "M21 55Q60 -4 99 55C99 104 21 104 21 55",
+            "M26 52Q60 -8 94 52L89 77L60 97L31 77Z",
+            "M27 53Q60 -4 93 53C93 110 27 110 27 53",
+            "M22 51Q60 -4 98 51L95 81Q60 105 25 81Z",
+          ][shape]
+        }
+      />
       <path
         fill={hair}
         d="M19 70Q18 20 60 20T101 72L84 39 80 46 65 33 50 47 49 37 32 47 31 39Z"
@@ -191,21 +209,84 @@ export function CharacterPicture({
       {characterId === "penguin" && (
         <ellipse cx="60" cy="17" rx="12" ry="5" fill={GOLD} />
       )}
-      {[46, 74].map((x) => (
-        <g key={x}>
-          <ellipse cx={x} cy="55" rx="9" ry="12" fill={ACCENT} />
-          <ellipse cx={x} cy="60" rx="7" ry="6" fill={iris} />
-          <circle cx={x - 3} cy="50" r="3.4" fill="white" />
-          <circle cx={x + 3} cy="60" r="1.8" fill="white" />
-          <ellipse
-            cx={x < 60 ? 35 : 85}
-            cy="68"
-            rx="6"
-            ry="2.6"
-            fill="#ff8088"
+      {[1, -1].map((side) => (
+        <g
+          key={side}
+          transform={side === 1 ? "" : "translate(120 0) scale(-1 1)"}
+        >
+          <path
+            d={
+              [
+                "M35 44Q46 40 54 44",
+                "M35 44Q43 35 54 44",
+                "M34 40L54 46",
+                "M35 46L54 40",
+                "M35 43H53",
+              ][brow]
+            }
+            stroke={ACCENT}
+            fill="none"
+            strokeWidth={brow === 2 ? 3.6 : 2}
+            strokeLinecap="round"
           />
+          <g
+            transform={`translate(45 56) rotate(${[6, 0, 17, -10, 19][eye]}) scale(${[1.1, 1, 1.16, 1.05, 0.94][eye]} ${[0.88, 1.14, 0.66, 0.64, 1][eye]})`}
+          >
+            <ellipse
+              rx="10"
+              ry="10"
+              fill="white"
+              stroke={ACCENT}
+              strokeWidth="2.5"
+            />
+            <ellipse
+              rx={[6, 8, 5, 7, 4][pupil]}
+              ry="9"
+              fill={iris}
+              stroke={ACCENT}
+              strokeWidth="1.3"
+            />
+            <ellipse
+              cy="-2"
+              rx={pupil === 2 ? 1.3 : 3.4}
+              ry="6"
+              fill={ACCENT}
+            />
+            {pupil === 3 ? (
+              <path d="M0 -7L2 -2 6 0 2 2 0 7 -2 2 -6 0 -2 -2Z" fill="white" />
+            ) : (
+              <circle cx="-2" cy="-4" r="2.6" fill="white" />
+            )}
+            <circle cx="2" cy="5" r="1.4" fill="white" />
+          </g>
+          <ellipse cx="36" cy="69" rx="5" ry="2" fill="#ff8088" />
+          {nose === 2 &&
+            [37, 41, 45].map((x) => (
+              <circle
+                key={x}
+                cx={x}
+                cy={x === 41 ? 66 : 68}
+                r="1.2"
+                fill="#8b4834"
+              />
+            ))}
         </g>
       ))}
+      <path
+        d={
+          [
+            "M58 66Q60 68 62 66",
+            "M60 62L58 66 61 67",
+            "M59 66L61 67",
+            "M60 60L57 66 62 67",
+          ][nose]
+        }
+        stroke="#853833"
+        opacity=".68"
+        fill="none"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
       {style === "spikes" && (
         <path
           fill={hair}
@@ -223,23 +304,29 @@ export function CharacterPicture({
           strokeWidth="5"
         />
       )}
-      {clip === "Sad" ? (
-        <path
-          stroke={ACCENT}
-          strokeWidth="3"
-          fill="none"
-          d="M54 78Q60 69 66 78"
-        />
-      ) : (
-        <path
-          d={
-            ["Cheer", "Win", "Top move", "Dance"].includes(clip ?? "")
-              ? "M50 71H70Q60 92 50 71"
-              : "M54 72h12q-6 12-12 0Z"
-          }
-          fill={ACCENT}
-        />
-      )}
+      <path
+        d={
+          clip === "Sad"
+            ? "M54 78Q60 70 66 78"
+            : joy
+              ? "M51 73H69Q60 90 51 73Z"
+              : [
+                  "M54 74Q60 80 66 74",
+                  "M52 73H68Q60 86 52 73Z",
+                  "M54 76Q62 79 68 72",
+                  "M57 76a3 4 0 1 0 6 0a3 4 0 1 0 -6 0",
+                  "M54 75H66",
+                ][mouth]
+        }
+        fill={
+          clip !== "Sad" && (joy || mouth === 1 || mouth === 3)
+            ? ACCENT
+            : "none"
+        }
+        stroke={ACCENT}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
       {/* item overlay */}
       {item === "hat" ? (
         <>

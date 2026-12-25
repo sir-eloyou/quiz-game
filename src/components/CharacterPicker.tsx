@@ -46,7 +46,13 @@ class PreviewErrorBoundary extends Component<
   }
 }
 
-export function HeroModel({ value }: { value: CharacterLook }) {
+export function HeroModel({
+  value,
+  close = false,
+}: {
+  value: CharacterLook;
+  close?: boolean;
+}) {
   const [canRender3D, setCanRender3D] = useState(false);
   const [failed3d, setFailed3d] = useState(false);
   const [loadedChar, setLoadedChar] = useState<CharacterId | null>(null);
@@ -97,6 +103,7 @@ export function HeroModel({ value }: { value: CharacterLook }) {
           <CharacterPicture
             characterId={value.characterId}
             color={value.color}
+            face={value.face}
             hair={value.hair}
             outfit={value.outfit}
             clip={move}
@@ -109,6 +116,7 @@ export function HeroModel({ value }: { value: CharacterLook }) {
         <div className="absolute inset-0">
           <PreviewErrorBoundary onError={handleError}>
             <CharacterPreview3D
+              close={close}
               look={value}
               move={move}
               onReady={handleReady}

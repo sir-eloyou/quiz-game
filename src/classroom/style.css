@@ -639,3 +639,37 @@
 .desk button.delete-quiz:is(:hover, :focus-visible) {
   background: #941b42;
 }
+
+.hero-studio .studio-tabs { grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px }
+.face-presets, .face-fields { display:grid; gap:10px; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.desk .face-presets button { flex-direction:column; gap:4px; padding:8px 2px; font-size:15px }
+.desk .face-fields label { font-size:14px }
+.desk .face-fields select { font-size:16px; padding-left:9px }
+@media(max-width:1060px) {
+  .face-fields { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:800px) {
+  .hero-studio .studio-stage { background-color:#211642;box-shadow:0 6px 16px #10092355 }
+  .hero-studio .studio-stage button.primary { margin:4px auto 7px }
+  .hero-studio :is(select,button) { scroll-margin-top:330px }
+  .hero-studio .studio-stage h2 { font-size:19px }
+}
+@media(max-width:420px) {
+  .desk .hero-studio .studio-tabs button {font-size:13px}
+  .hero-studio .studio-stage .picker-stage { height:155px }
+  .face-fields {gap:7px}
+  .desk .face-fields select { font-size:14px; padding-left:6px }
+}
+
+.desk .race strong { flex:none; min-width:1.3em; display:grid; place-items:center }
+.desk .podium .race-hero {margin:auto;max-height:25vw}
+@media(prefers-reduced-motion:no-preference) {
+ .race-hero canvas:not([data-ready]) + svg { animation:race-breathe 2.5s ease-in-out infinite; transform-origin:50% 90% }
+ .race-hero:not([data-reaction=Idle]) canvas:not([data-ready]) + svg {animation:race-hop .65s ease-in-out 2}
+}
+@keyframes race-breathe {50%{transform:translateY(-3px) rotate(4deg)}}
+@keyframes race-hop {50%{transform:translateY(-6px) rotate(-10deg)}}
+@media(prefers-reduced-motion:reduce) {
+ .desk .race,.desk .meter { transition:none }
+ .desk .podium > div,.desk .race-hero svg,.desk .confetti i { animation:none!important }
+}

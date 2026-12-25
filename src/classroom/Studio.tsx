@@ -1,9 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { faceCode, features, presets } from "@/lib/faces";
 import { HeroModel } from "@/components/CharacterPicker";
 import { CharacterPicture } from "@/components/CharacterPicture";
 import {
   CHARACTERS,
+  isCharacterId,
+  isCharacterColor,
+  isCharacterItem,
   CHARACTER_COLORS,
   CHARACTER_ITEMS,
   DEFAULT_LOOK,
@@ -42,6 +46,48 @@ export function Studio({
     [tab, select] = useState("Heroes"),
     [pending, busy] = useState(false),
     [error, warn] = useState("");
+  const [stored, remember] = useState("");
+  const key = "quiz.studio.look.v1";
+  const code = faceCode(look.characterId, look.face);
+  useEffect(() => {
+    if (save || profile) return;
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return;
+      const v = JSON.parse(raw);
+      if (
+        isCharacterId(v.characterId) &&
+        isCharacterColor(v.color) &&
+        isCharacterItem(v.item) &&
+        hairstyles.includes(v.hair ?? "short") &&
+        outfits.includes(v.outfit ?? "hoodie")
+      ) {
+        const restored = {
+          characterId: v.characterId,
+          color: v.color,
+          item: v.item,
+          hair: v.hair,
+          outfit: v.outfit,
+          face:
+            v.face === undefined ? undefined : faceCode(v.characterId, v.face),
+        };
+        set(restored);
+        remember(JSON.stringify(restored));
+      }
+    } catch {
+      warn("Saved look unavailable on this device.");
+    }
+  }, [save, profile]);
+  function saveLocal() {
+    try {
+      const raw = JSON.stringify(look);
+      localStorage.setItem(key, raw);
+      remember(raw);
+      warn("");
+    } catch {
+      warn("Enable browser storage to save on this device.");
+    }
+  }
   const owned = (id: string) =>
     starters.some((c) => c.id === id) || profile?.unlocked.includes(id);
   const locked = !owned(look.characterId);
@@ -62,10 +108,21 @@ export function Studio({
     <section className="hero-studio sheet">
       <div className="studio-stage">
         <div className="picker-stage">
-          <HeroModel value={look} />
+          <HeroModel value={look} close={tab === "Face"} />
         </div>
         <h2>{name}</h2>
         <p>Tap for a random move</p>
+        {!profile && !save && (
+          <button
+            className="primary"
+            onClick={saveLocal}
+            disabled={stored === JSON.stringify(look)}
+          >
+            {stored === JSON.stringify(look)
+              ? "Saved on this device"
+              : "Save on this device"}
+          </button>
+        )}
         {profile && (
           <button
             className="primary"
@@ -85,7 +142,7 @@ export function Studio({
       </div>
       <div className="stack">
         <div className="studio-tabs">
-          {["Heroes", "Hair", "Outfit", "Gear"].map((t) => (
+          {["Heroes", "Face", "Hair", "Outfit", "Gear"].map((t) => (
             <button key={t} aria-pressed={t === tab} onClick={() => select(t)}>
               {t}
             </button>
@@ -98,7 +155,12 @@ export function Studio({
                 key={c.id}
                 aria-pressed={look.characterId === c.id}
                 onClick={() =>
-                  set({ ...look, characterId: c.id, color: c.defaultColor })
+                  set({
+                    ...look,
+                    characterId: c.id,
+                    color: c.defaultColor,
+                    face: c.id === look.characterId ? look.face : undefined,
+                  })
                 }
               >
                 <CharacterPicture characterId={c.id} className="w-11 h-11" />
@@ -107,6 +169,65 @@ export function Studio({
               </button>
             ))}
           </div>
+        ) : tab === "Face" ? (
+          <section className="face-panel stack" aria-label="Face editor">
+            <div className="line">
+              <h2 className="grow">Face presets</h2>
+              <button onClick={() => set({ ...look, face: undefined })}>
+                Reset face
+              </button>
+            </div>
+            <div className="face-presets">
+              {Object.entries(presets).map(([title, face]) => (
+                <button
+                  key={title}
+                  aria-label={title}
+                  aria-pressed={code === face}
+                  onClick={() => set({ ...look, face })}
+                >
+                  <span aria-hidden="true">
+                    <CharacterPicture
+                      {...look}
+                      face={face}
+                      item="none"
+                      className="size-12"
+                    />
+                  </span>
+                  {title}
+                </button>
+              ))}
+            </div>
+            <div className="face-fields">
+              {features.map(([label, ...opts], i) => (
+                <label key={label}>
+                  {label}
+                  <select
+                    aria-label={label}
+                    value={code[i]}
+                    onChange={(e) =>
+                      set({
+                        ...look,
+                        face:
+                          code.slice(0, i) + e.target.value + code.slice(i + 1),
+                      })
+                    }
+                  >
+                    {opts.map((option, j) => (
+                      <option key={option} value={j}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+            <small aria-live="polite">
+              {name} ·{" "}
+              {features
+                .map((items, i) => items[Number(code[i]) + 1])
+                .join(" · ")}
+            </small>
+          </section>
         ) : (
           <>
             <div className="studio-options">
@@ -166,10 +287,12 @@ export function Studio({
             )}
           </>
         )}
-        <p className="text-sm">
-          Each graded answer earns 10 XP and 5 coins. Correct answers earn an
-          extra 15 XP and 5 coins. Rewards arrive when the game ends.
-        </p>
+        {profile && (
+          <p className="text-sm">
+            Each graded answer earns 10 XP and 5 coins. Correct answers earn an
+            extra 15 XP and 5 coins. Rewards arrive when the game ends.
+          </p>
+        )}
       </div>
     </section>
   );

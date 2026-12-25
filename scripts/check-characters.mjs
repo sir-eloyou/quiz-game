@@ -1,4 +1,5 @@
 // Sanity check for the generated character GLBs: node names, clips and triangle counts.
+import { faceCode, faceNodes, features, signature } from "../src/lib/faces.ts";
 import { AnimationMixer } from "three";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -30,6 +31,8 @@ const IDS = [
   "frost",
   "sun",
 ];
+assert.equal(new Set(IDS.map(id => faceCode(id))).size, IDS.length);
+for (const id of IDS) assert.equal(faceCode(id, signature[id]), signature[id]);
 const loader = new GLTFLoader();
 
 function parseGlb(buf) {
@@ -56,6 +59,10 @@ for (const id of IDS) {
     }
   });
   const need = [
+    ...faceNodes(id),
+    ...["Face", "Eye", "Iris", "Brow", "Nose", "Mouth"].flatMap((name, i) =>
+      features[i].slice(1).map((_, n) => name + "_" + n),
+    ),
     "Character",
     "Torso",
     "Head",

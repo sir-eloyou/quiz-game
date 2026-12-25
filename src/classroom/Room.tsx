@@ -5,6 +5,7 @@ import { Battle, TeamLabel } from "./Battle";
 import { Rehearsal } from "./demo";
 import { SoundToggle } from "@/components/SoundToggle";
 import { useQuizSounds } from "@/lib/sounds";
+import { RaceHero } from "@/components/RaceHero";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
 import { Studio, Progress } from "./Studio";
 import { HeroModel } from "@/components/CharacterPicker";
@@ -83,15 +84,33 @@ function Standings({ s }: { s: State }) {
                 width: (100 * (shifted ? p.score : p.previous)) / peak + "%",
               }}
             />
-            <strong>{i === 0 ? "♛" : i + 1}</strong>
-            <CharacterAvatar
-              {...p.look}
-              size={42}
-              clip={
-                winner && !i
+            <strong>
+              {i === 0 ? (
+                <svg
+                  role="img"
+                  aria-label="Rank 1"
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="#ffda53"
+                >
+                  <path d="M2 6l5 4 5-8 5 8 5-4-3 11H5zM5 19h14v2H5z" />
+                  <path d="m12 10 2 3-2 2-2-2z" fill="#603ab4" />
+                </svg>
+              ) : (
+                i + 1
+              )}
+            </strong>
+            <RaceHero
+              look={p.look}
+              rank={i}
+              celebrate={
+                winner && i < 3
                   ? "Win"
                   : gain(p) > 0
-                    ? "Top move"
+                    ? i % 2
+                      ? "Dance"
+                      : "Top move"
                     : p.last?.correct
                       ? "Cheer"
                       : "Idle"
@@ -575,10 +594,12 @@ export default function Room({
                         (Math.min(3, list.length) - 1 - i) * 1.25 + "s",
                     }}
                   >
-                    <CharacterAvatar
-                      {...list[i].look}
+                    <RaceHero
+                      look={list[i].look}
+                      rank={i}
+                      podium
                       size={i ? 86 : 108}
-                      clip={i ? "Cheer" : "Win"}
+                      celebrate={i === 0 ? "Win" : i === 1 ? "Cheer" : "Dance"}
                     />
                     <b>{list[i].name}</b>
                     <div style={{ height: 130 - i * 32 }}>
@@ -753,7 +774,7 @@ export default function Room({
           )}
         </section>
       )}
-      {!lobby && !open && <Standings key={s.idx} s={s} />}
+      {!lobby && !open && <Standings key={s.idx + "-" + s.phase} s={s} />}
     </main>
   );
 }

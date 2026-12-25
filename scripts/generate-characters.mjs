@@ -193,6 +193,78 @@ const SPECS = [
   ["sun", "#ffd84d", "#e35829", "#ffbe92", "#38aba4"],
 ].map(([id, defaultColor, hair, skin, iris]) => ({id, defaultColor, hair, skin, iris}));
 
+function sculptFace(head,skin,iris,ink,shine,blush) {
+  function group(parent,name){
+    const g=new THREE.Group();g.name=name;parent.add(g);return g;
+  }
+  const shade=mat("NoseShadow",skin.color.clone().multiplyScalar(.53));
+  const line=(g,m,points,width)=>add(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))),10,width,5,false),m,[0,0,0]);
+  const eyes=group(head,"Eyes");
+  eyes.position.y=.106;
+  const normal=group(head,"Mood_normal"),happy=group(head,"Mood_happy"),sad=group(head,"Mood_sad");
+  const smile=group(normal,"Smile");
+  // Reshape the lower half of the skull, leaving the eye sockets aligned.
+  const shapes=[[.54,.48,-.31,0],[.557,.433,.06,0],[.516,.525,-.24,.17],[.492,.519,-.02,0],[.551,.465,.14,.32]];
+  const eyeStyles=[[.14,.103,.1],[.133,.141,0],[.15,.081,.29],[.143,.078,-.17],[.122,.116,.32]];
+  for(let i=0;i<5;i++){
+    const face=group(head,"Face_"+i);
+    const [w,h,taper,square]=shapes[i];
+    const geo=new THREE.SphereGeometry(1,36,28),pos=geo.attributes.position;
+    for(let j=0;j<pos.count;j++){
+      const x=pos.getX(j),y=pos.getY(j),z=pos.getZ(j);
+      const lower=Math.max(0,-y-.23)/.77;
+      pos.setXYZ(j,x*(1+taper*lower**1.6+square*lower**3),y*(1+square*.17*(1-lower)*lower),z);
+    }
+    geo.computeVertexNormals();
+    const normals=geo.attributes.normal;
+    for(let n=0;n<normals.count;n++)if(!normals.getX(n)&&!normals.getY(n)&&!normals.getZ(n))normals.setXYZ(n,0,Math.sign(pos.getY(n)),0);
+    ell(face,skin,[0,.15,.29],[w,h,.395],null,geo);
+    const eye=group(eyes,"Eye_"+i),pupil=group(eyes,"Iris_"+i),brow=group(head,"Brow_"+i);
+    const [rx,ry,tilt]=eyeStyles[i];
+    for(const s of [-1,1]){
+      const rim=group(eye,'Lid'+i+(s<0?'L':'R'));
+      rim.position.set(.207*s,0,.661);
+      rim.rotation.set(0,s*.34,s*tilt);
+      ell(rim,ink,[0,.006,0],[rx+.012,ry+.014,.031]);
+      ell(rim,shine,[0,-.006,.012],[rx,ry,.03]);
+      if(i!==3)ell(rim,ink,[s*rx*.87,ry*.59,0],[.067,.014,.016],[0,0,s*.5]);
+      const globe=group(pupil,'IrisCore'+i+(s<0?'L':'R'));
+      globe.position.set(s*.201,0,.697);
+      globe.rotation.y=s*.31;
+      const width=[.076,.094,.067,.087,.054][i];
+      ell(globe,ink,[0,0,0],[width+.008,.104,.019]);
+      ell(globe,iris,[0,-.009,.01],[width,.087,.019]);
+      ell(globe,ink,[0,.014,.024],[i===2?.014:width*.61,.064,.014]);
+      if(i===3){
+        for(const angle of [0,Math.PI/2])ell(globe,shine,[0,.005,.046],[.014,.061,.009],[0,0,angle]);
+      }else ell(globe,shine,[-.023,.04,.042],[.024,.029,.01]);
+      ell(globe,shine,[.026,-.047,.037],[.011,.013,.008]);
+      const [inside,mid,outside]=[[.26,.294,.273],[.254,.326,.291],[.223,.285,.317],[.314,.291,.244],[.267,.267,.268]][i];
+      line(brow,ink,[[s*.095,inside,.709],[s*.21,mid,.699],[s*.335,outside,.627]],i===2?.023:.014);
+      ell(face,blush,[s*.319,-.025,.581],[.059,.019,.014],[0,s*.53,0]);
+    }
+    const mouth=group(smile,"Mouth_"+i);
+    if(i===1||i===3){
+      ell(mouth,ink,[0,-.103,.635],[i===1?.116:.047,i===1?.066:.056,.021]);
+      ell(mouth,blush,[0,-.123,.651],[i===1?.075:.028,.026,.011]);
+      if(i===1)ell(mouth,shine,[0,-.077,.654],[.083,.019,.009]);
+    }else{
+      line(mouth,ink,[[-.092,-.087,.632],[0,i===4?-.084:-.119,.639],[.092,i===2?-.049:-.087,.632]],.012);
+    }
+  }
+  for(let i=0;i<4;i++){
+    const nose=group(head,"Nose_"+i);
+    ell(nose,skin,[0,.002,.666],[i===1?.022:.036,i===3?.078:.034,i===1?.068:.04]);
+    ell(nose,shade,[.006,-.016,.699],[i===3?.027:.016,.009,.009],[0,0,i===1?.52:0]);
+    if(i===2) for(const s of [-1,1]) for(let j=0;j<3;j++)
+      ell(nose,shade,[s*(.227+j*.039),-.036+.018*(j%2),.649-j*.018],[.011,.011,.011]);
+  }
+  ell(happy,ink,[0,-.102,.63],[.117,.078,.027]);
+  ell(happy,blush,[0,-.132,.65],[.076,.039,.015]);
+  line(sad,ink,[[-.082,-.131,.612],[0,-.088,.646],[.082,-.131,.612]],.014);
+  for(const s of [-1,1])ell(sad,iris,[s*.25,-.035,.657],[.031,.067,.018]);
+}
+
 function buildHero(M, spec) {
   const {id} = spec;
   const hair = mat("Hair", spec.hair);
@@ -213,22 +285,8 @@ function buildHero(M, spec) {
   // Hair cap and inset face.
   ball(hair,0,.25,-.06,.623,.564,.58);
   ball(hair,0,.22,.13,.59,.53,.51);
-  ball(skin,0,.15,.29,.53,.445,.395);
-  const eyes = new THREE.Group();
-  eyes.name = "Eyes";
-  eyes.position.y = .12;
-  head.add(eyes);
+  sculptFace(head,skin,iris,ink,shine,blush);
   for (const s of [-1,1]) {
-    const eye = (m,x,y,z,a,b,c) => ell(eyes,m,[s*x,y,z],[a,b,c],[0,s*.3,0]);
-    eye(ink,.213,.01,.646,.118,.156,.036);
-    eye(shine,.213,-.006,.65,.112,.141,.037);
-    eye(ink,.204,0,.666,.092,.137,.036);
-    eye(iris,.204,-.047,.68,.078,.082,.028);
-    eye(ink,.204,.016,.694,.055,.094,.021);
-    eye(shine,.168,.063,.72,.033,.038,.012);
-    eye(shine,.243,-.067,.712,.016,.019,.01);
-    ball(ink,s*.32,.22,.617,.062,.018,.018,s*.49);
-    ball(blush,s*.34,-.006,.574,.068,.028,.023);
     ball(hair,s*.48,.2,.398,.099,.32,.131,s*.15);
     ball(hair,s*.369,.42,.44,.14,.238,.136,s*.56);
     ball(M.gold,s*.471,.312,.542,.022,.092,.02,-s*.66);
@@ -260,7 +318,7 @@ function buildHero(M, spec) {
   // Tapered, overlapping fringe.
   for(let i=-3;i<=3;i++){
     const x=i*.127,z=.681-x*x*.96;
-    const tip=.288+.04*Math.cos(2.8*i)+.024*(i%2);
+    const tip=.343+.04*Math.cos(2.8*i)+.024*(i%2);
     loft(head,hair,[[tip,x+.062,z,.001,.001],[tip+.05,x+.019,z,.068,.035],[.478,x-.018,z-.038,.104,.068],[.65,x*.84,z-.19,.118,.099],[.766,x*.58,z-.393,.074,.062],[.78,x*.58,z-.41,0,0]]);
   }
   const group=(parent,name)=>{
@@ -269,12 +327,6 @@ function buildHero(M, spec) {
     parent.add(node);
     return node;
   };
-  const normal=group(head,"Mood_normal"), happy=group(head,"Mood_happy"), sad=group(head,"Mood_sad");
-  ell(normal,ink,[0,-.078,.63],[.084,.051,.02]);
-  ell(normal,blush,[0,-.097,.645],[.055,.028,.011]);
-  ell(happy,ink,[0,-.077,.636],[.117,.078,.027]);
-  ell(happy,blush,[0,-.106,.656],[.08,.041,.015]);
-  add(sad,new THREE.TorusGeometry(.058,.013,6,16,Math.PI),ink,[0,-.115,.654]);
   const buns=group(head,"Hair_buns"), tails=group(head,"Hair_tails"), spikes=group(head,"Hair_spikes");
   const armor=group(torso,"Outfit_armor"), suit=group(torso,"Outfit_suit"), scarf=group(torso,"Outfit_scarf");
   const phones=group(head,"Item_phones");
@@ -287,7 +339,6 @@ function buildHero(M, spec) {
   ell(scarf,M.red,[0,1,.05],[.47,.164,.423]);
   ell(scarf,M.red,[-.22,.795,.366],[.115,.302,.069],[0,0,-.24]);
   for(const s of [-1,1]){
-    ell(sad,iris,[s*.25,-.035,.657],[.031,.067,.018]);
     ell(buns,hair,[s*.53,.48,.33],[.213,.211,.185]);
     const lock=group(tails,s<0?"RibbonL":"RibbonR");
     lock.position.set(s*.54,.486,-.056);
@@ -335,7 +386,7 @@ function buildHero(M, spec) {
     if(id==="lotus")ball(i%2?M.belly:blush,.54*Math.sin(a),.233+.54*Math.cos(a),.313,.116,.235,.095,-a);
     if(id==="frost"||id==="sun")add(head,id==="sun"?CONE(8):new THREE.OctahedronGeometry(1),id==="sun"?M.gold:iris,[.7*Math.sin(a),.231+.7*Math.cos(a),.157],[.119,id==="sun"?.33:.173,.129],[0,0,-a]);
   }
-  addItems(head,M,{topY:.846,glassesY:.12,glassesZ:.755});
+  addItems(head,M,{topY:.846,glassesY:.12,glassesZ:.778});
   head.getObjectByName("Item_glasses").scale.set(1.36,1.38,1);
   head.getObjectByName("Item_glasses").position.y=-.046;
   return rig;

@@ -8,6 +8,7 @@ import { answerStyle } from "@/lib/answer";
 import { AnswerShape } from "@/components/AnswerShape";
 import { useQuizSounds, unlockAudio } from "@/lib/sounds";
 import { SoundToggle } from "@/components/SoundToggle";
+import { ClassicRaceHero } from "@/components/RaceHero";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
 
 type Player = {
@@ -500,15 +501,7 @@ export function HostLobby({
                   {isMoved ? (
                     <span className="shrink-0 text-sm font-bold text-sun-400 animate-bounce">↑</span>
                   ) : null}
-                  <CharacterAvatar
-                    characterId={p.character_id}
-                    color={p.character_color}
-                    item={p.character_item}
-                    size={p.rank <= 3 ? (p.rank === 1 ? 72 : 52) : 36}
-                    clip={isTopMover ? "Top move" : finished && p.rank === 1 ? "Win" : "Idle"}
-                    loop={finished && p.rank === 1}
-                    forcePicture={p.rank > 12}
-                  />
+                  <ClassicRaceHero player={p} size={p.rank<=3?62:48} celebrate={isTopMover?"Top move":isMoved?"Dance":finished&&p.rank===1?"Win":"Idle"}/>
                   <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">
                     {p.nickname}
                   </span>
@@ -587,14 +580,7 @@ export function HostLobby({
                     >
                       {p.rank === 1 ? "👑" : p.rank}
                     </span>
-                    <CharacterAvatar
-                      characterId={p.character_id}
-                      color={p.character_color}
-                      item={p.character_item}
-                      size={72}
-                      clip={p.rank === 1 ? "Win" : "Idle"}
-                      loop={p.rank === 1}
-                    />
+                    <ClassicRaceHero player={p} size={p.rank<=3?62:44} podium={p.rank<=3} celebrate={p.rank===1?"Win":p.rank<=3?"Cheer":"Idle"}/>
                     <span className="min-w-0 flex-1 truncate font-display text-lg font-semibold text-white">{p.nickname}</span>
                     <span className="font-display text-lg font-bold text-sun-400">{p.score}</span>
                   </li>
@@ -608,7 +594,7 @@ export function HostLobby({
                 {ranked.slice(3).map((p) => (
                   <li key={p.id} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm">
                     <span className="w-5 text-center font-display font-bold text-white/60">{p.rank}</span>
-                    <CharacterAvatar characterId={p.character_id} color={p.character_color} item={p.character_item} size={32} forcePicture={p.rank > 20} />
+                    <ClassicRaceHero player={p} size={p.rank<=3?62:44} podium={p.rank<=3} celebrate={p.rank===1?"Win":p.rank<=3?"Cheer":"Idle"}/>
                     <span className="min-w-0 flex-1 truncate font-display font-semibold text-white">{p.nickname}</span>
                     <span className="font-display font-bold text-sun-400">{p.score}</span>
                   </li>

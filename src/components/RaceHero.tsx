@@ -1,0 +1,123 @@
+"use client";
+import { useEffect, useRef } from "react";
+import { CharacterPicture } from "./CharacterPicture";
+import { useHeroMove } from "./useHeroMove";
+import type { CharacterLook } from "@/lib/characters";
+
+export function RaceHero({
+  look,
+  rank,
+  celebrate,
+  size = 62,
+  podium = false,
+}: {
+  look: CharacterLook;
+  rank: number;
+  celebrate: string;
+  size?: number;
+  podium?: boolean;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const { move, perform } = useHeroMove(look.characterId);
+  const action = useRef(move);
+  useEffect(() => {
+    action.current = move;
+  }, [move]);
+  const { characterId, color, hair, item, outfit, face } = look;
+  useEffect(() => {
+    const target = canvas.current!;
+    let visible = false,
+      cancelled = false,
+      stop: (() => void) | undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (!visible) {
+        stop?.();
+        stop = undefined;
+        return;
+      }
+      import("./raceRenderer")
+        .then(({ mount }) => {
+          if (!visible || cancelled || stop || !target.isConnected) return;
+          stop = mount(
+            target,
+            { characterId, color, hair, item, outfit, face },
+            rank,
+            celebrate,
+            podium,
+            () => action.current,
+          );
+        })
+        .catch(() => {
+          target.dataset.failed = "true";
+        });
+    });
+    observer.observe(target);
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+      stop?.();
+    };
+  }, [characterId, color, hair, item, outfit, face, rank, celebrate, podium]);
+  return (
+    <button
+      type="button"
+      className="race-hero"
+      style={{ width: size, height: size }}
+      aria-label={"Random move with " + characterId}
+      onClick={perform}
+      data-reaction={move === "Idle" ? celebrate : move}
+    >
+      <canvas ref={canvas} width={128} height={128} aria-hidden="true" />
+      <CharacterPicture
+        {...look}
+        clip={move === "Idle" ? celebrate : move}
+        className="size-full"
+      />
+    </button>
+  );
+}
+
+import {
+  isCharacterId,
+  isCharacterColor,
+  isCharacterItem,
+  characterDefaultColor,
+} from "@/lib/characters";
+export function ClassicRaceHero({
+  player,
+  celebrate,
+  size,
+  podium = false,
+}: {
+  player: {
+    rank: number;
+    character_id?: string | null;
+    character_color?: string | null;
+    character_item?: string | null;
+  };
+  celebrate: string;
+  size: number;
+  podium?: boolean;
+}) {
+  const characterId = isCharacterId(player.character_id)
+    ? player.character_id
+    : "fox";
+  return (
+    <RaceHero
+      rank={player.rank - 1}
+      celebrate={celebrate}
+      size={size}
+      podium={podium}
+      look={{
+        characterId,
+        color: isCharacterColor(player.character_color)
+          ? player.character_color
+          : characterDefaultColor(characterId),
+        item: isCharacterItem(player.character_item)
+          ? player.character_item
+          : "none",
+      }}
+    />
+  );
+}

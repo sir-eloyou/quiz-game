@@ -6,77 +6,15 @@ import { useAnimations, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import {
   characterModelUrl,
-  colorHex,
-  type CharacterColorId,
   type CharacterId,
   type CharacterItemId,
 } from "@/lib/characters";
 
-// Three light bands and a dark silhouette keep the small avatars readable.
-const bands = new THREE.DataTexture(
-  new Uint8Array([14, 114, 248]),
-  3,
-  1,
-  THREE.RedFormat,
-);
-bands.needsUpdate = true;
-const contour = new THREE.MeshBasicMaterial({
-  color: 0x160f27,
-  side: THREE.BackSide,
-});
-type Prepared = {
-  root: THREE.Group;
-  body: THREE.MeshToonMaterial;
-  items: Record<string, THREE.Object3D>;
-};
-
-function prepare(gltf: { scene: THREE.Group }): Prepared {
-  const root = gltf.scene.clone(true);
-  const materials = new Map<string, THREE.MeshToonMaterial>();
-  let body: THREE.MeshToonMaterial | null = null;
-  const items: Record<string, THREE.Object3D> = {};
-
-  const outlines: [THREE.Mesh, THREE.Mesh][] = [];
-  root.traverse((obj) => {
-    if (/^(Item|Hair|Outfit|Mood)_/.test(obj.name)) {
-      items[obj.name] = obj;
-    }
-    const mesh = obj as THREE.Mesh;
-    if (!mesh.isMesh) return;
-    const src = mesh.material as THREE.MeshStandardMaterial;
-    const key = src.name || src.uuid;
-    let copy = materials.get(key);
-    if (!copy) {
-      copy = new THREE.MeshToonMaterial({
-        name: key,
-        color: src.color,
-        gradientMap: bands,
-      });
-      materials.set(key, copy);
-      if (key === "Body") body = copy;
-    }
-    mesh.material = copy;
-    if (["Hair", "Jacket", "Body", "Sash", "Accent", "Skin"].includes(key)) {
-      const line = new THREE.Mesh(mesh.geometry, contour);
-      line.scale.setScalar(key === "Skin" ? 1.021 : 1.037);
-      outlines.push([mesh, line]);
-    }
-  });
-
-  for (const [mesh, line] of outlines) mesh.add(line);
-  if (!body) {
-    body = new THREE.MeshToonMaterial({
-      name: "Body",
-      color: "#ff9f43",
-      gradientMap: bands,
-    });
-  }
-  return { root, body, items };
-}
-
+import { prepare, dress } from "./heroRig";
 function CharacterRig({
   characterId,
   color,
+  face,
   hair,
   outfit,
   item,
@@ -87,6 +25,7 @@ function CharacterRig({
 }: {
   characterId: string;
   color: string;
+  face?: string;
   hair?: string;
   outfit?: string;
   item: string;
@@ -107,24 +46,8 @@ function CharacterRig({
   );
 
   useLayoutEffect(() => {
-    prepared.body.color.set(colorHex(color as CharacterColorId));
-    const mood =
-      clip === "Sad"
-        ? "sad"
-        : ["Cheer", "Win", "Dance", "Top move"].includes(clip)
-          ? "happy"
-          : "normal";
-    const chosen = [
-      `Hair_${hair}`,
-      `Outfit_${outfit}`,
-      `Item_${item}`,
-      `Mood_${mood}`,
-    ];
-    for (const key of Object.keys(prepared.items)) {
-      const node = prepared.items[key];
-      if (node) node.visible = chosen.includes(key);
-    }
-  }, [prepared, color, item, hair, outfit, clip]);
+    dress(prepared, { characterId, face, hair, color, item, outfit }, clip);
+  }, [prepared, characterId, face, color, item, hair, outfit, clip]);
 
   useEffect(() => {
     Object.values(actions).forEach((a) => a?.stop());
@@ -173,23 +96,31 @@ function CharacterRig({
   );
 }
 
-function CameraSetup({ distance }: { distance: number }) {
+function CameraSetup({
+  distance,
+  close,
+}: {
+  distance: number;
+  close: boolean;
+}) {
   const camera = useThree((state) => state.camera);
   useLayoutEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
-    cam.position.set(0, 1.2, distance);
+    const height = close ? 1.88 : 1.2;
+    cam.position.set(0, height, close ? 2.12 : distance);
     cam.fov = 32;
     cam.near = 0.1;
     cam.far = 30;
-    cam.lookAt(0, 1.2, 0);
+    cam.lookAt(0, height, 0);
     cam.updateProjectionMatrix();
-  }, [camera, distance]);
+  }, [camera, distance, close]);
   return null;
 }
 
 export default function Character3D({
   characterId,
   color,
+  face,
   hair,
   outfit,
   item,
@@ -197,11 +128,13 @@ export default function Character3D({
   loop = true,
   turn = false,
   size,
+  close = false,
   fill = false,
   onReady,
 }: {
   characterId: string;
   color?: string;
+  face?: string;
   hair?: string;
   outfit?: string;
   item?: string;
@@ -209,6 +142,7 @@ export default function Character3D({
   loop?: boolean;
   turn?: boolean;
   size?: number;
+  close?: boolean;
   fill?: boolean;
   onReady?: (id: CharacterId) => void;
 }) {
@@ -227,6 +161,7 @@ export default function Character3D({
         style={{ width: "100%", height: "100%", touchAction: "pan-y" }}
       >
         <CameraSetup
+          close={close && clip === "Idle"}
           distance={clip === "Idle" ? 4.95 : clip === "Backflip" ? 6.5 : 5.95}
         />
         <ambientLight intensity={1.06} />
@@ -241,6 +176,7 @@ export default function Character3D({
             key={characterId}
             characterId={characterId}
             color={color ?? "orange"}
+            face={face}
             hair={hair}
             outfit={outfit}
             item={item ?? "none"}
