@@ -1,0 +1,57 @@
+.smart-tabs,
+.smart-inputs {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.smart-inputs {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.desk .smart label {
+  flex: auto;
+}
+.smart textarea {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.desk .smart .draft-list,
+.bank-list {
+  max-height: 460px;
+  overflow: auto;
+  padding: 4px;
+}
+.bank-list {
+  display: grid;
+  gap: 8px;
+}
+.desk .smart .bank-list button {
+  justify-content: space-between;
+  text-align: left;
+}
+.desk .smart .bank-list button span {
+  min-width: 0;
+}
+@media (max-width: 850px) {
+  .smart-inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .smart-inputs label:nth-child(3) {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 540px) {
+  .desk .smart .smart-tabs button {
+    padding: 8px 3px;
+    font-size: 14px;
+  }
+  .smart-tabs {
+    grid-template-columns: 1fr 1fr 1.35fr;
+  }
+  .desk .smart label select {
+    padding: 10px 5px;
+  }
+  .smart .line button {
+    flex: auto;
+  }
+}

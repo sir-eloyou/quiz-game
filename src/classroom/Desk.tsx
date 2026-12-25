@@ -7,113 +7,16 @@ import {
   db,
   graded,
   launch,
-  rpc,
   type Quiz,
   type Game,
   type Group,
 } from "./model";
+import { Roster } from "./Roster";
 import { Editor } from "./Question";
 import { Insights } from "./Insights";
 import "./insights.css";
 import { Book, Report } from "./Reports";
 const settings = "00000000-0000-4000-8000-000000000001";
-function Roster({ group, save }: { group: Group; save: (c: Group) => void }) {
-  const [name, set] = useState(group.name),
-    [text, write] = useState(""),
-    [err, warn] = useState(""),
-    [busy, pending] = useState(false);
-  async function upload(file: File) {
-    try {
-      if (file.size > 2000000) throw Error("Choose a spreadsheet under 2 MB.");
-      if (file.name.endsWith(".xlsx")) {
-        const { Workbook } = await import("exceljs");
-        const book = new Workbook();
-        await book.xlsx.load(await file.arrayBuffer());
-        const lines: string[] = [];
-        book.worksheets[0].eachRow((row) =>
-          lines.push([1, 2, 3].map((i) => row.getCell(i).text).join("\t")),
-        );
-        write(lines.join("\n"));
-      } else write(await file.text());
-    } catch (e) {
-      warn((e as Error).message);
-    }
-  }
-  async function submit() {
-    pending(true);
-    try {
-      const map = new Map(group.students.map((s) => [s.id, s]));
-      const pins: { id: string; pin: string }[] = [];
-      if (!name.trim()) throw Error("Name the class.");
-      for (const line of text.split(/\r?\n/).filter((l) => l.trim())) {
-        const [id, full, pin] = line
-          .split(line.includes("\t") ? "\t" : ",")
-          .map((s) => s.trim());
-        if (["id", "student id"].includes(id.toLowerCase())) continue;
-        if (
-          !id ||
-          !full ||
-          !/^\d{6,12}$/.test(pin) ||
-          pins.some((p) => p.id === id)
-        )
-          throw Error(
-            "Check each row for a unique ID, name and 6–12 digit PIN.",
-          );
-        if (map.has(id) && map.get(id)?.name !== full)
-          throw Error("This ID belongs to another student. Use a new ID.");
-        map.set(id, { id, name: full });
-        pins.push({ id, pin });
-      }
-      const saved = await rpc<Group>("roster", {
-        ...group,
-        name,
-        students: [...map.values()],
-        pins,
-      });
-      write("");
-      save(saved);
-    } catch (e) {
-      warn((e as Error).message);
-    } finally {
-      pending(false);
-    }
-  }
-  return (
-    <section className="sheet stack">
-      <h2>Class roster</h2>
-      <input
-        placeholder="Grade 7 – Rizal"
-        value={name}
-        onChange={(e) => set(e.target.value)}
-      />
-      <p>
-        Enter one student per line or import Excel with ID, name and a private
-        6–12 digit PIN in columns A–C. Use text cells for leading zeros. Enter
-        the same ID and name to reset a PIN.
-      </p>
-      <input
-        type="file"
-        accept=".xlsx,.csv,.tsv"
-        onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
-      />
-      <textarea
-        rows={5}
-        placeholder="001, Juan Cruz, 629173"
-        value={text}
-        onChange={(e) => write(e.target.value)}
-      />
-      {err && <p role="alert">{err}</p>}
-      <button className="primary" disabled={busy} onClick={submit}>
-        Save class
-      </button>
-      {group.students.map((s) => (
-        <div className="option" key={s.id}>
-          {s.id} · {s.name}
-        </div>
-      ))}
-    </section>
-  );
-}
 export default function Desk({
   email,
   report,
@@ -249,6 +152,7 @@ export default function Desk({
       <main className="desk">
         <Editor
           initial={editing}
+          library={quizzes}
           save={save}
           back={() => {
             edit(undefined);
@@ -449,7 +353,18 @@ export default function Desk({
           </button>
         </div>
       )}
-      {group && <Roster key={group.id} group={group} save={updateGroup} />}
+      {group && (
+        <Roster
+          key={group.id}
+          group={group}
+          games={games}
+          close={() => roster(undefined)}
+          save={(c) => {
+            updateGroup(c);
+            roster(c);
+          }}
+        />
+      )}
       {(tab === "Classes" || archived) &&
         groups
           .filter((c) => !!c.archived === archived)
@@ -457,7 +372,14 @@ export default function Desk({
             <div className="line sheet" key={c.id}>
               <h2>{c.name}</h2>
               {c.students.length} students
-              <button onClick={() => roster(c)}>Students & PINs</button>
+              <button
+                onClick={() => {
+                  roster(c);
+                  window.scrollTo(0, 0);
+                }}
+              >
+                Students & PINs
+              </button>
               <button
                 onClick={() => {
                   pick(c.id);

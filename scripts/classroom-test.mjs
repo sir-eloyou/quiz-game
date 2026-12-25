@@ -30,6 +30,15 @@ await db.exec(
 await db.exec(
   readFileSync("supabase/migrations/20261225000437_quiz_teams.sql", "utf8"),
 );
+await db.exec(
+  readFileSync("supabase/migrations/20261225001630_quiz_ai_quota.sql", "utf8"),
+);
+await db.exec(
+  readFileSync(
+    "supabase/migrations/20261225001938_quiz_student_cards.sql",
+    "utf8",
+  ),
+);
 const as = (uid) =>
   db.exec(`set role ${uid ? "authenticated" : "anon"}; set test.uid='${uid}'`);
 const rpc = async (op, args) =>
@@ -317,5 +326,55 @@ await as("");
 assert.deepEqual((await progress({ code: room, student: "0" })).history, []);
 console.log(
   "Student progress passed: PIN lockout, filtered history, ties, skips and archives",
+);
+const reserve = async () =>
+  (await db.query("select reserve_quiz_generation() as ok")).rows[0].ok;
+await as("");
+await assert.rejects(reserve());
+await as(teacher);
+for (let i = 0; i < 20; i++) assert.equal(await reserve(), true);
+assert.equal(await reserve(), false);
+await as(other);
+assert.equal(await reserve(), true);
+await assert.rejects(db.query("select * from classroom_private.quiz_ai_usage"));
+console.log("AI allowance passed: anonymous denial, per-user cap, isolation");
+const cards = async (args) =>
+  (
+    await db.query("select quiz_roster_cards($1) as data", [
+      JSON.stringify({ id: classId, ...args }),
+    ])
+  ).rows[0].data;
+assert.deepEqual(await cards({ action: "list" }), []);
+await assert.rejects(cards({ action: "reset", studentId: "0", pin: "999999" }));
+await as("");
+await assert.rejects(cards({ action: "list" }));
+await as(teacher);
+const more = {
+  action: "add",
+  name: "Simulation",
+  entries: [{ id: "0001", name: "Fictional", pin: "024579" }],
+};
+const added = await cards(more);
+assert.equal(added.students.length, 51);
+assert.ok(!JSON.stringify(added).includes("024579"));
+await assert.rejects(cards(more));
+const before = (await cards({ action: "list" })).find((x) => x.id === "0");
+assert.deepEqual(Object.keys(before).sort(), ["id", "locked", "look", "xp"]);
+await cards({ action: "reset", studentId: "0", pin: "987654" });
+assert.deepEqual(
+  (await cards({ action: "list" })).find((x) => x.id === "0"),
+  before,
+);
+await as("");
+assert.ok((await progress({ code: room, student: "0" })).error);
+assert.equal(
+  (await progress({ code: room, student: "0", pin: "987654" })).xp,
+  25,
+);
+await as(teacher);
+const created = await cards({ ...more, id: crypto.randomUUID(), create: true });
+assert.deepEqual(created.students, [{ id: "0001", name: "Fictional" }]);
+console.log(
+  "Class cards passed: create, append, duplicate protection, owner-only access, PIN reset and XP preservation",
 );
 await db.close();

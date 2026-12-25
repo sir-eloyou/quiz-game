@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/generate-characters.mjs",
+    "predev": "node scripts/generate-characters.mjs && node scripts/pdf-worker.mjs",
     "dev": "next dev",
     "characters": "node scripts/generate-characters.mjs",
-    "prebuild": "node scripts/generate-characters.mjs",
+    "prebuild": "node scripts/generate-characters.mjs && node scripts/pdf-worker.mjs",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
@@ -19,12 +19,16 @@
     "@react-three/fiber": "^9.8.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
+    "ai": "^7.1.20",
     "exceljs": "^4.4.0",
+    "fflate": "^0.8.2",
     "next": "^16.5.3",
+    "pdfjs-dist": "^5.7.284",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.188.0"
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",

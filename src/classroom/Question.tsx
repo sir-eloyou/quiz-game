@@ -1,4 +1,5 @@
 "use client";
+import Smart from "./Smart";
 import { useEffect, useRef, useState } from "react";
 import {
   db,
@@ -256,14 +257,17 @@ export function Response({
   );
 }
 export function Editor({
+  library,
   initial,
   save,
   back,
 }: {
+  library: Quiz[];
   initial: Quiz;
   save: (q: Quiz) => Promise<void>;
   back: () => void;
 }) {
+  const [smart, openSmart] = useState(false);
   const [transferring, uploading] = useState(false);
   const [quiz, set] = useState(initial),
     [i, select] = useState(0),
@@ -354,6 +358,9 @@ export function Editor({
         >
           Student preview
         </button>
+        <button aria-expanded={smart} onClick={() => openSmart(!smart)}>
+          ✦ Smart quiz creator
+        </button>
       </div>
       <section className="sheet stack">
         <input
@@ -393,6 +400,29 @@ export function Editor({
           ))}
         </div>
       </section>
+      <div hidden={!smart}>
+        <Smart
+          library={library}
+          existing={quiz.questions}
+          grade={quiz.grade}
+          append={(items, grade) => {
+            const first = quiz.questions[0];
+            const empty =
+              quiz.questions.length === 1 &&
+              !first.text &&
+              !first.note &&
+              !first.key.length &&
+              !first.image &&
+              !first.options.some((o) => o.text || o.image || o.match);
+            const base = empty ? [] : quiz.questions;
+            edit({
+              questions: [...base, ...items],
+              grade: grade || quiz.grade,
+            });
+            select(base.length);
+          }}
+        />
+      </div>
       <div className="studio">
         <aside className="stack">
           {quiz.questions.map((item, n) => (
@@ -434,6 +464,18 @@ export function Editor({
                 {kinds.map((k) => (
                   <option key={k}>{k}</option>
                 ))}
+              </select>
+            </label>
+            <label>
+              Difficulty
+              <select
+                value={q.difficulty || ""}
+                onChange={(e) => update({ difficulty: e.target.value })}
+              >
+                <option value="">Standard</option>
+                <option>Easy</option>
+                <option>Medium</option>
+                <option>Hard</option>
               </select>
             </label>
             <label>

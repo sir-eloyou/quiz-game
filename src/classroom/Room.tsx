@@ -435,7 +435,11 @@ export default function Room({
           {demo ? (
             <>
               <h2>Rehearse a live game</h2>
-              <a href="/demo/analytics">Explore sample class analytics →</a>
+              <div className="line justify-center">
+                <a href="/demo/creator">Smart quiz creator →</a>
+                <a href="/demo/classes">Student cards →</a>
+                <a href="/demo/analytics">Class analytics →</a>
+              </div>
               <p>
                 Five questions with simulated students. Choose your class size,
                 then start.

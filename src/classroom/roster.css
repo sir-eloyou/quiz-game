@@ -1,0 +1,83 @@
+.roster-panel .roster-add,
+.roster-access,
+.login-card {
+  background: #17112f;
+  border: 1px solid #bdb1ff36;
+  border-radius: 18px;
+  padding: 16px;
+}
+.roster-add summary {
+  font-weight: 800;
+  color: #ffdc60;
+  cursor: pointer;
+}
+.roster-add fieldset {
+  margin-top: 16px;
+}
+.desk .roster-add label {
+  flex: auto;
+}
+.roster-cards {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 294px), 1fr));
+}
+.login-card {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  background: linear-gradient(135deg, #362761, #1b1535);
+}
+.student-info,
+.pin-row,
+.login-preview > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.student-info > [role="button"] {
+  flex-shrink: 0;
+}
+.student-info h3 {
+  font: 600 20px var(--font-display);
+}
+.pin-row,
+.login-preview > div {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: #120d27aa;
+  padding: 10px;
+  border-radius: 12px;
+}
+.roster-access {
+  border-color: #67e3d2;
+}
+.login-preview {
+  max-height: 310px;
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+}
+.desk .roster-panel .login-card button {
+  font-size: 14px;
+  padding: 10px;
+}
+.roster-panel [role="status"] {
+  position: sticky;
+  top: 6px;
+  z-index: 2;
+  background: #221847;
+  padding: 10px;
+  border-radius: 12px;
+}
+@media (max-width: 560px) {
+  .desk .roster-panel .line > input[aria-label="Find student"] {
+    flex-basis: 100% !important;
+  }
+  .roster-panel .login-card .line {
+    gap: 7px;
+  }
+  .desk .roster-panel .login-card .line button {
+    flex: auto;
+  }
+}

@@ -9,3 +9,4 @@ build
 next-env.d.ts
 
 supabase/.temp/
+public/quiz-pdf.worker.min.mjs

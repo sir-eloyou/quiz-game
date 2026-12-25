@@ -22,6 +22,7 @@ export type Option = {
   image?: string;
 };
 export type Question = {
+  difficulty?: string;
   skipped?: boolean;
   kind: Kind;
   text: string;
