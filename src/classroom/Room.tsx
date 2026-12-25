@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { Battle, TeamLabel } from "./Battle";
 import { Rehearsal } from "./demo";
 import { SoundToggle } from "@/components/SoundToggle";
 import { useQuizSounds } from "@/lib/sounds";
@@ -99,6 +100,7 @@ function Standings({ s }: { s: State }) {
             <div className="grow truncate">
               {p.name}
               <small>
+                <TeamLabel team={p.team} />
                 {gain(p) > 0 ? "↑ " + gain(p) + " " : ""}
                 {p.streak >= 3 ? "🔥 " + p.streak : ""}
               </small>
@@ -125,6 +127,7 @@ export default function Room({
   demo?: boolean;
 }) {
   const simulation = useRef<Rehearsal | null>(null);
+  const [demoTeams, changeDemo] = useState(0);
   const [seats, resize] = useState(30);
   const [wide, project] = useState(false);
   const [queued, queue] = useState(false);
@@ -211,7 +214,7 @@ export default function Room({
   }
   useEffect(() => {
     if (demo) {
-      const engine = new Rehearsal(seats);
+      const engine = new Rehearsal(seats, demoTeams);
       simulation.current = engine;
       const update = () => set(engine.read());
       refresh.current = update;
@@ -283,8 +286,8 @@ export default function Room({
       stop = true;
       clearTimeout(timer);
     };
-  }, [code, student, demo, seats]);
-  async function act(answer?: string[], op = "advance") {
+  }, [code, student, demo, seats, demoTeams]);
+  async function act(answer?: string[], op = "advance", count = 0) {
     if (
       op === "skip" &&
       !confirm(
@@ -293,6 +296,10 @@ export default function Room({
     )
       return;
     if (demo) {
+      if (op === "teams") {
+        changeDemo(count);
+        return;
+      }
       simulation.current?.control(op);
       refresh.current();
       return;
@@ -300,7 +307,7 @@ export default function Room({
     if (!s || pending || (answer && (s.paused || queued))) return;
     busy(true);
     warn("");
-    const data = { idx: s.idx, phase: s.phase, answer, countdown: true };
+    const data = { idx: s.idx, phase: s.phase, answer, count, countdown: true };
     try {
       if (answer) {
         queue(true);
@@ -328,6 +335,8 @@ export default function Room({
     done = s.phase === "finished",
     open = s.phase === "open",
     lobby = s.phase === "lobby";
+  const teamCount = s.teamCount ?? 0;
+  const needsPlayers = list.length < teamCount;
   const index = mine ? list.indexOf(mine) : 0;
   const up = mine ? rank(s.board, "previous").indexOf(mine) - index : 0;
   const voted = list.filter((p) => p.answered).length;
@@ -351,6 +360,9 @@ export default function Room({
         <span className="gold">
           {demo ? "Demo · no grades saved" : "Room " + code}
         </span>
+        {teamCount > 0 && (
+          <b>{mine ? <TeamLabel team={mine.team} /> : teamCount + " teams"}</b>
+        )}
         {s.host && (
           <button onClick={fullscreen}>
             {wide ? "Exit fullscreen" : "Fullscreen"}
@@ -387,7 +399,9 @@ export default function Room({
           )}
           <button
             className="primary"
-            disabled={pending || !list.length || s.paused}
+            disabled={
+              pending || !list.length || s.paused || (lobby && needsPlayers)
+            }
             onClick={() => act()}
           >
             {lobby
@@ -400,6 +414,14 @@ export default function Room({
             →
           </button>
         </div>
+      )}
+      {teamCount > 0 && !open && !lobby && (
+        <Battle
+          count={teamCount}
+          players={s.board}
+          phase={s.phase}
+          mine={s.mine}
+        />
       )}
       {s.countdown ? (
         <div className="count-in center sheet" role="status">
@@ -448,6 +470,40 @@ export default function Room({
           <p>
             {list.length} ready · {s.total} questions
           </p>
+          {s.host && (
+            <div className="team-options">
+              <strong>Game mode</strong>
+              <div className="line" role="group" aria-label="Game mode">
+                {[0, 2, 3, 4].map((n) => (
+                  <button
+                    key={n}
+                    disabled={pending}
+                    aria-pressed={teamCount === n}
+                    onClick={() => act(undefined, "teams", n)}
+                  >
+                    {n ? n + " teams" : "Individual"}
+                  </button>
+                ))}
+              </div>
+              <p>
+                {needsPlayers
+                  ? "Waiting for " +
+                    (teamCount - list.length) +
+                    " more to start."
+                  : teamCount
+                    ? "Teams lock at start. Grades and XP stay individual."
+                    : "Choose teams for Team Battle."}
+              </p>
+            </div>
+          )}
+          {teamCount > 0 && (
+            <Battle
+              count={teamCount}
+              players={s.board}
+              phase={s.phase}
+              mine={s.mine}
+            />
+          )}
           {mine && s.profile && (
             <>
               <Progress profile={s.profile} />
@@ -477,6 +533,9 @@ export default function Room({
               <div key={p.id}>
                 <CharacterAvatar {...p.look} size={52} />
                 {p.name}
+                <small>
+                  <TeamLabel team={p.team} />
+                </small>
               </div>
             ))}
           </div>
@@ -497,7 +556,7 @@ export default function Room({
               />
             ))}
           </div>
-          <h1>Class champions</h1>
+          <h1>{teamCount ? "Individual podium" : "Class champions"}</h1>
           {mine && <a href={"/student?code=" + code}>View my quiz history →</a>}
           {s.profile && <Progress profile={s.profile} />}
           <div className="podium">

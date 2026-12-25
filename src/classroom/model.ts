@@ -34,6 +34,7 @@ export type Question = {
   bank?: string[];
 };
 export type Quiz = {
+  teamCount?: number;
   id: string;
   title: string;
   subject: string;
@@ -61,6 +62,7 @@ export type Answer = {
   streak: number;
 };
 export type Player = {
+  team?: number | null;
   id: string;
   student: string;
   name: string;
@@ -84,6 +86,7 @@ export type Row = Omit<Player, "answers" | "student"> & {
   last?: Answer;
 };
 export type State = {
+  teamCount?: number;
   profile?:import("./Studio").Profile | null;
   paused?: boolean;
   countdown?: number;

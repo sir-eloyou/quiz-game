@@ -1,5 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
+import { Battle } from "./Battle";
+import { teams } from "./teams";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
 import { Picture } from "./Question";
 import {
@@ -118,6 +120,7 @@ export function Report({ g }: { g: Game }) {
     [
       "Student",
       "ID",
+      ...(g.quiz.teamCount ? ["Team"] : []),
       "Correct",
       "Items",
       "Grade",
@@ -133,6 +136,7 @@ export function Report({ g }: { g: Game }) {
     rows.push([
       student.name,
       student.id,
+      ...(g.quiz.teamCount ? [p?.team != null ? teams[p.team].name : "—"] : []),
       ...(p
         ? [
             correct(p),
@@ -186,6 +190,13 @@ export function Report({ g }: { g: Game }) {
           {date(g)} · {g.roster.name} · {g.phase}
         </small>
         <h2>{g.quiz.title}</h2>
+        {!!g.quiz.teamCount && g.phase === "finished" && (
+          <Battle
+            count={g.quiz.teamCount}
+            players={g.players}
+            phase={g.phase}
+          />
+        )}
         <p>
           {players.length} of {g.roster.students.length} attended · Class
           accuracy {rate(g)}

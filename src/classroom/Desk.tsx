@@ -275,7 +275,8 @@ export default function Desk({
       <section className="banner stack noPrint">
         <small>{email}</small>
         <div className="line">
-          <h1>Teacher desk</h1><a href="/demo">Try demo ↗</a>
+          <h1>Teacher desk</h1>
+          <a href="/demo">Try demo ↗</a>
           <button className="primary" onClick={() => edit(blank())}>
             ＋ Create quiz
           </button>
@@ -516,6 +517,7 @@ export default function Desk({
                 </small>
                 <h2>{g.quiz.title}</h2>
                 {g.players.length} players · {g.phase}
+                {g.quiz.teamCount ? " · " + g.quiz.teamCount + " teams" : ""}
               </div>
               {g.phase !== "finished" && (
                 <a href={"/room/" + g.code}>Resume {g.code}</a>

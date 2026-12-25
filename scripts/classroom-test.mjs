@@ -27,6 +27,9 @@ await db.exec(
     "utf8",
   ),
 );
+await db.exec(
+  readFileSync("supabase/migrations/20261225000437_quiz_teams.sql", "utf8"),
+);
 const as = (uid) =>
   db.exec(`set role ${uid ? "authenticated" : "anon"}; set test.uid='${uid}'`);
 const rpc = async (op, args) =>
@@ -211,6 +214,13 @@ const room = await rpc("host", {
   classId,
   quiz: { ...quiz, questions: quiz.questions.slice(0, 2) },
 });
+const teams = (count) => rpc("teams", { code: room, count });
+await assert.rejects(teams(5));
+await teams(2);
+await assert.rejects(
+  rpc("advance", { code: room, idx: -1, phase: "lobby" }),
+  /one player per team/,
+);
 await as("");
 const seats = await Promise.all(
   students.map(async (s) => ({
@@ -227,9 +237,24 @@ await assert.rejects(
   rpc("equip", { ...seats[0], look, purchase: "dragon" }),
   /Hero locked/,
 );
+await assert.rejects(rpc("teams", { ...seats[0], count: 4 }));
+const lobby = await rpc("state", seats[0]);
+assert.equal(lobby.teamCount, 2);
+assert.equal(lobby.board.filter((p) => p.team === 1).length, 25);
 await as(teacher);
+await teams(0);
+assert.ok(
+  (await rpc("state", { code: room })).board.every((p) => p.team === null),
+);
+await teams(4);
+const split = await rpc("state", { code: room });
+assert.deepEqual(
+  [0, 1, 2, 3].map((i) => split.board.filter((p) => p.team === i).length),
+  [13, 13, 12, 12],
+);
 await rpc("advance", { code: room, idx: -1, phase: "lobby", countdown: true });
 assert.equal((await rpc("state", { code: room })).q, null);
+await assert.rejects(teams(2));
 await as("");
 await assert.rejects(rpc("equip", { ...seats[0], look, purchase: "dragon" }));
 const answer = (seat, idx = 0) =>
@@ -263,6 +288,12 @@ const saved = (
   await db.query("select players from desk_games where code=$1", [room])
 ).rows[0].players;
 assert.equal(saved.length, 50);
+assert.ok(
+  saved.every((p) => p.team === split.board.find((x) => x.id === p.id).team),
+);
+console.log(
+  "Team mode passed: host access, minimum seats, stable assignments and report data",
+);
 assert.ok(
   saved.every((p) => p.score === 1000 && Object.keys(p.answers).length === 1),
 );

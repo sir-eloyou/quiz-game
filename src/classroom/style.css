@@ -596,3 +596,34 @@
  .desk .hero-studio.sheet {padding:10px}
 }
 @media(max-height:550px){.studio-stage{position:static}}
+
+.team-options {display:grid;justify-items:center;gap:9px}
+.team-options .line {justify-content:center}
+.team-options p {font-size:14px}
+.battle {display:grid;gap:12px;text-align:left;min-width:0}
+.battle .line h2 {color:#ffdf6a}
+.squads {display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));align-items:start}
+.squads details {border:1px solid color-mix(in srgb,var(--team) 40%,transparent);border-radius:18px;background:linear-gradient(125deg,color-mix(in srgb,var(--team) 17%,#17102e),#1c1436);overflow:hidden}
+.squads details.mine {box-shadow:0 0 0 2px var(--team)}
+.squads summary {list-style:none;cursor:pointer;padding:12px 16px;outline-offset:-4px}
+.squads summary::-webkit-details-marker{display:none}
+.squads summary:hover {background:#ffffff0a}
+.squads .team-head,.team-total,.squads li {display:flex;gap:5px;align-items:center;justify-content:space-between}
+.squads .team-head {min-height:40px;color:var(--team);font:600 clamp(19px,2vw,26px) var(--font-display)}
+.team-total {margin:6px 0;font:600 20px var(--font-display)}
+.team-total b {color:var(--team);font-size:16px}
+.team-track {background:#09082188;height:8px;border-radius:10px;overflow:hidden}
+.team-track div {background:var(--team);height:100%;animation:team-rise .65s ease-out;transform-origin:left}
+@keyframes team-rise{from{transform:scaleX(0)}}
+.squads ul {padding:0 14px 8px}
+.squads li {border-top:1px solid #ffffff22;padding:5px 0;font-weight:700;font-size:14px}
+@media(max-width:700px){
+ .squads {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .squads summary {padding:8px}
+ .squads .team-head svg {width:26px;height:26px}
+ .squads .team-head {font-size:16px;min-height:32px}
+ .team-total {font-size:16px;flex-wrap:wrap}
+ .team-total b,.squads small {font-size:12px}
+ .squads li {flex-wrap:wrap}
+ .team-options .line {display:grid;grid-template-columns:1fr 1fr}
+}

@@ -57,11 +57,12 @@ export class Rehearsal {
   private frozen = 0;
   private answers: { ms: number; value: string[]; correct: boolean }[] = [];
   private state: State;
-  constructor(count: number) {
+  constructor(count: number, teamCount = 0) {
     const board: Row[] = names.slice(0, count).map((name, i) => {
       const hero = CHARACTERS[i % CHARACTERS.length];
       return {
         id: String(i),
+        team: teamCount ? i % teamCount : null,
         name,
         look: {
           characterId: hero.id,
@@ -76,6 +77,7 @@ export class Rehearsal {
     });
     this.state = {
       host: true,
+      teamCount,
       mine: "",
       idx: -1,
       phase: "lobby",
