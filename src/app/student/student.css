@@ -66,7 +66,7 @@
   grid-template-columns: repeat(10, minmax(0, 1fr));
   font-size: 13px;
 }
-.student select {
+.desk.student .sheet .line select {
   max-width: 230px;
 }
 .trend {
@@ -87,7 +87,6 @@
   min-width: 0;
   background: transparent;
   font: inherit;
-  gap: 4px;
   border: 1px solid transparent;
   box-shadow: none;
   align-items: stretch;
@@ -166,7 +165,7 @@
   .attempt > span {
     grid-column: 1/-1;
   }
-  .student select {
+  .desk.student .sheet .line select {
     flex-basis: 100%;
     max-width: 100%;
   }
