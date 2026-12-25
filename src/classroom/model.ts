@@ -1,3 +1,4 @@
+import { graded } from "./analytics";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import type { CharacterLook } from "@/lib/characters";
 export const kinds = [
@@ -87,7 +88,7 @@ export type Row = Omit<Player, "answers" | "student"> & {
 };
 export type State = {
   teamCount?: number;
-  profile?:import("./Studio").Profile | null;
+  profile?: import("./Studio").Profile | null;
   paused?: boolean;
   countdown?: number;
   idx: number;
@@ -137,8 +138,7 @@ export const blank = (): Quiz => ({
   shuffle: false,
   questions: [question()],
 });
-export const graded = (q: Question) =>
-  !q.skipped && !["Poll", "Word cloud"].includes(q.kind);
+export { graded };
 export function issue(q: Question) {
   if (!q.text.trim()) return "Write a prompt.";
   if (!Number.isInteger(q.seconds) || q.seconds < 5 || q.seconds > 120)

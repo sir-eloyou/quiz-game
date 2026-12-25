@@ -1,0 +1,186 @@
+.insight-filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 14px;
+}
+.desk .insights label.insight-session {
+  flex: auto;
+}
+.insights h3 {
+  font: 600 22px/1.1 var(--font-display);
+  flex: 1 1 auto;
+}
+.insights .stats div:nth-child(3) b,
+.analysis-row strong:not(.gold) {
+  color: #77ecd5;
+}
+.insights .stats div:last-child b {
+  color: #ffda53;
+}
+.insight-chart {
+  display: flex;
+  align-items: end;
+  justify-content: space-around;
+  gap: 4px;
+  min-height: 166px;
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 26px,
+    #ffffff0e 26px 27px
+  );
+  border-radius: 16px;
+}
+.desk .insight-chart button:not(.hero-model) {
+  flex: 1;
+  min-width: 0;
+  max-width: 112px;
+  padding: 5px 3px;
+  flex-direction: column;
+  font: 600 15px var(--font-display);
+  background: none;
+  border: 1px solid transparent;
+}
+.desk .insight-chart button[aria-pressed="true"]:not(.hero-model) {
+  background: #54e3d314;
+  border-color: #66ecdb;
+  box-shadow: none;
+}
+.insight-chart i {
+  width: 78%;
+  border-radius: 8px 8px 2px 2px;
+  background: linear-gradient(#bfafff, #7a49f1);
+}
+.insight-chart [aria-pressed="true"] i {
+  background: linear-gradient(#7dfbe7, #1eacaa);
+}
+.insights summary {
+  cursor: pointer;
+  color: #ddd4ff;
+  font-weight: 800;
+}
+.insights .review-tools {
+  padding: 12px;
+  background: #160f2c;
+  border-radius: 16px;
+}
+.review-tools .primary {
+  margin-left: auto;
+}
+.analysis-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 14px;
+  padding: 14px 0;
+  border-top: 1px solid #ffffff22;
+}
+.analysis-row input {
+  margin-top: 5px;
+}
+.analysis-row summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 17px;
+  color: white;
+}
+.question-text:before {
+  content: "▸ ";
+  color: #c3abff;
+}
+details[open] .question-text:before {
+  content: "▾ ";
+}
+.response-detail {
+  margin: 12px 0 4px;
+  background: #140e2f;
+  padding: 14px;
+  border-radius: 12px;
+}
+.response-detail p + p {
+  margin-top: 8px;
+}
+.item-counts {
+  grid-column: 2;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.distribution {
+  display: flex;
+  flex: 1 1 140px;
+  border-radius: 6px;
+  height: 9px;
+  overflow: hidden;
+}
+.distribution i {
+  background: #62e6cc;
+}
+.distribution i:nth-child(2) {
+  background: #ff8999;
+}
+.distribution i:last-child {
+  background: #82759e;
+}
+@media (max-width: 720px) {
+  .insight-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .insight-filters label:first-child {
+    grid-column: 1/-1;
+  }
+  .insights .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .desk .insight-chart button:not(.hero-model) {
+    font-size: 12px;
+    padding-inline: 0;
+  }
+  .insights .review-tools {
+    gap: 8px;
+  }
+  .desk .review-tools button:not(.hero-model) {
+    padding: 10px;
+    font-size: 14px;
+  }
+  .review-tools .primary {
+    flex: 1 1 100%;
+  }
+  .item-counts {
+    display: grid;
+    gap: 6px;
+  }
+  .analysis-row {
+    column-gap: 9px;
+  }
+  .analysis-row summary {
+    font-size: 15px;
+  }
+}
+@media print {
+  .insight-chart {
+    display: none;
+  }
+  .analysis-row {
+    display: block;
+    break-inside: avoid;
+  }
+}
+@media (max-width: 520px) {
+  .insights .analysis-actions h3 {
+    flex-basis: 100%;
+  }
+  .desk .analysis-actions button:not(.hero-model) {
+    flex: 1;
+    padding: 10px 4px;
+  }
+  .insights .insight-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk .insights .insight-session select {
+    font-size: 14px;
+  }
+  .insights .stats b {
+    font-size: 23px;
+  }
+}

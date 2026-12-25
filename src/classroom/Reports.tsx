@@ -25,7 +25,11 @@ const who = (g: Game, id: string) => g.players.find((p) => p.student === id);
 const rate = (g: Game) =>
   percent(sum(g.players.map(correct)), g.players.length * size(g));
 const date = (g: Game) => new Date(g.created).toLocaleDateString();
-async function download(rows: Cell[][], excel: boolean) {
+export async function download(
+  rows: Cell[][],
+  excel: boolean,
+  filename = "quiz-results",
+) {
   let file: Blob;
   if (excel) {
     const { Workbook } = await import("exceljs");
@@ -54,7 +58,7 @@ async function download(rows: Cell[][], excel: boolean) {
   }
   const link = document.createElement("a");
   link.href = URL.createObjectURL(file);
-  link.download = "quiz-results." + (excel ? "xlsx" : "csv");
+  link.download = filename + "." + (excel ? "xlsx" : "csv");
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);
 }

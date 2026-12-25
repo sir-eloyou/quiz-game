@@ -13,6 +13,8 @@ import {
   type Group,
 } from "./model";
 import { Editor } from "./Question";
+import { Insights } from "./Insights";
+import "./insights.css";
 import { Book, Report } from "./Reports";
 const settings = "00000000-0000-4000-8000-000000000001";
 function Roster({ group, save }: { group: Group; save: (c: Group) => void }) {
@@ -308,7 +310,14 @@ export default function Desk({
         </div>
       </section>
       <nav className="line noPrint">
-        {["Quizzes", "Classes", "Gradebook", "History", "Archive"].map((t) => (
+        {[
+          "Quizzes",
+          "Classes",
+          "Gradebook",
+          "Analytics",
+          "History",
+          "Archive",
+        ].map((t) => (
           <button
             key={t}
             aria-pressed={tab === t}
@@ -471,6 +480,23 @@ export default function Desk({
               </button>
             </div>
           ))}
+      {tab === "Analytics" && (
+        <Insights
+          games={games}
+          groups={groups}
+          initial={selected}
+          edit={(q, classId) => {
+            pick(
+              groups.some((g) => g.id === classId && !g.archived)
+                ? classId
+                : "",
+            );
+            go("Quizzes");
+            edit(q);
+            window.scrollTo(0, 0);
+          }}
+        />
+      )}
       {tab === "Gradebook" && (
         <Book
           groups={groups}
