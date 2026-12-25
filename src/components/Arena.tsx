@@ -39,18 +39,27 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
             {signedIn ? "Teacher desk" : "Host a quiz"}
           </Link>
         </div>
-        <Link
-          href="/demo"
-          className="mt-5 inline-block font-bold text-teal-200 underline underline-offset-4"
-        >
-          Try a classroom demo →
-        </Link>
-        <Link
-          className="mt-5 ml-4 inline-block font-bold text-yellow-200 underline underline-offset-4"
-          href="/heroes"
-        >
-          Hero studio →
-        </Link>
+        <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2">
+          {" "}
+          <Link
+            href="/demo"
+            className="inline-block font-bold text-teal-200 underline underline-offset-4"
+          >
+            Try a classroom demo →
+          </Link>
+          <Link
+            className="inline-block font-bold text-yellow-200 underline underline-offset-4"
+            href="/heroes"
+          >
+            Hero studio →
+          </Link>
+          <Link
+            className="inline-block font-bold text-white underline underline-offset-4"
+            href="/student"
+          >
+            My progress →
+          </Link>
+        </div>
       </div>
       <div className="stage">
         <div className="orbit" aria-hidden>

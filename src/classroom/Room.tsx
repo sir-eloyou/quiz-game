@@ -498,6 +498,7 @@ export default function Room({
             ))}
           </div>
           <h1>Class champions</h1>
+          {mine && <a href={"/student?code=" + code}>View my quiz history →</a>}
           {s.profile && <Progress profile={s.profile} />}
           <div className="podium">
             {[1, 0, 2].map(

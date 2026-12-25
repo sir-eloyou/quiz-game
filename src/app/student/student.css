@@ -1,0 +1,178 @@
+.student .student-login {
+  width: min(100%, 480px);
+  margin: 0 auto;
+  display: grid;
+  gap: 14px;
+}
+.student-login > [role="button"] {
+  margin: auto;
+}
+.student .student-login h1 {
+  font-size: 36px;
+}
+.student-login form label {
+  flex: auto;
+}
+.student-summary {
+  display: grid;
+  grid-template-columns: auto 1fr 1.3fr;
+  align-items: center;
+  gap: 20px;
+}
+.student-summary .hero-progress {
+  margin: 12px 0 0;
+}
+.student-counts,
+.badges,
+.collection {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  text-align: center;
+}
+.student-counts > div,
+.badges > div,
+.collection > div {
+  border-radius: 16px;
+  padding: 14px 4px;
+  background: #120e2c88;
+  display: grid;
+  align-content: center;
+  gap: 3px;
+}
+.student-counts b,
+.badges span {
+  font: 600 32px var(--font-display);
+  color: #ffe071;
+}
+.badges {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.badges [data-earned="true"] {
+  background: linear-gradient(145deg, #54378a, #342356);
+  border: 1px solid #b9a2fe55;
+}
+.badges [data-earned="true"] small:last-child,
+.student figcaption strong,
+.collection [data-owned="true"] small {
+  color: #6df5db;
+}
+.badges [data-earned="false"] span,
+.collection [data-owned="false"] svg {
+  filter: grayscale(1);
+  opacity: 0.58;
+}
+.collection {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  font-size: 13px;
+}
+.student select {
+  max-width: 230px;
+}
+.trend {
+  display: flex;
+  align-items: end;
+  justify-content: space-evenly;
+  gap: 4px;
+  padding: 12px 0;
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 24px,
+    #ffffff09 24px 25px
+  );
+  font-size: 14px;
+}
+.desk .trend > button:not(.hero-model) {
+  padding: 2px;
+  min-width: 0;
+  background: transparent;
+  font: inherit;
+  gap: 4px;
+  border: 1px solid transparent;
+  box-shadow: none;
+  align-items: stretch;
+  justify-content: stretch;
+  flex: 1;
+  max-width: 90px;
+  display: grid;
+  text-align: center;
+  gap: 6px;
+}
+.trend > button > div {
+  border-radius: 8px 8px 2px 2px;
+  background: linear-gradient(#bb9dff, #7650df);
+}
+.trend > button:last-child > div {
+  background: linear-gradient(#68f9df, #219eaa);
+}
+.student figcaption {
+  font-size: 14px;
+  color: #ded7ff;
+  text-align: center;
+}
+.attempt {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid #ffffff24;
+  align-items: center;
+}
+.attempt > span {
+  grid-column: 2/-1;
+}
+@media (max-width: 860px) {
+  .student-summary {
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+  }
+  .student-counts {
+    grid-column: 1/-1;
+  }
+  .collection {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .badges {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .student-summary {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .student-summary .hero-progress,
+  .student-summary > [role="button"] {
+    margin: auto;
+  }
+  .student-summary .hero-progress {
+    margin-top: 8px;
+  }
+  .badges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .collection {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    font-size: 12px;
+  }
+  .trend {
+    font-size: 11px;
+  }
+  .attempt {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .attempt > div:first-child,
+  .attempt > span {
+    grid-column: 1/-1;
+  }
+  .student select {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+}
+
+.desk .trend > button[aria-pressed="true"]:not(.hero-model) {
+  border-color: #ffda53;
+  background: #ffda5311;
+}

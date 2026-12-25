@@ -1,0 +1,430 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { CharacterAvatar } from "@/components/CharacterAvatar";
+import { CharacterPicture } from "@/components/CharacterPicture";
+import {
+  CHARACTERS,
+  DEFAULT_LOOK,
+  starters,
+  heroCost,
+  type CharacterLook,
+} from "@/lib/characters";
+import { rpc } from "./model";
+import { Progress, type Profile } from "./Studio";
+
+type Attempt = {
+  title: string;
+  date: string;
+  subject: string;
+  rank: number;
+  score: number;
+  correct: number;
+  total: number;
+  streak: number;
+};
+type RecordCard = Profile & {
+  className: string;
+  history: Attempt[];
+  look: CharacterLook | null;
+};
+const sample: RecordCard = {
+  className: "Grade 6 · Orion",
+  xp: 1275,
+  coins: 435,
+  unlocked: ["dragon", "bee", "lotus"],
+  look: {
+    characterId: "dragon",
+    hair: "tails",
+    outfit: "armor",
+    color: "teal",
+    item: "halo",
+  },
+  history: [
+    "Solar system",
+    "Fractions",
+    "Oceans",
+    "Angles",
+    "Ecosystems",
+    "Decimals",
+  ].map((title, i) => ({
+    title,
+    date: "2026-11-" + (24 - 2 * i) + "T05:00:00Z",
+    subject: i % 2 ? "Math" : "Science",
+    rank: [1, 1, 4, 2, 3, 5][i],
+    score: [9700, 8700, 5920, 7410, 6300, 4400][i],
+    correct: [10, 9, 6, 8, 7, 5][i],
+    total: 10,
+    streak: [10, 6, 3, 4, 5, 2][i],
+  })),
+};
+const percent = (n: number, d: number) =>
+  d ? Math.round((n * 100) / d) + "%" : "—";
+const date = (q: Attempt) =>
+  new Date(q.date).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+function Dashboard({ card }: { card: RecordCard }) {
+  const [subject, filter] = useState(""),
+    [count, show] = useState(6),
+    [selected, choose] = useState<Attempt | null>(null);
+  const { history, unlocked } = card;
+  const graded = history.filter((q) => q.total);
+  const wins = graded.findIndex((q) => q.rank !== 1 || !q.correct);
+  const streak = wins < 0 ? graded.length : wins;
+  const best = graded.reduce((n, q) => Math.max(n, q.streak), 0);
+  const badges = [
+    {
+      title: "First steps",
+      goal: "Finish a quiz",
+      earned: !!graded.length,
+      icon: "★",
+    },
+    {
+      title: "On fire",
+      goal: "5 correct in a row",
+      earned: best >= 5,
+      icon: "⚡",
+    },
+    {
+      title: "Flawless",
+      goal: "Get a perfect score",
+      earned: graded.some((q) => q.total === q.correct),
+      icon: "◎",
+    },
+    {
+      title: "Champion",
+      goal: "Finish in first place",
+      earned: graded.some((q) => q.rank === 1 && q.correct > 0),
+      icon: "♛",
+    },
+    {
+      title: "Collector",
+      goal: "Unlock 3 heroes",
+      earned: unlocked.length >= 3,
+      icon: "✦",
+    },
+  ];
+  const rows = history.filter((q) => !subject || q.subject === subject);
+  const results = rows.filter((q) => q.total);
+  const recent = results.slice(0, 8).reverse();
+  const accuracy = percent(
+    results.reduce((n, q) => n + q.correct, 0),
+    results.reduce((n, q) => n + q.total, 0),
+  );
+  const delta =
+    recent.length >= 2
+      ? Math.round(
+          100 *
+            (recent.at(-1)!.correct / recent.at(-1)!.total -
+              recent[0].correct / recent[0].total),
+        )
+      : null;
+  return (
+    <>
+      <section className="banner student-summary">
+        <CharacterAvatar {...(card.look ?? DEFAULT_LOOK)} size={128} turn />
+        <div>
+          <small>{card.className}</small>
+          <h2>My progress</h2>
+          <Progress profile={card} />
+        </div>
+        <div className="student-counts">
+          {[
+            [graded.length, "Quizzes"],
+            [streak, "Win streak"],
+            [best, "Best answer streak"],
+          ].map(([n, label]) => (
+            <div key={label}>
+              <b>{n}</b>
+              <small>{label}</small>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="sheet stack">
+        <div className="line">
+          <h2>Achievements</h2>
+          <strong className="gold">
+            {badges.filter((b) => b.earned).length} / {badges.length} earned
+          </strong>
+        </div>
+        <div className="badges">
+          {badges.map((b) => (
+            <div key={b.title} data-earned={b.earned}>
+              <span aria-hidden>{b.icon}</span>
+              <strong>{b.title}</strong>
+              <small>{b.goal}</small>
+              <small>{b.earned ? "✓ Earned" : "Locked"}</small>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="sheet stack">
+        <div className="line">
+          <h2>Quiz history</h2>
+          <select
+            aria-label="Filter by subject"
+            value={subject}
+            onChange={(e) => {
+              filter(e.target.value);
+              choose(null);
+              show(6);
+            }}
+          >
+            <option value="">All subjects</option>
+            {Array.from(
+              new Set(history.map((q) => q.subject).filter(Boolean)),
+            ).map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </div>
+        {recent.length > 0 && (
+          <>
+            <div>
+              <h2 className="gold">{accuracy} accuracy</h2>
+              <small>
+                All graded questions in this selection, including retakes
+              </small>
+            </div>
+            <figure>
+              <div className="trend">
+                {recent.map((q, i) => (
+                  <button
+                    type="button"
+                    key={i}
+                    aria-label={
+                      q.title +
+                      " · " +
+                      date(q) +
+                      " · " +
+                      percent(q.correct, q.total)
+                    }
+                    aria-pressed={selected === q}
+                    onClick={() => choose(selected === q ? null : q)}
+                  >
+                    <b>{percent(q.correct, q.total)}</b>
+                    <div
+                      style={{
+                        height: Math.max(
+                          2,
+                          Math.round((100 * q.correct) / q.total),
+                        ),
+                      }}
+                    />
+                    <small>{i + 1}</small>
+                  </button>
+                ))}
+              </div>
+              <figcaption>
+                <p aria-live="polite">
+                  {selected
+                    ? selected.title +
+                      " · " +
+                      date(selected) +
+                      " · " +
+                      selected.correct +
+                      "/" +
+                      selected.total +
+                      " correct"
+                    : "Select a bar for quiz details"}
+                </p>
+                Last {recent.length} graded{" "}
+                {recent.length === 1 ? "quiz" : "quizzes"}, oldest to newest
+                {delta !== null && (
+                  <strong>
+                    {" "}
+                    · {delta > 0 ? "+" : ""}
+                    {delta} percentage points
+                  </strong>
+                )}
+              </figcaption>
+            </figure>
+          </>
+        )}
+        {!rows.length && (
+          <p>Finish a classroom game to see your results here.</p>
+        )}
+        {rows.slice(0, count).map((q, i) => (
+          <article className="attempt" key={i}>
+            <div>
+              <strong>{q.title}</strong>
+              <small>
+                {date(q)} · {q.subject || "General"}
+              </small>
+            </div>
+            {q.total ? (
+              <>
+                <div>
+                  <strong>
+                    {q.correct}/{q.total}
+                  </strong>
+                  <small>Correct</small>
+                </div>
+                <div>
+                  <strong>#{q.rank}</strong>
+                  <small>Rank</small>
+                </div>
+                <div>
+                  <strong>{q.score.toLocaleString()}</strong>
+                  <small>Points</small>
+                </div>
+              </>
+            ) : (
+              <span>Ungraded</span>
+            )}
+          </article>
+        ))}
+        {rows.length > count && (
+          <button onClick={() => show(count + 6)}>Show more results</button>
+        )}
+        <small>
+          Archived games, skipped questions and polls don’t affect accuracy. A
+          first-place tie counts as a win with at least one correct answer.
+        </small>
+      </section>
+      <section className="sheet stack">
+        <div className="line">
+          <h2>My heroes</h2>
+          <span className="gold">
+            {starters.length + unlocked.length} / {CHARACTERS.length} owned
+          </span>
+        </div>
+        <div className="collection">
+          {CHARACTERS.map((c) => {
+            const own = starters.includes(c) || unlocked.includes(c.id);
+            return (
+              <div key={c.id} data-owned={own}>
+                <CharacterPicture
+                  characterId={c.id}
+                  className="size-12 mx-auto"
+                />
+                <b>{c.name}</b>
+                <small>{own ? "Owned" : heroCost + " coins"}</small>
+              </div>
+            );
+          })}
+        </div>
+        <p>
+          Unlock and equip heroes in a classroom lobby.{" "}
+          <Link href="/heroes">Preview styles →</Link>
+        </p>
+      </section>
+    </>
+  );
+}
+export default function Student({ code }: { code: string }) {
+  const [card, display] = useState<RecordCard | null>(null),
+    [error, warn] = useState(""),
+    [busy, pending] = useState(false);
+  useEffect(() => {
+    if (!card) return;
+    const clear = () => display(null);
+    const timer = setTimeout(clear, 15 * 60 * 1000);
+    window.addEventListener("pagehide", clear);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pagehide", clear);
+    };
+  }, [card]);
+  return (
+    <main className="desk stack student">
+      <nav className="line">
+        <Link href="/">← Home</Link>
+        <Link href="/join" className="ml-auto">
+          Join game →
+        </Link>
+        {card && (
+          <button onClick={() => display(null)}>
+            {card === sample ? "Exit demo" : "Sign out"}
+          </button>
+        )}
+      </nav>
+      {card ? (
+        <>
+          {card === sample && (
+            <strong className="gold">Demo · Sample results only</strong>
+          )}
+          <Dashboard card={card} />
+        </>
+      ) : (
+        <section className="sheet student-login">
+          <CharacterAvatar {...sample.look} size={145} turn />
+          <h1>My progress</h1>
+          <p>
+            Use a seven-digit room code from a current or past game in your
+            class.
+          </p>
+          <form
+            method="post"
+            className="stack"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (busy) return;
+              const data = new FormData(e.currentTarget);
+              e.currentTarget.querySelector<HTMLInputElement>(
+                "[name=pin]",
+              )!.value = "";
+              pending(true);
+              warn("");
+              try {
+                display(
+                  await rpc<RecordCard>("progress", Object.fromEntries(data)),
+                );
+              } catch (e) {
+                warn((e as Error).message);
+              } finally {
+                pending(false);
+              }
+            }}
+          >
+            <label>
+              Room code
+              <input
+                name="code"
+                defaultValue={code}
+                inputMode="numeric"
+                pattern="[0-9]{7}"
+                maxLength={7}
+                required
+              />
+            </label>
+            <label>
+              Student ID
+              <input name="student" autoComplete="off" required />
+            </label>
+            <label>
+              Student PIN
+              <input
+                name="pin"
+                type="password"
+                inputMode="numeric"
+                pattern="[0-9]{6,12}"
+                maxLength={12}
+                autoComplete="off"
+                required
+              />
+            </label>
+            {error && <div role="alert">{error}</div>}
+            <button className="primary" disabled={busy}>
+              {busy ? "Checking…" : "View my dashboard"}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                warn("");
+                display(sample);
+              }}
+            >
+              Try sample dashboard
+            </button>
+          </form>
+        </section>
+      )}
+    </main>
+  );
+}

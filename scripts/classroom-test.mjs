@@ -21,6 +21,12 @@ await db.exec(
 await db.exec(
   readFileSync("supabase/migrations/20261224234643_quiz_heroes.sql", "utf8"),
 );
+await db.exec(
+  readFileSync(
+    "supabase/migrations/20261224235801_quiz_student_progress.sql",
+    "utf8",
+  ),
+);
 const as = (uid) =>
   db.exec(`set role ${uid ? "authenticated" : "anon"}; set test.uid='${uid}'`);
 const rpc = async (op, args) =>
@@ -164,6 +170,30 @@ await as(teacher);
 console.log(
   "Hero rewards, authorization, repeat purchase and restoration passed",
 );
+await as("");
+const progress = (args = {}) =>
+  rpc("progress", { code, student: join.student, pin: join.pin, ...args });
+assert.ok((await progress({ pin: "000000" })).error);
+assert.ok((await progress({ student: "missing" })).error);
+const summary = await progress();
+assert.equal(summary.history.length, 1);
+assert.deepEqual(summary.history[0], {
+  date: summary.history[0].date,
+  title: "Art",
+  subject: "",
+  score: 7350,
+  rank: 1,
+  total: 8,
+  correct: 7,
+  streak: 7,
+});
+assert.deepEqual(summary.look, look);
+assert.deepEqual(summary.unlocked, ["dragon"]);
+assert.ok(!JSON.stringify(summary).includes(token));
+for (let i = 0; i < 5; i++)
+  assert.ok((await progress({ pin: "000000" })).error);
+assert.ok((await progress()).error);
+await as(teacher);
 // Synthetic class on a local, disposable Postgres instance. Use reduced bcrypt
 // cost for fixture PINs only, and exercise the real join and answer functions.
 const students = Array.from({ length: 50 }, (_, n) => ({
@@ -245,4 +275,16 @@ assert.deepEqual((await rpc("state", seats[0])).profile, {
   coins: 10,
   unlocked: [],
 });
+const report = await progress({ code: room, student: "0" });
+assert.equal(report.history.length, 1);
+assert.equal(report.history[0].total, 1);
+assert.equal(report.history[0].rank, 1);
+assert.ok(!JSON.stringify(report).includes("Seat "));
+await as(teacher);
+await db.query("update desk_games set archived=true where code=$1", [room]);
+await as("");
+assert.deepEqual((await progress({ code: room, student: "0" })).history, []);
+console.log(
+  "Student progress passed: PIN lockout, filtered history, ties, skips and archives",
+);
 await db.close();
