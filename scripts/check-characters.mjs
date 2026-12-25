@@ -69,6 +69,8 @@ for (const id of IDS) {
     "Item_halo",
     "Item_phones",
     "Hair_buns",
+    "RibbonL",
+    "RibbonR",
     "Hair_tails",
     "Hair_spikes",
     "Outfit_scarf",
@@ -104,6 +106,9 @@ for (const id of IDS) {
     mixer.stopAllAction();
     const clip = gltf.animations.find((animation) => animation.name === name);
     assert.ok(clip, id + " lacks " + name);
+    for (const side of ["RibbonL", "RibbonR"]) {
+      assert.ok(clip.tracks.some((track) => track.name === side + ".quaternion"), id + " missing hair motion in " + name);
+    }
     mixer.clipAction(clip).reset().play();
     mixer.update(0);
     const before = pose();

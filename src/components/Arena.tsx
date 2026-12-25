@@ -73,6 +73,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
           <HeroModel
             value={{
               characterId: hero.id,
+              hair: hero.id === "fox" ? "tails" : "short",
               color: hero.defaultColor,
               item: "none",
             }}

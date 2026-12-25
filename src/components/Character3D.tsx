@@ -12,18 +12,31 @@ import {
   type CharacterItemId,
 } from "@/lib/characters";
 
+// Three light bands and a dark silhouette keep the small avatars readable.
+const bands = new THREE.DataTexture(
+  new Uint8Array([14, 114, 248]),
+  3,
+  1,
+  THREE.RedFormat,
+);
+bands.needsUpdate = true;
+const contour = new THREE.MeshBasicMaterial({
+  color: 0x160f27,
+  side: THREE.BackSide,
+});
 type Prepared = {
   root: THREE.Group;
-  body: THREE.MeshStandardMaterial;
+  body: THREE.MeshToonMaterial;
   items: Record<string, THREE.Object3D>;
 };
 
 function prepare(gltf: { scene: THREE.Group }): Prepared {
   const root = gltf.scene.clone(true);
-  const materials = new Map<string, THREE.MeshStandardMaterial>();
-  let body: THREE.MeshStandardMaterial | null = null;
+  const materials = new Map<string, THREE.MeshToonMaterial>();
+  let body: THREE.MeshToonMaterial | null = null;
   const items: Record<string, THREE.Object3D> = {};
 
+  const outlines: [THREE.Mesh, THREE.Mesh][] = [];
   root.traverse((obj) => {
     if (/^(Item|Hair|Outfit|Mood)_/.test(obj.name)) {
       items[obj.name] = obj;
@@ -34,19 +47,28 @@ function prepare(gltf: { scene: THREE.Group }): Prepared {
     const key = src.name || src.uuid;
     let copy = materials.get(key);
     if (!copy) {
-      copy = src.clone();
+      copy = new THREE.MeshToonMaterial({
+        name: key,
+        color: src.color,
+        gradientMap: bands,
+      });
       materials.set(key, copy);
       if (key === "Body") body = copy;
     }
     mesh.material = copy;
+    if (["Hair", "Jacket", "Body", "Sash", "Accent", "Skin"].includes(key)) {
+      const line = new THREE.Mesh(mesh.geometry, contour);
+      line.scale.setScalar(key === "Skin" ? 1.021 : 1.037);
+      outlines.push([mesh, line]);
+    }
   });
 
+  for (const [mesh, line] of outlines) mesh.add(line);
   if (!body) {
-    body = new THREE.MeshStandardMaterial({
+    body = new THREE.MeshToonMaterial({
       name: "Body",
       color: "#ff9f43",
-      roughness: 0.78,
-      flatShading: true,
+      gradientMap: bands,
     });
   }
   return { root, body, items };
@@ -207,11 +229,11 @@ export default function Character3D({
         <CameraSetup
           distance={clip === "Idle" ? 4.95 : clip === "Backflip" ? 6.5 : 5.95}
         />
-        <ambientLight intensity={1.96} />
-        <directionalLight position={[2.5, 5, 4]} intensity={1.68} />
+        <ambientLight intensity={1.06} />
+        <directionalLight position={[2.5, 5, 4]} intensity={2.15} />
         <directionalLight
           position={[-3, 2, -2]}
-          intensity={1.1}
+          intensity={0.6}
           color="#a9b8ff"
         />
         <Suspense fallback={null}>

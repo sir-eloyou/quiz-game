@@ -136,7 +136,7 @@ export function Studio({
                         aria-pressed={(look.outfit ?? "hoodie") === outfit}
                         onClick={() => set({ ...look, outfit })}
                       >
-                        {outfit}
+                        {outfit === "hoodie" ? "Tunic" : outfit}
                       </button>
                     ))}
             </div>

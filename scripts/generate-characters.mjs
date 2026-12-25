@@ -30,7 +30,7 @@ if (typeof globalThis.FileReader === "undefined") {
 // ---------------------------------------------------------------------------
 // Geometry and material helpers
 // ---------------------------------------------------------------------------
-const sphere = new THREE.SphereGeometry(1, 24, 16);
+const sphere = new THREE.SphereGeometry(1, 18, 12);
 const SPH = () => sphere;
 const BOX = () => new THREE.BoxGeometry(1, 1, 1);
 const CONE = (seg = 5) => new THREE.ConeGeometry(1, 1, seg);
@@ -62,56 +62,77 @@ const ell = (parent, material, pos, scale, rot, geo = SPH()) => add(parent, geo,
 // ---------------------------------------------------------------------------
 // Shared body rig
 // ---------------------------------------------------------------------------
-function baseBody(M, opts = {}) {
-  const armMat = opts.armMat ?? M.body;
-  const legMat = opts.legMat ?? M.body;
-  const footMat = opts.footMat ?? M.belly;
+// Loft oval cross-sections from the bottom up for cloth folds and hair tips.
+// Each ring is [height, x, z, half width, half depth].
+function loft(parent, material, rings, folds = 0) {
+  const vertices = [], index = [], n = 24;
+  rings.forEach(([y,x,z,w,d],i) => {
+    for (let j=0;j<n;j++) {
+      const angle=j*2*Math.PI/n, r=1+folds*Math.cos(8*angle+i*.24);
+      vertices.push(x+w*r*Math.sin(angle),y,z+d*r*Math.cos(angle));
+      const a=i*n+j,b=i*n+(j+1)%n;
+      if(i)index.push(a-n,b-n,a,a,b-n,b);
+    }
+  });
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return add(parent,geo,material,[0,0,0]);
+}
 
-  const root = new THREE.Group();
-  root.name = "Character";
-
-  // Torso carries the upper body (body, head, arms, tail). Legs stay on root.
-  const torso = new THREE.Group();
-  torso.name = "Torso";
-  root.add(torso);
-
-  ell(torso, M.body, [0, 0.82, 0], [0.37, 0.423, 0.31]);
-  if (opts.belly !== false) ell(torso, M.belly, [0, 0.78, 0.16], [0.29, 0.34, 0.24]);
-
-  const head = new THREE.Group();
-  head.name = "Head";
-  head.position.set(0, 1.39, 0);
-  torso.add(head);
-
-
-  const armL = new THREE.Group();
-  armL.name = "ArmL";
-  armL.position.set(-0.366, 1.008, 0);
-  armL.rotation.z = -0.2;
-  torso.add(armL);
-  const armR = new THREE.Group();
-  armR.name = "ArmR";
-  armR.position.set(0.366, 1.008, 0);
-  armR.rotation.z = 0.2;
-  torso.add(armR);
-  ell(armL, armMat, [0, -0.26, 0], [0.14, 0.3, 0.14]);
-  ell(armR, armMat, [0, -0.26, 0], [0.14, 0.3, 0.14]);
-
-  const legL = new THREE.Group();
-  legL.name = "LegL";
-  legL.position.set(-0.19, 0.5, 0);
-  root.add(legL);
-  const legR = new THREE.Group();
-  legR.name = "LegR";
-  legR.position.set(0.19, 0.5, 0);
-  root.add(legR);
-  for (const leg of [legL, legR]) ell(leg, legMat, [0, -0.18, 0], [0.15, 0.22, 0.16]);
-  const footScale = opts.footScale ?? [0.17, 0.1, 0.22];
-  const footZ = opts.footZ ?? 0.06;
-  ell(legL, footMat, [0, -0.36, footZ], footScale);
-  ell(legR, footMat, [0, -0.36, footZ], footScale);
-
-  return { root, torso, head, armL, armR, legL, legR };
+function baseBody(M, skin, jacket, sash) {
+  function pivot(parent,name,x,y,z=0) {
+    const g=new THREE.Group();
+    g.name=name;
+    g.position.set(x,y,z);
+    parent?.add(g);
+    return g;
+  }
+  const root=pivot(null,"Character",0,0);
+  const torso=pivot(root,"Torso",0,0);
+  const head=pivot(torso,"Head",0,1.745,-.085);
+  head.scale.setScalar(.68);
+  const rig={root,torso,head};
+  const band=(p,m,y,w,d,h)=>ell(p,m,[0,y,0],[w,h,d],null,CYL(24));
+  band(torso,skin,1.56,.106,.106,.25);
+  loft(torso,jacket,[[.84,0,0,0,0],[.89,0,0,.24,.18],[1.12,0,0,.193,.144],[1.38,0,0,.265,.18],[1.48,0,0,.26,.15],[1.54,0,0,.105,.12],[1.55,0,0,0,0]]);
+  band(torso,M.accent,1.51,.152,.152,.1);
+  band(torso,M.gold,1.528,.155,.155,.015);
+  for(const y of [1.22,1.31,1.4]) {
+    ell(torso,M.gold,[0,y,.184],[.048,.011,.01]);
+    ell(torso,M.gold,[.043,y,.184],[.016,.016,.016]);
+  }
+  loft(torso,sash,[[.78,0,0,0,0],[.805,0,0,.39,.264],[.84,0,0,.394,.265],[.99,0,0,.245,.19],[1.12,0,0,.224,.17],[1.13,0,0,0,0]],.075);
+  band(torso,M.accent,1.04,.246,.2,.067);
+  band(torso,M.gold,1.052,.249,.204,.014);
+  for (const s of [-1,1]) {
+    const side=s<0?"L":"R";
+    const leg=rig["leg"+side]=pivot(root,"Leg"+side,.155*s,.91);
+    leg.rotation.z=s*.207;
+    loft(leg,M.body,[[-.565,0,0,0,0],[-.54,0,0,.112,.124],[-.455,.019*s,0,.182,.187],[-.31,.03*s,0,.207,.217],[-.13,.015*s,0,.16,.155],[.032,0,0,.13,.123],[.09,0,0,0,0]],.09);
+    loft(leg,M.accent,[[-.908,0,.066,0,0],[-.903,0,.066,.106,.18],[-.838,0,.07,.108,.18],[-.767,0,.02,.09,.12],[-.54,0,0,.118,.12],[-.52,0,0,0,0]]);
+    band(leg,M.accent,-.535,.135,.139,.074);
+    band(leg,M.gold,-.558,.137,.14,.017);
+    for(const y of [-.646,-.725]) for(const dir of [-1,1])
+      add(leg,BOX(),jacket,[0,y,.121],[.134,.018,.014],[0,0,dir*.47]);
+    const arm=rig["arm"+side]=pivot(torso,"Arm"+side,.255*s,1.415);
+    arm.rotation.z=.31*s;
+    ell(arm,skin,[0,-.213,0],[.073,.267,.075]);
+    ell(arm,skin,[0,-.434,.043],[.069,.177,.071],[-.32,0,0]);
+    ell(arm,jacket,[0,-.04,0],[.114,.144,.121]);
+    band(arm,M.accent,-.14,.098,.097,.066);
+    band(arm,M.gold,-.168,.1,.1,.016);
+    ell(arm,M.accent,[0,-.508,.071],[.08,.102,.079],[-.32,0,0]);
+    ell(arm,M.gold,[0,-.55,.087],[.082,.026,.082],[-.32,0,0]);
+    ell(arm,skin,[0,-.633,.117],[.071,.098,.072]);
+    ell(arm,skin,[-s*.055,-.61,.16],[.036,.055,.036],[0,0,.43*s]);
+    const bow=pivot(torso,"Bow"+side,-.091,1.03,.219);
+    ell(bow,M.belly,[s*.088,.026,0],[.098,.055,.046],[0,0,s*.31]);
+    loft(bow,M.belly,[[-.319,.131*s,.115,0,0],[-.284,.107*s,.114,.063,.016],[-.145,.07*s,.072,.044,.016],[0,0,0,.036,.016]]);
+  }
+  ell(torso,M.gold,[-.09,1.03,.254],[.05,.054,.042]);
+  return rig;
 }
 
 function addItems(head, M, o = {}) {
@@ -150,7 +171,7 @@ function addItems(head, M, o = {}) {
 
 // ---------------------------------------------------------------------------
 const SPECS = [
-  ["fox", "#ff9f43", "#9d3529", "#ffcca4", "#24ced2"],
+  ["fox", "#ff9f43", "#282039", "#ffcfaa", "#3089a8"],
   ["panda", "#ff7eb6", "#352643", "#efaa87", "#f576b5"],
   ["dino", "#ff5d5d", "#392555", "#bc704d", "#efae37"],
   ["robot", "#4f8cff", "#97d7ff", "#ffcca4", "#4165ec"],
@@ -174,17 +195,23 @@ const SPECS = [
 
 function buildHero(M, spec) {
   const {id} = spec;
-  const rig = baseBody(M, {legMat:M.accent, belly:false});
-  const {head, torso} = rig;
   const hair = mat("Hair", spec.hair);
   const skin = mat("Skin", spec.skin);
+  const jacket=mat("Jacket",id==="fox"?"#bc1e33":spec.hair);
+  const sash=mat("Sash",id==="fox"?"#607d23":spec.iris);
+  const rig = baseBody(M,skin,jacket,sash);
+  const {head} = rig;
+  const torso = new THREE.Group();
+  torso.scale.set(.73,.83,.67);
+  torso.position.y=.65;
+  rig.torso.add(torso);
   const ink = mat("Ink", "#190f2b");
   const shine = new THREE.MeshBasicMaterial({name:"Sparkle", color:0xffffff});
   const iris = mat("Iris", spec.iris);
   const blush = mat("Blush", "#fa777b");
   const ball = (m,x,y,z,a,b,c,tilt=0) => ell(head,m,[x,y,z],[a,b,c],[0,0,tilt]);
-  // Oversized hood, bangs, and inset face.
-  ball(M.body,0,.25,-.06,.67,.61,.61);
+  // Hair cap and inset face.
+  ball(hair,0,.25,-.06,.623,.564,.58);
   ball(hair,0,.22,.13,.59,.53,.51);
   ball(skin,0,.15,.29,.53,.445,.395);
   const eyes = new THREE.Group();
@@ -223,18 +250,19 @@ function buildHero(M, spec) {
         ball(iris,s*.624,.856,0,.084,.084,.084);
       }
     }
-    const arm = s<0 ? rig.armL : rig.armR;
-    ell(arm,M.accent,[0,-.387,0],[.134,.079,.134]);
-    ell(arm,M.belly,[0,-.486,.043],[.116,.13,.115]);
-    ell(torso,M.belly,[s*.121,.83,.293],[.017,.14,.019]);
-    ell(torso,M.gold,[s*.121,.696,.3],[.034,.04,.036]);
+    ball(skin,s*.507,.079,.22,.093,.111,.079);
+    ball(M.gold,s*.54,-.017,.263,.034,.062,.034);
   }
   if(id==="dino") for(const x of [-.32,0,.32])
     add(head,CONE(8),M.gold,[x,.87-x*x,0],[.14,.256,.14],[0,0,-x]);
   if(id==="penguin") ball(M.gold,0,.723,.342,.177,.065,.115);
   if(id==="astronaut") add(head,new THREE.TorusGeometry(.56,.067,10,48),M.belly,[0,.237,.335]);
-  for(const x of [-.231,-.051,.145,.29])
-    ball(hair,x,.506,.507-Math.abs(x)*.23,.129,.224+(x===-.051?.048:0),.146,x<0?-.54:.6);
+  // Tapered, overlapping fringe.
+  for(let i=-3;i<=3;i++){
+    const x=i*.127,z=.681-x*x*.96;
+    const tip=.288+.04*Math.cos(2.8*i)+.024*(i%2);
+    loft(head,hair,[[tip,x+.062,z,.001,.001],[tip+.05,x+.019,z,.068,.035],[.478,x-.018,z-.038,.104,.068],[.65,x*.84,z-.19,.118,.099],[.766,x*.58,z-.393,.074,.062],[.78,x*.58,z-.41,0,0]]);
+  }
   const group=(parent,name)=>{
     const node=new THREE.Group();
     node.name=name;
@@ -261,8 +289,21 @@ function buildHero(M, spec) {
   for(const s of [-1,1]){
     ell(sad,iris,[s*.25,-.035,.657],[.031,.067,.018]);
     ell(buns,hair,[s*.53,.48,.33],[.213,.211,.185]);
-    ell(tails,hair,[s*.61,.006,.16],[.155,.55,.195],[0,0,s*.25]);
-    ell(tails,M.red,[s*.56,.345,.238],[.152,.063,.14]);
+    const lock=group(tails,s<0?"RibbonL":"RibbonR");
+    lock.position.set(s*.54,.486,-.056);
+    for(const i of [0,1]){
+      const f=i?.77:1;
+      loft(lock,hair,[
+        [-1.29*f,s*.76,-.29,0,0],[-1.21*f,s*.815,-.33,.055,.058],
+        [-1.106*f,s*.705,-.42,.126,.077],[-1.035*f,s*.46,-.44,.146,.08],
+        [-.9*f,s*.307,-.381,.123,.091],[-.66*f,s*.258,-.316,.119,.116],
+        [-.39*f,s*(.35+.12*i),-.25,.122,.106],[-.137,s*(.362+.124*i),-.13,.131,.112],
+        [.043,s*.24,-.068,.146,.128],[.109,0,0,.083,.078],[.119,0,0,0,0]
+      ]);
+    }
+    ell(lock,jacket,[0,.024,.025],[.099,.149,.147],[0,0,s*.37]);
+    ell(lock,M.gold,[s*.034,.038,.155],[.063,.071,.052]);
+    loft(head,hair,[[-.289,s*.499,.443,0,0],[-.026,s*.45,.509,.066,.052],[.267,s*.47,.482,.078,.092],[.515,s*.375,.382,.088,.069],[.63,s*.36,.31,0,0]]);
     ell(phones,ink,[s*.69,.18,.149],[.14,.255,.225]);
     ell(phones,iris,[s*.73,.18,.198],[.112,.212,.212]);
     ell(armor,M.gold,[s*.395,.963,.146],[.197,.137,.19]);
@@ -294,9 +335,6 @@ function buildHero(M, spec) {
     if(id==="lotus")ball(i%2?M.belly:blush,.54*Math.sin(a),.233+.54*Math.cos(a),.313,.116,.235,.095,-a);
     if(id==="frost"||id==="sun")add(head,id==="sun"?CONE(8):new THREE.OctahedronGeometry(1),id==="sun"?M.gold:iris,[.7*Math.sin(a),.231+.7*Math.cos(a),.157],[.119,id==="sun"?.33:.173,.129],[0,0,-a]);
   }
-  ell(torso,M.accent,[0,1,0],[.46,.167,.398]);
-  add(torso,BOX(),M.gold,[0,.962,.404],[.114,.114,.038],[0,0,.785]);
-  ell(torso,M.accent,[0,.504,0],[.337,.128,.3]);
   addItems(head,M,{topY:.846,glassesY:.12,glassesZ:.755});
   head.getObjectByName("Item_glasses").scale.set(1.36,1.38,1);
   head.getObjectByName("Item_glasses").position.y=-.046;
@@ -340,9 +378,10 @@ function buildClips() {
   const it = [0, 0.6, 1.2, 1.8, 2.4];
   const idle = new THREE.AnimationClip("Idle", 2.4, [
     yTrack("Torso", it, [0, 0.035, 0, 0.035, 0]),
-    qTrack("ArmL", it, [[0, 0, -0.3], [0, 0, -0.12], [0, 0, -0.3], [0, 0, -0.12], [0, 0, -0.3]]),
-    qTrack("ArmR", it, [[0, 0, 0.3], [0, 0, 0.12], [0, 0, 0.3], [0, 0, 0.12], [0, 0, 0.3]]),
-    qTrack("Head", it, [[0, 0, 0], [0.03, 0.1, 0.03], [0.03, 0, -0.02], [0.03, -0.1, 0.03], [0, 0, 0]]),
+    qTrack("ArmL", it, [-.64,-.52,-.58,-.47,-.64].map(z=>[-.31,0,z])),
+    qTrack("ArmR", it, [.47,.66,.56,.69,.47].map(z=>[-.18,0,z])),
+    qTrack("Torso", it, [-.06,-.035,-.06,-.085,-.06].map(z=>[0,-.22,z])),
+    qTrack("Head", it, [[0,.1,.12],[.03,.19,.16],[.03,.11,.1],[.03,.03,.08],[0,.1,.12]]),
   ]);
 
   // Cheer: 1.5 s once, two happy hops with arms up.
@@ -420,7 +459,17 @@ function buildClips() {
     qTrack("Head",wt,[0,.32,.23,.25,.16].map(x=>[x,0,0])),
     yTrack("Character",wt,[0,-.06,0,-.03,0])
   ]);
-  return [idle, cheer, topMove, win, wave, bow, dance, flip, sad];
+  const clips=[idle, cheer, topMove, win, wave, bow, dance, flip, sad];
+  for (const clip of clips) {
+    const sway=clip===idle?.09:.26;
+    for (const side of ["RibbonL","RibbonR"]) {
+      const times=Array.from({length:9},(_,i)=>clip.duration*i/8);
+      clip.tracks.push(qTrack(side,times,times.map((_,i)=>[
+        sway*Math.sin(i*Math.PI/4),0,sway*Math.sin(i*Math.PI/2)*(side==="RibbonL"?-1:1)
+      ])));
+    }
+  }
+  return clips;
 }
 
 // ---------------------------------------------------------------------------

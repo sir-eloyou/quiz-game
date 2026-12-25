@@ -85,6 +85,7 @@ export type CharacterLook = {
 };
 
 export const DEFAULT_LOOK: CharacterLook = {
+  hair: "tails",
   characterId: "fox",
   color: "orange",
   item: "none",
@@ -130,5 +131,5 @@ export function characterDefaultColor(id: CharacterId): CharacterColorId {
 }
 
 export function characterModelUrl(id: CharacterId): string {
-  return `/characters/${id}.glb?v=3`;
+  return `/characters/${id}.glb?v=4`;
 }

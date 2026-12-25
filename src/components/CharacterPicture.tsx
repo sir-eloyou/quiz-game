@@ -35,7 +35,7 @@ export function CharacterPicture({
   const body = colorHex(color ?? characterDefaultColor(characterId));
   const label = title ?? characterName(characterId);
   const [hair, skin, iris] = {
-    fox: ["#9d3529", "#ffcca4", "#24ced2"],
+    fox: ["#282039", "#ffcfaa", "#3089a8"],
     panda: ["#352643", "#efaa87", "#f576b5"],
     dino: ["#392555", "#bc704d", "#efae37"],
     robot: ["#97d7ff", "#ffcca4", "#4165ec"],
@@ -95,7 +95,7 @@ export function CharacterPicture({
       {characterId === "dino" && (
         <path fill={GOLD} d="M25 33L36 6l9 14L60 0l15 20 9-14 11 27Z" />
       )}
-      <ellipse cx="60" cy="53" rx="50" ry="43" fill={body} />
+      <ellipse cx="60" cy="53" rx="48" ry="43" fill={hair} />
       {[false, true].map((mirror) => (
         <g
           key={String(mirror)}
@@ -142,7 +142,7 @@ export function CharacterPicture({
           )}
           {style === "buns" && <circle cx="18" cy="35" r="15" fill={hair} />}
           {style === "tails" && (
-            <path fill={hair} d="M20 37Q0 41 4 106Q28 83 20 37" />
+            <path fill={hair} d="M24 24Q-4 19 4 56T1 98Q25 91 15 60T27 35Z" />
           )}
           {item === "phones" && (
             <rect
