@@ -1,3 +1,4 @@
+import { signInPath } from "@/lib/signInPath";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Header } from "@/components/Header";
@@ -11,7 +12,7 @@ export default async function LoginPage({
 }) {
   const params = await searchParams;
   const user = await getCurrentUser();
-  const next = params.next && params.next.startsWith("/") && !params.next.startsWith("//") ? params.next : "/classroom";
+  const next = signInPath(params.next);
 
   if (user) redirect(next);
 

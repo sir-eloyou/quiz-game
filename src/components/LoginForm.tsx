@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { sendMagicLinkAction, type MagicLinkState } from "@/app/login/actions";
 
 const initialState: MagicLinkState = { status: "idle", message: "" };
@@ -13,6 +13,19 @@ export function LoginForm({ next, initialError }: { next: string; initialError: 
   };
   const [state, formAction, pending] = useActionState(sendMagicLinkAction, startState);
 
+  useEffect(() => {
+    if (!state.attempt || !window.BroadcastChannel) return;
+    const channel = new BroadcastChannel("quiz-login-" + state.attempt);
+    channel.onmessage = ({ data }) => {
+      if (data !== "confirmed") return;
+      channel.postMessage("continuing");
+      channel.close();
+      window.focus();
+      window.location.replace(next);
+    };
+    return () => channel.close();
+  }, [state.attempt, next]);
+
   if (state.status === "sent") {
     return (
       <div className="mt-6 rounded-2xl border border-answer-green/40 bg-answer-green/15 p-5 text-center">
@@ -21,8 +34,7 @@ export function LoginForm({ next, initialError }: { next: string; initialError: 
         </div>
         <p className="font-display text-xl font-semibold text-white">Check your email</p>
         <p className="mt-1 text-sm text-white/75">
-          We sent a sign-in link to <span className="font-bold text-white">{state.email}</span>. Open it on this device
-          to continue.
+          We sent a sign-in link to <span className="font-bold text-white">{state.email}</span>. Leave this tab open and open the link in the same browser to continue here automatically.
         </p>
         <p className="mt-3 text-xs text-white/50">The link works once and expires soon. Check spam if you do not see it.</p>
       </div>
