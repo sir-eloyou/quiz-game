@@ -1,4 +1,5 @@
 "use client";
+import { DeleteAction } from "@/components/DeleteAction";
 import Smart from "./Smart";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -277,7 +278,9 @@ export function Editor({
     [src, image] = useState("");
   const current = useRef(quiz),
     queue = useRef(Promise.resolve()),
-    drag = useRef(0);
+    drag = useRef(0),
+    saved = useRef(initial),
+    timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const q = quiz.questions[i];
   function edit(p: Partial<Quiz>) {
     current.current = { ...current.current, ...p };
@@ -304,8 +307,9 @@ export function Editor({
       });
   }
   useEffect(() => {
-    if (quiz === initial) return;
+    if (quiz === saved.current) return;
     const timer = setTimeout(() => void persist(quiz).catch(() => {}), 900);
+    timerRef.current = timer;
     return () => clearTimeout(timer);
   }, [quiz]);
   useEffect(() => {
@@ -625,15 +629,24 @@ export function Editor({
               ↓
             </button>
             <button onClick={() => add(structuredClone(q))}>Duplicate</button>
-            <button
+            <DeleteAction
+              kind="question"
+              name={q.text || "Question " + (i + 1)}
+              impact="Removes this question and its answers from the quiz. Changes are saved automatically."
               disabled={quiz.questions.length === 1}
-              onClick={() => {
-                edit({ questions: quiz.questions.filter((_, n) => n !== i) });
+              onDelete={async () => {
+                const doc = {
+                  ...quiz,
+                  questions: quiz.questions.filter((_, n) => n !== i),
+                };
+                clearTimeout(timerRef.current);
+                await persist(doc);
+                saved.current = current.current = doc;
+                set(doc);
+                status("Saved");
                 select(Math.max(0, i - 1));
               }}
-            >
-              Delete question
-            </button>
+            />
           </div>
         </section>
       </div>

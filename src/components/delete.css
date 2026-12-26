@@ -1,0 +1,75 @@
+body:has(dialog.delete-modal[open]) {
+  overflow: hidden;
+}
+body button.delete-trigger.delete-trigger {
+  background: #471f39;
+  color: #ffcad4;
+  border: 1px solid #ed728b;
+  border-radius: 14px;
+  padding: 10px 15px;
+  min-height: 44px;
+  font-weight: 800;
+}
+body button.delete-trigger.delete-trigger:hover {
+  background: #6e2440;
+}
+dialog.delete-modal {
+  margin: auto;
+  width: min(430px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  text-align: left;
+  padding: clamp(18px, 5vw, 28px);
+  background: linear-gradient(145deg, #312652, #1a1433);
+  color: white;
+  border: 1px solid #7865a1;
+  border-radius: 24px;
+  box-shadow: 0 22px 75px #07031a80;
+}
+dialog.delete-modal::backdrop {
+  background: #090420ca;
+  backdrop-filter: blur(4px);
+}
+dialog.delete-modal h2 {
+  font: 700 1.55rem/1.2 var(--font-display);
+  margin: 0;
+}
+dialog.delete-modal p {
+  color: #e1daf6;
+  margin-top: 14px;
+  font: 500 1rem/1.5 var(--font-body, sans-serif);
+}
+dialog.delete-modal p[role="alert"] {
+  color: #ffc6cd;
+  font-weight: 700;
+}
+dialog.delete-modal > div {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+dialog.delete-modal button {
+  flex: 1 1 92px;
+  min-height: 46px;
+  border-radius: 14px;
+  background: #40345d;
+  color: white;
+  font-weight: 800;
+  border: 1px solid #82729e;
+  padding: 10px;
+}
+dialog.delete-modal button:last-child {
+  background: #bd2049;
+  border-color: #fa8296;
+}
+dialog.delete-modal button:focus-visible,
+button.delete-trigger:focus-visible {
+  outline: 3px solid #65f6fe;
+  outline-offset: 3px;
+}
+dialog.delete-modal button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}

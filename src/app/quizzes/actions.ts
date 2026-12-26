@@ -53,11 +53,22 @@ export async function deleteQuizAction(quizId: string): Promise<{ ok: boolean; e
     } = await supabase.auth.getUser();
     if (!user) return { ok: false, error: "Your session ended. Sign in again." };
 
-    const { error } = await supabase.from("quizzes").delete().eq("id", quizId);
+    const { error, data } = await supabase.from("quizzes").delete().eq("owner",user.id).eq("id", quizId).select("id").maybeSingle();
+    if(!data && !error) return {ok:false,error:"Quiz unavailable. Refresh before deleting."};
     if (error) return { ok: false, error: error.message || "Could not delete the quiz." };
     revalidatePath("/quizzes");
     return { ok: true };
   } catch {
     return { ok: false, error: "Could not delete the quiz." };
   }
+}
+
+export async function deleteClassicGame(id:string) {
+  const client=await createClient();
+  const {data:{user}}=await client.auth.getUser();
+  if(!user)return {ok:false,error:"Sign in again."};
+  const {data,error}=await client.from("games").delete().eq("host_id",user.id).eq("id",id).select("id").maybeSingle();
+  if(error||!data)return {ok:false,error:error?.message || "Game unavailable. Refresh before deleting."};
+  revalidatePath("/quizzes");
+  return {ok:true};
 }

@@ -10,8 +10,9 @@ export function prepareRoster(
   text: string,
   manual: boolean,
   students: Student[],
+  retired: string[] = [],
 ) {
-  const ids = new Set(students.map((s) => s.id));
+  const ids = new Set([...students.map((s) => s.id), ...retired]);
   const pins = new Set<string>();
   const result: Login[] = [];
   let next = 1;
@@ -43,6 +44,8 @@ export function prepareRoster(
     }
     if (parts.length !== 3 || !id || !name || !/^\d{6,12}$/.test(pin))
       throw Error("Use an ID, name and 6–12 digit PIN for each row.");
+    if (retired.includes(id))
+      throw Error("ID " + id + " is retired. Use a new ID.");
     if (ids.has(id))
       throw Error(
         "ID " +

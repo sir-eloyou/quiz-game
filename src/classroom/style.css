@@ -631,14 +631,6 @@
  .team-options .line {display:grid;grid-template-columns:1fr 1fr}
 }
 
-.desk button.delete-quiz {
-  background: #551b38;
-  border-color: #f9839b;
-  color: #fff1f4;
-}
-.desk button.delete-quiz:is(:hover, :focus-visible) {
-  background: #941b42;
-}
 
 .hero-studio .studio-tabs { grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px }
 .face-presets, .face-fields { display:grid; gap:10px; grid-template-columns:repeat(3,minmax(0,1fr)) }

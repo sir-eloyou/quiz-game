@@ -1,4 +1,7 @@
 "use client";
+import { DeleteAction } from "@/components/DeleteAction";
+import { removeItem } from "./delete";
+
 import { useEffect, useState } from "react";
 import {
   blank,
@@ -177,6 +180,31 @@ export default function Desk({
         />
       </main>
     );
+  function deleteResult(g: Game) {
+    return (
+      <DeleteAction
+        kind="game"
+        name={g.quiz.title + " · " + g.roster.name + " · " + g.code}
+        disabled={busy}
+        impact={
+          (g.phase === "finished" ? "" : "Ends this room for everyone. ") +
+          "Deletes this session’s answers, scores and gradebook results. The quiz, class and earned rewards stay."
+        }
+        onDelete={async () => {
+          await removeItem({ kind: "game", code: g.code, created: g.created });
+          history((prev) => prev.filter((x) => x.code !== g.code));
+          view(undefined);
+          if (report)
+            window.history.replaceState(
+              null,
+              "",
+              archived ? "/classroom?tab=archive" : "/classroom",
+            );
+          warn("Game deleted.");
+        }}
+      />
+    );
+  }
   const chooser = (
     <label>
       Host for
@@ -338,39 +366,17 @@ export default function Desk({
                   >
                     {archived ? "Restore" : "Archive"}
                   </button>
-                  {archived && (
-                    <button
-                      className="delete-quiz"
-                      disabled={busy}
-                      onClick={() =>
-                        run(async () => {
-                          if (
-                            !confirm(
-                              `Permanently delete “${q.title || "Untitled draft"}” and its questions? Past results stay saved.`,
-                            )
-                          )
-                            return;
-                          const { data, error } = await db()
-                            .from("desk_docs")
-                            .delete()
-                            .eq("id", q.id)
-                            .eq("kind", "quiz")
-                            .eq("data->>archived", "true")
-                            .select("id")
-                            .maybeSingle();
-                          if (error) throw error;
-                          if (!data)
-                            throw Error(
-                              "Quiz was not deleted. Refresh to check its archive status.",
-                            );
-                          setQ((prev) => prev.filter((x) => x.id !== q.id));
-                          warn("Quiz deleted. Past results stay saved.");
-                        })
-                      }
-                    >
-                      Delete quiz
-                    </button>
-                  )}
+                  <DeleteAction
+                    kind="quiz"
+                    name={q.title || "Untitled draft"}
+                    disabled={busy}
+                    impact="Deletes all its questions. Saved game results and classic originals stay available."
+                    onDelete={async () => {
+                      await removeItem({ kind: "quiz", id: q.id, expected: q });
+                      setQ((prev) => prev.filter((x) => x.id !== q.id));
+                      warn("Quiz deleted.");
+                    }}
+                  />
                 </div>
               </article>
             ))}
@@ -438,36 +444,36 @@ export default function Desk({
                 onClick={() =>
                   run(async () => {
                     const next = { ...c, archived: !archived };
-                    await store("class", next);
+                    const { error } = await db()
+                      .from("desk_docs")
+                      .update({ data: next })
+                      .eq("id", c.id)
+                      .eq("kind", "class")
+                      .select("id")
+                      .single();
+                    if (error)
+                      throw Error(
+                        "Class changed or unavailable. Refresh before archiving or restoring.",
+                      );
                     updateGroup(next);
                   })
                 }
               >
                 {archived ? "Restore" : "Archive"}
               </button>
-              {archived && (
-                <button
-                  onClick={() =>
-                    run(async () => {
-                      if (
-                        !confirm(
-                          "Delete this class permanently? Past results stay saved.",
-                        )
-                      )
-                        return;
-                      const { error } = await db()
-                        .from("desk_docs")
-                        .delete()
-                        .eq("id", c.id);
-                      if (error) throw error;
-                      setG(groups.filter((x) => x.id !== c.id));
-                      if (selected === c.id) pick("");
-                    })
-                  }
-                >
-                  Delete
-                </button>
-              )}
+              <DeleteAction
+                kind="class"
+                name={c.name}
+                disabled={busy}
+                impact={`Deletes the roster (${c.students.length} students), PINs and hero profiles. Students lose room access. Saved game results stay available.`}
+                onDelete={async () => {
+                  await removeItem({ kind: "class", id: c.id, expected: c });
+                  setG((prev) => prev.filter((x) => x.id !== c.id));
+                  if (group?.id === c.id) roster(undefined);
+                  if (selected === c.id) pick("");
+                  warn("Class deleted.");
+                }}
+              />
             </div>
           ))}
       {tab === "Analytics" && (
@@ -530,6 +536,7 @@ export default function Desk({
               Play latest version
             </button>
           </div>
+          <div className="line noPrint">{deleteResult(session)}</div>
           <Report g={session} />
         </>
       ) : (
@@ -569,6 +576,7 @@ export default function Desk({
               >
                 {archived ? "Restore" : "Archive"}
               </button>
+              {deleteResult(g)}
             </div>
           ))
       )}

@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { deleteQuizAction, saveQuizAction } from "@/app/quizzes/actions";
+import { DeleteQuizButton } from "./DeleteQuizButton";
+import { saveQuizAction } from "@/app/quizzes/actions";
 import { HostQuizButton } from "@/components/HostQuizButton";
 import { PreviewPanel, type PreviewQuestion } from "@/components/PreviewPanel";
 import { QuestionCard } from "@/components/QuestionCard";
@@ -30,7 +31,7 @@ export function QuizEditor({ initial }: { initial: QuizDraft }) {
   const [previewIndex, setPreviewIndex] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+
   const [errors, setErrors] = useState<DraftErrors>(EMPTY_ERRORS);
   const [status, setStatus] = useState<{ type: "ok" | "error"; text: string } | null>(null);
 
@@ -145,27 +146,6 @@ export function QuizEditor({ initial }: { initial: QuizDraft }) {
       setStatus({ type: "error", text: "Could not save. Check your connection and try again." });
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function handleDelete() {
-    if (!quizId || deleting) return;
-    if (!window.confirm("Delete this quiz and all its questions? This cannot be undone.")) return;
-    setDeleting(true);
-    setStatus(null);
-    try {
-      const res = await deleteQuizAction(quizId);
-      if (!res.ok) {
-        setStatus({ type: "error", text: res.error ?? "Could not delete the quiz." });
-        setDeleting(false);
-        return;
-      }
-      setDirty(false);
-      router.push("/quizzes");
-      router.refresh();
-    } catch {
-      setStatus({ type: "error", text: "Could not delete the quiz." });
-      setDeleting(false);
     }
   }
 
@@ -307,19 +287,12 @@ export function QuizEditor({ initial }: { initial: QuizDraft }) {
           </div>
           <div className="flex items-center gap-2">
             {quizId ? (
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={deleting || saving}
-                className="rounded-2xl border-2 border-answer-red/50 px-3.5 py-3 font-display text-sm font-bold text-[#ffb3bf] transition hover:bg-answer-red/15 disabled:cursor-wait disabled:opacity-50 sm:px-4"
-              >
-                {deleting ? "Deleting…" : "Delete quiz"}
-              </button>
+              <DeleteQuizButton quizId={quizId} title={initial.title || title} disabled={saving} after={()=>{setDirty(false);router.replace("/quizzes")}}/>
             ) : null}
             <button
               type="button"
               onClick={handleSave}
-              disabled={saving || deleting}
+              disabled={saving}
               className="rounded-2xl bg-sun-400 px-6 py-3 font-display text-base font-bold text-stage-900 shadow-[0_4px_0_#b57f00] transition hover:bg-sun-500 active:translate-y-1 active:shadow-none disabled:cursor-wait disabled:opacity-70"
             >
               {saving ? "Saving…" : quizId ? "Save changes" : "Save quiz"}
