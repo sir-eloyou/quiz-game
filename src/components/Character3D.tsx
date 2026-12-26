@@ -15,6 +15,7 @@ function CharacterRig({
   characterId,
   color,
   face,
+  rewards,
   hair,
   outfit,
   item,
@@ -26,6 +27,7 @@ function CharacterRig({
   characterId: string;
   color: string;
   face?: string;
+  rewards?: string;
   hair?: string;
   outfit?: string;
   item: string;
@@ -46,8 +48,12 @@ function CharacterRig({
   );
 
   useLayoutEffect(() => {
-    dress(prepared, { characterId, face, hair, color, item, outfit }, clip);
-  }, [prepared, characterId, face, color, item, hair, outfit, clip]);
+    dress(
+      prepared,
+      { characterId, face, rewards, hair, color, item, outfit },
+      clip,
+    );
+  }, [prepared, characterId, face, rewards, color, item, hair, outfit, clip]);
 
   useEffect(() => {
     Object.values(actions).forEach((a) => a?.stop());
@@ -121,6 +127,7 @@ export default function Character3D({
   characterId,
   color,
   face,
+  rewards,
   hair,
   outfit,
   item,
@@ -135,6 +142,7 @@ export default function Character3D({
   characterId: string;
   color?: string;
   face?: string;
+  rewards?: string;
   hair?: string;
   outfit?: string;
   item?: string;
@@ -177,6 +185,7 @@ export default function Character3D({
             characterId={characterId}
             color={color ?? "orange"}
             face={face}
+            rewards={rewards}
             hair={hair}
             outfit={outfit}
             item={item ?? "none"}

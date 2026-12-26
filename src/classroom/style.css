@@ -665,3 +665,7 @@
  .desk .race,.desk .meter { transition:none }
  .desk .podium > div,.desk .race-hero svg,.desk .confetti i { animation:none!important }
 }
+
+/* Keep Fullscreen, Music and Effects in the same wrapping flex row. */
+.desk .line.room-header { gap: 12px; }
+.room-header .sound-controls { display: contents; }

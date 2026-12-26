@@ -407,7 +407,7 @@ export default function Room({
           : "")
       }
     >
-      <div className="line">
+      <div className="line room-header">
         <a href={demo ? "/" : s.host ? "/classroom" : "/"}>
           ← {s.host && !demo ? "Teacher desk" : "Home"}
         </a>

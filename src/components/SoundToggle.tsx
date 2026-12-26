@@ -17,7 +17,7 @@ export function SoundToggle({
   const style =
     "rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-white/90 hover:bg-white/10";
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="sound-controls flex flex-wrap gap-3">
       {!finished && (
         <button
           type="button"

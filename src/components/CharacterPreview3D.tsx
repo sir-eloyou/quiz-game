@@ -20,6 +20,7 @@ export default function CharacterPreview3D({
       color={look.color}
       close={close}
       face={look.face}
+      rewards={look.rewards}
       hair={look.hair}
       outfit={look.outfit}
       item={look.item}

@@ -328,6 +328,40 @@ function buildHero(M, spec) {
     return node;
   };
   const buns=group(head,"Hair_buns"), tails=group(head,"Hair_tails"), spikes=group(head,"Hair_spikes");
+  const mint=mat("Aurora","#36efd1"), violet=mat("Velvet","#8b44fa"), flame=mat("Flame","#ff602c");
+  const reward=(sku,parent=rig.torso)=>group(parent,"Reward_"+sku);
+  const spark=reward("spark"), wings=reward("wings"), nova=reward("nova");
+  const comet=reward("comet",head), mantle=reward("mantle"), orbit=reward("orbit",head);
+  const gem=(parent,m,x,y,z,r)=>add(parent,new THREE.OctahedronGeometry(1),m,[x,y,z],[r,1.55*r,r]);
+  for(const s of [-1,1]){
+    gem(spark,M.gold,s*.65,1.51,.1,.066);
+    gem(spark,shine,s*.73,1.41,.1,.034);
+    for(let j=0;j<3;j++){
+      ell(wings,j===1?shine:mint,[s*(.55-j*.04),1.36-.118*j,-.24],[.09,.36-j*.045,.056],[0,0,-s*(.86+.26*j)]);
+      gem(nova,M.gold,s*(.83-.04*j),1.65-.18*j,-.23,.056);
+      gem(orbit,j===0?M.gold:mint,s*(.25+.2*j),1.11-.095*j,.32,.079-.012*j);
+    }
+    ell(comet,mint,[s*.595,.20,.43],[.114,.42,.13],[0,0,s*.27]);
+    ell(comet,violet,[s*.69,.10,.38],[.094,.35,.095],[0,0,s*.33]);
+    gem(comet,M.gold,s*.56,.43,.56,.074);
+    ell(mantle,violet,[s*.28,.97,-.18],[.24,.53,.13],[0,0,s*.38]);
+    ell(mantle,violet,[s*.29,1.38,.12],[.19,.12,.17]);
+    ell(mantle,M.gold,[s*.24,1.36,.26],[.07,.07,.045]);
+  }
+  gem(mantle,mint,0,1.29,.34,.086);
+  for(const pet of ["puff","ember"]){
+    const buddy=reward(pet), cat=pet==="puff", coat=cat?mint:flame;
+    ell(buddy,coat,[.63,.82,.35],[.178,.165,.15]);
+    ell(buddy,M.belly,[.63,.765,.47],[.11,.072,.035]);
+    for(const s of [-1,1]){
+      gem(buddy,cat?coat:M.gold,.63+s*.093,.957,.35,cat?.066:.049);
+      ell(buddy,ink,[.63+s*.067,.84,.487],[.024,.035,.016]);
+      ell(buddy,shine,[.625+s*.067,.851,.5],[.009,.009,.006]);
+      ell(buddy,cat?shine:M.gold,[.63+s*.17,.8,.36],[.05,.094,.054],[0,0,-s*.81]);
+    }
+    gem(buddy,cat?blush:M.gold,.63,.789,.506,.023);
+    if(!cat)gem(buddy,flame,.63,.99,.35,.076);
+  }
   const armor=group(torso,"Outfit_armor"), suit=group(torso,"Outfit_suit"), scarf=group(torso,"Outfit_scarf");
   const phones=group(head,"Item_phones");
   add(group(head,"Item_halo"),new THREE.TorusGeometry(.39,.034,8,40),M.gold,[0,1.024,0],null,[1.42,0,0]);
@@ -526,6 +560,7 @@ function buildClips() {
   ]);
   const clips=[run, idle, cheer, topMove, win, wave, bow, dance, flip, sad];
   for (const clip of clips) {
+    for(const pet of ["Reward_puff","Reward_ember"])clip.tracks.push(yTrack(pet,[0,clip.duration/2,clip.duration],[0,.08,0]));
     const sway=clip===idle?.09:.26;
     for (const side of ["RibbonL","RibbonR"]) {
       const times=Array.from({length:9},(_,i)=>clip.duration*i/8);

@@ -18,6 +18,7 @@ export function CharacterPicture({
   characterId,
   color,
   face,
+  rewards,
   hair: style,
   outfit,
   clip,
@@ -28,6 +29,7 @@ export function CharacterPicture({
   characterId: CharacterId;
   color?: CharacterColorId;
   face?: string;
+  rewards?: string;
   hair?: string;
   outfit?: string;
   clip?: string;
@@ -35,6 +37,7 @@ export function CharacterPicture({
   className?: string;
   title?: string;
 }) {
+  const has = (sku: string) => rewards?.split(",").includes(sku);
   const [shape, eye, pupil, brow, nose, mouth] = faceCode(characterId, face)
     .split("")
     .map(Number);
@@ -81,6 +84,12 @@ export function CharacterPicture({
       className={className}
     >
       <title>{label}</title>
+      {has("wings") && (
+        <path
+          fill="#65f5e0"
+          d="M39 86L2 58Q3 84 37 99M81 86L118 58Q117 84 83 99"
+        />
+      )}
       <path fill={body} d="M26 120q0-36 34-36t34 36Z" />
       {outfit === "armor" && (
         <path
@@ -373,6 +382,51 @@ export function CharacterPicture({
           <circle cx="60" cy="18" r="3.5" fill={HAT} />
         </>
       ) : null}
+      {has("comet") && (
+        <path
+          stroke="#4cffdf"
+          strokeWidth="7"
+          fill="none"
+          d="M31 27Q17 49 20 70M89 27Q103 49 100 70"
+        />
+      )}
+      {has("mantle") && (
+        <path
+          fill="#873ee5"
+          stroke="#ffd447"
+          strokeWidth="2"
+          d="M32 85L60 98L88 85L96 114L60 99L24 114Z"
+        />
+      )}
+      {has("orbit") && (
+        <ellipse
+          cx="60"
+          cy="13"
+          rx="31"
+          ry="7"
+          stroke="#65f5e0"
+          strokeDasharray="4 6"
+          strokeWidth="5"
+          fill="none"
+        />
+      )}
+      {has("spark") && (
+        <path fill="#ffd64f" d="M12 47l5 9-5 9-5-9zM108 47l5 9-5 9-5-9z" />
+      )}
+      {has("nova") && (
+        <path
+          fill="#ffd64f"
+          d="M7 22l5 10 9 4-9 4-5 10-3-14zM113 22l-5 10-9 4 9 4 5 10 3-14z"
+        />
+      )}
+      {(has("puff") || has("ember")) && (
+        <g fill={has("puff") ? "#65f5e0" : "#ff7335"}>
+          <path d="M88 95V77L99 87L111 77V95Z" />
+          <circle cx="99" cy="97" r="14" />
+          <circle cx="94" cy="96" r="2" fill="#160b29" />
+          <circle cx="104" cy="96" r="2" fill="#160b29" />
+        </g>
+      )}
     </svg>
   );
 }

@@ -44,6 +44,7 @@ export function CharacterAvatar({
   characterId,
   color,
   face,
+  rewards,
   hair,
   outfit,
   item,
@@ -57,6 +58,7 @@ export function CharacterAvatar({
   characterId?: string | null;
   color?: string | null;
   face?: string;
+  rewards?: string;
   hair?: string;
   outfit?: string;
   item?: string | null;
@@ -119,6 +121,7 @@ export function CharacterAvatar({
           characterId={cid}
           color={ccol}
           face={face}
+          rewards={rewards}
           hair={hair}
           outfit={outfit}
           item={citem}
@@ -136,6 +139,7 @@ export function CharacterAvatar({
           characterId={cid}
           color={ccol}
           face={face}
+          rewards={rewards}
           hair={hair}
           outfit={outfit}
           item={citem}

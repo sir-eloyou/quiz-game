@@ -13,6 +13,7 @@ import {
 import { rpc } from "./model";
 import { Progress, type Profile } from "./Studio";
 
+import { Rewards, styleFor, type RewardData } from "./Rewards";
 type Attempt = {
   title: string;
   date: string;
@@ -22,15 +23,33 @@ type Attempt = {
   correct: number;
   total: number;
   streak: number;
+  fastest: number | null;
+  climb: number;
 };
-type RecordCard = Profile & {
-  className: string;
-  history: Attempt[];
-  look: CharacterLook | null;
-};
+export type RecordCard = Profile &
+  RewardData & {
+    className: string;
+    history: Attempt[];
+    look: CharacterLook | null;
+  };
 const sample: RecordCard = {
   className: "Grade 6 · Orion",
   xp: 1275,
+  day: "demo",
+  daily: { finish: 1, correct: 10, streak: 10 },
+  claims: {},
+  gear: {},
+  inventory: [],
+  seasons: ["week", "month", "quarter"].flatMap((period, i) =>
+    Array.from({ length: 5 }, (_, n) => ({
+      period,
+      rank: n + 1,
+      me: n === i,
+      points: (9700 - n * 550) * (i + 1),
+      games: i + 1,
+      size: 30,
+    })),
+  ),
   coins: 435,
   unlocked: ["dragon", "bee", "lotus"],
   look: {
@@ -55,6 +74,8 @@ const sample: RecordCard = {
     score: [9700, 8700, 5920, 7410, 6300, 4400][i],
     correct: [10, 9, 6, 8, 7, 5][i],
     total: 10,
+    fastest: 2100,
+    climb: i === 1 ? 3 : 0,
     streak: [10, 6, 3, 4, 5, 2][i],
   })),
 };
@@ -66,7 +87,14 @@ const date = (q: Attempt) =>
     day: "numeric",
     year: "numeric",
   });
-function Dashboard({ card }: { card: RecordCard }) {
+function Dashboard({
+  card: initial,
+  identity,
+}: {
+  card: RecordCard;
+  identity?: { code: string; student: string };
+}) {
+  const [card, update] = useState(initial);
   const [subject, filter] = useState(""),
     [count, show] = useState(6),
     [selected, choose] = useState<Attempt | null>(null);
@@ -76,6 +104,18 @@ function Dashboard({ card }: { card: RecordCard }) {
   const streak = wins < 0 ? graded.length : wins;
   const best = graded.reduce((n, q) => Math.max(n, q.streak), 0);
   const badges = [
+    {
+      title: "Fast thinker",
+      goal: "Correct in 3 seconds or less",
+      earned: graded.some((q) => q.fastest != null && q.fastest <= 3000),
+      icon: "↯",
+    },
+    {
+      title: "Comeback king",
+      goal: "Climb 3 places on the final question",
+      earned: graded.some((q) => q.climb >= 3),
+      icon: "↑",
+    },
     {
       title: "First steps",
       goal: "Finish a quiz",
@@ -98,7 +138,7 @@ function Dashboard({ card }: { card: RecordCard }) {
       title: "Champion",
       goal: "Finish in first place",
       earned: graded.some((q) => q.rank === 1 && q.correct > 0),
-      icon: "♛",
+      icon: "◆",
     },
     {
       title: "Collector",
@@ -125,7 +165,12 @@ function Dashboard({ card }: { card: RecordCard }) {
   return (
     <>
       <section className="banner student-summary">
-        <CharacterAvatar {...(card.look ?? DEFAULT_LOOK)} size={128} turn />
+        <CharacterAvatar
+          {...(card.look ?? DEFAULT_LOOK)}
+          rewards={styleFor(card)}
+          size={128}
+          turn
+        />
         <div>
           <small>{card.className}</small>
           <h2>My progress</h2>
@@ -144,6 +189,7 @@ function Dashboard({ card }: { card: RecordCard }) {
           ))}
         </div>
       </section>
+      <Rewards card={card} identity={identity} update={update} />
       <section className="sheet stack">
         <div className="line">
           <h2>Achievements</h2>
@@ -316,8 +362,15 @@ function Dashboard({ card }: { card: RecordCard }) {
     </>
   );
 }
-export default function Student({ code }: { code: string }) {
-  const [card, display] = useState<RecordCard | null>(null),
+export default function Student({
+  code,
+  demo,
+}: {
+  code: string;
+  demo: boolean;
+}) {
+  const [identity, setIdentity] = useState<{ code: string; student: string }>();
+  const [card, display] = useState<RecordCard | null>(demo ? sample : null),
     [error, warn] = useState(""),
     [busy, pending] = useState(false);
   useEffect(() => {
@@ -348,7 +401,10 @@ export default function Student({ code }: { code: string }) {
           {card === sample && (
             <strong className="gold">Demo · Sample results only</strong>
           )}
-          <Dashboard card={card} />
+          <Dashboard
+            card={card}
+            identity={card === sample ? undefined : identity}
+          />
         </>
       ) : (
         <section className="sheet student-login">
@@ -371,6 +427,10 @@ export default function Student({ code }: { code: string }) {
               pending(true);
               warn("");
               try {
+                setIdentity({
+                  code: String(data.get("code")),
+                  student: String(data.get("student")),
+                });
                 display(
                   await rpc<RecordCard>("progress", Object.fromEntries(data)),
                 );

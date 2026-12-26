@@ -59,6 +59,7 @@ for (const id of IDS) {
     }
   });
   const need = [
+    ...["spark","wings","nova","comet","mantle","orbit","puff","ember"].map(s=>"Reward_"+s),
     ...faceNodes(id),
     ...["Face", "Eye", "Iris", "Brow", "Nose", "Mouth"].flatMap((name, i) =>
       features[i].slice(1).map((_, n) => name + "_" + n),

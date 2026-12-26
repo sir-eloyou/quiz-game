@@ -74,7 +74,10 @@ export function Studio({
     busy(true);
     warn("");
     try {
-      await save(look, locked ? look.characterId : undefined);
+      await save(
+        { ...look, rewards: undefined },
+        locked ? look.characterId : undefined,
+      );
     } catch (e) {
       warn((e as Error).message);
     } finally {

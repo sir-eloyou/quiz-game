@@ -54,6 +54,12 @@ await db.exec(
 await db.exec(
   readFileSync("supabase/migrations/20261226120000_quiz_racing.sql", "utf8"),
 );
+await db.exec(
+  readFileSync(
+    "supabase/migrations/20261226150000_quiz_progression.sql",
+    "utf8",
+  ),
+);
 const as = (uid) =>
   db.exec(`set role ${uid ? "authenticated" : "anon"}; set test.uid='${uid}'`);
 const rpc = async (op, args) =>
@@ -294,6 +300,8 @@ const summary = await progress();
 assert.equal(summary.history.length, 1);
 assert.deepEqual(summary.history[0], {
   date: summary.history[0].date,
+  fastest: summary.history[0].fastest,
+  climb: 0,
   title: "Art",
   subject: "",
   score: 7350,
@@ -305,6 +313,35 @@ assert.deepEqual(summary.history[0], {
 assert.deepEqual(summary.look, look);
 assert.deepEqual(summary.unlocked, ["dragon"]);
 assert.ok(!JSON.stringify(summary).includes(token));
+assert.deepEqual(summary.daily, { finish: 1, correct: 7, streak: 7 });
+assert.equal(summary.seasons.length, 3);
+assert.ok(
+  summary.seasons.every((s) => s.rank === 1 && s.me && s.points === 7350),
+);
+const claim = { action: "claim", item: "correct", day: summary.day };
+assert.ok((await progress({ ...claim, day: "2000-01-01" })).error);
+assert.ok((await progress({ ...claim, pin: "666666" })).error);
+assert.equal((await progress(claim)).coins, 55);
+assert.equal((await progress(claim)).coins, 55);
+assert.ok((await progress({ action: "buy", item: "unknown", cost: -1 })).error);
+assert.ok((await progress({ action: "wear", item: "puff" })).error);
+const pet = { action: "buy", item: "puff", cost: 0 };
+const ownedPet = await progress(pet);
+assert.equal(ownedPet.coins, 20);
+assert.deepEqual(ownedPet.inventory, ["puff"]);
+assert.equal((await progress(pet)).coins, 20);
+assert.equal((await progress()).gear.pet, "puff");
+assert.ok((await progress({ action: "buy", item: "ember" })).error);
+assert.equal((await rpc("state", seat)).board[0].look.rewards, "puff");
+await assert.rejects(
+  rpc("equip", { ...seat, look: { ...look, rewards: "ember" } }),
+);
+assert.deepEqual((await progress({ action: "remove", item: "puff" })).gear, {});
+assert.equal((await progress({ action: "wear", item: "puff" })).coins, 20);
+console.log(
+  "Progression passed: private seasons, daily limits, PIN checks, no double charge, inventory and room cosmetics",
+);
+
 for (let i = 0; i < 5; i++)
   assert.ok((await progress({ pin: "000000" })).error);
 assert.ok((await progress()).error);
@@ -420,6 +457,20 @@ assert.deepEqual((await rpc("state", seats[0])).profile, {
 });
 const report = await progress({ code: room, student: "0" });
 assert.equal(report.history.length, 1);
+assert.ok(report.seasons.every((r) => r.rank === 1 && r.size === 50));
+assert.equal(report.seasons.filter((r) => r.me).length, 3);
+assert.deepEqual(report.inventory, []);
+assert.ok(
+  (
+    await progress({
+      code: room,
+      student: "0",
+      action: "claim",
+      item: "correct",
+      day: report.day,
+    })
+  ).error,
+);
 assert.equal(report.history[0].total, 1);
 assert.equal(report.history[0].rank, 1);
 assert.ok(!JSON.stringify(report).includes("Seat "));
@@ -427,6 +478,7 @@ await as(teacher);
 await db.query("update desk_games set archived=true where code=$1", [room]);
 await as("");
 assert.deepEqual((await progress({ code: room, student: "0" })).history, []);
+assert.deepEqual((await progress({ code: room, student: "0" })).seasons, []);
 console.log(
   "Student progress passed: PIN lockout, filtered history, ties, skips and archives",
 );

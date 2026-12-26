@@ -23,7 +23,7 @@ export function RaceHero({
   useEffect(() => {
     action.current = move;
   }, [move]);
-  const { characterId, color, hair, item, outfit, face } = look;
+  const { characterId, color, hair, item, outfit, face, rewards } = look;
   useEffect(() => {
     const target = canvas.current!;
     let visible = false,
@@ -41,7 +41,7 @@ export function RaceHero({
           if (!visible || cancelled || stop || !target.isConnected) return;
           stop = mount(
             target,
-            { characterId, color, hair, item, outfit, face },
+            { characterId, color, hair, item, outfit, face, rewards },
             rank,
             celebrate,
             podium,
@@ -58,7 +58,18 @@ export function RaceHero({
       observer.disconnect();
       stop?.();
     };
-  }, [characterId, color, hair, item, outfit, face, rank, celebrate, podium]);
+  }, [
+    characterId,
+    color,
+    hair,
+    item,
+    outfit,
+    face,
+    rewards,
+    rank,
+    celebrate,
+    podium,
+  ]);
   return (
     <button
       type="button"

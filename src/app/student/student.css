@@ -175,3 +175,48 @@
   border-color: #ffda53;
   background: #ffda5311;
 }
+.student .badges {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+}
+.mission-grid,
+.reward-shop {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  gap: 14px;
+}
+.reward-tile {
+  border-radius: 18px;
+  padding: 16px;
+  background: #100e2d99;
+  border: 1px solid #ffffff22;
+}
+.rewards progress {
+  width: 100%;
+  accent-color: #5bf3d7;
+}
+.rewards button[aria-pressed="true"],
+.season-row[data-me="true"] {
+  background: #5537ac;
+  border-color: #a79aff;
+}
+.reward-shop .reward-tile {
+  align-items: center;
+  background: radial-gradient(ellipse at 50% 38%, #674bbd, #15122e 75%);
+}
+.reward-shop button span {
+  display: block;
+  font-size: 14px;
+}
+.season-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.season-row b {
+  margin-left: auto;
+  color: #6ef6de;
+}
+.rewards .line {
+  gap: 12px;
+}

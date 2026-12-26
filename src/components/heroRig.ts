@@ -32,7 +32,9 @@ export function prepare(gltf: { scene: THREE.Group }): Prepared {
   const outlines: [THREE.Mesh, THREE.Mesh][] = [];
   root.traverse((obj) => {
     if (
-      /^(Item|Hair|Outfit|Mood|Face|Eye|Iris|Brow|Nose|Mouth)_/.test(obj.name)
+      /^(Reward|Item|Hair|Outfit|Mood|Face|Eye|Iris|Brow|Nose|Mouth)_/.test(
+        obj.name,
+      )
     ) {
       items[obj.name] = obj;
     }
@@ -74,6 +76,7 @@ export function dress(
   {
     characterId,
     face,
+    rewards,
     hair,
     color,
     item,
@@ -81,6 +84,7 @@ export function dress(
   }: {
     characterId: string;
     face?: string;
+    rewards?: string;
     hair?: string;
     color: string;
     item: string;
@@ -96,6 +100,7 @@ export function dress(
         ? "happy"
         : "normal";
   const chosen = [
+    ...(rewards || "").split(",").map((code) => "Reward_" + code),
     ...faceNodes(characterId as CharacterId, face),
     `Hair_${hair}`,
     `Outfit_${outfit}`,

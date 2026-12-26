@@ -99,6 +99,7 @@ export function HeroModel({
             characterId={value.characterId}
             color={value.color}
             face={value.face}
+            rewards={value.rewards}
             hair={value.hair}
             outfit={value.outfit}
             clip={move}

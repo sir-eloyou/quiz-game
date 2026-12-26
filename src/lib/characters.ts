@@ -78,6 +78,7 @@ export const hairstyles = ["short", "tails", "buns", "spikes"] as const;
 export const outfits = ["hoodie", "armor", "scarf", "suit"] as const;
 export type CharacterLook = {
   face?: string;
+  rewards?: string;
   characterId: CharacterId;
   color: CharacterColorId;
   hair?: (typeof hairstyles)[number];
@@ -132,5 +133,5 @@ export function characterDefaultColor(id: CharacterId): CharacterColorId {
 }
 
 export function characterModelUrl(id: CharacterId): string {
-  return `/characters/${id}.glb?v=6`;
+  return `/characters/${id}.glb?v=7`;
 }
