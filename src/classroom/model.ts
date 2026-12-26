@@ -87,11 +87,14 @@ export type Game = {
   archived: boolean;
 };
 export type Row = Omit<Player, "answers" | "student"> & {
+  hits?: number;
   previous: number;
   answered: boolean;
   last?: Answer;
 };
 export type State = {
+  arena?: "boss" | "tug" | null;
+  gradedTotal?: number;
   racing?: boolean;
   powers?: Partial<Record<Power, number>>;
   eliminated?: string[];

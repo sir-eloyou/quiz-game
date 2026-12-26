@@ -1,7 +1,15 @@
 "use client";
 import { useEffect, useState, useRef, useCallback } from "react";
 export type SoundName =
-  "rise" | "start" | "reveal" | "correct" | "wrong" | "finish" | "tick";
+  | "boss"
+  | "tug"
+  | "rise"
+  | "start"
+  | "reveal"
+  | "correct"
+  | "wrong"
+  | "finish"
+  | "tick";
 let ctx: AudioContext | undefined;
 const cache = new Map<string, Promise<AudioBuffer>>();
 const active = new Set<AudioBufferSourceNode>();

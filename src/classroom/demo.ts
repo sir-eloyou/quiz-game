@@ -61,13 +61,14 @@ export function practiceSet() {
 // Only simulation settings and timed host actions are saved. Replaying the
 // same random sequence regenerates every simulated answer without storing
 // a classroom token, a student response or a copy of the entire board.
+function demoMode() {
+  const mode = new URLSearchParams(location.search).get("mode");
+  return mode === "boss" || mode === "tug" || mode === "racing"
+    ? mode
+    : "classic";
+}
 function demoKey() {
-  return (
-    "quiz.demo.v1:" +
-    (new URLSearchParams(location.search).get("mode") === "racing"
-      ? "racing"
-      : "classic")
-  );
+  return "quiz.demo.v1:" + demoMode();
 }
 type Event = { op: string; at: number };
 export class Rehearsal {
@@ -84,6 +85,7 @@ export class Rehearsal {
       count: board.length,
       teamCount,
       racing,
+      arena: this.state.arena,
       seed: this.seed,
       events: this.events,
     });
@@ -95,6 +97,9 @@ export class Rehearsal {
       [30, 40, 50].includes(saved.count) &&
       [0, 2, 3, 4].includes(saved.teamCount) &&
       typeof saved.racing === "boolean" &&
+      (saved.arena == null ||
+        saved.arena === "boss" ||
+        saved.arena === "tug") &&
       Number.isInteger(saved.seed) &&
       Array.isArray(saved.events) &&
       saved.events.length <= 1000
@@ -104,6 +109,7 @@ export class Rehearsal {
         saved.teamCount,
         saved.racing,
         saved.seed,
+        saved.arena,
       );
       let last = 0;
       for (const event of saved.events) {
@@ -123,10 +129,13 @@ export class Rehearsal {
   }
   private static fresh() {
     writeSession(demoKey(), null);
+    const mode = demoMode();
     return new Rehearsal(
       30,
       0,
-      new URLSearchParams(location.search).get("mode") === "racing",
+      mode === "racing",
+      undefined,
+      mode === "boss" || mode === "tug" ? mode : null,
     );
   }
   play(op: string, at = Date.now()) {
@@ -160,7 +169,12 @@ export class Rehearsal {
     teamCount = 0,
     racing = false,
     private seed = Math.floor(Math.random() * 4294967296),
+    arena: State["arena"] = null,
   ) {
+    if (arena) {
+      teamCount = arena === "boss" ? 0 : 2;
+      racing = false;
+    }
     this.randomState = seed;
     const board: Row[] = names.slice(0, count).map((name, i) => {
       const hero = CHARACTERS[i % CHARACTERS.length];
@@ -181,6 +195,8 @@ export class Rehearsal {
     });
     this.state = {
       host: true,
+      arena,
+      gradedTotal: this.rounds.length,
       racing,
       distance: this.rounds.length * 1000,
       powers: {},
@@ -256,6 +272,7 @@ export class Rehearsal {
           : s.powers,
         eliminated: undefined,
         phase: "reveal",
+        gradedTotal: (s.gradedTotal ?? s.total) - Number(skip),
         q: { ...s.q, skipped: skip },
         board: s.board.map((p, i) => {
           if (skip) return { ...p, answered: false };
@@ -283,6 +300,7 @@ export class Rehearsal {
               : 0;
           return {
             ...p,
+            hits: (p.hits ?? 0) + Number(a.correct),
             score: p.score + points,
             streak,
             last: { ...a, points, streak, power },

@@ -60,6 +60,9 @@ await db.exec(
     "utf8",
   ),
 );
+await db.exec(
+  readFileSync("supabase/migrations/20261226170000_quiz_arena.sql", "utf8"),
+);
 const as = (uid) =>
   db.exec(`set role ${uid ? "authenticated" : "anon"}; set test.uid='${uid}'`);
 const rpc = async (op, args) =>
@@ -396,14 +399,29 @@ assert.ok(
   (await rpc("state", { code: room })).board.every((p) => p.team === null),
 );
 await teams(4);
-const split = await rpc("state", { code: room });
+let split = await rpc("state", { code: room });
 assert.deepEqual(
   [0, 1, 2, 3].map((i) => split.board.filter((p) => p.team === i).length),
   [13, 13, 12, 12],
 );
+const arena = (count) => rpc("arena", { code: room, count });
+await as(other);
+await assert.rejects(arena(2));
+await as(teacher);
+await assert.rejects(arena(4));
+await arena(2);
+assert.equal((await rpc("state", { code: room })).arena, "boss");
+await assert.rejects(teams(2));
+await rpc("racing", { code: room, count: 0 });
+await teams(3);
+await arena(3);
+split = await rpc("state", { code: room });
+assert.equal(split.arena, "tug");
+assert.equal(split.board.filter((p) => p.team === 1).length, 25);
 await rpc("advance", { code: room, idx: -1, phase: "lobby", countdown: true });
 assert.equal((await rpc("state", { code: room })).q, null);
 await assert.rejects(teams(2));
+await assert.rejects(arena(2));
 await as("");
 await assert.rejects(rpc("equip", { ...seats[0], look, purchase: "dragon" }));
 const answer = (seat, idx = 0) =>
@@ -417,6 +435,7 @@ await rpc("pause", { code: room, idx: 0 });
 await as("");
 const frozen = await rpc("state", seats[0]);
 assert.equal(frozen.paused, true);
+assert.ok(frozen.board.every((p) => p.hits === 0));
 assert.ok(!frozen.q.key);
 await assert.rejects(answer(seats[1]));
 assert.equal((await rpc("state", seats[1])).left, frozen.left);
@@ -424,6 +443,7 @@ await as(teacher);
 await rpc("resume", { code: room, idx: 0 });
 await rpc("skip", { code: room, idx: 0 });
 const skipped = await rpc("state", { code: room });
+assert.equal(skipped.gradedTotal, 1);
 assert.ok(
   skipped.q.skipped && skipped.board.every((p) => !p.answered && p.score === 0),
 );
@@ -433,6 +453,9 @@ await Promise.all(seats.flatMap((s) => [answer(s, 1), answer(s, 1)]));
 await as(teacher);
 await rpc("advance", { code: room, phase: "open", idx: 1 });
 await rpc("advance", { code: room, phase: "reveal", idx: 1 });
+assert.ok(
+  (await rpc("state", { code: room })).board.every((p) => p.hits === 1),
+);
 const saved = (
   await db.query("select players from desk_games where code=$1", [room])
 ).rows[0].players;

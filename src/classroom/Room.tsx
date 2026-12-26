@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { ArenaStage } from "./ArenaStage";
 import { Battle, TeamLabel } from "./Battle";
 import { Circuit, PowerBar } from "./Circuit";
 import { clearStaleDraft } from "./recovery";
@@ -190,6 +191,10 @@ export default function Room({
     if (s.phase === "finished") void play("finish");
     if (s.phase === "open") void play("start");
     if (s.phase === "reveal" && !s.q.skipped) {
+      if (s.arena && s.board.some((p) => p.last?.correct)) {
+        void play(s.arena);
+        return;
+      }
       const before = rank(s.board, "previous"),
         now = rank(s.board, "score");
       const rose = now.some(
@@ -314,8 +319,13 @@ export default function Room({
       clearTimeout(timer);
     };
   }, [code, student, demo]);
-  function resetDemo(count: number, teams: number, racing: boolean) {
-    const engine = new Rehearsal(count, teams, racing);
+  function resetDemo(
+    count: number,
+    teams: number,
+    racing: boolean,
+    arena: State["arena"] = s?.arena,
+  ) {
+    const engine = new Rehearsal(count, teams, racing, undefined, arena);
     simulation.current = engine;
     engine.save();
     set(engine.read());
@@ -336,11 +346,16 @@ export default function Room({
     if (demo) {
       const engine = simulation.current;
       if (!engine || !s) return;
+      if (op === "arena") {
+        resetDemo(s.board.length, 0, false, count === 2 ? "boss" : "tug");
+        return;
+      }
       if (op === "racing" || op === "teams") {
         resetDemo(
           s.board.length,
           op === "teams" ? count : (s.teamCount ?? 0),
           op === "racing" ? !!count : !!s.racing,
+          null,
         );
         return;
       }
@@ -474,7 +489,10 @@ export default function Room({
           </button>
         </div>
       )}
-      {teamCount > 0 && !open && !lobby && (
+      {s.arena && !s.countdown && !lobby && (!open || s.host) && (
+        <ArenaStage s={s} />
+      )}
+      {!s.arena && teamCount > 0 && !open && !lobby && (
         <Battle
           count={teamCount}
           players={s.board}
@@ -541,21 +559,33 @@ export default function Room({
             <div className="team-options">
               <strong>Play style</strong>
               <div className="line" role="group" aria-label="Play style">
-                {["Classic", "Racing Mode"].map((mode, n) => (
-                  <button
-                    key={mode}
-                    disabled={pending}
-                    aria-pressed={!!s.racing === !!n}
-                    onClick={() => act(undefined, "racing", n)}
-                  >
-                    {mode}
-                  </button>
-                ))}
+                {["Classic", "Racing Mode", "Boss Battle", "Tug of War"].map(
+                  (mode, n) => (
+                    <button
+                      key={mode}
+                      disabled={pending}
+                      aria-pressed={
+                        (s.arena === "boss"
+                          ? 2
+                          : s.arena === "tug"
+                            ? 3
+                            : Number(!!s.racing)) === n
+                      }
+                      onClick={() =>
+                        act(undefined, n > 1 ? "arena" : "racing", n)
+                      }
+                    >
+                      {mode}
+                    </button>
+                  ),
+                )}
               </div>
               <p>
-                {s.racing
-                  ? "Race after each reveal. Power-ups change game points. Grades still use accuracy."
-                  : "Standard scoring without power-ups."}
+                {s.arena
+                  ? "Battle results are separate from individual scores and grades."
+                  : s.racing
+                    ? "Race after each reveal. Power-ups change game points. Grades still use accuracy."
+                    : "Standard scoring without power-ups."}
               </p>
             </div>
           )}
@@ -566,7 +596,8 @@ export default function Room({
               Once each per game, one per question.
             </p>
           )}
-          {s.host && (
+          {s.arena && <ArenaStage s={s} />}
+          {s.host && !s.arena && (
             <div className="team-options">
               <strong>Game mode</strong>
               <div className="line" role="group" aria-label="Game mode">
@@ -592,7 +623,10 @@ export default function Room({
               </p>
             </div>
           )}
-          {teamCount > 0 && (
+          {s.arena === "tug" && needsPlayers && (
+            <p>At least two players are needed.</p>
+          )}
+          {!s.arena && teamCount > 0 && (
             <Battle
               count={teamCount}
               players={s.board}
