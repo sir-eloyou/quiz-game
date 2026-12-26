@@ -1,4 +1,7 @@
 "use client";
+import { DeleteAction } from "@/components/DeleteAction";
+import { removeItem } from "./delete";
+
 import { useEffect, useState } from "react";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
 import { starters, type CharacterLook } from "@/lib/characters";
@@ -270,7 +273,14 @@ export function Roster({
             <button
               onClick={() => {
                 try {
-                  stage(prepareRoster(text, manual, group.students));
+                  stage(
+                    prepareRoster(
+                      text,
+                      manual,
+                      group.students,
+                      group.retiredIds,
+                    ),
+                  );
                 } catch (e) {
                   warn((e as Error).message);
                 }
@@ -405,6 +415,34 @@ export function Roster({
                     )}
                   </div>
                   <div className="line">
+                    <DeleteAction
+                      kind="student"
+                      name={s.name + " · " + s.id}
+                      disabled={busy}
+                      impact={`Removes this student from ${group.name}, deletes their PIN and hero profile, and ends room access. Past results stay. This ID cannot be reused in this class.`}
+                      onDelete={async () => {
+                        const saved = demo
+                          ? {
+                              ...group,
+                              students: group.students.filter(
+                                (x) => x.id !== s.id,
+                              ),
+                              retiredIds: [...(group.retiredIds || []), s.id],
+                            }
+                          : await removeItem({
+                              kind: "student",
+                              id: group.id,
+                              student: s.id,
+                              expected: group,
+                            });
+                        if (!saved) throw Error("Student removal failed.");
+                        remember((prev) => prev.filter((x) => x.id !== s.id));
+                        update((prev) => prev.filter((x) => x.id !== s.id));
+                        stage([]);
+                        save(saved);
+                        say("Student deleted.");
+                      }}
+                    />
                     <button onClick={() => copy(s.id, "ID")}>Copy ID</button>
                     {pin && (
                       <>

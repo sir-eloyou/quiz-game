@@ -90,11 +90,6 @@ export function HeroModel({
       aria-label={`Random move with ${characterName(value.characterId)}`}
       onClick={perform}
     >
-      {move !== "Idle" && (
-        <span className="move-tag" role="status">
-          {move === "Top move" ? "Spin" : move}!
-        </span>
-      )}
       {showPicture ? (
         <div
           key={move}

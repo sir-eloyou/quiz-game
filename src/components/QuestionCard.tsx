@@ -1,4 +1,5 @@
 "use client";
+import {DeleteAction} from "./DeleteAction";
 
 import { useMemo } from "react";
 import { answerStyle } from "@/lib/answer";
@@ -113,16 +114,12 @@ export function QuestionCard({
           >
             ↓
           </button>
-          <button
-            type="button"
-            onClick={onRemove}
-            disabled={total <= 1}
-            aria-label={`Delete question ${index + 1}`}
-            title={total <= 1 ? "A quiz needs at least one question" : "Delete question"}
-            className="grid h-9 w-9 place-items-center rounded-xl bg-white/5 text-[#ffb3bf] ring-1 ring-white/10 transition hover:bg-answer-red/20 disabled:cursor-not-allowed disabled:opacity-30"
-          >
+          <DeleteAction kind="question" label={`Delete question ${index+1}`} name={q.text||"Question "+(index+1)}
+            impact="Removes this question and its answer options from your draft."
+            disabled={total<=1} onDelete={onRemove}
+            className="grid h-10 w-10 place-items-center rounded-xl bg-white/5 text-[#ffb3bf] disabled:opacity-30">
             <TrashIcon />
-          </button>
+          </DeleteAction>
         </div>
       </div>
 

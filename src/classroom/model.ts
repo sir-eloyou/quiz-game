@@ -54,6 +54,7 @@ export type Group = {
   id: string;
   name: string;
   students: Student[];
+  retiredIds?: string[];
   archived?: boolean;
 };
 export type Answer = {

@@ -1,12 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { CHARACTERS, starters } from "@/lib/characters";
+import { readLocalLook } from "@/lib/localLook";
+import { useEffect, useState } from "react";
+import { CHARACTERS, starters, type CharacterLook } from "@/lib/characters";
 import { HeroModel } from "./CharacterPicker";
 
 export function Arena({ signedIn }: { signedIn: boolean }) {
   const [index, select] = useState(0);
+  const [saved, remember] = useState<CharacterLook>();
+  useEffect(() => {
+    function restore() {
+      const look = readLocalLook();
+      remember(look);
+      select(
+        Math.max(
+          0,
+          CHARACTERS.findIndex((c) => c.id === look?.characterId),
+        ),
+      );
+    }
+    restore();
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, []);
   const hero = CHARACTERS[index];
   const cycle = (n: number) =>
     select((i) => (i + n + CHARACTERS.length) % CHARACTERS.length);
@@ -71,12 +88,16 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
         <div className="platform" />
         <div className="figure">
           <HeroModel
-            value={{
-              characterId: hero.id,
-              hair: hero.id === "fox" ? "tails" : "short",
-              color: hero.defaultColor,
-              item: "none",
-            }}
+            value={
+              saved?.characterId === hero.id
+                ? saved
+                : {
+                    characterId: hero.id,
+                    hair: hero.id === "fox" ? "tails" : "short",
+                    color: hero.defaultColor,
+                    item: "none",
+                  }
+            }
           />
         </div>
         <div className="cycle">

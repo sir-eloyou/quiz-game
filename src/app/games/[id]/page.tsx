@@ -1,3 +1,4 @@
+import { DeleteClassicGame } from "@/components/DeleteQuizButton";
 import { redirect, notFound } from "next/navigation";
 import { Header } from "@/components/Header";
 import { HostLobby } from "@/components/HostLobby";
@@ -74,6 +75,7 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
         initialPlayers={(players ?? []) as PlayerRow[]}
         questions={(questions ?? []) as QuestionRow[]}
       />
+    <div className="mx-auto max-w-5xl p-5"><DeleteClassicGame id={g.id} name={(g.quizzes?.title || "Quiz")+" · "+g.join_code} leave/></div>
     </>
   );
 }

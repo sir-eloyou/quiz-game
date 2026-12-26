@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Header } from "@/components/Header";
 import { HostQuizButton } from "@/components/HostQuizButton";
-import { DeleteQuizButton } from "@/components/DeleteQuizButton";
+import { DeleteQuizButton, DeleteClassicGame } from "@/components/DeleteQuizButton";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
 type QuizRow = {
@@ -32,6 +32,7 @@ export default async function QuizzesPage() {
     .select("id, title, updated_at, questions(count)")
     .order("updated_at", { ascending: false });
 
+  const {data:games,error:gamesError}=await supabase.from("games").select("id,quiz_id,join_code,status,created_at").eq("host_id",user.id).order("created_at",{ascending:false});
   const quizzes = (data ?? []) as unknown as QuizRow[];
 
   return (
@@ -91,8 +92,8 @@ export default async function QuizzesPage() {
                       <span>Updated {formatDate(quiz.updated_at)}</span>
                                          </div>
                    </Link>
-                   <div className="flex justify-end gap-2">
-                     <DeleteQuizButton quizId={quiz.id} />
+                   <div className="flex flex-wrap justify-end gap-2">
+                     <DeleteQuizButton quizId={quiz.id} title={quiz.title} />
                      <HostQuizButton quizId={quiz.id} />
                    </div>
                  </li>
@@ -100,6 +101,17 @@ export default async function QuizzesPage() {
             })}
           </ul>
         )}
+        {gamesError && <p role="alert">Could not load classic game history.</p>}
+        {!!games?.length && <section className="mt-8 space-y-3 text-white">
+          <h2 className="font-display text-2xl font-bold">Classic game history</h2>
+          {games.map(game=>{
+            const name=(quizzes.find(q=>q.id===game.quiz_id)?.title||"Quiz")+" · "+game.join_code;
+            return <div key={game.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/5 p-4">
+              <Link className="grow wrap-anywhere" href={"/games/"+game.id}>{name} · {game.status} · {formatDate(game.created_at)}</Link>
+              <DeleteClassicGame id={game.id} name={name}/>
+            </div>
+          })}
+        </section>}
       </main>
     </>
   );

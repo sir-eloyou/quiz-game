@@ -45,6 +45,12 @@ await db.exec(
     "utf8",
   ),
 );
+await db.exec(
+  readFileSync(
+    "supabase/migrations/20261225130000_quiz_teacher_delete.sql",
+    "utf8",
+  ),
+);
 const as = (uid) =>
   db.exec(`set role ${uid ? "authenticated" : "anon"}; set test.uid='${uid}'`);
 const rpc = async (op, args) =>
@@ -390,4 +396,108 @@ assert.deepEqual(created.students, [{ id: "0001", name: "Fictional" }]);
 console.log(
   "Class cards passed: create, append, duplicate protection, owner-only access, PIN reset and XP preservation",
 );
+const remove = async (args) =>
+  (
+    await db.query("select quiz_teacher_delete($1) done", [
+      JSON.stringify(args),
+    ])
+  ).rows[0].done;
+const doc = async (id) =>
+  (await db.query("select data from desk_docs where id=$1", [id])).rows[0]
+    ?.data;
+const gameKey = async (code) =>
+  (
+    await db.query("select code,created::text from desk_games where code=$1", [
+      code,
+    ])
+  ).rows[0];
+const studentDelete = {
+  kind: "student",
+  id: classId,
+  expected: await doc(classId),
+  student: "0",
+};
+const classDelete = { ...studentDelete, kind: "class" };
+const quizDelete = { kind: "quiz", id, expected: await doc(id) };
+const resultDelete = { kind: "game", ...(await gameKey(room)) };
+for (const uid of [other, ""]) {
+  await as(uid);
+  for (const action of [studentDelete, classDelete, quizDelete, resultDelete])
+    await assert.rejects(remove(action));
+}
+await as(teacher);
+await assert.rejects(remove({ ...studentDelete, student: "absent" }));
+await assert.rejects(remove({ ...resultDelete, created: "2000-01-01" }));
+const remaining = await remove(studentDelete);
+assert.equal(remaining.students.length, 50);
+assert.equal(
+  (await cards({ action: "list" })).some((s) => s.id === "0"),
+  false,
+);
+await assert.rejects(remove(classDelete));
+await assert.rejects(
+  cards({ ...more, entries: [{ ...more.entries[0], id: "0" }] }),
+  /retired/,
+);
+await as("");
+await assert.rejects(rpc("state", seats[0]));
+await rpc("state", seats[1]);
+assert.ok((await progress({ code: room, student: "0", pin: "987654" })).error);
+await as(teacher);
+await remove({ ...classDelete, expected: remaining });
+assert.equal(await doc(classId), undefined);
+assert.deepEqual(await cards({ action: "list" }), []);
+await as("");
+await assert.rejects(rpc("state", seats[1]));
+await as(teacher);
+await remove(quizDelete);
+assert.equal(await doc(id), undefined);
+assert.ok(await gameKey(room));
+await remove(resultDelete);
+await assert.rejects(remove(resultDelete));
+assert.equal(await gameKey(room), undefined);
+assert.ok(await doc(created.id));
+console.log(
+  "Teacher deletes passed: ownership, stale state, PINs, token revocation, ID retirement and archived history",
+);
+// Classic quiz history uses the existing table policies and FK cascades.
+await db.exec("reset role; create publication supabase_realtime");
+for (const migration of [
+  "0001_quiz_editor",
+  "0002_game_lobby",
+  "0003_question_loop",
+  "0004_scoring",
+  "0005_character_avatars",
+]) {
+  await db.exec(
+    readFileSync("supabase/migrations/" + migration + ".sql", "utf8"),
+  );
+}
+await as(teacher);
+const classicId = crypto.randomUUID();
+await db.query("insert into quizzes(id,title) values ($1,'Fictional quiz')", [
+  classicId,
+]);
+await db.query(
+  "insert into games(quiz_id,host_id,join_code,status) values ($1,$2,'234567','finished'), ($1,$2,'345678','lobby')",
+  [classicId, teacher],
+);
+const deleteGame = async () =>
+  (await db.query("delete from games where join_code='234567' returning id"))
+    .rows.length;
+const deleteQuiz = async () =>
+  (await db.query("delete from quizzes where id=$1 returning id", [classicId]))
+    .rows.length;
+await as(other);
+assert.equal(await deleteGame(), 0);
+assert.equal(await deleteQuiz(), 0);
+await as(teacher);
+assert.equal(await deleteGame(), 1);
+assert.equal(await deleteQuiz(), 1);
+assert.equal(
+  (await db.query("select id from games where quiz_id=$1", [classicId])).rows
+    .length,
+  0,
+);
+console.log("Classic game and quiz deletion passed: owner RLS and cascades");
 await db.close();

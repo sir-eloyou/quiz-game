@@ -1,13 +1,11 @@
 "use client";
 import { useState, useEffect } from "react";
+import { readLocalLook, saveLocalLook } from "@/lib/localLook";
 import { faceCode, features, presets } from "@/lib/faces";
 import { HeroModel } from "@/components/CharacterPicker";
 import { CharacterPicture } from "@/components/CharacterPicture";
 import {
   CHARACTERS,
-  isCharacterId,
-  isCharacterColor,
-  isCharacterItem,
   CHARACTER_COLORS,
   CHARACTER_ITEMS,
   DEFAULT_LOOK,
@@ -47,41 +45,20 @@ export function Studio({
     [pending, busy] = useState(false),
     [error, warn] = useState("");
   const [stored, remember] = useState("");
-  const key = "quiz.studio.look.v1";
+
   const code = faceCode(look.characterId, look.face);
   useEffect(() => {
     if (save || profile) return;
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) return;
-      const v = JSON.parse(raw);
-      if (
-        isCharacterId(v.characterId) &&
-        isCharacterColor(v.color) &&
-        isCharacterItem(v.item) &&
-        hairstyles.includes(v.hair ?? "short") &&
-        outfits.includes(v.outfit ?? "hoodie")
-      ) {
-        const restored = {
-          characterId: v.characterId,
-          color: v.color,
-          item: v.item,
-          hair: v.hair,
-          outfit: v.outfit,
-          face:
-            v.face === undefined ? undefined : faceCode(v.characterId, v.face),
-        };
-        set(restored);
-        remember(JSON.stringify(restored));
-      }
-    } catch {
-      warn("Saved look unavailable on this device.");
+    const restored = readLocalLook();
+    if (restored) {
+      set(restored);
+      remember(JSON.stringify(restored));
     }
   }, [save, profile]);
   function saveLocal() {
     try {
       const raw = JSON.stringify(look);
-      localStorage.setItem(key, raw);
+      saveLocalLook(look);
       remember(raw);
       warn("");
     } catch {
@@ -119,8 +96,8 @@ export function Studio({
             disabled={stored === JSON.stringify(look)}
           >
             {stored === JSON.stringify(look)
-              ? "Saved on this device"
-              : "Save on this device"}
+              ? "Saved to home on this device"
+              : "Save to home on this device"}
           </button>
         )}
         {profile && (
