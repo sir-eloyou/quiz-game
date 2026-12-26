@@ -1,3 +1,4 @@
+import { readSession, writeSession } from "./recovery";
 import { CHARACTERS, CHARACTER_ITEMS } from "@/lib/characters";
 import {
   option,
@@ -57,14 +58,110 @@ export function practiceSet() {
   ];
 }
 
-// A rehearsal owns only in-memory data. No classroom tokens, RPC calls or writes.
+// Only simulation settings and timed host actions are saved. Replaying the
+// same random sequence regenerates every simulated answer without storing
+// a classroom token, a student response or a copy of the entire board.
+function demoKey() {
+  return (
+    "quiz.demo.v1:" +
+    (new URLSearchParams(location.search).get("mode") === "racing"
+      ? "racing"
+      : "classic")
+  );
+}
+type Event = { op: string; at: number };
 export class Rehearsal {
+  private events: Event[] = [];
+  private randomState: number;
+  private random() {
+    this.randomState =
+      (Math.imul(this.randomState, 1664525) + 1013904223) >>> 0;
+    return this.randomState / 4294967296;
+  }
+  save() {
+    const { board, teamCount, racing } = this.state;
+    return writeSession(demoKey(), {
+      count: board.length,
+      teamCount,
+      racing,
+      seed: this.seed,
+      events: this.events,
+    });
+  }
+  static restore() {
+    const saved = readSession(demoKey());
+    if (
+      saved &&
+      [30, 40, 50].includes(saved.count) &&
+      [0, 2, 3, 4].includes(saved.teamCount) &&
+      typeof saved.racing === "boolean" &&
+      Number.isInteger(saved.seed) &&
+      Array.isArray(saved.events) &&
+      saved.events.length <= 1000
+    ) {
+      const engine = new Rehearsal(
+        saved.count,
+        saved.teamCount,
+        saved.racing,
+        saved.seed,
+      );
+      let last = 0;
+      for (const event of saved.events) {
+        if (
+          !event ||
+          !Number.isSafeInteger(event.at) ||
+          event.at < last ||
+          event.at > Date.now() ||
+          !engine.play(event.op, event.at)
+        )
+          return Rehearsal.fresh();
+        last = event.at;
+      }
+      return engine;
+    }
+    return Rehearsal.fresh();
+  }
+  private static fresh() {
+    writeSession(demoKey(), null);
+    return new Rehearsal(
+      30,
+      0,
+      new URLSearchParams(location.search).get("mode") === "racing",
+    );
+  }
+  play(op: string, at = Date.now()) {
+    const { phase } = this.state;
+    if (phase === "finished") return false;
+    if (op === "hint" || op === "double" || op === "shield") {
+      this.usePower(op, at);
+    } else {
+      if (
+        op !== "advance" &&
+        op !== "pause" &&
+        op !== "resume" &&
+        op !== "skip"
+      )
+        return false;
+      if (op !== "advance" && phase !== "open") return false;
+      if ((op === "resume" && !this.frozen) || (op === "pause" && this.frozen))
+        return false;
+      this.control(op, at);
+    }
+    this.events.push({ op, at });
+    return true;
+  }
   private rounds = practiceSet();
   private started = 0;
   private frozen = 0;
   private answers: { ms: number; value: string[]; correct: boolean }[] = [];
   private state: State;
-  constructor(count: number, teamCount = 0, racing = false) {
+  constructor(
+    count: number,
+    teamCount = 0,
+    racing = false,
+    private seed = Math.floor(Math.random() * 4294967296),
+  ) {
+    this.randomState = seed;
     const board: Row[] = names.slice(0, count).map((name, i) => {
       const hero = CHARACTERS[i % CHARACTERS.length];
       return {
@@ -98,10 +195,10 @@ export class Rehearsal {
       board,
     };
   }
-  read(): State {
+  read(now = Date.now()): State {
     const s = this.state;
     if (s.phase !== "open") return s;
-    const elapsed = (this.frozen || performance.now()) - this.started;
+    const elapsed = (this.frozen || now) - this.started;
     return {
       ...s,
       paused: !!this.frozen,
@@ -114,8 +211,8 @@ export class Rehearsal {
     };
   }
   // The demo host can try powers for the first simulated runner.
-  usePower(power: Power) {
-    const s = this.read();
+  private usePower(power: Power, now: number) {
+    const s = this.read(now);
     if (
       !s.racing ||
       s.phase !== "open" ||
@@ -131,17 +228,18 @@ export class Rehearsal {
     if (power === "hint") {
       const wrong = s.q.options.filter((o) => !s.q.key.includes(o.id));
       this.state.eliminated = wrong.slice(0, 2).map((o) => o.id);
-      if (!this.answers[0].correct) this.answers[0].value = [wrong[2].id];
+      if (!this.answers[0].correct && wrong[2])
+        this.answers[0].value = [wrong[2].id];
     }
   }
-  control(op: string) {
-    const s = this.read();
+  private control(op: string, now: number) {
+    const s = this.read(now);
     if (op === "pause") {
-      this.frozen = performance.now();
+      this.frozen = now;
       return;
     }
     if (op === "resume") {
-      this.started += performance.now() - this.frozen;
+      this.started += now - this.frozen;
       this.frozen = 0;
       return;
     }
@@ -199,19 +297,19 @@ export class Rehearsal {
       this.state = { ...s, phase: "finished" };
       return;
     }
-    this.started = performance.now() + (idx === 0 ? 3000 : 0);
+    this.started = now + (idx === 0 ? 3000 : 0);
     const wrong = q.options.filter((o) => !q.key.includes(o.id));
     this.answers = s.board.map((_, i) => {
-      const correct = Math.random() < 0.68;
+      const correct = this.random() < 0.68;
       return {
         ms:
           s.racing && i === 0
             ? 6500
-            : Math.round(600 + Math.random() * q.seconds * 740),
+            : Math.round(600 + this.random() * q.seconds * 740),
         correct,
         value: correct
           ? q.key
-          : [wrong[Math.floor(Math.random() * wrong.length)].id],
+          : [wrong[Math.floor(this.random() * wrong.length)].id],
       };
     });
     this.state = {

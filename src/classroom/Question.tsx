@@ -1,4 +1,5 @@
 "use client";
+import { readDraft, writeDraft, type Draft } from "./recovery";
 import { DeleteAction } from "@/components/DeleteAction";
 import Smart from "./Smart";
 import { useEffect, useRef, useState } from "react";
@@ -163,12 +164,21 @@ export function Response({
   q,
   send,
   locked = false,
+  draft,
 }: {
+  draft?: Draft;
   q: Question;
   send: (v: string[]) => void;
   locked?: boolean;
 }) {
-  const [v, set] = useState<string[]>([]);
+  const [v, change] = useState<string[]>(() =>
+    draft ? readDraft(draft, q) : [],
+  );
+  const [saved, markSaved] = useState(v.some(Boolean));
+  function set(values: string[]) {
+    change(values);
+    if (draft) markSaved(writeDraft(draft, values));
+  }
   const puzzle = q.kind === "Puzzle",
     match = q.kind === "Matching",
     multi = q.kind === "Multiple select";
@@ -247,6 +257,13 @@ export function Response({
           ),
         )}
       </div>
+      {draft && v.some(Boolean) && (
+        <small role="status">
+          {saved
+            ? "Draft saved in this tab · Not submitted"
+            : "Draft unavailable after refresh · Not submitted"}
+        </small>
+      )}
       <button
         className="primary"
         disabled={!valid || locked}

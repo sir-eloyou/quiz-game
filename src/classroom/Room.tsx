@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Battle, TeamLabel } from "./Battle";
 import { Circuit, PowerBar } from "./Circuit";
+import { clearStaleDraft } from "./recovery";
 import { Rehearsal } from "./demo";
 import { SoundToggle } from "@/components/SoundToggle";
 import { useQuizSounds } from "@/lib/sounds";
@@ -154,13 +155,6 @@ export default function Room({
   demo?: boolean;
 }) {
   const simulation = useRef<Rehearsal | null>(null);
-  const [demoRace, toggleRace] = useState(false);
-  useEffect(() => {
-    if (demo && new URLSearchParams(location.search).get("mode") === "racing")
-      toggleRace(true);
-  }, [demo]);
-  const [demoTeams, changeDemo] = useState(0);
-  const [seats, resize] = useState(30);
   const [wide, project] = useState(false);
   const [queued, queue] = useState(false);
   useEffect(() => {
@@ -246,9 +240,9 @@ export default function Room({
   }
   useEffect(() => {
     if (demo) {
-      const engine = new Rehearsal(seats, demoTeams, demoRace);
+      const engine = Rehearsal.restore();
       simulation.current = engine;
-      const update = () => set(engine.read());
+      const update = () => set(simulation.current!.read());
       refresh.current = update;
       update();
       const timer = setInterval(update, 150);
@@ -275,6 +269,7 @@ export default function Room({
         if (stop) return;
         if (state.countdown) delay = Math.min(220, state.countdown + 25);
         else if (state.phase === "finished") delay = 30000;
+        if (student) clearStaleDraft(code, state);
         set(state);
         connected(true);
         warn("");
@@ -318,7 +313,13 @@ export default function Room({
       stop = true;
       clearTimeout(timer);
     };
-  }, [code, student, demo, seats, demoTeams, demoRace]);
+  }, [code, student, demo]);
+  function resetDemo(count: number, teams: number, racing: boolean) {
+    const engine = new Rehearsal(count, teams, racing);
+    simulation.current = engine;
+    engine.save();
+    set(engine.read());
+  }
   async function act(
     answer?: string[],
     op = "advance",
@@ -333,20 +334,18 @@ export default function Room({
     )
       return;
     if (demo) {
-      if (op === "racing") {
-        toggleRace(!!count);
+      const engine = simulation.current;
+      if (!engine || !s) return;
+      if (op === "racing" || op === "teams") {
+        resetDemo(
+          s.board.length,
+          op === "teams" ? count : (s.teamCount ?? 0),
+          op === "racing" ? !!count : !!s.racing,
+        );
         return;
       }
-      if (op === "power" && power) {
-        simulation.current?.usePower(power);
-        refresh.current();
-        return;
-      }
-      if (op === "teams") {
-        changeDemo(count);
-        return;
-      }
-      simulation.current?.control(op);
+      engine.play(op === "power" && power ? power : op);
+      engine.save();
       refresh.current();
       return;
     }
@@ -434,6 +433,11 @@ export default function Room({
           }
           finished={done}
         />
+        {demo && !lobby && !done && (
+          <button onClick={() => resetDemo(list.length, teamCount, !!s.racing)}>
+            Restart demo
+          </button>
+        )}
       </div>
       {!online && <p>Reconnecting…</p>}
       {error && <p role="alert">{error}</p>}
@@ -506,8 +510,8 @@ export default function Room({
                 {[30, 40, 50].map((n) => (
                   <button
                     key={n}
-                    aria-pressed={seats === n}
-                    onClick={() => resize(n)}
+                    aria-pressed={list.length === n}
+                    onClick={() => resetDemo(n, teamCount, !!s.racing)}
                   >
                     {n} players
                   </button>
@@ -698,7 +702,10 @@ export default function Room({
             </h2>
           )}
           {demo && (
-            <button className="primary" onClick={() => location.reload()}>
+            <button
+              className="primary"
+              onClick={() => resetDemo(list.length, teamCount, !!s.racing)}
+            >
               Play demo again
             </button>
           )}
@@ -750,7 +757,8 @@ export default function Room({
             <h2>Question skipped · No points or grades</h2>
           ) : open && mine && !mine.answered && left > 0 ? (
             <Response
-              key={s.idx + "-" + !!s.eliminated}
+              key={[code, s.mine, s.idx, !!s.eliminated].join(":")}
+              draft={{ code, seat: s.mine, idx: s.idx }}
               q={
                 s.eliminated
                   ? {
