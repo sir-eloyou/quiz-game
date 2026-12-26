@@ -510,7 +510,21 @@ function buildClips() {
     qTrack("Head",wt,[0,.32,.23,.25,.16].map(x=>[x,0,0])),
     yTrack("Character",wt,[0,-.06,0,-.03,0])
   ]);
-  const clips=[idle, cheer, topMove, win, wave, bow, dance, flip, sad];
+  // Alternating foot strikes with the opposite arm forward and a short flight phase.
+  const stride = Array.from({length:9},(_,i)=>i*.065);
+  const run = new THREE.AnimationClip("Run",.52,[
+    yTrack("Character",stride,[0,.065,.12,.05,0,.065,.12,.05,0]),
+    qTrack("Torso",stride,stride.map((_,i)=>[.23,.14*Math.cos(i*Math.PI/4),0])),
+    qTrack("Head",stride,stride.map((_,i)=>[-.12,-.26,.045*Math.cos(i*Math.PI/4)])),
+    ...[-1,1].flatMap(side=>{
+      const suffix=side<0?"L":"R";
+      return [
+        qTrack("Leg"+suffix,stride,stride.map((_,i)=>[side*.89*Math.cos(i*Math.PI/4),0,side*.12])),
+        qTrack("Arm"+suffix,stride,stride.map((_,i)=>[-.32-side*1.07*Math.cos(i*Math.PI/4),0,side*.38]))
+      ];
+    })
+  ]);
+  const clips=[run, idle, cheer, topMove, win, wave, bow, dance, flip, sad];
   for (const clip of clips) {
     const sway=clip===idle?.09:.26;
     for (const side of ["RibbonL","RibbonR"]) {

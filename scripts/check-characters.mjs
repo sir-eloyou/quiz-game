@@ -102,6 +102,7 @@ for (const id of IDS) {
     "Idle",
     "Cheer",
     "Top move",
+    "Run",
     "Wave",
     "Win",
     "Bow",

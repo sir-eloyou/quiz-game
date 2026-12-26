@@ -36,6 +36,7 @@ export type Question = {
   bank?: string[];
 };
 export type Quiz = {
+  racing?: boolean;
   teamCount?: number;
   id: string;
   title: string;
@@ -57,7 +58,9 @@ export type Group = {
   retiredIds?: string[];
   archived?: boolean;
 };
+export type Power = "double" | "shield" | "hint";
 export type Answer = {
+  power?: Power;
   value: string[];
   ms: number;
   points: number;
@@ -89,6 +92,10 @@ export type Row = Omit<Player, "answers" | "student"> & {
   last?: Answer;
 };
 export type State = {
+  racing?: boolean;
+  powers?: Partial<Record<Power, number>>;
+  eliminated?: string[];
+  distance?: number;
   teamCount?: number;
   profile?: import("./Studio").Profile | null;
   paused?: boolean;

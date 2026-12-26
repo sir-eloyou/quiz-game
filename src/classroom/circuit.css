@@ -1,0 +1,252 @@
+.desk .circuit {
+  min-width: 0;
+  padding: 16px;
+  border-radius: 24px;
+  border: 1px solid #8e82f9;
+  background:
+    radial-gradient(ellipse at top right, #543495, transparent 58%), #13112f;
+  box-shadow: 0 12px 35px #07062670;
+  color: white;
+}
+.circuit header,
+.circuit footer,
+.driver,
+.power-bar > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.circuit header {
+  justify-content: space-between;
+  margin: 0 4px 16px;
+}
+.desk .circuit header small {
+  letter-spacing: 0.16em;
+  font-size: 11px;
+  color: #67ffe0;
+  font-weight: 900;
+}
+.circuit header > b {
+  background: #ffdd63;
+  color: #281154;
+  padding: 6px 12px;
+  border-radius: 30px;
+  font-size: 14px;
+}
+.circuit footer {
+  justify-content: center;
+  margin-top: 10px;
+  font-weight: 800;
+  font-size: 14px;
+}
+.desk .circuit footer button {
+  min-width: 44px;
+  height: 44px;
+  font-size: 26px;
+}
+.lane {
+  --accent: #77e9ff;
+  border-radius: 13px;
+  overflow: hidden;
+  margin-top: 7px;
+  background: #292350;
+  border: 1px solid #ffffff21;
+}
+.lane:nth-of-type(1) {
+  --accent: #ffda53;
+}
+.lane:nth-of-type(3) {
+  --accent: #ff9c80;
+}
+.lane:nth-of-type(4) {
+  --accent: #88fbc6;
+}
+.lane:nth-of-type(5) {
+  --accent: #ff91d5;
+}
+.lane.my-lane {
+  border-color: #6dffe7;
+  box-shadow: 0 0 0 1px #6dffe7;
+}
+.driver {
+  font: 600 17px var(--font-display);
+  padding: 4px 12px;
+  background: #1c183b;
+}
+.driver strong {
+  flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.driver b {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.driver span,
+.driver em {
+  color: #6fffd4;
+  font-size: 14px;
+  font-style: normal;
+}
+.road {
+  position: relative;
+  height: 54px;
+  background:
+    repeating-linear-gradient(110deg, transparent 0 38px, #ffffff06 39px 53px),
+    linear-gradient(#413975, #332b62);
+}
+.road::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 22px;
+  width: 16px;
+  background: repeating-conic-gradient(#fcf7ff 0 25%, #191232 0 50%) 0 0/16px
+    16px;
+  opacity: 0.85;
+}
+.course {
+  position: absolute;
+  inset: 0 32px;
+}
+.course::before {
+  content: "";
+  position: absolute;
+  bottom: 9px;
+  width: 100%;
+  border-bottom: 2px dashed #c2baff66;
+}
+.course i {
+  position: absolute;
+  bottom: 9px;
+  height: 4px;
+  border-radius: 6px;
+  background: var(--accent);
+  width: var(--to);
+  box-shadow: 0 0 10px var(--accent);
+}
+.runner {
+  position: absolute;
+  width: 64px;
+  bottom: -2px;
+  left: var(--to);
+  transform: translateX(-50%);
+  z-index: 1;
+  filter: drop-shadow(0 3px 2px #160b3d9e);
+}
+
+.power-bar {
+  background: #1a1539;
+  border: 1px solid #8172cf;
+  border-radius: 20px;
+  padding: 14px;
+}
+.power-bar > div {
+  margin: 9px 0;
+  gap: 6px;
+}
+.desk .power-bar button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 8px 4px;
+  font-size: 14px;
+  min-width: 0;
+}
+.power-bar button b {
+  font: 700 22px var(--font-display);
+  color: #ffda53;
+}
+.desk .power-bar button[aria-pressed="true"] {
+  opacity: 1;
+  background: #5237ac;
+  border-color: #80ffdd;
+}
+.desk .victory {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(
+    ellipse at 50% 28%,
+    #7440ce,
+    #281957 58%,
+    #181234
+  );
+}
+.victory::before,
+.victory::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#fff7a854, transparent 77%);
+  clip-path: polygon(10% 0, 14% 0, 78% 94%, 36% 94%);
+  transform-origin: 12% 0;
+}
+.victory::after {
+  transform: scaleX(-1);
+  transform-origin: center;
+}
+.victory .podium > div:nth-child(2) {
+  filter: drop-shadow(0 0 14px #ffde633e);
+}
+.desk .winner-title {
+  color: #ffdc63;
+  font: 700 clamp(24px, 4vw, 42px) var(--font-display);
+}
+@media (max-width: 520px) {
+  .desk .circuit {
+    padding: 10px;
+  }
+  .driver {
+    gap: 6px;
+    font-size: 15px;
+  }
+  .driver span {
+    font-size: 12px;
+  }
+  .power-bar {
+    padding: 9px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .runner {
+    animation: sprint 1.8s 0.25s both;
+  }
+  .course i {
+    animation: trail 1.8s 0.25s both;
+  }
+  .victory::before {
+    animation: scan 3s ease-in-out infinite alternate;
+  }
+  .winner-title {
+    animation: pop-in 0.65s 2.4s both;
+  }
+}
+@keyframes sprint {
+  from {
+    left: var(--from);
+  }
+  to {
+    left: var(--to);
+  }
+}
+@keyframes trail {
+  from {
+    width: var(--from);
+  }
+  to {
+    width: var(--to);
+  }
+}
+@keyframes scan {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(13deg);
+  }
+}

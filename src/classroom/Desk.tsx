@@ -552,6 +552,7 @@ export default function Desk({
                 </small>
                 <h2>{g.quiz.title}</h2>
                 {g.players.length} players · {g.phase}
+                {g.quiz.racing && " · Racing Mode"}
                 {g.quiz.teamCount ? " · " + g.quiz.teamCount + " teams" : ""}
               </div>
               {g.phase !== "finished" && (

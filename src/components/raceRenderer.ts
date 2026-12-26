@@ -186,11 +186,22 @@ export function mount(
           const still = reduced.matches,
             t = (now - start) / 1000,
             phase = t + rank * 0.73;
-          const delay = podium ? (2 - rank) * 1.25 : 0.15 + (rank % 5) * 0.27;
+          const delay =
+            event === "Run"
+              ? 0
+              : podium
+                ? (2 - rank) * 1.25
+                : 0.15 + (rank % 5) * 0.27;
           const time = t - delay;
           const tap = manual();
           const duration =
-            event === "Top move" ? 3 : event === "Cheer" ? 1.5 : 1.2;
+            event === "Run"
+              ? 2
+              : event === "Top move"
+                ? 3
+                : event === "Cheer"
+                  ? 1.5
+                  : 1.2;
           const clip = still
             ? "Idle"
             : tap !== "Idle"
@@ -219,7 +230,8 @@ export function mount(
             eyes.scale.y = still
               ? 1
               : T.MathUtils.clamp(Math.abs((phase % 3.7) - 3.46) * 10, 0.06, 1);
-          pivot.rotation.y = still ? 0 : 0.22 * Math.sin(phase * 1.6);
+          pivot.rotation.y =
+            clip === "Run" ? 1.18 : still ? 0 : 0.22 * Math.sin(phase * 1.6);
           pivot.position.y = still ? 0 : 0.025 * Math.sin(phase * 3.2);
           const jump = ["Top move", "Win", "Cheer", "Backflip"].includes(clip);
           camera.position.set(

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Battle, TeamLabel } from "./Battle";
+import { Circuit, PowerBar } from "./Circuit";
 import { Rehearsal } from "./demo";
 import { SoundToggle } from "@/components/SoundToggle";
 import { useQuizSounds } from "@/lib/sounds";
@@ -9,7 +10,14 @@ import { RaceHero } from "@/components/RaceHero";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
 import { Studio, Progress } from "./Studio";
 import { HeroModel } from "@/components/CharacterPicker";
-import { describe, rpc, graded, type State, type Row } from "./model";
+import {
+  describe,
+  rpc,
+  graded,
+  type Power,
+  type State,
+  type Row,
+} from "./model";
 import { Response, Picture } from "./Question";
 function Count({ from, to }: { from: number; to: number }) {
   const [n, set] = useState(from);
@@ -146,6 +154,11 @@ export default function Room({
   demo?: boolean;
 }) {
   const simulation = useRef<Rehearsal | null>(null);
+  const [demoRace, toggleRace] = useState(false);
+  useEffect(() => {
+    if (demo && new URLSearchParams(location.search).get("mode") === "racing")
+      toggleRace(true);
+  }, [demo]);
   const [demoTeams, changeDemo] = useState(0);
   const [seats, resize] = useState(30);
   const [wide, project] = useState(false);
@@ -233,7 +246,7 @@ export default function Room({
   }
   useEffect(() => {
     if (demo) {
-      const engine = new Rehearsal(seats, demoTeams);
+      const engine = new Rehearsal(seats, demoTeams, demoRace);
       simulation.current = engine;
       const update = () => set(engine.read());
       refresh.current = update;
@@ -305,8 +318,13 @@ export default function Room({
       stop = true;
       clearTimeout(timer);
     };
-  }, [code, student, demo, seats, demoTeams]);
-  async function act(answer?: string[], op = "advance", count = 0) {
+  }, [code, student, demo, seats, demoTeams, demoRace]);
+  async function act(
+    answer?: string[],
+    op = "advance",
+    count = 0,
+    power?: Power,
+  ) {
     if (
       op === "skip" &&
       !confirm(
@@ -315,6 +333,15 @@ export default function Room({
     )
       return;
     if (demo) {
+      if (op === "racing") {
+        toggleRace(!!count);
+        return;
+      }
+      if (op === "power" && power) {
+        simulation.current?.usePower(power);
+        refresh.current();
+        return;
+      }
       if (op === "teams") {
         changeDemo(count);
         return;
@@ -326,7 +353,14 @@ export default function Room({
     if (!s || pending || (answer && (s.paused || queued))) return;
     busy(true);
     warn("");
-    const data = { idx: s.idx, phase: s.phase, answer, count, countdown: true };
+    const data = {
+      idx: s.idx,
+      phase: s.phase,
+      answer,
+      count,
+      power,
+      countdown: true,
+    };
     try {
       if (answer) {
         queue(true);
@@ -368,7 +402,9 @@ export default function Room({
       className={
         "desk stack show-room" +
         (wide ? " projector" : "") +
-        (s.host && !open && !lobby ? " results-stage" : "")
+        (s.host && !lobby && (!open || (s.racing && !s.countdown))
+          ? " results-stage"
+          : "")
       }
     >
       <div className="line">
@@ -442,6 +478,9 @@ export default function Room({
           mine={s.mine}
         />
       )}
+      {s.racing && s.phase === "reveal" && (
+        <Circuit key={s.idx} s={s} list={list} />
+      )}
       {s.countdown ? (
         <div className="count-in center sheet" role="status">
           <p>Get ready</p>
@@ -494,6 +533,35 @@ export default function Room({
           <p>
             {list.length} ready · {s.total} questions
           </p>
+          {s.host && (
+            <div className="team-options">
+              <strong>Play style</strong>
+              <div className="line" role="group" aria-label="Play style">
+                {["Classic", "Racing Mode"].map((mode, n) => (
+                  <button
+                    key={mode}
+                    disabled={pending}
+                    aria-pressed={!!s.racing === !!n}
+                    onClick={() => act(undefined, "racing", n)}
+                  >
+                    {mode}
+                  </button>
+                ))}
+              </div>
+              <p>
+                {s.racing
+                  ? "Race after each reveal. Power-ups change game points. Grades still use accuracy."
+                  : "Standard scoring without power-ups."}
+              </p>
+            </div>
+          )}
+          {s.racing && (
+            <p className="gold">
+              Double points · Streak shield · Remove two wrong options
+              <br />
+              Once each per game, one per question.
+            </p>
+          )}
           {s.host && (
             <div className="team-options">
               <strong>Game mode</strong>
@@ -565,7 +633,9 @@ export default function Room({
           </div>
         </section>
       ) : done ? (
-        <section className="sheet center stack">
+        <section
+          className={"sheet center stack" + (s.racing ? " victory" : "")}
+        >
           <div className="confetti" aria-hidden>
             {Array.from({ length: 42 }, (_, i) => (
               <i
@@ -580,7 +650,18 @@ export default function Room({
               />
             ))}
           </div>
-          <h1>{teamCount ? "Individual podium" : "Class champions"}</h1>
+          <h1>
+            {s.racing
+              ? "Grand Prix podium"
+              : teamCount
+                ? "Individual podium"
+                : "Class champions"}
+          </h1>
+          {s.racing && list[0] && (
+            <div className="winner-title">
+              {list[0].name} wins · {list[0].score.toLocaleString()} pts
+            </div>
+          )}
           {mine && <a href={"/student?code=" + code}>View my quiz history →</a>}
           {s.profile && <Progress profile={s.profile} />}
           <div className="podium">
@@ -644,13 +725,42 @@ export default function Room({
           {queued && open && !mine?.answered && (
             <p role="status">Waiting for confirmation… Keep this tab open.</p>
           )}
+          {s.racing && open && (
+            <b className="gold">
+              Grand Prix · Lap {s.idx + 1} of {s.total}
+            </b>
+          )}
           {open && <progress max={q.seconds * 1000} value={left} />}
+          {open && s.racing && graded(q) && (demo || mine) && left > 0 && (
+            <PowerBar
+              demo={demo}
+              s={s}
+              locked={
+                !!(
+                  pending ||
+                  queued ||
+                  s.paused ||
+                  (demo ? s.board[0]?.answered : mine?.answered)
+                )
+              }
+              use={(power) => act(undefined, "power", 0, power)}
+            />
+          )}
           {q.skipped ? (
             <h2>Question skipped · No points or grades</h2>
           ) : open && mine && !mine.answered && left > 0 ? (
             <Response
-              key={s.idx}
-              q={q}
+              key={s.idx + "-" + !!s.eliminated}
+              q={
+                s.eliminated
+                  ? {
+                      ...q,
+                      options: q.options.filter(
+                        (o) => !s.eliminated?.includes(o.id),
+                      ),
+                    }
+                  : q
+              }
               send={act}
               locked={pending || queued || s.paused}
             />
@@ -671,44 +781,48 @@ export default function Room({
               ) : (
                 <>
                   <div className="choices">
-                    {q.options.map((o, i) => (
-                      <div className="answer" key={o.id}>
-                        {o.image && (
-                          <img src={o.image} alt={"Choice " + (i + 1)} />
-                        )}
-                        {o.text}{" "}
-                        {!open &&
-                          (q.kind === "Matching"
-                            ? " ↔ " + o.match
-                            : q.kind === "Puzzle"
-                              ? " · #" + (q.key.indexOf(o.id) + 1)
-                              : q.key.includes(o.id)
-                                ? "✓"
-                                : "")}
-                        {!open &&
-                          s.host &&
-                          !["Matching", "Puzzle"].includes(q.kind) && (
-                            <div className="vote-bar">
-                              <i
-                                style={{
-                                  width:
-                                    (100 * (counts.get(o.id) || 0)) /
-                                      Math.max(1, voted) +
-                                    "%",
-                                }}
-                              />
-                              <strong>
-                                {counts.get(o.id) || 0} votes ·{" "}
-                                {Math.round(
-                                  (100 * (counts.get(o.id) || 0)) /
-                                    Math.max(1, voted),
-                                )}
-                                %
-                              </strong>
-                            </div>
+                    {q.options
+                      .filter(
+                        (o) => !demo || !open || !s.eliminated?.includes(o.id),
+                      )
+                      .map((o, i) => (
+                        <div className="answer" key={o.id}>
+                          {o.image && (
+                            <img src={o.image} alt={"Choice " + (i + 1)} />
                           )}
-                      </div>
-                    ))}
+                          {o.text}{" "}
+                          {!open &&
+                            (q.kind === "Matching"
+                              ? " ↔ " + o.match
+                              : q.kind === "Puzzle"
+                                ? " · #" + (q.key.indexOf(o.id) + 1)
+                                : q.key.includes(o.id)
+                                  ? "✓"
+                                  : "")}
+                          {!open &&
+                            s.host &&
+                            !["Matching", "Puzzle"].includes(q.kind) && (
+                              <div className="vote-bar">
+                                <i
+                                  style={{
+                                    width:
+                                      (100 * (counts.get(o.id) || 0)) /
+                                        Math.max(1, voted) +
+                                      "%",
+                                  }}
+                                />
+                                <strong>
+                                  {counts.get(o.id) || 0} votes ·{" "}
+                                  {Math.round(
+                                    (100 * (counts.get(o.id) || 0)) /
+                                      Math.max(1, voted),
+                                  )}
+                                  %
+                                </strong>
+                              </div>
+                            )}
+                        </div>
+                      ))}
                   </div>
                   {!open && (
                     <>
@@ -753,6 +867,10 @@ export default function Room({
                                   ? "Correct! +" + mine.last.points
                                   : "Try again next round"}
                           </h2>
+                          {mine.last?.power === "shield" &&
+                            mine.last.correct === false && (
+                              <b>Shield saved your streak</b>
+                            )}
                           <p>
                             {describe(q, mine.last?.value)} · #{index + 1}{" "}
                             {up > 0 && "↑ " + up} · {mine.score} points ·{" "}
@@ -774,7 +892,12 @@ export default function Room({
           )}
         </section>
       )}
-      {!lobby && !open && <Standings key={s.idx + "-" + s.phase} s={s} />}
+      {s.host && open && !s.countdown && s.racing && (
+        <Circuit key={"grid" + s.idx} s={s} list={list} />
+      )}
+      {!lobby && !open && (!s.racing || done) && (
+        <Standings key={s.idx + "-" + s.phase} s={s} />
+      )}
     </main>
   );
 }

@@ -1,5 +1,12 @@
 import { CHARACTERS, CHARACTER_ITEMS } from "@/lib/characters";
-import { option, question, type Question, type State, type Row } from "./model";
+import {
+  option,
+  question,
+  type Power,
+  type Question,
+  type State,
+  type Row,
+} from "./model";
 
 const names =
   "Ari Bea Ciro Dara Eli Finn Gio Hana Ivo Jas Kai Lila Max Nia Oli Pia Quin Rio Sam Tala Uno Val Wes Xia Yuki Zia Nico Joy Rae Cole Dani Luc Una Theo Tess Lina Cy Jade Luis Chai Isla Jean Gab Mimi Noah Ace Leo Ash Nicolette Alex".split(
@@ -57,7 +64,7 @@ export class Rehearsal {
   private frozen = 0;
   private answers: { ms: number; value: string[]; correct: boolean }[] = [];
   private state: State;
-  constructor(count: number, teamCount = 0) {
+  constructor(count: number, teamCount = 0, racing = false) {
     const board: Row[] = names.slice(0, count).map((name, i) => {
       const hero = CHARACTERS[i % CHARACTERS.length];
       return {
@@ -77,6 +84,9 @@ export class Rehearsal {
     });
     this.state = {
       host: true,
+      racing,
+      distance: this.rounds.length * 1000,
+      powers: {},
       teamCount,
       mine: "",
       idx: -1,
@@ -103,6 +113,27 @@ export class Rehearsal {
       })),
     };
   }
+  // The demo host can try powers for the first simulated runner.
+  usePower(power: Power) {
+    const s = this.read();
+    if (
+      !s.racing ||
+      s.phase !== "open" ||
+      s.paused ||
+      s.countdown ||
+      !s.left ||
+      s.board[0].answered ||
+      s.powers?.[power] !== undefined ||
+      Object.values(s.powers || {}).includes(s.idx)
+    )
+      return;
+    this.state.powers = { ...s.powers, [power]: s.idx };
+    if (power === "hint") {
+      const wrong = s.q.options.filter((o) => !s.q.key.includes(o.id));
+      this.state.eliminated = wrong.slice(0, 2).map((o) => o.id);
+      if (!this.answers[0].correct) this.answers[0].value = [wrong[2].id];
+    }
+  }
   control(op: string) {
     const s = this.read();
     if (op === "pause") {
@@ -120,21 +151,43 @@ export class Rehearsal {
       this.state = {
         ...s,
         paused: false,
+        powers: skip
+          ? Object.fromEntries(
+              Object.entries(s.powers || {}).filter(([, idx]) => idx !== s.idx),
+            )
+          : s.powers,
+        eliminated: undefined,
         phase: "reveal",
         q: { ...s.q, skipped: skip },
         board: s.board.map((p, i) => {
           if (skip) return { ...p, answered: false };
           if (!p.answered) return { ...p, streak: 0 };
           const a = this.answers[i];
+          const power = s.racing
+            ? i === 0
+              ? (Object.keys(s.powers || {}) as Power[]).find(
+                  (k) => s.powers?.[k] === s.idx,
+                )
+              : s.idx === i % 5
+                ? "double"
+                : s.idx === (i + 1) % 5
+                  ? "shield"
+                  : undefined
+            : undefined;
           const points = a.correct
-            ? Math.round(1000 - (500 * a.ms) / (s.q.seconds * 1000))
+            ? Math.round(1000 - (500 * a.ms) / (s.q.seconds * 1000)) *
+              (power === "double" ? 2 : 1)
             : 0;
-          const streak = a.correct ? p.streak + 1 : 0;
+          const streak = a.correct
+            ? p.streak + 1
+            : power === "shield"
+              ? p.streak
+              : 0;
           return {
             ...p,
             score: p.score + points,
             streak,
-            last: { ...a, points, streak },
+            last: { ...a, points, streak, power },
           };
         }),
       };
@@ -148,10 +201,13 @@ export class Rehearsal {
     }
     this.started = performance.now() + (idx === 0 ? 3000 : 0);
     const wrong = q.options.filter((o) => !q.key.includes(o.id));
-    this.answers = s.board.map(() => {
+    this.answers = s.board.map((_, i) => {
       const correct = Math.random() < 0.68;
       return {
-        ms: Math.round(600 + Math.random() * q.seconds * 740),
+        ms:
+          s.racing && i === 0
+            ? 6500
+            : Math.round(600 + Math.random() * q.seconds * 740),
         correct,
         value: correct
           ? q.key

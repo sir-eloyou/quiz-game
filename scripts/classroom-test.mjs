@@ -51,6 +51,9 @@ await db.exec(
     "utf8",
   ),
 );
+await db.exec(
+  readFileSync("supabase/migrations/20261226120000_quiz_racing.sql", "utf8"),
+);
 const as = (uid) =>
   db.exec(`set role ${uid ? "authenticated" : "anon"}; set test.uid='${uid}'`);
 const rpc = async (op, args) =>
@@ -109,6 +112,85 @@ const join = {
   look: { characterId: "fox", color: "red", item: "none" },
 };
 assert.ok((await rpc("join", { ...join, pin: "000000" })).error);
+await as(teacher);
+// Isolate racing rewards from the grade and XP fixtures below.
+const raceClass = crypto.randomUUID();
+await rpc("roster", {
+  id: raceClass,
+  name: "Circuit",
+  students: [{ id: "001", name: "Runner" }],
+  pins: [{ id: "001", pin: "123456" }],
+});
+const lap = {
+  ...quiz.questions[9],
+  options: ["a", "b", "c", "d"].map((id) => ({ id, text: id })),
+};
+const raceCode = await rpc("host", {
+  classId: raceClass,
+  quiz: { ...quiz, questions: [lap, lap, lap, lap, quiz.questions[4]] },
+});
+const mode = { code: raceCode, count: 1 };
+await as(other);
+await assert.rejects(rpc("racing", mode));
+await as("");
+const racer = {
+  code: raceCode,
+  token: await rpc("join", { ...join, code: raceCode }),
+};
+const power = (idx, power) => rpc("power", { ...racer, idx, power });
+await assert.rejects(rpc("racing", { ...mode, token: racer.token }));
+await as(teacher);
+await rpc("racing", mode);
+const step = async (phase, idx, op = "advance") => {
+  await as(teacher);
+  await rpc(op, { code: raceCode, phase, idx });
+  await as("");
+};
+await step("lobby", -1);
+await as(teacher);
+await assert.rejects(rpc("racing", { ...mode, count: 0 }));
+await as("");
+await assert.rejects(power(0, "fake"));
+await assert.rejects(
+  rpc("power", { ...racer, token: "wrong", idx: 0, power: "double" }),
+);
+await power(0, "double");
+await assert.rejects(power(0, "hint"));
+await rpc("answer", { ...racer, idx: 0, answer: ["a"] });
+assert.equal((await rpc("state", racer)).board[0].score, 0);
+await step("open", 0);
+assert.equal((await rpc("state", racer)).board[0].score, 2000);
+await step("reveal", 0);
+await assert.rejects(power(1, "double"));
+await power(1, "shield");
+await rpc("answer", { ...racer, idx: 1, answer: ["b"] });
+await step("open", 1);
+const shielded = (await rpc("state", racer)).board[0];
+assert.equal(shielded.last.correct, false);
+assert.equal(shielded.streak, 1);
+assert.equal(shielded.score, 2000);
+await step("reveal", 1);
+await power(2, "hint");
+const hint = await rpc("state", racer);
+assert.equal(hint.eliminated.length, 2);
+assert.ok(!hint.eliminated.includes("a") && !hint.q.key);
+assert.deepEqual((await rpc("state", racer)).eliminated, hint.eliminated);
+await as(teacher);
+assert.equal((await rpc("state", { code: raceCode })).eliminated, null);
+await step("open", 2, "skip");
+await step("reveal", 2);
+await power(3, "hint");
+await step("open", 3);
+await step("reveal", 3);
+await assert.rejects(power(4, "hint"));
+await step("open", 4);
+await step("reveal", 4);
+assert.equal((await rpc("state", racer)).phase, "finished");
+console.log(
+  "Racing passed: host control, isolation, once-only powers, score, shield, hint privacy and skip refund",
+);
+await as(teacher);
+await as("");
 const token = await rpc("join", join);
 assert.equal(await rpc("join", join), token);
 for (let idx = 0; idx < 10; idx++) {
@@ -116,6 +198,8 @@ for (let idx = 0; idx < 10; idx++) {
   await rpc("advance", { code, phase: idx ? "reveal" : "lobby", idx: idx - 1 });
   await as("");
   const state = await rpc("state", { code, token });
+  if (idx === 0)
+    await assert.rejects(rpc("power", { code, token, idx, power: "double" }));
   assert.ok(
     !JSON.stringify(state).includes("hidden") &&
       !state.q.key &&

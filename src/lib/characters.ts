@@ -132,5 +132,5 @@ export function characterDefaultColor(id: CharacterId): CharacterColorId {
 }
 
 export function characterModelUrl(id: CharacterId): string {
-  return `/characters/${id}.glb?v=5`;
+  return `/characters/${id}.glb?v=6`;
 }
