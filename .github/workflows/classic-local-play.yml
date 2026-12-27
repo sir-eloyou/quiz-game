@@ -1,0 +1,31 @@
+name: Classic no-room play styles
+on:
+  push:
+    branches: ['feature/classic-local-play']
+  pull_request:
+    paths: ['src/components/LocalQuizPlayer.tsx', 'src/lib/local-play.ts', 'src/app/quizzes/**', 'src/app/demo/local-play/**', 'scripts/local-play*']
+permissions:
+  contents: read
+jobs:
+  local-play:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - run: npm install --ignore-scripts
+      - run: node --test scripts/local-play.test.mjs
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/quiz-play.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/demo/local-play >/dev/null && break; sleep 2; done
+          node scripts/local-play-ui.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: Local-play-style-UI
+          path: local-play-*.png
