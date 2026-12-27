@@ -104,6 +104,7 @@ try {
   await tug.close();
 
   const page = await open("/demo?mode=classic", 1280);
+  await click(page, "Game Show");
   await click(page, "Music off");
   await wait(page, "loop");
   await click(page, "Automatic round focus on");
@@ -114,6 +115,7 @@ try {
   await click(page, "Resume");
   for (let i = 0; i < 5; i++) {
     if (i === 4) {
+      await page.getByRole("button", {name: "Pause"}).waitFor();
       await click(page, "Automatic round focus off");
       await wait(page, "tick");
     }
@@ -121,6 +123,8 @@ try {
     if (i < 4) await click(page, "Next question");
   }
   const board = page.locator(".rank-ceremony[open]");
+  await page.locator(".show-recap[open] .show-bar").first().waitFor();
+  await click(page.locator(".show-recap"), "Show leaderboard");
   await board.waitFor();
   await wait(page, "board");
   await board.locator(".rank-signal").waitFor();
@@ -158,6 +162,7 @@ try {
   await wait(page, "victory", "stop");
   await click(cinema, "Return to results");
   const previous = await starts(page);
+  await page.locator(".show-awards").waitFor();
   await click(page, "Replay podium");
   await click(cinema, "Skip reveal");
   await click(cinema, "Return to results");

@@ -193,7 +193,7 @@ export function RoundShow({ s, next }: { s: State; next: () => void }) {
             ) : (
               q.options.map((o, i) => {
                 const n = voters.filter((p) =>
-                  p.last?.value.includes(o.id),
+                  p.last?.value?.includes(o.id),
                 ).length;
                 return (
                   <div
@@ -240,7 +240,7 @@ export function RoundShow({ s, next }: { s: State; next: () => void }) {
             )}
           </>
         )}
-        <button className="primary" autoFocus onClick={next}>
+        <button className="primary" autoFocus onClick={locked ? () => setLocked(false) : next}>
           {locked
             ? "Skip suspense"
             : s.arena === "tug"
