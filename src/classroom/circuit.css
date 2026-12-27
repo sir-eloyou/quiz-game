@@ -92,7 +92,7 @@
 }
 .road {
   position: relative;
-  height: 54px;
+  height: 76px;
   background:
     repeating-linear-gradient(110deg, transparent 0 38px, #ffffff06 39px 53px),
     linear-gradient(#413975, #332b62);
@@ -110,7 +110,7 @@
 }
 .course {
   position: absolute;
-  inset: 0 32px;
+  inset: 0 36px;
 }
 .course::before {
   content: "";
@@ -131,7 +131,7 @@
 .runner {
   position: absolute;
   width: 64px;
-  bottom: -2px;
+  bottom: 4px;
   left: var(--to);
   transform: translateX(-50%);
   z-index: 1;
@@ -250,3 +250,10 @@
     transform: rotate(13deg);
   }
 }
+
+/* Same lane artwork and centered, non-clipping runner in room-free practice. */
+.local-race-road { margin-top:12px; overflow:hidden; border-radius:13px; --accent:#77e9ff; }
+.road .runner > .race-hero { background:transparent; box-shadow:none; border:0; }
+.local-race-road .runner {transition:left .6s ease-out; animation:none;}
+.local-race-road .course i {transition:width .6s ease-out; animation:none;}
+@media(prefers-reduced-motion:reduce){.local-race-road .runner,.local-race-road .course i {transition:none;}}

@@ -1,0 +1,30 @@
+name: Transparent arena visual regression
+on:
+  pull_request:
+    paths: ['src/classroom/**','src/components/RaceHero.tsx','src/components/raceRenderer.ts','src/components/LocalQuizPlayer.tsx','src/app/globals.css','scripts/arena-visual.test.mjs','.github/workflows/arena-visual.yml']
+permissions:
+  contents: read
+jobs:
+  arena:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - run: npm install --ignore-scripts
+      - run: node --test scripts/local-play.test.mjs
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/quiz-arena.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/demo/local-play >/dev/null && break; sleep 2; done
+          node scripts/arena-visual.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Arena-before-and-after
+          path: arena-visual/
