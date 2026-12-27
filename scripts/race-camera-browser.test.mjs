@@ -107,6 +107,10 @@ try{
   if(baseline)await dismissCeremony(page);else {await page.waitForTimeout(1900);assert.equal(await page.locator("dialog.rank-ceremony").count(),0)}
  }
  if(!baseline){
+  // The followed racer remains selected across rank changes. The original leader
+  // may not be the eventual winner, so explicitly select the final actual leader.
+  await track.getByLabel("Follow racer",{exact:true}).selectOption({index:0});
+  await track.getByText("Ranks 1–5 of 30",{exact:true}).waitFor();
   await page.waitForFunction(()=>document.querySelector('.lane[data-rank="1"] .race-window')?.getAttribute("data-crossed")==="true");
   await page.waitForTimeout(1750);
   const crossed=await track.locator('.lane:has(.race-window[data-crossed="true"])').evaluateAll(rows=>rows.map(row=>({rank:Number(row.getAttribute("data-rank")),score:row.querySelector(".driver b:last-child")?.textContent})));
