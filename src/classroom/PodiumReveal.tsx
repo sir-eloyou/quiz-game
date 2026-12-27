@@ -33,23 +33,19 @@ export function PodiumReveal({players,animate,onChampion,onStart,onComplete}:{pl
     try{if(!d.open)d.showModal();}catch{setRevealed(count);setModal(false);ended.current=true;callbacks.current.onComplete();return;}
     callbacks.current.onStart();setModal(true);setRevealed(0);setActive(null);
     const media=matchMedia("(prefers-reduced-motion: reduce)");
-    const resize=()=>setSize(Math.floor(Math.max(72,Math.min(450,(innerWidth-42)/3,innerHeight*.46))));
+    const resize=()=>setSize(Math.floor(Math.max(72,Math.min(420,(innerWidth-42)/3,innerHeight*.40))));
     resize();window.addEventListener("resize",resize);
     const reduced=()=>{if(media.matches)finishNow();};
-    if(media.matches)finishNow();else setStill(false);
+    if(media.matches)finishNow();else{
+      setStill(false);
+      order.forEach((rank,index)=>{
+        timers.current.push(setTimeout(()=>{setActive(rank);setRevealed(index+1);if(rank===0)announceChampion();},160+index*REVEAL_STEP));
+      });
+      timers.current.push(setTimeout(()=>setActive(null),160+count*REVEAL_STEP));
+    }
     media.addEventListener("change",reduced);
     return()=>{clear();window.removeEventListener("resize",resize);media.removeEventListener("change",reduced);if(d.open)d.close();};
   },[count,animate,replay]);
-  // Schedule only one stage at a time, after the previous state has committed.
-  // Browser rendering under load cannot batch several independent reveal timers.
-  useEffect(()=>{
-    if(!modal||still||ended.current)return;
-    const t=setTimeout(()=>{
-      if(revealed>=count){setActive(null);return;}
-      const rank=order[revealed];setActive(rank);setRevealed(revealed+1);if(rank===0)announceChampion();
-    },revealed===0?1800:REVEAL_STEP);
-    timers.current.push(t);return()=>clearTimeout(t);
-  },[modal,revealed,still,count,replay]);
   const complete=revealed>=count,visible=new Set(order.slice(0,revealed)),champion=players[0];
   const displayRank=active??order[Math.max(0,revealed-1)];
   const heading=!count?"No players finished":complete?(hasEqualScore(players,0)?"Joint highest score":champion.name+" wins!"):revealed?"Rank "+(displayRank+1)+": "+players[displayRank].name:"And the champions are…";
@@ -59,7 +55,7 @@ export function PodiumReveal({players,animate,onChampion,onStart,onComplete}:{pl
         const p=players[i],shown=inModal?visible.has(i):true,heroSize=Math.round(size*(i===0 ? 1 : i===1 ? .91 : .84));
         return <div key={p.id} className="reveal-podium-seat" data-visible={shown} data-rank={i+1}>
           <div className="podium-hero-space" style={inModal?{height:heroSize+(i===0?Math.min(98,Math.max(48,size*.25)):0)}:undefined}>
-            {inModal?<div className="direct-podium-pop" data-shown={shown} data-still={still} aria-hidden={!shown} inert={!shown}>{i===0&&<Trophy/>}<CharacterAvatar {...p.look} size={heroSize} clip={shown?(i===0?"Win":i===1?"Cheer":"Dance"):"Idle"} loop={false} className="direct-podium-character"/></div>:shown?<>{i===0&&<Trophy/>}<RaceHero look={p.look} rank={i} podium size={i?86:108} celebrate={i===0?"Win":i===1?"Cheer":"Dance"}/></>:null}
+            {shown?(inModal?<div className="direct-podium-pop" data-still={still}>{i===0&&<Trophy/>}<CharacterAvatar {...p.look} size={heroSize} clip={i===0?"Win":i===1?"Cheer":"Dance"} loop={false} className="direct-podium-character"/></div>:<>{i===0&&<Trophy/>}<RaceHero look={p.look} rank={i} podium size={i?86:108} celebrate={i===0?"Win":i===1?"Cheer":"Dance"}/></>):null}
           </div>
           <b className="podium-player-name">{shown?p.name:""}</b>
           <div className="podium-pedestal" style={{height:inModal?undefined:122-i*25}}>#{i+1}{shown&&<><br/>{p.score.toLocaleString()}{hasEqualScore(players,i)&&<small>Equal score</small>}</>}</div>

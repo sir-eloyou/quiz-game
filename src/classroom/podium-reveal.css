@@ -27,15 +27,15 @@
 .desk .podium-cinema .direct-podium{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));width:min(100%,1400px);gap:clamp(4px,1vw,16px);align-items:end;flex:none;z-index:3}
 .desk .podium-cinema .direct-podium .reveal-podium-seat{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:100%;min-width:0;opacity:1!important;animation:none!important;gap:6px}
 .podium-cinema .direct-podium .podium-hero-space{width:100%;display:flex;justify-content:center;align-items:flex-end;overflow:visible}
-.direct-podium-pop{display:flex;flex-direction:column;align-items:center;transform-origin:bottom center}
-.direct-podium-pop[data-shown=false]{opacity:0;pointer-events:none}.direct-podium-pop[data-shown=true]{animation:direct-hero-in .65s cubic-bezier(.16,.85,.2,1) both}.direct-podium-pop[data-still=true]{animation:none!important}
+.direct-podium-pop{display:flex;flex-direction:column;align-items:center;animation:direct-hero-in .65s cubic-bezier(.16,.85,.2,1) both;transform-origin:bottom center}
+.direct-podium-pop[data-still=true]{animation:none!important}
 .direct-podium-character{flex:none;background:transparent!important;border:0!important;box-shadow:none!important}
 .direct-podium-character :is(canvas,svg){background:transparent!important}
 .direct-podium .podium-trophy{display:block;width:clamp(48px,9vw,98px);height:clamp(48px,9vw,98px);filter:drop-shadow(0 0 18px #ffd86699);flex:none}
 .direct-podium .podium-player-name{height:2.6em;display:grid!important;align-content:center;font-size:clamp(.79rem,2.4vw,1.65rem);line-height:1.2;text-align:center;color:#f8fbff;overflow-wrap:anywhere}
-.direct-podium .podium-pedestal{width:100%;height:clamp(75px,12vh,120px);font-size:clamp(.85rem,2.2vw,1.45rem)}
-.direct-podium [data-rank="1"] .podium-pedestal{height:clamp(105px,15vh,150px)}
-.direct-podium [data-rank="3"] .podium-pedestal{height:clamp(58px,9vh,90px)}
+.direct-podium .podium-pedestal{width:100%;height:clamp(75px,14vh,144px);font-size:clamp(.85rem,2.2vw,1.45rem)}
+.direct-podium [data-rank="1"] .podium-pedestal{height:clamp(105px,19vh,190px)}
+.direct-podium [data-rank="3"] .podium-pedestal{height:clamp(58px,10vh,100px)}
 .podium-cinema .podium-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
 .podium-cinema .podium-confetti i{position:absolute;top:-20px;width:9px;height:13px;border-radius:2px;animation:podium-fall 2.4s linear both}
 @keyframes direct-hero-in{0%{opacity:0;transform:scale(.3) translateY(15px)}72%{opacity:1;transform:scale(1.035)}100%{opacity:1;transform:none}}
