@@ -33,9 +33,8 @@ try{
   for(const [rank,n] of [[3,1],[2,2],[1,3]]){
     const lit=page.locator('.podium-cinema[open][data-lighting="'+rank+'"]');
     await lit.waitFor();
-    assert.equal(await lit.locator('.reveal-podium-seat[data-rank="'+rank+'"][data-visible=true]').count(),0,"spotlight precedes its hero");
-    assert.equal(await lit.locator('.stadium-rank-spotlight[data-rank="'+rank+'"][data-active=true]').count(),1);
-    if(rank===1)assert.equal(await lit.locator('.champion-beam').count(),2);
+    const leadProof=await lit.evaluate((el,rank)=>({hero:el.querySelectorAll('.reveal-podium-seat[data-rank="'+rank+'"][data-visible=true]').length,light:el.querySelectorAll('.stadium-rank-spotlight[data-rank="'+rank+'"][data-active=true]').length,beams:el.querySelectorAll(".champion-beam").length}),rank);
+    assert.equal(leadProof.hero,0,"spotlight precedes its hero");assert.equal(leadProof.light,1);if(rank===1)assert.equal(leadProof.beams,2);
     await page.screenshot({path:"podium-audit/"+width+"-spotlight-before-"+rank+".png"});
     const stage=page.locator('.podium-cinema[open][data-stage="rank-'+rank+'"]');
     await stage.waitFor();

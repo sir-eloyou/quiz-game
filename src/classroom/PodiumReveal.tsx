@@ -11,7 +11,7 @@ import "./podium-reveal.css";
 
 function Trophy(){return <svg className="podium-trophy" viewBox="0 0 64 64" role="img" aria-label="Champion trophy"><path fill="#ffba38" d="M13 8H4v13c0 10 7 17 19 18v-7C15 31 11 27 11 21v-6h4zm38 0h9v13c0 10-7 17-19 18v-7c8-1 12-5 12-11v-6h-4z"/><path fill="#ffe27a" d="M13 4h38v19c0 11-8 20-15 22v8h12v7H16v-7h12v-8C21 43 13 34 13 23z"/><path fill="#b4751e" d="m32 12 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z"/></svg>}
 function Confetti(){return <div className="podium-confetti" aria-hidden>{Array.from({length:36},(_,i)=><i key={i} style={{left:((i*41)%100)+"%",animationDelay:(i%9)*.09+"s",background:["#63fada","#facb47","#fc6bb7","#a498ff"][i%4]}}/>)}</div>}
-const REVEAL_STEP=2200,SPOTLIGHT_LEAD=850;
+const REVEAL_STEP=2200,SPOTLIGHT_LEAD=1200;
 // Warm only the three final podium assets during the final answer review.
 export function prewarmPodium(players:Row[]){
   void import("@/components/Character3D").catch(()=>{});
