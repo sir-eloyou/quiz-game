@@ -51,7 +51,8 @@ for(const width of [320,390,768,1440]){
  assert.ok(await page.evaluate(()=>window.__speech.cancels)>=2);assert.equal(await panel.locator(".hero-voice-line").count(),0);
  await page.goto(root+"/join?hero=ot-ruth");await page.getByRole("button",{name:"Hear hero message"}).click();await page.getByRole("region",{name:"Hero voice"}).getByRole("link",{name:"Ruth 1:16"}).waitFor();
  assert.equal(await page.evaluate(()=>window.__speech.calls.length),1);
- await page.goto(root);const homePanel=page.getByRole("region",{name:"Hero voice"});await page.getByRole("button",{name:"Classic",exact:true}).click();await homePanel.getByRole("button",{name:"Hear hero message"}).click();await homePanel.getByText("Be curious and keep exploring.",{exact:true}).waitFor();
+ await page.evaluate(()=>localStorage.setItem("quiz.studio.look.v1",JSON.stringify({characterId:"fox",color:"orange",item:"none"})));
+ await page.goto(root);const homePanel=page.getByRole("region",{name:"Hero voice"});const homeHero=page.getByRole("button",{name:"Hear Fox and see a random move",exact:true});await homeHero.waitFor();assert.equal(await homePanel.locator("button").count(),0);await homeHero.click();await homePanel.getByText("Be curious and keep exploring.",{exact:true}).waitFor();
  assert.ok(await homePanel.getByText(/Original hero encouragement/).isVisible());assert.equal(await homePanel.locator("a").count(),0);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  assert.deepEqual(errs,[]);await context.close();console.log("PASS caption, local-preferred/default browser speech, global mute, selection cleanup, replay and Classic at",width)
 }

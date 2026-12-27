@@ -38,10 +38,10 @@ export default function RootLayout({
           </div>
           <nav className="quest-footer-nav" aria-label="Explore">
             <h2>Explore</h2>
-            <Link href="/demo/local-play">Solo practice <span aria-hidden="true">→</span></Link>
-            <Link href="/join">Join a game <span aria-hidden="true">→</span></Link>
-            <Link href="/heroes">Hero Studio <span aria-hidden="true">→</span></Link>
-            <Link href="/student">My progress <span aria-hidden="true">→</span></Link>
+            <Link href="/demos">Demos</Link>
+            <Link href="/join">Join a game</Link>
+            <Link href="/heroes">Hero Studio</Link>
+            <Link href="/student">My progress</Link>
           </nav>
           <section className="quest-footer-contact" aria-label="Feedback and source">
             <h2>Let's make it better</h2>
