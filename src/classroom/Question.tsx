@@ -65,7 +65,7 @@ function Upload({ uploading, path, change, label }: {
   useEffect(()=>()=>{if(preview.current) URL.revokeObjectURL(preview.current.url);},[]);
   useEffect(() => {
     let live=true;set("");
-    if(preview.current?.path===path){set(preview.current!.url);return;}
+    if(preview.current&&preview.current.path===path){set(preview.current.url);return;}
     if(preview.current){URL.revokeObjectURL(preview.current.url);preview.current=null;}
     if(path) db().storage.from("quiz-media").createSignedUrl(path,3600).then(({data})=>{if(live)set(data?.signedUrl||"");});
     return ()=>{live=false;};
