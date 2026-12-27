@@ -1,28 +1,57 @@
 "use client";
 import { useEffect, useState, useRef, useCallback } from "react";
-export type SoundName =
-  | "boss"
-  | "tug"
-  | "rise"
-  | "start"
-  | "reveal"
-  | "correct"
-  | "wrong"
-  | "finish"
-  | "applause"
-  | "tick";
+
+// Effects and backing tracks have independent settings, including at the podium.
+const levels = {
+  boss: 0.72,
+  tug: 0.73,
+  rise: 0.77,
+  start: 0.7,
+  reveal: 0.72,
+  correct: 0.72,
+  wrong: 0.59,
+  finish: 0.74,
+  tick: 0.84,
+  roll: 0.66,
+  place: 0.82,
+  applause: 0.55,
+};
+export type SoundName = keyof typeof levels;
+export type PlaybackStatus = "played" | "muted" | "blocked";
+export type MusicPhase = "off" | "lobby" | "question" | "board" | "victory";
+type Clip = SoundName | "loop" | "board" | "victory" | "stadium-applause";
 let ctx: AudioContext | undefined;
-const cache = new Map<string, Promise<AudioBuffer>>();
-const active = new Set<AudioBufferSourceNode>();
-let applauseSource:AudioBufferSourceNode|undefined;
-export type PlaybackStatus="played"|"muted"|"blocked";
-function buffer(name: string) {
+let mix: DynamicsCompressorNode;
+const cache = new Map<Clip, Promise<AudioBuffer>>();
+
+export function unlockAudio() {
+  try {
+    if (!ctx || ctx.state === "closed") {
+      ctx = new AudioContext();
+      cache.clear();
+      mix = ctx.createDynamicsCompressor();
+      mix.threshold.value = -6;
+      mix.knee.value = 6;
+      mix.ratio.value = 10;
+      mix.attack.value = 0.003;
+      mix.release.value = 0.16;
+      mix.connect(ctx.destination);
+    }
+    if (ctx.state !== "running") void ctx.resume().catch(() => {});
+  } catch {}
+}
+
+function buffer(name: Clip) {
   if (!cache.has(name)) {
     const context = ctx!;
+    const file = name === "applause" ? "champion" : name;
     cache.set(
       name,
-      fetch("/audio/" + (name==="applause"?"stadium-applause":name) + ".mp3")
-        .then((r) => r.arrayBuffer())
+      fetch("/audio/" + file + ".mp3?v=2")
+        .then((r) => {
+          if (!r.ok) throw new Error("Audio unavailable");
+          return r.arrayBuffer();
+        })
         .then((a) => context.decodeAudioData(a))
         .catch((e) => {
           cache.delete(name);
@@ -32,145 +61,210 @@ function buffer(name: string) {
   }
   return cache.get(name)!;
 }
-export function unlockAudio() {
-  try {
-    if(!ctx||ctx.state==="closed"){ctx=new AudioContext();cache.clear();}
-    void ctx.resume().catch(() => {});
-  } catch {}
-}
-function stopEffects() {
-  for (const source of active) source.stop();
-  active.clear();applauseSource=undefined;
-}
+
 export function useQuizSounds() {
-  const [enabled, set] = useState(true),
-    on = useRef(true);
+  const [enabled, set] = useState(true);
+  const [music, setMusic] = useState(false);
+  const on = useRef(true);
+  const active = useRef(new Set<AudioBufferSourceNode>());
+  const generation = useRef(0);
+  const stopEffects = useCallback(() => {
+    ++generation.current;
+    active.current.forEach((source) => source.stop());
+    active.current.clear();
+  }, []);
+
   useEffect(() => {
     try {
       on.current = localStorage.getItem("quiz-sound") !== "off";
       set(on.current);
+      setMusic(localStorage.getItem("quiz-music") === "on");
     } catch {}
+    function hide() {
+      if (document.hidden) stopEffects();
+    }
     window.addEventListener("pointerdown", unlockAudio);
     window.addEventListener("keydown", unlockAudio);
+    document.addEventListener("visibilitychange", hide);
     return () => {
       window.removeEventListener("pointerdown", unlockAudio);
       window.removeEventListener("keydown", unlockAudio);
+      document.removeEventListener("visibilitychange", hide);
       stopEffects();
     };
-  }, []);
-  const play = useCallback(async (name: SoundName) => {
-    if (!on.current) return "muted" as PlaybackStatus;
-    if (document.hidden) return "blocked" as PlaybackStatus;
-    unlockAudio();
-    if (!ctx) return "blocked" as PlaybackStatus;
-    if(name==="applause"&&ctx.state!=="running"){
-      // Try resume inside the user gesture. A suspended context may wait
-      // indefinitely for permission, so do not let automatic applause hang.
-      await Promise.race([ctx.resume().catch(()=>{}),new Promise<void>(r=>setTimeout(r,850))]);
-    }
-    try {
-      const sound = await buffer(
-        name === "start" || name === "reveal" ? "correct" : name,
-      );
-      if(!on.current)return "muted" as PlaybackStatus;
-      if(ctx.state!=="running"||document.hidden)return "blocked" as PlaybackStatus;
-      const src = ctx.createBufferSource(),
-        gain = ctx.createGain();
-      gain.gain.value = name === "tick" ? 0.25 : name==="applause" ? 0.72 : 0.63;
-      if(name==="applause"){
-        if(applauseSource){try{applauseSource.stop();}catch{}active.delete(applauseSource);}
-        applauseSource=src;
+  }, [stopEffects]);
+
+  // Decode the large cues during the last review, before the spotlights start.
+  const preparePodium = useCallback(() => {
+    if (!ctx) return;
+    const clips: Clip[] = on.current
+      ? ["roll", "place", "applause", "stadium-applause"]
+      : [];
+    if (music) clips.push("victory");
+    clips.forEach((name) => void buffer(name).catch(() => {}));
+  }, [music]);
+
+  const play = useCallback(
+    async (
+      name: SoundName,
+      options?: { rate?: number; duration?: number },
+    ): Promise<PlaybackStatus> => {
+      if (!on.current) return "muted";
+      if (document.hidden) return "blocked";
+      if (name === "applause" || name === "roll") stopEffects();
+      const run = generation.current;
+      unlockAudio();
+      const context = ctx;
+      if (!context) return "blocked";
+      try {
+        // A blocked resume can hang indefinitely. Let the modal offer manual replay.
+        if (name === "applause" && context.state !== "running")
+          await Promise.race([
+            context.resume(),
+            new Promise<void>((r) => setTimeout(r, 850)),
+          ]);
+        const [sound, crowd] = await Promise.all([
+          buffer(name),
+          name === "applause"
+            ? buffer("stadium-applause").catch(() => null)
+            : null,
+        ]);
+        if (!on.current || run !== generation.current) return "muted";
+        if (context.state !== "running" || document.hidden) return "blocked";
+        const when = context.currentTime;
+        const start = (clip: AudioBuffer, volume: number) => {
+          const src = context.createBufferSource(),
+            gain = context.createGain();
+          gain.gain.value = volume;
+          if (clip === crowd) {
+            gain.gain.setValueAtTime(volume, when + 7);
+            gain.gain.linearRampToValueAtTime(0, when + 10);
+          }
+          src.buffer = clip;
+          src.playbackRate.value = options?.rate ?? 1;
+          src.connect(gain).connect(mix);
+          active.current.add(src);
+          src.onended = () => {
+            active.current.delete(src);
+          };
+          // Short fields start later in the roll so its crescendo still lands on #1.
+          const offset = options?.duration
+            ? Math.max(
+                0,
+                clip.duration - options.duration * src.playbackRate.value,
+              )
+            : 0;
+          src.start(when, offset);
+        };
+        start(sound, levels[name]);
+        if (crowd) start(crowd, 0.25);
+        return "played";
+      } catch {
+        return "blocked";
       }
-      src.buffer = sound;
-      src.connect(gain).connect(ctx.destination);
-      active.add(src);
-      src.onended = () => {active.delete(src);if(applauseSource===src)applauseSource=undefined;};
-      src.start();return "played" as PlaybackStatus;
-    } catch {return "blocked" as PlaybackStatus;}
-  }, []);
+    },
+    [stopEffects],
+  );
+
   const toggle = useCallback(() => {
     on.current = !on.current;
     set(on.current);
     try {
       localStorage.setItem("quiz-sound", on.current ? "on" : "off");
     } catch {}
-    window.dispatchEvent(new CustomEvent("quiz-audio-settings",{detail:{effects:on.current}}));
+    window.dispatchEvent(
+      new CustomEvent("quiz-audio-settings", {
+        detail: { effects: on.current },
+      }),
+    );
     if (on.current) void play("correct");
     else stopEffects();
-  }, [play]);
-  return { enabled, toggle, play };
-}
-export function useMusic(quiet: boolean, finished: boolean, urgency = 0) {
-  const track = useRef<AudioBufferSourceNode | null>(null);
-  const [music, set] = useState(false);
-  const gain = useRef<GainNode | null>(null);
-  useEffect(() => {
+  }, [play, stopEffects]);
+  function toggleMusic() {
+    unlockAudio();
+    setMusic(!music);
     try {
-      set(localStorage.getItem("quiz-music") === "on");
+      localStorage.setItem("quiz-music", music ? "off" : "on");
     } catch {}
-  }, []);
+  }
+  return {
+    enabled,
+    toggle,
+    music,
+    toggleMusic,
+    play,
+    stopEffects,
+    preparePodium,
+  };
+}
+export type AudioControls = Pick<
+  ReturnType<typeof useQuizSounds>,
+  "enabled" | "toggle" | "music" | "toggleMusic"
+>;
+
+export function useMusic(music: boolean, phase: MusicPhase, urgency = 0) {
+  const track = useRef<AudioBufferSourceNode | null>(null);
+  const speed =
+    phase === "question" ? 1 + 0.09 * Math.min(1, Math.max(0, urgency)) : 1;
   useEffect(() => {
-    if (!music || finished) return;
-    let disposed = false,
-      source: AudioBufferSourceNode | undefined;
+    if (!music || phase === "off") return;
+    const clip = phase === "board" || phase === "victory" ? phase : "loop";
+    const level = { lobby: 0.28, question: 0.52, board: 0.63, victory: 0.8 }[
+      phase
+    ];
+    let source: AudioBufferSourceNode | undefined;
+    let gain: GainNode;
+    let played = false;
+    function stop() {
+      if (source?.buffer) {
+        const now = source.context.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setTargetAtTime(0, now, 0.035);
+        source.stop(now + 0.15);
+      }
+      track.current = null;
+      source = undefined;
+    }
     function start() {
       if (document.hidden) {
-        if (source?.buffer) source.stop();
-        source = undefined;
+        stop();
         return;
       }
+      if (source || (played && phase === "victory")) return;
       unlockAudio();
-      if (!ctx || source) return;
+      if (!ctx || (phase === "victory" && ctx.state !== "running")) return;
       const context = ctx;
-      gain.current = context.createGain();
-      gain.current.gain.value = 0.14;
+      gain = context.createGain();
+      gain.gain.value = 0;
       const node = (source = context.createBufferSource());
-      node.loop = true;
+      node.loop = phase !== "victory";
       track.current = node;
-      node.connect(gain.current).connect(context.destination);
-      buffer("loop")
+      node.connect(gain).connect(mix);
+      buffer(clip)
         .then((sound) => {
-          if (!disposed && node === source) {
-            node.buffer = sound;
-            node.start();
-          }
+          if (node !== source) return;
+          node.buffer = sound;
+          gain.gain.setTargetAtTime(
+            level,
+            context.currentTime,
+            node.loop ? 0.07 : 0.01,
+          );
+          node.start();
+          played = true;
         })
-        .catch(() => set(false));
+        .catch(() => {
+          if (node === source) stop();
+        });
     }
     start();
-    window.addEventListener("pointerdown", start);
     document.addEventListener("visibilitychange", start);
     return () => {
-      disposed = true;
-      if (source?.buffer) source.stop();
-      gain.current = null;
-      track.current = null;
-      window.removeEventListener("pointerdown", start);
       document.removeEventListener("visibilitychange", start);
+      stop();
     };
-  }, [music, finished]);
+  }, [music, phase]);
   useEffect(() => {
-    if (ctx && track.current)
-      track.current.playbackRate.setTargetAtTime(
-        1 + 0.22 * urgency,
-        ctx.currentTime,
-        0.2,
-      );
-    if (gain.current && ctx)
-      gain.current.gain.setTargetAtTime(
-        quiet ? 0.055 : 0.19,
-        ctx.currentTime,
-        0.18,
-      );
-  }, [quiet, music, finished, urgency]);
-  return {
-    music,
-    toggleMusic: () => {
-      unlockAudio();
-      set(!music);
-      try {
-        localStorage.setItem("quiz-music", music ? "off" : "on");
-      } catch {}
-    },
-  };
+    if (ctx)
+      track.current?.playbackRate.setTargetAtTime(speed, ctx.currentTime, 0.3);
+  }, [speed, phase, music]);
 }

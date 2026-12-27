@@ -1,38 +1,34 @@
 "use client";
-import { useMusic } from "@/lib/sounds";
+import { useMusic, type AudioControls, type MusicPhase } from "@/lib/sounds";
+
 export function SoundToggle({
-  enabled,
-  onToggle,
-  quiet = false,
-  urgency = 0,
-  finished = false,
+  audio,
+  phase,
+  urgency,
 }: {
-  enabled: boolean;
-  onToggle: () => void;
-  quiet?: boolean;
+  audio: AudioControls;
+  phase: MusicPhase;
   urgency?: number;
-  finished?: boolean;
 }) {
-  const { music, toggleMusic } = useMusic(quiet, finished, urgency);
+  const { enabled, toggle, music, toggleMusic } = audio;
+  useMusic(music, phase, urgency);
   const style =
     "rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-white/90 hover:bg-white/10";
   return (
     <div className="sound-controls flex flex-wrap gap-3">
-      {!finished && (
-        <button
-          type="button"
-          className={style}
-          aria-pressed={music}
-          onClick={toggleMusic}
-        >
-          ♫ Music {music ? "on" : "off"}
-        </button>
-      )}
+      <button
+        type="button"
+        className={style}
+        aria-pressed={music}
+        onClick={toggleMusic}
+      >
+        ♫ Music {music ? "on" : "off"}
+      </button>
       <button
         type="button"
         className={style}
         aria-pressed={enabled}
-        onClick={onToggle}
+        onClick={toggle}
       >
         Effects {enabled ? "on" : "off"}
       </button>

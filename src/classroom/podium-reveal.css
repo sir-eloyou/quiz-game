@@ -116,3 +116,28 @@
  .podium-audio-controls span:empty{display:none}
  .podium-cinema.direct-cinema .direct-stage-banner[data-champion=true]{min-height:50px}
 }
+
+/* Keep both sound switches and all three scores in the projector viewport. */
+.desk .podium-cinema .direct-podium .reveal-podium-seat{gap:3px}
+.desk .podium-cinema .direct-podium .podium-pedestal{margin-top:0;padding:3px;line-height:1.12}
+.podium-cinema .podium-audio-controls span:empty{display:none}
+@media(min-width:621px) and (min-height:581px){
+ .podium-cinema .podium-header-actions{max-width:74%}
+}
+@media(max-height:850px){
+ .desk .podium-cinema.direct-cinema{padding-block:10px}
+ .desk .podium-cinema.direct-cinema .direct-stage-banner[data-champion=true]{min-height:72px;padding:2px 6px 6px}
+}
+@media(max-height:580px){
+ .desk .podium-cinema.direct-cinema{padding-block:5px}
+ .desk .podium-cinema.direct-cinema .direct-stage-banner[data-champion=true]{min-height:42px;padding:0}
+ .desk .podium-cinema.direct-cinema .direct-stage-banner p{margin:0}
+ .desk .podium-cinema.direct-cinema .podium-cinema-header button{font-size:.77rem;min-height:36px;padding:4px 7px!important}
+ .desk .podium-cinema .direct-podium .podium-pedestal{font-size:1rem}
+ .desk .podium-cinema .direct-podium .reveal-podium-seat{gap:1px}
+}
+@media(max-height:580px) and (max-width:650px){
+ .desk .podium-cinema.direct-cinema .podium-cinema-header[data-champion=true]{display:flex!important;justify-content:center}
+ .podium-cinema-header[data-champion=true]>div:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .podium-cinema-header .podium-header-actions,.podium-cinema-header .podium-audio-controls{flex-wrap:wrap;justify-content:center}
+}

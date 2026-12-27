@@ -45,7 +45,8 @@ export function HostLobby({
   questions: Question[];
 }) {
   const router = useRouter();
-  const { enabled: soundOn, toggle: toggleSound, play } = useQuizSounds();
+  const audio = useQuizSounds();
+  const { play } = audio;
   const [players, setPlayers] = useState<Player[]>(initialPlayers);
   const [status, setStatus] = useState(initialStatus);
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
@@ -259,7 +260,7 @@ export function HostLobby({
   useEffect(() => {
     if (finished && !finishSoundRef.current) {
       finishSoundRef.current = true;
-      play("finish");
+      play("applause");
     }
     if (status === "lobby") finishSoundRef.current = false;
   }, [finished, status, play]);
@@ -425,7 +426,10 @@ export function HostLobby({
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-[max(5rem,env(safe-area-inset-bottom))] sm:px-6">
       <div className="mt-5 flex items-center justify-end">
-        <SoundToggle quiet={playing && !expired} finished={finished} enabled={soundOn} onToggle={toggleSound} />
+        <SoundToggle audio={audio}
+          phase={finished ? "victory" : !playing ? "lobby" : expired ? "board" : "question"}
+          urgency={1 - remaining / 10}
+        />
       </div>
 
       {reconnecting ? (
