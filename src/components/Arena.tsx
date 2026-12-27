@@ -33,16 +33,15 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
     <section className="arena">
       <div className="pitch">
         <p className="kicker">
-          <span /> Live multiplayer quiz
+          <span /> Explore · Learn · Become
         </p>
         <h1>
-          Quiz time.
+          Seek wisdom.
           <br />
-          <em>Game on!</em>
+          <em>Take the quest.</em>
         </h1>
         <p className="intro">
-          Pick your hero and race your friends to the podium. Play on your phone
-          or host on the big screen.
+          Choose a hero, explore new ideas, and turn every question into an adventure. Practice alone or play together on the big screen.
         </p>
         <div className="mt-4"><HeroCategoryTabs category={category} onChange={next=>{setChosen(true);setCategory(next);select(0)}}/></div>
         <div className="actions">
@@ -57,22 +56,22 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
             {signedIn ? "Teacher desk" : "Host a quiz"}
           </Link>
         </div>
-        <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2">
-          {" "}
+        <div className="quest-home-links">
+          <Link href="/demo/local-play">Practice without a room →</Link>
           <Link
             href="/demo"
-            className="inline-block font-bold text-teal-200 underline underline-offset-4"
+            className="font-bold"
           >
             Try a classroom demo →
           </Link>
           <Link
-            className="inline-block font-bold text-yellow-200 underline underline-offset-4"
+            className="font-bold"
             href="/heroes"
           >
             Explore Heroes →
           </Link>
           <Link
-            className="inline-block font-bold text-white underline underline-offset-4"
+            className="font-bold"
             href="/student"
           >
             My progress →
