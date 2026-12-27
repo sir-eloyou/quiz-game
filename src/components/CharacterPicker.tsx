@@ -1,6 +1,8 @@
 "use client";
 
 import { useHeroMove } from "./useHeroMove";
+import { useHeroVoice } from "./useHeroVoice";
+import { HeroVoiceCaption } from "./HeroVoiceCaption";
 import {
   Component,
   useCallback,
@@ -52,9 +54,11 @@ class PreviewErrorBoundary extends Component<
 export function HeroModel({
   value,
   close = false,
+  onTap,
 }: {
   value: CharacterLook;
   close?: boolean;
+  onTap?: () => void;
 }) {
   const [canRender3D, setCanRender3D] = useState(false);
   const [failed3d, setFailed3d] = useState(false);
@@ -92,7 +96,7 @@ export function HeroModel({
       data-move={move}
       data-renderer={showPicture ? "illustration" : "3d"}
       aria-label={`Random move with ${characterName(value.characterId)}`}
-      onClick={perform}
+      onClick={()=>{perform();onTap?.()}}
     >
       {showPicture ? (
         <div
@@ -155,6 +159,7 @@ export function CharacterPicker({
   }
 
   const isScripture = Boolean(scriptureHero(value.characterId));
+  const voice=useHeroVoice(value.characterId);
   return (
     <section className="mt-6" aria-label="Pick your character">
       <div className="flex items-center justify-between gap-2">
@@ -179,7 +184,7 @@ export function CharacterPicker({
       {/* One 3D preview that turns and plays Idle. */}
       <div className="hero-preview mt-3 rounded-3xl border border-white/10 bg-stage-900/60 p-3">
         <div className="picker-stage">
-          <HeroModel value={value} />
+          <HeroModel value={value} onTap={voice.play} />
         </div>
         <p className="text-center font-display text-base font-bold text-white">
           {characterName(value.characterId)}
@@ -187,6 +192,7 @@ export function CharacterPicker({
         <p className="mt-0.5 text-center text-xs text-white/50">
           {colorLabel(value.color)} · {isScripture ? scriptureItems.find(i=>i.id===value.item)?.label??"None" : itemLabel(value.item)} · {scriptureHeroMotion(value.characterId)?.[0] ?? "Tap for a move"}
         </p>
+        <HeroVoiceCaption voice={voice}/>
       </div>
 
       <div

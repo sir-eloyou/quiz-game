@@ -5,6 +5,7 @@ import "@fontsource-variable/nunito/index.css";
 import "./globals.css";
 import "./quest-refinements.css";
 import "./hero-selectors.css";
+import "./hero-voice.css";
 
 export const metadata: Metadata = {
   title: "Covenant Quest — Explore. Learn. Become.",

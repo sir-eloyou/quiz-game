@@ -6,6 +6,8 @@ import { HeroCategoryTabs } from "@/components/HeroCategoryTabs";
 import { readLocalLook, saveLocalLook } from "@/lib/localLook";
 import { faceCode, features, presets } from "@/lib/faces";
 import { HeroModel } from "@/components/CharacterPicker";
+import { useHeroVoice } from "@/components/useHeroVoice";
+import { HeroVoiceCaption } from "@/components/HeroVoiceCaption";
 import { CharacterPicture } from "@/components/CharacterPicture";
 import {
   heroesForCategory,
@@ -79,6 +81,7 @@ export function Studio({
   const locked = !owned(look.characterId);
   const name = characterName(look.characterId);
   const scripture = scriptureHero(look.characterId);
+  const voice=useHeroVoice(look.characterId);
   async function equip() {
     if (!save || pending) return;
     busy(true);
@@ -98,10 +101,11 @@ export function Studio({
     <section className="hero-studio sheet">
       <div className="studio-stage">
         <div className="picker-stage">
-          <HeroModel value={look} close={tab === "Face"} />
+          <HeroModel value={look} close={tab === "Face"} onTap={voice.play} />
         </div>
         <h2>{name}</h2>
         <p>{scriptureHeroMotion(look.characterId) ? `Tap to ${scriptureHeroMotion(look.characterId)![0].toLowerCase()}` : "Tap for a random move"}</p>
+        <HeroVoiceCaption voice={voice}/>
         {scripture && <div><strong>{scripture.trait}</strong><p>Original artistic interpretation · <a href={scripture.source} target="_blank" rel="noreferrer">{scripture.reference}</a></p><p>Signature prop stays with this hero.</p><button onClick={()=>set({...look,color:scripture.defaultColor,item:"none",hair:undefined,outfit:undefined,face:undefined})}>Reset signature look</button></div>}
         {!profile && !save && (
           <button
