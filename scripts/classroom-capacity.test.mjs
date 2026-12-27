@@ -97,7 +97,7 @@ async function browserProof(mode,code,title,seat,n){
  // No synthetic database credentials, tokens or role choice are exposed publicly.
  for(const role of ["teacher","student"]){
   const width=role==="teacher"?1440:390,context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
-  await context.addInitScript(({code,token})=>{localStorage.setItem("quiz-cinematic-ranks","off");if(token)sessionStorage.setItem("seat:"+code,token);},{code,token:role==="student"?seat.token:""});
+  await context.addInitScript(({code,token,mode})=>{if(mode==="racing")localStorage.setItem("quiz-cinematic-ranks","off");if(token)sessionStorage.setItem("seat:"+code,token);},{code,token:role==="student"?seat.token:"",mode});
   await context.route("**/*",async route=>{
    const req=route.request(),url=req.url();
    if(url.startsWith(api+"/rest/v1/rpc/classroom")){
@@ -129,16 +129,28 @@ async function browserProof(mode,code,title,seat,n){
      if(start===0)await page.screenshot({path:out+"/racing-teacher-first-page-100.png",fullPage:false});
      if(start+5<n)await track.getByRole("button",{name:"Next racers",exact:true}).click();
     }
-    playersAccessible=new Set(names).size;assert.equal(playersAccessible,n);
+    playersAccessible=new Set(names).size;assert.equal(playersAccessible,n);assert.deepEqual(names.slice().sort(),students.slice(0,n).map(s=>s.name).sort());
     assert.equal(await track.getByRole("button",{name:"Next racers",exact:true}).isDisabled(),true);
    }else if(role==="teacher"){
-    const everyone=page.getByRole("button",{name:"Everyone",exact:true}).first();
+    // On both the existing and revised game, reduced motion presents the final
+    // round focus. Respect the real Return → results control before reviewing.
+    // The focus modal can itself contain rank rows, so never count them as the
+    // results leaderboard and never click through an open blocking dialog.
+    const dialog=page.locator('dialog.rank-ceremony[data-stage="final"][open]');
+    await dialog.waitFor({timeout:25000});
+    await dialog.getByRole("button",{name:"Return to results",exact:true}).click();
+    await page.locator("dialog.rank-ceremony[open]").waitFor({state:"hidden"});
+    const rankings=page.locator(".rank-standings").first();
+    const everyone=rankings.getByRole("button",{name:"Everyone",exact:true});
     await everyone.waitFor({timeout:25000});await everyone.click();
-    await page.waitForFunction(n=>document.querySelectorAll(".rank-row").length===n,n);
+    await rankings.locator(".rank-row").nth(n-1).waitFor({timeout:25000});
+    assert.equal(await rankings.locator(".rank-row").count(),n);
+    const names=await rankings.locator(".rank-row .rank-name > b").allTextContents();
+    assert.deepEqual(names.slice().sort(),students.slice(0,n).map(s=>s.name).sort());
     playersAccessible=n;
    }
    const initial=Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(x=>[x.name,x.value]));
-   const view=await page.evaluate(async()=>{const begin=performance.now();let frames=0;await new Promise(resolve=>{function tick(now){frames++;if(now-begin>=1500)resolve();else requestAnimationFrame(tick)}requestAnimationFrame(tick)});return {frames,elapsedMs:performance.now()-begin,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth,rankRows:document.querySelectorAll(".rank-row").length,raceLanes:document.querySelectorAll(".circuit .lane").length}});
+   const view=await page.evaluate(async()=>{const begin=performance.now();let frames=0;await new Promise(resolve=>{function tick(now){frames++;if(now-begin>=1500)resolve();else requestAnimationFrame(tick)}requestAnimationFrame(tick)});return {frames,elapsedMs:performance.now()-begin,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth,rankRows:document.querySelectorAll(".rank-standings .rank-row").length,raceLanes:document.querySelectorAll(".circuit .lane").length}});
    const end=Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(x=>[x.name,x.value]));
    assert(view.scrollWidth<=view.viewport+1,"horizontal overflow "+mode+" "+role);assert.deepEqual(pageErrors,[]);
    if(role==="teacher"){if(mode==="racing")assert.equal(view.raceLanes,5);else assert.equal(view.rankRows,n);}
