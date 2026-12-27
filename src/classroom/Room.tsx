@@ -119,7 +119,7 @@ export default function Room({
   const gate=useRef<CeremonyGate|null>(null);
   const review=useRef<RoundReviewGate|null>(null);
   const [ceremony,setCeremony]=useState<{key:string;board:Row[];round:number}|null>(null);
-  useEffect(()=>{try{const enabled=localStorage.getItem("quiz-cinematic-ranks")!=="off";cinematicRef.current=enabled;setCinematic(enabled);}catch{}},[]);
+  useEffect(()=>{try{const enabled=localStorage.getItem("quiz-round-focus")!=="off";cinematicRef.current=enabled;setCinematic(enabled);}catch{}},[]);
   function stateCeremonyKey(next:State){return ceremonyKey(next.idx,next.phase,next.host&&!student&&!next.racing&&!next.q?.skipped,next.board.length);}
   function stateReviewKey(next:State){return next.host&&!student&&next.phase==="reveal"?"review:"+next.idx:null;}
   function acceptState(next:State){
@@ -148,7 +148,7 @@ export default function Room({
   }
   function toggleCinematic(){
     const enabled=!cinematicRef.current;cinematicRef.current=enabled;setCinematic(enabled);
-    try{localStorage.setItem("quiz-cinematic-ranks",enabled?"on":"off");}catch{}
+    try{localStorage.setItem("quiz-round-focus",enabled?"on":"off");}catch{}
     if(!enabled&&gate.current&&!gate.current.complete)completeCeremony(gate.current.key);
   }
   const [podiumDone,setPodiumDone]=useState(false);
@@ -475,7 +475,7 @@ export default function Room({
         {teamCount > 0 && (
           <b>{mine ? <TeamLabel team={mine.team} /> : teamCount + " teams"}</b>
         )}
-        {s.host&&!student&&!done&&<button type="button" aria-pressed={cinematic} onClick={toggleCinematic}>Cinematic ranks {cinematic?"on":"off"}</button>}
+        {s.host&&!student&&!done&&<button type="button" aria-pressed={cinematic} onClick={toggleCinematic}>Automatic round focus {cinematic?"on":"off"}</button>}
         {s.host && (
           <button onClick={fullscreen}>
             {wide ? "Exit fullscreen" : "Fullscreen"}
@@ -516,7 +516,7 @@ export default function Room({
           <small>{!s.autoNext ? "Manual host controls remain the default." : s.paused ? "Auto Next paused with the timer." : lobby ? "Start game manually. Auto Next works once questions begin." : s.countdown ? "Waiting for countdown." : open ? "Reveal after all joined players answer or time expires." : "Results reading time: " + (Number.isFinite(waitForReview)?Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"after leaderboard presentation") + ". You can switch to manual or advance now."} Keep this host room open; guests cannot advance.</small>
         </div>
       )}
-      {reviewRound&&<div className="round-review-banner"><div><small>ROUND {s.idx+1} · REVIEW RESULTS</small><h2>Review before continuing</h2><p>See the question, answer breakdown and updated leaderboard below.</p></div><strong>{s.autoNext?(Number.isFinite(waitForReview)?"Auto Next in "+Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"Auto Next waits for the review"):"Manual · Next when ready"}</strong>{!ceremony&&stateCeremonyKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayCeremony}>{s.arena==="tug"?"Show Tug of War":s.arena==="boss"?"Show Boss Battle standings":"Show cinematic leaderboard"}</button>}</div>}
+      {reviewRound&&<div className="round-review-banner"><div><small>ROUND {s.idx+1} · REVIEW RESULTS</small><h2>Review before continuing</h2><p>See the question, answer breakdown and updated leaderboard below.</p></div><strong>{s.autoNext?(Number.isFinite(waitForReview)?"Auto Next in "+Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"Auto Next waits for the review"):"Manual · Next when ready"}</strong>{!ceremony&&stateCeremonyKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayCeremony}>{s.arena==="tug"?"Show Tug of War":s.arena==="boss"?"Show Boss Battle standings":"Show leaderboard focus"}</button>}</div>}
       {!reviewRound&&stageTools}
       {!reviewRound&&modeResults}
       {s.countdown ? (
