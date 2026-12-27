@@ -36,16 +36,20 @@ export function PodiumReveal({players,animate,onChampion,onStart,onComplete}:{pl
     const resize=()=>setSize(Math.floor(Math.max(72,Math.min(450,(innerWidth-42)/3,innerHeight*.46))));
     resize();window.addEventListener("resize",resize);
     const reduced=()=>{if(media.matches)finishNow();};
-    if(media.matches)finishNow();else{
-      setStill(false);
-      order.forEach((rank,index)=>{
-        timers.current.push(setTimeout(()=>{setActive(rank);setRevealed(index+1);if(rank===0)announceChampion();},1800+index*REVEAL_STEP));
-      });
-      timers.current.push(setTimeout(()=>setActive(null),1800+count*REVEAL_STEP));
-    }
+    if(media.matches)finishNow();else setStill(false);
     media.addEventListener("change",reduced);
     return()=>{clear();window.removeEventListener("resize",resize);media.removeEventListener("change",reduced);if(d.open)d.close();};
   },[count,animate,replay]);
+  // Schedule only one stage at a time, after the previous state has committed.
+  // Browser rendering under load cannot batch several independent reveal timers.
+  useEffect(()=>{
+    if(!modal||still||ended.current)return;
+    const t=setTimeout(()=>{
+      if(revealed>=count){setActive(null);return;}
+      const rank=order[revealed];setActive(rank);setRevealed(revealed+1);if(rank===0)announceChampion();
+    },revealed===0?1800:REVEAL_STEP);
+    timers.current.push(t);return()=>clearTimeout(t);
+  },[modal,revealed,still,count,replay]);
   const complete=revealed>=count,visible=new Set(order.slice(0,revealed)),champion=players[0];
   const displayRank=active??order[Math.max(0,revealed-1)];
   const heading=!count?"No players finished":complete?(hasEqualScore(players,0)?"Joint highest score":champion.name+" wins!"):revealed?"Rank "+(displayRank+1)+": "+players[displayRank].name:"And the champions are…";
