@@ -2,6 +2,8 @@
 import { readDraft, writeDraft, type Draft } from "./recovery";
 import { DeleteAction } from "@/components/DeleteAction";
 import Smart from "./Smart";
+import QuestionGuide from "./QuestionGuide";
+import { preparePicture, pictureError } from "./pictureUpload";
 import { useEffect, useRef, useState } from "react";
 import {
   db,
@@ -31,6 +33,17 @@ export function Picture({
     <div className={big ? "zoomed" : ""}>
       <div
         className="target"
+        role={mark?"button":undefined}
+        tabIndex={mark?0:undefined}
+        aria-label={mark?"Select a location on the picture. Arrow keys move the marker.":undefined}
+        onKeyDown={e=>{
+          if(!mark)return;
+          const move:Record<string,[number,number]>={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,-5],ArrowDown:[0,5],Enter:[0,0]," ":[0,0]};
+          const delta=move[e.key];if(!delta)return;
+          e.preventDefault();
+          const x=point?.length===2?Number(point[0]):50,y=point?.length===2?Number(point[1]):50;
+          mark([Math.min(100,Math.max(0,x+delta[0])).toFixed(2),Math.min(100,Math.max(0,y+delta[1])).toFixed(2)]);
+        }}
         onClick={(e) => {
           if (!mark) return expand(!big);
           const r = e.currentTarget.getBoundingClientRect();
@@ -51,114 +64,58 @@ export function Picture({
     </div>
   );
 }
-function Upload({
-  uploading,
-  path,
-  change,
-}: {
-  uploading: (busy: boolean) => void;
+type Transfer = { message: string; cancel?: () => void };
+function Upload({ uploading, path, change, label }: {
+  uploading: (busy: Transfer|null) => void;
   path?: string;
   change: (v?: string) => void;
+  label: string;
 }) {
-  const [url, set] = useState(""),
-    [err, error] = useState(""),
-    [crop, toggle] = useState(false);
+  const [url,set]=useState(""),[err,error]=useState(""),[crop,toggle]=useState(false),[retryFile,setRetry]=useState<File>();
+  const active=useRef(false);
+  const preview=useRef<{path:string;url:string}|null>(null);
+  useEffect(()=>()=>{if(preview.current) URL.revokeObjectURL(preview.current.url);},[]);
   useEffect(() => {
-    let live = true;
-    set("");
-    if (path)
-      db()
-        .storage.from("quiz-media")
-        .createSignedUrl(path, 3600)
-        .then(({ data }) => {
-          if (live) set(data?.signedUrl || "");
-        });
-    return () => {
-      live = false;
-    };
-  }, [path]);
-  async function load(file?: File) {
-    if (!file) return;
-    uploading(true);
+    let live=true;set("");
+    if(preview.current&&preview.current.path===path){set(preview.current.url);return;}
+    if(preview.current){URL.revokeObjectURL(preview.current.url);preview.current=null;}
+    if(path) db().storage.from("quiz-media").createSignedUrl(path,3600).then(({data})=>{if(live)set(data?.signedUrl||"");});
+    return ()=>{live=false;};
+  },[path]);
+  async function load(file?:File) {
+    if(!file || active.current) return;
+    active.current=true;error("");setRetry(undefined);
+    const controller=new AbortController();
+    uploading({message:"Preparing and compressing picture…",cancel:()=>controller.abort()});
     try {
-      if (
-        !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-        file.size > 10000000
-      )
-        throw Error("Use PNG, JPEG or WebP under 10 MB.");
-      error("Uploading…");
-      const bitmap = await createImageBitmap(file),
-        canvas = document.createElement("canvas");
-      const w = crop ? Math.min(bitmap.width, bitmap.height) : bitmap.width,
-        h = crop ? w : bitmap.height;
-      const scale = Math.min(1, 1280 / Math.max(w, h));
-      canvas.width = w * scale;
-      canvas.height = h * scale;
-      canvas
-        .getContext("2d")!
-        .drawImage(
-          bitmap,
-          (bitmap.width - w) / 2,
-          (bitmap.height - h) / 2,
-          w,
-          h,
-          0,
-          0,
-          canvas.width,
-          canvas.height,
-        );
-      bitmap.close();
-      const blob = await new Promise<Blob>((resolve, reject) =>
-        canvas.toBlob(
-          (b) => (b ? resolve(b) : reject(Error("Conversion failed"))),
-          "image/webp",
-          0.82,
-        ),
-      );
-      const {
-        data: { user },
-      } = await db().auth.getUser();
-      if (!user) throw Error("Sign in again before uploading a picture.");
-      const key = user.id + "/" + crypto.randomUUID() + ".webp";
-      const result = await db().storage.from("quiz-media").upload(key, blob);
-      if (result.error) throw result.error;
-      error("");
-      change(key);
-    } catch (e) {
-      error((e as Error).message);
-    } finally {
-      uploading(false);
-    }
+      const prepared=await preparePicture(file,crop,controller.signal);
+      if(controller.signal.aborted) throw Error("Upload cancelled. Your draft is unchanged.");
+      const {data:{user}}=await db().auth.getUser();
+      if(!user)throw Error("Sign in again before uploading a picture.");
+      if(controller.signal.aborted) throw Error("Upload cancelled. Your draft is unchanged.");
+      uploading({message:`Uploading optimized picture (${Math.ceil(prepared.blob.size/1000)} KB)…`});
+      const key=user.id+"/"+crypto.randomUUID()+"."+prepared.extension;
+      const result=await db().storage.from("quiz-media").upload(key,prepared.blob,{contentType:prepared.blob.type,upsert:false});
+      if(result.error)throw result.error;
+      // Preview only after successful storage upload; keep the original on failure.
+      if(preview.current) URL.revokeObjectURL(preview.current.url);
+      preview.current={path:key,url:URL.createObjectURL(prepared.blob)};
+      set(preview.current.url);change(key);error("Picture uploaded.");
+    } catch(e) {
+      error(pictureError(e));
+      if(!controller.signal.aborted && file.size<=20_000_000) setRetry(file);
+    } finally {active.current=false;uploading(null);}
   }
-  return (
-    <div
-      className="upload"
-      tabIndex={0}
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => {
-        e.preventDefault();
-        void load(e.dataTransfer.files[0]);
-      }}
-      onPaste={(e) => void load(e.clipboardData.files[0])}
-    >
-      {url && <img src={url} alt="Attachment" />}
-      <label>
-        ＋ {path ? "Replace" : "Picture"}
-        <input
-          hidden
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={(e) => void load(e.target.files?.[0])}
-        />
-      </label>
-      <label>
-        <input type="checkbox" checked={crop} onChange={() => toggle(!crop)} />{" "}
-        Square crop
-      </label>
-      {path && <button onClick={() => change()}>Remove</button>}
-      {err}
-    </div>
-  );
+  return <div className="upload" role="group" aria-label={label} tabIndex={0}
+    onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void load(e.dataTransfer.files[0]);}}
+    onPaste={e=>{const file=e.clipboardData.files[0];if(file){e.preventDefault();void load(file);}}}>
+    {url&&<img src={url} alt="Attachment" onError={()=>{set("");error("Picture is saved, but its preview could not load. Reopen the editor to retry the preview.");}}/>}
+    <label>＋ {path?"Replace":"Picture"}<input hidden type="file" aria-label={label} accept="image/jpeg,image/png,image/webp,.heic,.heif" onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value="";void load(file);}}/></label>
+    <label><input type="checkbox" checked={crop} onChange={()=>toggle(!crop)}/> Square crop</label>
+    {path&&<button type="button" onClick={()=>{change();error("");setRetry(undefined);}}>Remove</button>}
+    {retryFile&&<button type="button" onClick={()=>void load(retryFile)}>Retry picture</button>}
+    {err&&<small role="status">{err}</small>}
+  </div>;
 }
 export function Response({
   q,
@@ -187,38 +144,38 @@ export function Response({
       ? v.filter(Boolean).length === q.options.length
       : !!v[0]?.trim();
   return (
-    <fieldset disabled={locked} className="stack">
+    <fieldset disabled={locked} className="stack question-response">
       <h2>{q.text}</h2>
+      <QuestionGuide key={q.kind} kind={q.kind} timed={!!draft}/>
       {q.image && (
         <Picture
           src={q.image}
-          point={v}
+          point={q.kind==="Pin image"?v:undefined}
           mark={q.kind === "Pin image" && !locked ? set : undefined}
         />
       )}
       {["Type answer", "Word cloud"].includes(q.kind) && (
-        <input
-          maxLength={120}
-          placeholder="Your answer"
-          value={v[0] || ""}
-          onChange={(e) => set([e.target.value])}
-        />
+        <label className="question-text-input">Your {q.kind==="Word cloud"?"word or phrase":"answer"}
+          <input maxLength={120} placeholder="Your answer" value={v[0]||""} onChange={e=>set([e.target.value])}/>
+          <small>{(v[0]||"").length}/120 characters</small>
+        </label>
       )}
-      {puzzle && (
-        <p>
-          Tap in order · {describe(q, v)}{" "}
-          <button onClick={() => set([])}>Restart</button>
-        </p>
-      )}
-      {multi && <p>Select all correct answers.</p>}
-      {q.kind === "Pin image" && <p>Tap the target on the picture.</p>}
-      <div className="choices">
+
+      {puzzle&&<div className="question-progress">
+        <div className="question-action-row"><strong>Sequence · {v.length}/{q.options.length}</strong><button type="button" onClick={()=>set([])} disabled={!v.length}>Restart</button></div>
+        <div className="question-sequence" aria-live="polite">{v.length?v.map((id,index)=><span key={id}>{index+1}. {q.options.find(o=>o.id===id)?.text||"Picture"}</span>):"Tap the first item."}</div>
+      </div>}
+      {multi&&<small className="question-progress" role="status">{v.length} selected</small>}
+      {match&&<small className="question-progress" role="status">{v.filter(Boolean).length}/{q.options.length} matched</small>}
+      {q.kind==="Pin image"&&<small className="question-progress" role="status">{v.length===2?"Location selected. Adjust if needed.":"No location selected yet."} Keyboard: arrow keys move the marker.</small>}
+      {q.options.length>0&&<div className="choices question-choices" data-kind={q.kind} role="group" aria-label="Answer choices">
         {q.options.map((o, i) =>
           match ? (
             <label key={o.id}>
               {o.image && <img src={o.image} alt="Match" />}
               {o.text}
               <select
+                aria-label={"Match "+(o.text||"choice "+(i+1))}
                 value={v[i] || ""}
                 onChange={(e) => {
                   const next = [...v];
@@ -237,6 +194,8 @@ export function Response({
           ) : (
             <button
               key={o.id}
+              type="button"
+              className={"question-choice"+(o.image?" has-image":"")}
               aria-pressed={v.includes(o.id)}
               onClick={() =>
                 set(
@@ -249,14 +208,12 @@ export function Response({
               }
             >
               {o.image && <img src={o.image} alt={"Option " + (i + 1)} />}
-              {v.includes(o.id)
-                ? (puzzle ? v.indexOf(o.id) + 1 : "✓") + " "
-                : ""}
-              {o.text}
+              {v.includes(o.id)&&<span className="question-number" aria-hidden="true">{puzzle?v.indexOf(o.id)+1:"✓"}</span>}
+              <span>{o.text}</span>
             </button>
           ),
         )}
-      </div>
+      </div>}
       {draft && v.some(Boolean) && (
         <small role="status">
           {saved
@@ -265,7 +222,8 @@ export function Response({
         </small>
       )}
       <button
-        className="primary"
+        className="primary question-submit"
+        type="button"
         disabled={!valid || locked}
         onClick={() => send(v)}
       >
@@ -286,7 +244,7 @@ export function Editor({
   back: () => void;
 }) {
   const [smart, openSmart] = useState(false);
-  const [transferring, uploading] = useState(false);
+  const [transferring, uploading] = useState<Transfer|null>(null);
   const [quiz, set] = useState(initial),
     [i, select] = useState(0),
     [msg, status] = useState(""),
@@ -355,7 +313,8 @@ export function Editor({
   }
   const multi = q.kind === "Multiple select";
   return (
-    <div className="stack" inert={transferring} aria-busy={transferring}>
+    <>
+    <div className="stack" inert={!!transferring} aria-busy={!!transferring}>
       <div className="line">
         <button
           onClick={() =>
@@ -523,6 +482,7 @@ export function Editor({
               </label>
             )}
           </div>
+          <QuestionGuide key={q.kind} kind={q.kind} teacher/>
           <textarea
             placeholder="Ask your question…"
             value={q.text}
@@ -534,6 +494,7 @@ export function Editor({
           </p>
           <Upload
             uploading={uploading}
+            label="Question picture"
             path={q.image}
             change={(v) =>
               update({
@@ -614,6 +575,7 @@ export function Editor({
                 </div>
                 <Upload
                   uploading={uploading}
+                  label={"Choice "+(n+1)+" picture"}
                   path={o.image}
                   change={(image) => patch({ image })}
                 />
@@ -668,9 +630,9 @@ export function Editor({
         </section>
       </div>
       {preview && (
-        <div className="overlay">
-          <section className="sheet stack">
-            <button onClick={() => show(undefined)}>Close preview</button>
+        <div className="overlay question-preview-overlay">
+          <section className="sheet stack question-preview-shell">
+            <button type="button" className="question-preview-close" onClick={() => show(undefined)}>Close preview</button>
             <Response q={preview} send={() => reveal(true)} />
             {seen && (
               <p>
@@ -682,5 +644,11 @@ export function Editor({
         </div>
       )}
     </div>
+    {transferring&&<div className="overlay" role="dialog" aria-modal="true" aria-label="Picture upload">
+      <section className="sheet stack"><p role="status">{transferring.message}</p>
+        {transferring.cancel?<button type="button" autoFocus onClick={()=>{transferring.cancel?.();uploading({message:"Cancelling picture preparation…"});}}>Cancel preparation</button>:<p>Finishing safely. Please wait.</p>}
+      </section>
+    </div>}
+    </>
   );
 }
