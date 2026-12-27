@@ -6,7 +6,18 @@ import { DEFAULT_LOOK } from "@/lib/characters";
 import type { State, Row } from "./model";
 import { teams } from "./teams";
 import "./arena.css";
-const CrystalBoss = dynamic(() => import("./CrystalBoss"), { ssr: false });
+function BossPicture(){return (<svg viewBox="0 0 180 140">
+          <path fill="#ffbd51" d="M51 61L30 6 80 39M129 61L150 6 100 39" />
+          <path
+            fill="#9863fc"
+            d="M90 14L142 42 150 90 114 125H66L30 90 38 42Z"
+          />
+          <path fill="#2c1848" d="M90 64L137 46 132 95 90 113 48 95 43 46Z" />
+          <path fill="#ffda54" d="M57 64L84 77 61 81ZM123 64L96 77 119 81Z" />
+          <path fill="#70fff5" d="M90 19L103 37 90 55 77 37Z" />
+          <path fill="white" d="M70 90H80L76 101M110 90H100L104 101" />
+        </svg>)}
+const CrystalBoss = dynamic(() => import("./CrystalBoss"), { ssr: false, loading:()=> <BossPicture/> });
 export function Monster({ down, hit }: { down: boolean; hit: boolean }) {
   const [webgl, enable] = useState(false),
     [still, reduce] = useState(true);
@@ -24,20 +35,10 @@ export function Monster({ down, hit }: { down: boolean; hit: boolean }) {
   }, []);
   return (
     <div className="crystal" data-down={down} data-hit={hit} aria-hidden>
-      {webgl ? (
+      {webgl && !still ? (
         <CrystalBoss still={still || down} />
       ) : (
-        <svg viewBox="0 0 180 140">
-          <path fill="#ffbd51" d="M51 61L30 6 80 39M129 61L150 6 100 39" />
-          <path
-            fill="#9863fc"
-            d="M90 14L142 42 150 90 114 125H66L30 90 38 42Z"
-          />
-          <path fill="#2c1848" d="M90 64L137 46 132 95 90 113 48 95 43 46Z" />
-          <path fill="#ffda54" d="M57 64L84 77 61 81ZM123 64L96 77 119 81Z" />
-          <path fill="#70fff5" d="M90 19L103 37 90 55 77 37Z" />
-          <path fill="white" d="M70 90H80L76 101M110 90H100L104 101" />
-        </svg>
+        <BossPicture/>
       )}
     </div>
   );
