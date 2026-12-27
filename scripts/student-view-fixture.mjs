@@ -43,9 +43,10 @@ try{
   try{
    await page.goto(base+"/room/"+code+"?student=1");
    await page.locator(".picker-stage").waitFor({timeout:20000});
-   await page.getByText("Sample learner",{exact:true}).waitFor();
-   assert.equal(await page.getByRole("button",{name:/Start game|Enable auto next|Cinematic ranks|Reveal answers|Show podium/}).count(),0,"host controls leaked into student view");
    if(mode==="classic")await snap("01-lobby");
+   await page.locator(".seat-grid").waitFor({timeout:10000});
+   assert.match(await page.locator(".seat-grid").innerText(),/Sample learner/);
+   assert.equal(await page.getByRole("button",{name:/Start game|Enable auto next|Cinematic ranks|Reveal answers|Show podium/}).count(),0,"host controls leaked into student view");
    phase="open";
    await page.getByRole("group",{name:"Answer choices"}).waitFor({timeout:15000});
    assert.equal(await page.getByRole("button",{name:"Submit answer"}).isDisabled(),true);
@@ -67,6 +68,9 @@ try{
    await snap("06-personal-final");
    report.push({mode,source:"4aa6496ec7a6bd3dd98b9cf20677971cf91df693",route:"/room/[code]?student=1",visual:"actual built student React route, isolated synthetic RPC only",answers,stateCalls,hostControlsAbsent:true});
    console.log("PASS synthetic student view",mode,JSON.stringify(report.at(-1)));
+  }catch(error){
+   await page.screenshot({path:"student-view-evidence/"+mode+"-diagnostic-"+phase+".png",fullPage:true});
+   console.log("Visible synthetic page",await page.locator("body").innerText());throw error;
   }finally{await ctx.close();}
  }
 }finally{await fs.writeFile("student-view-evidence/report.json",JSON.stringify(report,null,2));await browser.close();}
