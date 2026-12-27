@@ -7,13 +7,32 @@ const baseline=process.env.UPLOAD_BASELINE==="1";
 await fs.mkdir("picture-upload-evidence",{recursive:true});
 await new Promise(r=>server.listen(54321,"127.0.0.1",r));
 const results=[];
-let activeUploads;
+let activeFixture;
 const oldHandler=server.listeners("request")[0];
 server.removeListener("request",oldHandler);
-server.on("request",(req,res)=>{
- const url=new URL(req.url,mock),prefix="/storage/v1/object/sign/quiz-media/";
- if(req.method==="GET"&&url.pathname.startsWith(prefix)){
-  const obj=activeUploads?.get(decodeURIComponent(url.pathname.slice(prefix.length)));
+server.on("request",async(req,res)=>{
+ const url=new URL(req.url,mock),prefix="/storage/v1/object/quiz-media/",sign="/storage/v1/object/sign/quiz-media/";
+ const headers={"Access-Control-Allow-Origin":base,"Access-Control-Allow-Headers":"*","Access-Control-Allow-Methods":"GET,POST,OPTIONS"};
+ const json=(body,status=200)=>{res.writeHead(status,{...headers,"Content-Type":"application/json"});res.end(JSON.stringify(body));};
+ if(url.pathname.startsWith(prefix)&&req.method==="OPTIONS"){res.writeHead(204,headers);return res.end();}
+ if(url.pathname.startsWith(prefix)&&req.method==="POST"){
+  try{
+   const chunks=[];for await(const chunk of req)chunks.push(chunk);
+   const data=await new Request(url,{method:"POST",headers:req.headers,body:Buffer.concat(chunks)}).formData();
+   const file=[...data.values()].find(x=>typeof x!=="string");
+   assert(file,"expected multipart picture");
+   const key=decodeURIComponent(url.pathname.slice(prefix.length)),bytes=Buffer.from(await file.arrayBuffer()),mime=file.type;
+   const validMime=["image/jpeg","image/png","image/webp"].includes(mime);
+   const ext={"image/png":"png","image/jpeg":"jpg","image/webp":"webp"}[mime];
+   activeFixture.attempts.push({key,bytes:bytes.length,mime});
+   if(file.size>1_500_000)return json({statusCode:"413",message:"The object exceeded the maximum allowed size",error:"Payload too large"},413);
+   if(!file.size||!validMime||!key.startsWith(ownerId+"/")||!key.endsWith("."+ext))return json({statusCode:"400",message:"Empty image or MIME/extension mismatch"},400);
+   if(activeFixture.failNext){activeFixture.failNext=false;return json({message:"Network timeout",error:"Network timeout"},503);}
+   activeFixture.uploads.set(key,{bytes,mime});return json({Key:"quiz-media/"+key,Id:"synthetic"});
+  }catch(e){return json({message:String(e)},500);}
+ }
+ if(req.method==="GET"&&url.pathname.startsWith(sign)){
+  const obj=activeFixture?.uploads.get(decodeURIComponent(url.pathname.slice(sign.length)));
   if(obj){res.writeHead(200,{"Content-Type":obj.mime,"Content-Length":obj.bytes.length,"Access-Control-Allow-Origin":base,"Cache-Control":"no-store"});return res.end(obj.bytes);}
  }
  return oldHandler(req,res);
@@ -26,9 +45,9 @@ try {
   await context.addCookies([{name:"sb-127-auth-token",value:cookieValue,url:base}]);
   // Simulate an encoder without WebP support, as can happen on Safari.
   await context.addInitScript(()=>{const original=HTMLCanvasElement.prototype.toBlob;HTMLCanvasElement.prototype.toBlob=function(cb,type,quality){return original.call(this,cb,type==="image/webp"?"image/png":type,quality)};});
-  const uploads=new Map(), attempts=[], docs=[];activeUploads=uploads;
-  let failNext=false;
-  await context.route("**/*",async route=>{
+  const uploads=new Map(), attempts=[], docs=[];activeFixture={uploads,attempts,failNext:false};
+  // Do not intercept multipart requests: WebKit interception can omit actual file payload bytes.
+  await context.route(url=>!url.href.startsWith(mock+"/storage/v1/object/quiz-media/"),async route=>{
    const req=route.request(), url=new URL(req.url());
    if(req.url().startsWith(base)||req.url().startsWith("data:")||req.url().startsWith("blob:")) return route.continue();
    if(!req.url().startsWith(mock))return route.abort();
@@ -38,19 +57,6 @@ try {
    if(url.pathname==="/rest/v1/desk_docs"&&req.method()==="POST"){docs.push(req.postDataJSON());return route.fulfill({status:201,headers,body:""});}
    const prefix="/storage/v1/object/quiz-media/";
    const sign="/storage/v1/object/sign/quiz-media/";
-   if(url.pathname.startsWith(prefix)&&req.method()==="POST"){
-    const data=await new Request(url,{method:"POST",headers:req.headers(),body:req.postDataBuffer()}).formData();
-    const file=[...data.values()].find(x=>typeof x!=="string");
-    assert(file,"expected multipart picture");
-    const key=decodeURIComponent(url.pathname.slice(prefix.length)),bytes=Buffer.from(await file.arrayBuffer()),mime=file.type;
-    const validMime=["image/jpeg","image/png","image/webp"].includes(mime);
-    const ext={ "image/png":"png","image/jpeg":"jpg","image/webp":"webp" }[mime];
-    attempts.push({key,bytes:bytes.length,mime});
-    if(file.size>1_500_000)return json({statusCode:"413",message:"The object exceeded the maximum allowed size",error:"Payload too large"},413);
-    if(!validMime||!key.startsWith(ownerId+"/")||!key.endsWith("."+ext))return json({statusCode:"400",message:"MIME/extension mismatch"},400);
-    if(failNext){failNext=false;return json({message:"Network timeout",error:"Network timeout"},503)}
-    uploads.set(key,{bytes,mime});return json({Key:"quiz-media/"+key,Id:"synthetic"});
-   }
    if(url.pathname.startsWith(sign)&&req.method()==="POST"){
     const key=decodeURIComponent(url.pathname.slice(sign.length));
     return json({signedURL:"/object/sign/quiz-media/"+key+"?token=fixture"});
@@ -111,7 +117,7 @@ try {
   const choice2=page.getByRole("group",{name:"Choice 2 picture",exact:true});
   await q.locator("input[type=file]").setInputFiles(noisy);
   await q.getByText("Picture uploaded.").waitFor();await q.getByRole("img",{name:"Attachment"}).evaluate(el=>el.decode());
-  assert(attempts[0].bytes<=1_400_000);
+  assert(attempts[0].bytes>0&&attempts[0].bytes<=1_400_000);
   await page.screenshot({path:`picture-upload-evidence/after-${name}.png`,fullPage:true});
   await choice.getByLabel("Square crop").check();
   await choice.locator("input[type=file]").setInputFiles(small);
@@ -134,7 +140,7 @@ try {
   await q.getByText(/unsupported or damaged/).waitFor();assert.equal(attempts.length,count);
   await q.locator("input[type=file]").setInputFiles({name:"photo.heic",mimeType:"image/heic",buffer:Buffer.from("synthetic")});
   await q.getByText(/HEIC\/HEIF is not supported/).waitFor();assert.equal(attempts.length,count);
-  failNext=true;await q.locator("input[type=file]").setInputFiles(small);await q.getByText(/Connection interrupted/).waitFor();
+  activeFixture.failNext=true;await q.locator("input[type=file]").setInputFiles(small);await q.getByText(/Connection interrupted/).waitFor();
   await q.getByRole("button",{name:"Retry picture"}).click();await q.getByText("Picture uploaded.").waitFor();
   // Delay decoder to deterministically cancel preparation before any storage write.
   await page.evaluate(()=>{const original=window.createImageBitmap;window.createImageBitmap=async(...args)=>{await new Promise(r=>setTimeout(r,700));return original(...args);};});
