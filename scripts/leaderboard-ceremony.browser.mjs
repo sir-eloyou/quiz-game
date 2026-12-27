@@ -26,10 +26,14 @@ try{
    assert.ok(await d.locator('.ceremony-row[data-rise="true"]').count()>0);
    await page.screenshot({path:"ceremony-audit/"+width+"-final.png"});
    await page.waitForTimeout(1100);assert.equal(await d.getAttribute("data-stage"),"final","manual host holds final ranks until Next");
-   await d.getByRole("button",{name:/Next question/}).click();
+   assert.equal(await d.getByRole("button",{name:/Next question/}).count(),0);
+   await d.getByRole("button",{name:"Return to results"}).click();
    await page.locator(".rank-ceremony[data-stage=fading][open]").waitFor();
    assert.equal(await page.locator(".stage-tools .primary").isDisabled(),true);
    await d.waitFor({state:"hidden"});
+   await page.locator(".round-review .round-question").waitFor();
+   assert.equal(await page.locator(".stage-tools .primary").isDisabled(),false);
+   await page.getByRole("button",{name:/Next question/}).click();
    await page.getByRole("button",{name:/Reveal answers/}).waitFor();
    await page.getByRole("button",{name:/Reveal answers/}).click();
    await d.waitFor();await d.getByRole("button",{name:"Skip animation"}).click();
@@ -66,6 +70,8 @@ try{
  await host.waitForTimeout(3500);assert.equal(ticks,1,"no auto advance while rank reveal is active");
  await host.locator(".rank-ceremony[data-stage=fading][open]").waitFor();assert.equal(ticks,1,"no RPC before fade ends");
  await host.locator(".rank-ceremony[open]").waitFor({state:"hidden"});
+ await host.locator(".round-review .round-question").waitFor();
+ await host.waitForTimeout(2600);assert.equal(ticks,1,"results remain visible after ceremony for configured hold");
  await host.waitForFunction(()=>document.body.textContent.includes("2 / 2"));
  assert.equal(ticks,2,"exactly one advance after the ceremony");await fixture.close();
 }finally{await browser.close();}
