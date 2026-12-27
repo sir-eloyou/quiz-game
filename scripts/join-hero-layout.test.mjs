@@ -7,7 +7,7 @@ try {
   const page=await context.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto("http://127.0.0.1:3000/join?hero=ot-david");
   const preview=page.locator(".join-fields .hero-preview"), roster=page.locator(".join-fields .hero-roster");
-  await preview.locator("p").getByText("David",{exact:true}).waitFor();
+  await preview.locator("p").filter({hasText:/^David$/}).waitFor();
   async function layout(){
    await page.evaluate(()=>document.fonts.ready);
    const a=await preview.boundingBox(),b=await roster.boundingBox(),j=await page.getByRole("button",{name:"Join game",exact:true}).boundingBox();
@@ -20,7 +20,7 @@ try {
   await layout();
   await page.screenshot({path:`join-hero-after-${width}.png`,fullPage:true});
   await page.getByRole("button",{name:"Character Ruth",exact:true}).click();
-  await preview.locator("p").getByText("Ruth",{exact:true}).waitFor();
+  await preview.locator("p").filter({hasText:/^Ruth$/}).waitFor();
   await page.getByRole("button",{name:"Outfit color Purple",exact:true}).click();
   await preview.getByText(/Purple/).waitFor();
   await layout();
