@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { DeleteQuizButton } from "./DeleteQuizButton";
 import { saveQuizAction } from "@/app/quizzes/actions";
 import { HostQuizButton } from "@/components/HostQuizButton";
+import { LocalQuizPlayer } from "@/components/LocalQuizPlayer";
 import { PreviewPanel, type PreviewQuestion } from "@/components/PreviewPanel";
 import { QuestionCard } from "@/components/QuestionCard";
 import {
@@ -22,12 +23,12 @@ import {
 
 const EMPTY_ERRORS: DraftErrors = { title: null, questions: {}, form: null };
 
-export function QuizEditor({ initial }: { initial: QuizDraft }) {
+export function QuizEditor({ initial, startLocal = false }: { initial: QuizDraft; startLocal?: boolean }) {
   const router = useRouter();
   const [quizId, setQuizId] = useState<string | null>(initial.id);
   const [title, setTitle] = useState(initial.title);
   const [questions, setQuestions] = useState<QuestionDraft[]>(initial.questions);
-  const [mode, setMode] = useState<"edit" | "preview">("edit");
+  const [mode, setMode] = useState<"edit" | "preview" | "local">(startLocal ? "local" : "edit");
   const [previewIndex, setPreviewIndex] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -154,7 +155,9 @@ export function QuizEditor({ initial }: { initial: QuizDraft }) {
   return (
     <>
       <main className="mx-auto w-full max-w-4xl px-4 pb-36 sm:px-6">
-        {mode === "preview" ? (
+        {mode === "local" ? (
+          <LocalQuizPlayer title={title} questions={previewQuestions} onBack={() => setMode("edit")} />
+        ) : mode === "preview" ? (
           <PreviewPanel
             title={title}
             questions={previewQuestions}
@@ -198,6 +201,13 @@ export function QuizEditor({ initial }: { initial: QuizDraft }) {
                 >
                   Preview
                 </button>
+                <button type="button" onClick={() => {
+                    const nextErrors = validateDraft({ id: quizId, title, questions });
+                    if (hasErrors(nextErrors)) {
+                      setErrors(nextErrors); setStatus({type:"error", text:"Complete your quiz questions before playing."}); return;
+                    }
+                    setMode("local");
+                  }} aria-pressed={false} className="rounded-xl px-4 py-2 text-white/75 transition hover:text-white">Play on this device</button>
               </div>
             </div>
 
@@ -267,7 +277,7 @@ export function QuizEditor({ initial }: { initial: QuizDraft }) {
         )}
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-stage-950/90 backdrop-blur">
+      {mode !== "local" && <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-stage-950/90 backdrop-blur">
         <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="min-w-0 flex-1 text-sm font-semibold">
             {status ? (
@@ -299,7 +309,7 @@ export function QuizEditor({ initial }: { initial: QuizDraft }) {
             </button>
           </div>
         </div>
-      </div>
+      </div>}
     </>
   );
 }

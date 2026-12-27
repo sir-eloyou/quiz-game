@@ -1,0 +1,89 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AnswerShape } from "./AnswerShape";
+import { RaceHero } from "./RaceHero";
+import { Monster } from "@/classroom/ArenaStage";
+import { DEFAULT_LOOK } from "@/lib/characters";
+import { answerStyle } from "@/lib/answer";
+import {
+  advance, accuracy, bossStatus, currentTeam, questionIndex, start, styles, submit,
+  tugStatus, usePower, validQuestions, type LocalGame, type LocalPower,
+  type LocalQuestion, type PlayStyle,
+} from "@/lib/local-play";
+
+const labels:Record<PlayStyle,string>={classic:"Classic",racing:"Racing Mode",boss:"Boss Battle",tug:"Tug of War"};
+const descriptions:Record<PlayStyle,string>={
+ classic:"Answer questions at your own device. Standard scoring.",
+ racing:"Move your hero along the track. Use each power once per game.",
+ boss:"Defeat the Crystal Titan with at least 60% correct answers.",
+ tug:"Blaze and Tide take turns on the same device. Each answers every question independently.",
+};
+const teamNames=["Team Blaze","Team Tide"];
+const powerNames:Record<LocalPower,string>={double:"Double points",shield:"Streak shield",hint:"Remove wrong options"};
+const primary="rounded-2xl bg-sun-400 px-5 py-3 font-display font-bold text-stage-900 disabled:opacity-50";
+const secondary="rounded-2xl border border-white/25 px-4 py-3 font-bold text-white hover:bg-white/10 disabled:opacity-40";
+const percent=(v:number)=>Math.round(v*100);
+
+export function LocalQuizPlayer({title,questions,onBack}:{title:string;questions:LocalQuestion[];onBack:()=>void}){
+ const [mode,setMode]=useState<PlayStyle>("classic");
+ const [game,setGame]=useState<LocalGame|null>(null);
+ const [now,setNow]=useState(0);
+ const [handoff,setHandoff]=useState(false);
+ function begin(){
+   const t=Date.now();setNow(t);setHandoff(false);setGame(start(mode,questions,t));
+ }
+ useEffect(()=>{
+   if(!game||game.phase!=="question"||handoff)return;
+   const timer=setInterval(()=>{const t=Date.now();setNow(t);setGame(g=>g&&g.phase==="question"&&t>=g.deadline?submit(g,questions,null,t):g)},200);
+   return()=>clearInterval(timer);
+ },[game?.phase,game?.turn,game?.deadline,handoff,questions]);
+ function answer(i:number){setGame(g=>g?submit(g,questions,i,Date.now()):g)}
+ function next(){
+   if(!game||game.phase!=="reveal")return;
+   const t=Date.now();const nextGame=advance(game,questions,t);
+   setNow(t);setHandoff(nextGame.mode==="tug"&&nextGame.phase==="question");setGame(nextGame);
+ }
+ function ready(){
+   const t=Date.now();if(!game)return;
+   const q=questions[questionIndex(game)];setNow(t);
+   setGame({...game,deadline:t+Math.max(5,Math.min(120,q.timeLimit))*1000});setHandoff(false);
+ }
+ const q=game?questions[questionIndex(game)]:null;
+ const last=game?.submissions.at(-1);
+ const waitingForSecond=game?.mode==="tug"&&game.phase==="reveal"&&game.turn%2===0;
+ const boss=game&&bossStatus(game,questions.length);
+ const tug=game&&tugStatus(game);
+ const race=game?.mode==="racing";
+ const elapsed=game?Math.max(0,Math.ceil((game.deadline-now)/1000)):0;
+ return <section className="mx-auto w-full max-w-4xl space-y-5 pb-16 text-white" aria-label="Classic Quiz on this device">
+   <div className="flex flex-wrap items-center justify-between gap-3">
+     <div><p className="text-xs font-bold uppercase tracking-widest text-sun-400">Play on this device · No room required</p><h1 className="font-display text-3xl font-bold">{title.trim()||"Untitled quiz"}</h1></div>
+     <button type="button" className={secondary} onClick={()=>{if(!game||game.phase==="finished"||window.confirm("Leave this local game? Its current scores will be lost."))onBack()}}>← Back to editing</button>
+   </div>
+   {!game?<div className="rounded-3xl border border-white/10 bg-stage-800/70 p-5 sm:p-6">
+     <h2 className="font-display text-2xl font-bold">Choose a play style</h2>
+     <div role="group" aria-label="Play style" className="mt-4 grid gap-3 sm:grid-cols-2">
+       {styles.map(m=><button type="button" key={m} aria-pressed={mode===m} className={"rounded-2xl border p-4 text-left "+(mode===m?"border-sun-400 bg-white/10":"border-white/20 hover:bg-white/5")} onClick={()=>setMode(m)}><b className="block text-lg">{labels[m]}</b><span className="text-sm text-white/70">{descriptions[m]}</span></button>)}
+     </div>
+     <p className="mt-5 text-sm text-white/70">Uses your quiz questions on one device. No room code, simulated students, database results, or grades. Progress is not synced and resets on refresh.</p>
+     {!validQuestions(questions)&&<p role="alert" className="mt-3 text-red-300">Complete each question, its choices, and one correct answer before playing.</p>}
+     <button type="button" disabled={!validQuestions(questions)} onClick={begin} className={primary+" mt-5 w-full"}>Start {labels[mode]}</button>
+   </div>:<div className="space-y-4">
+     <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/15 bg-stage-800/70 p-4"><strong>{labels[game.mode]}</strong><span>Question {questionIndex(game)+1} / {questions.length}</span>{game.mode!=="tug"&&<span>{game.stats[0].score} points · {game.stats[0].streak} streak</span>}</div>
+     {race&&<div className="rounded-2xl bg-stage-800/70 border border-white/15 p-4"><div className="flex items-center justify-between"><b>Hero race</b><span>{game.stats[0].hits}/{questions.length} checkpoints</span></div><div className="relative mt-4 h-20 rounded-xl bg-white/5"><div className="absolute top-0 bottom-0 right-2 flex items-center text-2xl" aria-hidden>🏁</div><div style={{left:`${Math.max(0,Math.min(80,80*game.stats[0].hits/questions.length))}%`}} className="absolute top-1 transition-all motion-reduce:transition-none"><RaceHero look={DEFAULT_LOOK} rank={0} celebrate={last?.correct?"Cheer":"Idle"}/></div></div></div>}
+     {game.mode==="boss"&&boss&&<div className="rounded-2xl border border-purple-300/40 bg-stage-800/70 p-4"><div className="flex items-center gap-4"><div className="w-28 shrink-0"><Monster down={boss.won} hit={!!last?.correct&&game.phase==="reveal"}/></div><div className="min-w-0 flex-1"><b className="text-xl">{boss.won?"Titan defeated!":"Crystal Titan"}</b><p>{boss.left} / {boss.hp} HP · One correct answer = one hit</p><div role="meter" aria-label="Titan health" aria-valuemin={0} aria-valuemax={boss.hp} aria-valuenow={boss.left} className="mt-2 h-4 rounded-full bg-black/30"><div className="h-full rounded-full bg-purple-400 transition-all motion-reduce:transition-none" style={{width:`${100*boss.left/boss.hp}%`}}/></div></div></div></div>}
+     {game.mode==="tug"&&tug&&<div className="rounded-2xl border border-white/15 bg-stage-800/70 p-4"><div className="flex justify-between font-bold"><span className="text-red-300">Blaze · {percent(tug.rates[0])}%</span><span className="text-cyan-300">Tide · {percent(tug.rates[1])}%</span></div><div className="relative my-5 h-4 rounded-full bg-amber-700"><div aria-hidden className="absolute -top-2 h-8 w-3 rounded bg-white transition-all motion-reduce:transition-none" style={{left:`${50-35*(tug.rates[0]-tug.rates[1])}%`}}/></div><p className="text-sm text-white/70">Both teams answer each question before results are revealed.</p></div>}
+     {game.phase==="finished"?<div className="rounded-3xl border border-white/20 bg-stage-800/70 p-6 text-center"><h2 className="font-display text-3xl font-bold">{game.mode==="boss"?(boss?.won?"Titan defeated!":"Time to practice again"):game.mode==="tug"?(tug?.winner==null?"It’s a draw!":teamNames[tug.winner]+" wins!"):"Quiz complete!"}</h2>{game.mode==="tug"?<p>{teamNames[0]} {game.stats[0].hits}/{game.stats[0].attempts} · {teamNames[1]} {game.stats[1].hits}/{game.stats[1].attempts}</p>:<p>Accuracy: {game.stats[0].hits}/{game.stats[0].attempts} · {percent(accuracy(game.stats[0]))}% · {game.stats[0].score} points</p>}<p className="mt-2 text-white/70">Local practice only; no grades submitted.</p><button type="button" onClick={()=>setGame(null)} className={primary+" mt-4"}>Play again / choose style</button></div>
+     :handoff?<div className="rounded-3xl border border-white/20 bg-stage-800/70 p-6 text-center"><h2 className="text-2xl font-bold">Pass device to {teamNames[currentTeam(game)]}</h2><p className="mt-2 text-white/70">The timer starts once they are ready.</p><button className={primary+" mt-4"} type="button" onClick={ready}>Ready</button></div>
+     :q&&<div className="rounded-3xl border border-white/15 bg-stage-800/70 p-5 sm:p-6">
+       <div className="flex flex-wrap justify-between gap-2">{game.mode==="tug"?<strong>{teamNames[currentTeam(game)]}’s turn</strong>:<strong>Choose one answer</strong>}{game.phase==="question"&&<strong role="timer">{elapsed}s</strong>}</div>
+       <h2 className="my-5 text-center font-display text-2xl font-bold break-words">{q.text}</h2>
+       {race&&game.phase==="question"&&<div role="group" aria-label="Power-ups" className="mb-4 flex flex-wrap gap-2">{(["double","shield","hint"] as LocalPower[]).map(p=><button type="button" className={secondary} disabled={!!game.active||game.used.includes(p)||(p==="hint"&&q.options.length<3)} key={p} onClick={()=>setGame(g=>g?usePower(g,questions,p,Date.now()):g)}>{powerNames[p]}</button>)}</div>}
+       {waitingForSecond?<p className="rounded-xl bg-white/10 p-4 text-center">Answer recorded. No answer or score is revealed until Tide has answered.</p>:<div className="grid gap-3 sm:grid-cols-2">{q.options.map((o,i)=>{const st=answerStyle(i);return <button type="button" key={i} disabled={game.phase!=="question"||game.eliminated.includes(i)} className={"relative flex min-h-16 items-center gap-3 rounded-2xl p-4 text-left font-bold break-words disabled:opacity-60 "+st.solid+" "+st.text+(game.phase==="reveal"&&o.isCorrect?" ring-4 ring-white":"")} onClick={()=>answer(i)}><AnswerShape shape={st.shape} className="h-7 w-7 shrink-0"/><span className="min-w-0 flex-1">{o.text}</span>{game.phase==="reveal"&&o.isCorrect&&<span>✓</span>}</button>})}</div>}
+       {game.phase==="reveal"&&<div className="mt-5 text-center" role="status">{!waitingForSecond&&<p>{last?.selected==null?"Time’s up.":last.correct?"Correct!":"Not quite."} {game.mode==="tug"?"Both answers are recorded.":last?.points?"+ "+last.points+" points":""}</p>}<button type="button" className={primary+" mt-3"} onClick={next}>{waitingForSecond?"Pass to Tide":questionIndex(game)===questions.length-1?"Finish":"Next question"} →</button></div>}
+     </div>}
+     <button type="button" className={secondary+" w-full"} onClick={()=>{if(game.phase==="finished"||window.confirm("Restart and clear only this local game?"))setGame(null)}}>Restart / choose style</button>
+   </div>}
+ </section>;
+}
