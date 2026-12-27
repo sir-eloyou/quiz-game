@@ -9,7 +9,7 @@ import { prepare, dress } from "./heroRig";
 // One offscreen WebGL atlas for the whole room. Only visible seats are registered.
 // Flatten each rigid part once. The eyes, tails and expressions retain separate
 // pivots so they can move independently without hundreds of draws per player.
-const paint = new T.MeshToonMaterial({ vertexColors: true });
+const paint = new T.MeshLambertMaterial({ vertexColors: true });
 const orb = new T.SphereGeometry(1, 9, 6);
 function compact(rig: ReturnType<typeof prepare>) {
   const groups = new Map<
@@ -28,7 +28,9 @@ function compact(rig: ReturnType<typeof prepare>) {
     let owner = node.parent;
     while (
       owner &&
-      !/^(Head|Arm[LR]|Leg[LR]|Torso|Eyes|Ribbon[LR]|Mood_.*)$/.test(owner.name)
+      !/^(Head|Arm[LR]|Leg[LR]|Elbow[LR]|Forearm[LR]|Hand[LR]|Knee[LR]|Ankle[LR]|Wrist[LR]|Torso|Eyes|Ribbon[LR]|Mood_.*)$/.test(
+        owner.name,
+      )
     ) {
       if (!owner.visible) return;
       owner = owner.parent;
@@ -37,6 +39,7 @@ function compact(rig: ReturnType<typeof prepare>) {
     const geometry =
       node.geometry.attributes.position.count === 247 ? orb : node.geometry;
     const { position, normal: directions } = geometry.attributes;
+    if (node.material.transparent) return;
     const color = node.material.color;
     relative.copy(owner.matrixWorld).invert().multiply(node.matrixWorld);
     normal.getNormalMatrix(relative);
@@ -49,7 +52,14 @@ function compact(rig: ReturnType<typeof prepare>) {
       part.points.push(v.x, v.y, v.z);
       v.fromBufferAttribute(directions, i).applyNormalMatrix(normal);
       part.normals.push(v.x, v.y, v.z);
-      part.colors.push(color.r, color.g, color.b);
+      const tint = geometry.attributes.color;
+      if (tint)
+        part.colors.push(
+          color.r * tint.getX(i),
+          color.g * tint.getY(i),
+          color.b * tint.getZ(i),
+        );
+      else part.colors.push(color.r, color.g, color.b);
     }
     const ix = geometry.index;
     for (let i = 0; i < (ix?.count ?? position.count); i++)
@@ -170,7 +180,9 @@ export function mount(
     .get(url)!
     .then((gltf) => {
       if (closed) return;
-      const rig = prepare(gltf);
+      const rig = prepare(gltf, true);
+      const lips = rig.root.getObjectByName("Voice");
+      if (lips) lips.visible = false;
       dress(rig, look, "Idle");
       const release = compact(rig);
       const mixer = new T.AnimationMixer(rig.root);
@@ -178,8 +190,11 @@ export function mount(
       const pivot = new T.Group();
       pivot.add(rig.root);
       const start = performance.now();
-      let current = "",
-        since = start;
+      let lastFrame = start,
+        playing: T.AnimationAction | undefined,
+        viewZ = 4.9,
+        viewY = 1.23;
+      let current = "";
       const slot: Slot = {
         ctx,
         target,
@@ -214,20 +229,23 @@ export function mount(
                   ? "Wave"
                   : "Idle";
           if (clip !== current || slot.stale) {
-            mixer.stopAllAction();
+            if (still) mixer.stopAllAction();
+            else playing?.fadeOut(0.14);
             const animation = gltf.animations.find((c) => c.name === clip)!;
-            mixer.clipAction(animation).reset().play();
+            playing = mixer.clipAction(animation).reset().fadeIn(0.14).play();
+            if (clip === "Idle" && !still) playing.time = rank * 0.42;
             dress(rig, look, clip);
             current = clip;
-            since = now;
             target.dataset.clip = clip;
           }
           slot.stale = false;
-          mixer.setTime(
-            still
-              ? 0
-              : (now - since) / 1000 + (clip === "Idle" ? rank * 0.42 : 0),
-          );
+          const delta = Math.min(0.12, (now - lastFrame) * 0.001);
+          lastFrame = now;
+          if (still && playing) {
+            playing.stopFading().setEffectiveWeight(1);
+            playing.time = 0;
+          }
+          mixer.update(still ? 0 : delta);
           if (eyes)
             eyes.scale.y = still
               ? 1
@@ -236,11 +254,14 @@ export function mount(
             clip === "Run" ? 1.18 : still ? 0 : 0.22 * Math.sin(phase * 1.6);
           pivot.position.y = still ? 0 : 0.025 * Math.sin(phase * 3.2);
           const jump = ["Top move", "Win", "Cheer", "Backflip"].includes(clip);
-          camera.position.set(
-            0,
-            jump ? 1.44 : 1.23,
-            clip === "Backflip" ? 6.35 : jump ? 5.66 : 4.75,
+          viewZ = T.MathUtils.damp(
+            viewZ,
+            clip === "Backflip" ? 6.35 : jump ? 5.76 : 4.9,
+            13,
+            delta,
           );
+          viewY = T.MathUtils.damp(viewY, jump ? 1.44 : 1.23, 13, delta);
+          camera.position.set(0, viewY, viewZ);
           scene.add(pivot);
           renderer!.render(scene, camera);
           scene.remove(pivot);

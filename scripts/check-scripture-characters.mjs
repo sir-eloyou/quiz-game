@@ -16,7 +16,7 @@ for(const hero of SCRIPTURE_HEROES){
  const url=new URL("../public/characters/"+hero.id+".glb",import.meta.url);
  const data=fs.readFileSync(url);
  const gltf=await new Promise((resolve,reject)=>loader.parse(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),"",resolve,reject));
- for(const name of ["Character","Torso","Head","ArmL","ArmR","LegL","LegR","ScriptureProp","ScriptureHair","Face_"+faceCode(hero.id)[0]])assert.ok(gltf.scene.getObjectByName(name),hero.id+" missing "+name);
+ for(const name of ["Character","Torso","Head","ArmL","ArmR","LegL","LegR","KneeL","KneeR","AnkleL","AnkleR","Voice","Smile","ScriptureProp","ScriptureHair","Face_"+faceCode(hero.id)[0]])assert.ok(gltf.scene.getObjectByName(name),hero.id+" missing "+name);
  let meshCount=0;let tris=0;
  gltf.scene.traverse(o=>{if(o.isMesh){meshCount++;tris+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});
  assert.ok(meshCount>30 && tris<200000,hero.id+" unreasonable geometry");

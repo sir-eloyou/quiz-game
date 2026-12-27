@@ -55,10 +55,12 @@ export function HeroModel({
   value,
   close = false,
   onTap,
+  voice,
 }: {
   value: CharacterLook;
   close?: boolean;
   onTap?: () => void;
+  voice?: React.RefObject<(() => number) | null>;
 }) {
   const [canRender3D, setCanRender3D] = useState(false);
   const [failed3d, setFailed3d] = useState(false);
@@ -121,6 +123,7 @@ export function HeroModel({
           <PreviewErrorBoundary onError={handleError}>
             <CharacterPreview3D
               close={close}
+              voice={voice}
               look={value}
               move={move}
               onReady={handleReady}
@@ -184,7 +187,7 @@ export function CharacterPicker({
       {/* One 3D preview that turns and plays Idle. */}
       <div className="hero-preview mt-3 rounded-3xl border border-white/10 bg-stage-900/60 p-3">
         <div className="picker-stage">
-          <HeroModel value={value} />
+          <HeroModel voice={voice.mouth} value={value} />
         </div>
         <p className="text-center font-display text-base font-bold text-white">
           {characterName(value.characterId)}

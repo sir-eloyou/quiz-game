@@ -4,15 +4,12 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useAnimations, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
-import {
-  characterModelUrl,
-  type CharacterId,
-  type CharacterItemId,
-} from "@/lib/characters";
+import { characterModelUrl, type CharacterId } from "@/lib/characters";
 
 import { prepare, dress } from "./heroRig";
 function CharacterRig({
   characterId,
+  voice,
   color,
   face,
   rewards,
@@ -25,6 +22,7 @@ function CharacterRig({
   onReady,
 }: {
   characterId: string;
+  voice?: React.RefObject<(() => number) | null>;
   color: string;
   face?: string;
   rewards?: string;
@@ -42,6 +40,18 @@ function CharacterRig({
   const { actions } = useAnimations(gltf.animations, pivot);
 
   const eyes = useMemo(() => prepared.root.getObjectByName("Eyes"), [prepared]);
+  const lips = useMemo(
+    () => prepared.root.getObjectByName("Voice"),
+    [prepared],
+  );
+  const smile = useMemo(
+    () => prepared.root.getObjectByName("Smile"),
+    [prepared],
+  );
+  useEffect(
+    () => () => prepared.materials.forEach((m) => m.dispose()),
+    [prepared],
+  );
   const reduced = useMemo(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     [],
@@ -56,7 +66,6 @@ function CharacterRig({
   }, [prepared, characterId, face, rewards, color, item, hair, outfit, clip]);
 
   useEffect(() => {
-    Object.values(actions).forEach((a) => a?.stop());
     const name = clip && actions[clip] ? clip : "Idle";
     const action = actions[name];
     if (!action) return;
@@ -64,10 +73,10 @@ function CharacterRig({
     if (loop) action.setLoop(THREE.LoopRepeat, Infinity);
     else action.setLoop(THREE.LoopOnce, 1);
     action.clampWhenFinished = !loop;
-    action.play();
+    action.fadeIn(0.16).play();
     action.paused = reduced;
     return () => {
-      action.stop();
+      action.fadeOut(0.16);
     };
   }, [actions, clip, loop, reduced]);
 
@@ -76,6 +85,12 @@ function CharacterRig({
   }, [characterId, onReady]);
 
   useFrame(({ clock, pointer }, delta) => {
+    if (lips && smile) {
+      const amount = reduced || !smile.parent?.visible ? 0 : (voice?.current?.() ?? 0);
+      lips.scale.y = THREE.MathUtils.damp(lips.scale.y, amount, 30, delta);
+      lips.visible = amount > 0 && lips.scale.y > 0.1;
+      smile.visible = !lips.visible;
+    }
     if (reduced || !pivot.current) return;
     const t = clock.elapsedTime;
     if (eyes)
@@ -109,22 +124,34 @@ function CameraSetup({
   distance: number;
   close: boolean;
 }) {
-  const camera = useThree((state) => state.camera);
-  useLayoutEffect(() => {
-    const cam = camera as THREE.PerspectiveCamera;
-    const height = close ? 1.88 : 1.2;
-    cam.position.set(0, height, close ? 2.12 : distance);
-    cam.fov = 32;
-    cam.near = 0.1;
-    cam.far = 30;
-    cam.lookAt(0, height, 0);
-    cam.updateProjectionMatrix();
-  }, [camera, distance, close]);
+  const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
+  const aspect = useThree(
+    (state) => state.size.width / Math.max(state.size.height, 1),
+  );
+  const target = close
+    ? Math.max(2.12, 1.75 / aspect)
+    : Math.max(distance, 4.08 / aspect);
+  const height = close ? 1.925 : distance > 5.2 ? 1.43 : 1.237;
+  const first = useRef(true);
+  const motion = useMemo(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)"),
+    [],
+  );
+  useFrame((_, delta) => {
+    const snap = first.current || motion.matches;
+    first.current = false;
+    camera.position.y = snap
+      ? height
+      : THREE.MathUtils.damp(camera.position.y, height, 12, delta);
+    camera.position.z = snap
+      ? target
+      : THREE.MathUtils.damp(camera.position.z, target, 12, delta);
+  });
   return null;
 }
-
 export default function Character3D({
   characterId,
+  voice,
   color,
   face,
   rewards,
@@ -140,6 +167,7 @@ export default function Character3D({
   onReady,
 }: {
   characterId: string;
+  voice?: React.RefObject<(() => number) | null>;
   color?: string;
   face?: string;
   rewards?: string;
@@ -161,7 +189,14 @@ export default function Character3D({
   return (
     <div style={containerStyle} className="relative">
       <Canvas
-        dpr={[1, 1.5]}
+        camera={{
+          fov: 32,
+          near: 0.1,
+          far: 30,
+          position: [0, 1.237, 4.95],
+          rotation: [0, 0, 0],
+        }}
+        dpr={[1, 1.65]}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.NoToneMapping;
         }}
@@ -172,17 +207,18 @@ export default function Character3D({
           close={close && clip === "Idle"}
           distance={clip === "Idle" ? 4.95 : clip === "Backflip" ? 6.5 : 5.95}
         />
-        <ambientLight intensity={1.06} />
-        <directionalLight position={[2.5, 5, 4]} intensity={2.15} />
+        <hemisphereLight args={["#fff5ef", "#af9fd4", 1.55]} />
+        <directionalLight position={[-3, 4, 5]} intensity={1.85} />
         <directionalLight
-          position={[-3, 2, -2]}
-          intensity={0.6}
+          position={[3, 2, -3]}
+          intensity={3.7}
           color="#a9b8ff"
         />
         <Suspense fallback={null}>
           <CharacterRig
             key={characterId}
             characterId={characterId}
+            voice={voice}
             color={color ?? "orange"}
             face={face}
             rewards={rewards}

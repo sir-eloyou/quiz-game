@@ -648,7 +648,7 @@
 }
 @media(max-width:420px) {
   .desk .hero-studio .studio-tabs button {font-size:13px}
-  .hero-studio .studio-stage .picker-stage { height:155px }
+  .hero-studio .studio-stage .picker-stage { height:clamp(160px, 27svh, 240px) }
   .face-fields {gap:7px}
   .desk .face-fields select { font-size:14px; padding-left:6px }
 }

@@ -31,7 +31,7 @@ const IDS = [
   "frost",
   "sun",
 ];
-assert.equal(new Set(IDS.map(id => faceCode(id))).size, IDS.length);
+assert.equal(new Set(IDS.map((id) => faceCode(id))).size, IDS.length);
 for (const id of IDS) assert.equal(faceCode(id, signature[id]), signature[id]);
 const loader = new GLTFLoader();
 
@@ -59,7 +59,16 @@ for (const id of IDS) {
     }
   });
   const need = [
-    ...["spark","wings","nova","comet","mantle","orbit","puff","ember"].map(s=>"Reward_"+s),
+    ...[
+      "spark",
+      "wings",
+      "nova",
+      "comet",
+      "mantle",
+      "orbit",
+      "puff",
+      "ember",
+    ].map((s) => "Reward_" + s),
     ...faceNodes(id),
     ...["Face", "Eye", "Iris", "Brow", "Nose", "Mouth"].flatMap((name, i) =>
       features[i].slice(1).map((_, n) => name + "_" + n),
@@ -71,6 +80,18 @@ for (const id of IDS) {
     "ArmR",
     "LegL",
     "LegR",
+    "Grip",
+    "Voice",
+    "Smile",
+    ...["L", "R"].flatMap((side) => [
+      ...["Elbow", "Wrist", "Knee", "Ankle", "Thumb"].map(
+        (part) => part + side,
+      ),
+      ...[0, 1, 2, 3].flatMap((n) => [
+        "Finger" + side + n,
+        "Knuckle" + side + n,
+      ]),
+    ]),
     "Item_hat",
     "Item_glasses",
     "Item_crown",
@@ -90,6 +111,16 @@ for (const id of IDS) {
   ];
   const missing = need.filter((n) => !names.includes(n));
   assert.deepEqual(missing, []);
+  assert.equal(gltf.scene.getObjectByName("Grip").parent.name, "WristL");
+  assert.ok(
+    gltf.scene.getObjectByName("Grip").children.length > 0,
+    id + " lacks a prop",
+  );
+  const sound = fs.readFileSync(path.join(DIR, "../audio/voices", id + ".mp3"));
+  assert.ok(
+    sound.length > 1000 && sound.subarray(0, 3).toString() === "ID3",
+    id + " lacks speech",
+  );
   // Evaluate each clip against the loaded scene, including after a rapid swap.
   const mixer = new AnimationMixer(gltf.scene);
   const pose = () => {
@@ -115,9 +146,27 @@ for (const id of IDS) {
     mixer.stopAllAction();
     const clip = gltf.animations.find((animation) => animation.name === name);
     assert.ok(clip, id + " lacks " + name);
-    for (const side of ["RibbonL", "RibbonR"]) {
-      assert.ok(clip.tracks.some((track) => track.name === side + ".quaternion"), id + " missing hair motion in " + name);
+    for (const side of [
+      "RibbonL",
+      "RibbonR",
+      "ElbowL",
+      "ElbowR",
+      "WristL",
+      "WristR",
+      "KneeL",
+      "KneeR",
+      "AnkleL",
+      "AnkleR",
+    ]) {
+      assert.ok(
+        clip.tracks.some((track) => track.name === side + ".quaternion"),
+        id + " missing " + side + " motion in " + name,
+      );
     }
+    assert.ok(
+      clip.tracks.every((track) => track.values.every(Number.isFinite)),
+      id + " invalid motion in " + name,
+    );
     mixer.clipAction(clip).reset().play();
     mixer.update(0);
     const before = pose();

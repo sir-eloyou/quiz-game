@@ -59,13 +59,13 @@ export function riggedScriptureClips(clips,spec){
  const aliases={"Top move":"Bow","Dance":"Wave","Backflip":"Bow","Cheer":"Wave","Win":"Wave"};
  const jointNames=["ArmR","ForearmR","HandR","ArmL","ForearmL","HandL"];
  function heldTracks(duration,kind){
-  const times=Array.from({length:9},(_,i)=>duration*i/8);
+  const times=Array.from({length:33},(_,i)=>duration*i/32);
   const poses=times.map(t=>gesture(spec,t/duration,kind));
   return jointNames.map(name=>track(name,times,poses.map(p=>p[name])));
  }
  const shared=clips.map(clip=>{
    const source=clips.find(c=>c.name===aliases[clip.name])||clip;
-   const keep=source.tracks.filter(t=>!t.name.startsWith("Reward_")&&!t.name.startsWith("Ribbon")&&!jointNames.some(j=>t.name.startsWith(j+".")));
+   const keep=source.tracks.filter(t=>!/^(Elbow|Wrist)[LR]\./.test(t.name)&&!t.name.startsWith("Reward_")&&!t.name.startsWith("Ribbon")&&!jointNames.some(j=>t.name.startsWith(j+".")));
    const kind=source.name==="Wave"?"wave":source.name==="Run"?"run":source.name==="Idle"?"idle":"rest";
    return new T.AnimationClip(clip.name,source.duration,[...keep.map(t=>t.clone()),...heldTracks(source.duration,kind)])
  });

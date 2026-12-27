@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import {voices} from "../src/lib/heroVoices.ts";
 import { HERO_LINES } from "../src/lib/heroLines.ts";
 import { SCRIPTURE_HEROES } from "../src/lib/scriptureHeroes.ts";
 const roster=new Set([...SCRIPTURE_HEROES.map(h=>h.id),"fox","panda","dino","robot","cat","penguin","frog","astronaut","bunny","bear","bee","mouse","dragon","deer","shark","owl","lotus","comet","frost","sun"]);assert.equal(roster.size,52);assert.deepEqual(Object.keys(HERO_LINES).sort(),[...roster].sort());
@@ -12,6 +13,8 @@ try{
 for(const width of [320,390,768,1440]){
  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
  await context.route("**/*",r=>r.request().url().startsWith(root)&&["GET","HEAD","OPTIONS"].includes(r.request().method())?r.continue():r.abort());
+ // Exercise the device speech fallback on every viewport, including file failures.
+ await context.route("**/audio/voices/*.mp3",r=>r.abort());
  await context.addInitScript(()=>{
   window.__speech={calls:[],cancels:0,local:true};
   Object.defineProperty(window,"SpeechSynthesisUtterance",{configurable:true,value:class{constructor(text){this.text=text}}});
@@ -29,13 +32,15 @@ for(const width of [320,390,768,1440]){
  const model=page.getByRole("button",{name:"Random move with Nephi",exact:true});
  await panel.getByRole("button",{name:"Hear hero message"}).click();await panel.getByRole("link",{name:"1 Nephi 3:7",exact:true}).waitFor();
  assert.equal(await panel.locator(".hero-voice-line").innerText(),HERO_LINES["scripture-nephi"].text);
+ await page.waitForFunction(()=>window.__speech.calls.length>0);
  assert.deepEqual(await page.evaluate(()=>window.__speech.calls[0]),{text:HERO_LINES["scripture-nephi"].text,voice:"Local English",local:true});
- await panel.getByRole("button",{name:"Replay hero message",exact:true}).click();assert.equal(await page.evaluate(()=>window.__speech.calls.length),2);assert.ok(await page.evaluate(()=>window.__speech.cancels)>=1);
+ await panel.getByRole("button",{name:"Replay hero message",exact:true}).click();await page.waitForFunction(()=>window.__speech.calls.length===2);assert.ok(await page.evaluate(()=>window.__speech.cancels)>=1);
  await page.evaluate(()=>{localStorage.setItem("quiz-sound","off");window.dispatchEvent(new CustomEvent("quiz-audio-settings",{detail:{effects:false}}))});
  await panel.getByRole("button",{name:"Replay hero message",exact:true}).click();assert.equal(await page.evaluate(()=>window.__speech.calls.length),2);assert.ok(await panel.getByText(/Effects muted/).isVisible());
  await page.evaluate(()=>{localStorage.setItem("quiz-sound","on");window.dispatchEvent(new CustomEvent("quiz-audio-settings",{detail:{effects:true}}));window.__speech.local=false});
  await page.getByRole("button",{name:"New Testament",exact:true}).click();await page.locator(".studio-grid button").filter({has:page.getByRole("img",{name:"Mary Magdalene",exact:true})}).click();
  await panel.getByRole("button",{name:"Hear hero message"}).click();await panel.getByRole("link",{name:"John 20:18",exact:true}).waitFor();
+ await page.waitForFunction(()=>window.__speech.calls.length===3);
  assert.ok(await panel.getByText(/Inspired reflection/).isVisible());assert.equal(await panel.locator("q").count(),0);assert.deepEqual(await page.evaluate(()=>window.__speech.calls.at(-1)),{text:HERO_LINES["nt-mary-magdalene"].text,voice:"browser-default",local:null});assert.equal(await page.evaluate(()=>window.__speech.calls.length),3);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  if(width===390||width===1440)await page.locator(".studio-stage").screenshot({path:`hero-voice-reflection-${width}.png`});
@@ -50,6 +55,31 @@ for(const width of [320,390,768,1440]){
  assert.ok(await homePanel.getByText(/Original hero encouragement/).isVisible());assert.equal(await homePanel.locator("a").count(),0);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  assert.deepEqual(errs,[]);await context.close();console.log("PASS caption, local-preferred/default browser speech, global mute, selection cleanup, replay and Classic at",width)
 }
+ // Verify the recording path separately without mocking the audio element.
+ const recorded=await browser.newPage({viewport:{width:390,height:844}});
+ await recorded.addInitScript(()=>{
+   window.plays=[];
+   const OriginalAudio=window.Audio;
+   window.Audio=function(url){
+     const audio=new OriginalAudio(url);
+     audio.addEventListener("playing",()=>window.plays.push(audio));
+     return audio;
+   };
+ });
+ await recorded.goto(root+"/heroes");
+ await recorded.getByRole("button",{name:"Classic",exact:true}).click();
+ await recorded.locator(".studio-grid button").first().click();
+ assert.equal(await recorded.evaluate(()=>window.plays.length),0);
+ await recorded.getByRole("button",{name:"Hear hero message"}).click();
+ await recorded.waitForFunction(()=>window.plays[0]?.currentTime>0);
+ assert.ok(await recorded.getByText(voices.fox.line,{exact:true}).isVisible());
+ await recorded.getByRole("button",{name:"Replay hero message"}).click();
+ await recorded.waitForFunction(()=>window.plays[1]?.currentTime>0);
+ assert.ok(await recorded.evaluate(()=>window.plays[0].paused));
+ await recorded.getByRole("button",{name:"Stop hero message"}).click();
+ assert.ok(await recorded.evaluate(()=>window.plays[1].paused));
+ await recorded.close();
+ console.log("PASS speaker playback, matching greeting, replay and stop");
  // Test actual browser, no fake speech engine. Native local English voice may be missing in headless CI.
  const actual=await browser.newPage({viewport:{width:390,height:844}});
  await actual.goto(root+"/heroes");await actual.getByRole("button",{name:"Old Testament",exact:true}).click();await actual.locator(".studio-grid button").filter({has:actual.getByRole("img",{name:"Ruth",exact:true})}).click();

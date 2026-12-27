@@ -82,6 +82,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
           </Link>
         </div>
       </div>
+      <div className="arena-hero">
       <div className="stage">
         <div className="orbit" aria-hidden>
           <i>✦</i>
@@ -92,13 +93,13 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
         <div className="platform" />
         <div className="figure">
           <HeroModel
-           
+            voice={voice.mouth}
             value={
               saved?.characterId === hero.id
                 ? saved
                 : {
                     characterId: hero.id,
-                    hair: hero.id === "fox" ? "tails" : "short",
+                    hair: scriptureHero(hero.id) ? undefined : hero.id === "fox" ? "tails" : "short",
                     color: hero.defaultColor,
                     item: "none",
                   }
@@ -119,7 +120,8 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
             ›
           </button>
         </div>
-        <HeroVoiceCaption voice={voice}/>
+      </div>
+      <HeroVoiceCaption voice={voice}/>
       </div>
     </section>
   );
