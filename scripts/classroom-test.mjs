@@ -118,6 +118,9 @@ for (const mode of ["classic","teams","racing","boss","tug"]) {
   const autoCode=await rpc("host",{classId:c,quiz:{...quiz,questions:[round,round]}});
   const room={code:autoCode};
   const control=(op,phase,idx,count)=>rpc(op,{...room,phase,idx,count});
+  // Test-only privileged clock manipulation inside isolated PGlite. The host
+  // deliberately has no direct update grant on these internal timing columns.
+  const backdate=async sql=>{await db.exec("reset role");try{await db.query(sql,[autoCode]);}finally{await as(teacher);}};
   assert.equal((await rpc("state",room)).autoNext,false);
   if(mode==="teams")await rpc("teams",{...room,count:2});
   if(mode==="racing")await rpc("racing",{...room,count:1});
@@ -152,18 +155,18 @@ for (const mode of ["classic","teams","racing","boss","tug"]) {
   assert.equal((await rpc("state",room)).phase,"reveal");
   assert.equal(await control("auto_tick","reveal",0),false);
   await control("auto_settings","reveal",0,0);
-  await db.query("update desk_games set auto_revealed_at=clock_timestamp()-interval '20 seconds' where code=$1",[autoCode]);
+  await backdate("update desk_games set auto_revealed_at=clock_timestamp()-interval '20 seconds' where code=$1");
   assert.equal(await control("auto_tick","reveal",0),false);
   await control("auto_settings","reveal",0,8);
   assert.equal(await control("auto_tick","reveal",0),false);
-  await db.query("update desk_games set auto_revealed_at=clock_timestamp()-interval '20 seconds' where code=$1",[autoCode]);
+  await backdate("update desk_games set auto_revealed_at=clock_timestamp()-interval '20 seconds' where code=$1");
   assert.equal(await control("auto_tick","reveal",0),true);
   assert.equal((await rpc("state",room)).idx,1);
   assert.equal(await control("auto_tick","reveal",0),false);
   // No responses: only the authoritative timer can reveal.
-  await db.query("update desk_games set started=clock_timestamp()-interval '100 seconds' where code=$1",[autoCode]);
+  await backdate("update desk_games set started=clock_timestamp()-interval '100 seconds' where code=$1");
   assert.equal(await control("auto_tick","open",1),true);
-  await db.query("update desk_games set auto_revealed_at=clock_timestamp()-interval '20 seconds' where code=$1",[autoCode]);
+  await backdate("update desk_games set auto_revealed_at=clock_timestamp()-interval '20 seconds' where code=$1");
   const finish=await Promise.all([control("auto_tick","reveal",1),control("auto_tick","reveal",1)]);
   assert.equal(finish.filter(Boolean).length,1);
   assert.equal((await rpc("state",room)).phase,"finished");
