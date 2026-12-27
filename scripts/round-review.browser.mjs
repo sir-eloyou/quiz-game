@@ -12,14 +12,14 @@ const board=[
 const question={kind:"Multiple choice",text:"Which planet is closest to the Sun?",key:["a"],options:[{id:"a",text:"Mercury"},{id:"b",text:"Venus"}],seconds:30,points:1000,note:"Mercury travels closest to the Sun."};
 async function makeFixture(width,mode,automatic=false){
  const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
- let phase="reveal",idx=0,ticks=0,manual=0;const team=mode==="tug"?2:0;
+ let phase="reveal",idx=0,ticks=0,manual=0;const team=mode==="tug"?2:0;const modeBoard=board.map(p=>({...p,team:team?p.team:null}));
  await ctx.route("**/*",async route=>{
   const req=route.request(),url=req.url();
   if(url.startsWith(mock)&&url.includes("/rest/v1/rpc/classroom")){
    const headers={"Access-Control-Allow-Origin":base,"Access-Control-Allow-Headers":"*","Access-Control-Allow-Methods":"POST, OPTIONS"};
    if(req.method()==="OPTIONS"){await route.fulfill({status:204,headers});return;}
    const {op,args}=req.postDataJSON();let data=true;
-   if(op==="state")data={host:true,mine:null,phase,idx,title:"Synthetic "+mode+" round review",total:2,left:30000,q:question,board,paused:false,countdown:0,autoNext:automatic,autoDelay:5,autoReady:automatic&&idx===0,autoWait:phase==="reveal"?0:null,racing:mode==="racing",arena:mode==="boss"?"boss":mode==="tug"?"tug":null,teamCount:team,gradedTotal:2,distance:2000};
+   if(op==="state")data={host:true,mine:null,phase,idx,title:"Synthetic "+mode+" round review",total:2,left:30000,q:question,board:modeBoard,paused:false,countdown:0,autoNext:automatic,autoDelay:5,autoReady:automatic&&idx===0,autoWait:phase==="reveal"?0:null,racing:mode==="racing",arena:mode==="boss"?"boss":mode==="tug"?"tug":null,teamCount:team,gradedTotal:2,distance:2000};
    if(op==="auto_tick"||op==="advance"){assert.equal(args.idx,0);assert.equal(args.phase,"reveal");assert.equal(phase,"reveal");if(op==="auto_tick")ticks++;else manual++;phase="open";idx=1;}
    await route.fulfill({status:200,json:data,headers});return;
   }if(url.startsWith(base)||url.startsWith("data:")||url.startsWith("blob:"))await route.continue();else await route.abort();
