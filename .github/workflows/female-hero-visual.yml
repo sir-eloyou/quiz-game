@@ -1,0 +1,35 @@
+name: Women's hero visual character study
+on:
+  pull_request:
+    paths:
+      - 'scripts/generate-characters.mjs'
+      - 'scripts/scripture-hero-rigs.mjs'
+      - 'src/components/ScripturePicture.tsx'
+      - 'scripts/female-hero-visual.test.mjs'
+      - '.github/workflows/female-hero-visual.yml'
+jobs:
+  roster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: npm run characters
+      - run: node scripts/check-scripture-characters.mjs
+      - run: node scripts/check-custom-hero-appearance.mjs
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/female-visual.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          node scripts/female-hero-visual.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: female-hero-visuals
+          path: female-*.png

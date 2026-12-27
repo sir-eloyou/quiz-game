@@ -63,6 +63,7 @@ await db.exec(
 await db.exec(
   readFileSync("supabase/migrations/20261226170000_quiz_arena.sql", "utf8"),
 );
+await db.exec(readFileSync("supabase/migrations/20261227170000_quiz_auto_next.sql", "utf8"));
 const as = (uid) =>
   db.exec(`set role ${uid ? "authenticated" : "anon"}; set test.uid='${uid}'`);
 const rpc = async (op, args) =>
@@ -108,6 +109,73 @@ await db.query("insert into desk_docs(id,kind,data) values($1,'quiz',$2)", [
   id,
   JSON.stringify(quiz),
 ]);
+// Synthetic Auto Next fixtures: no real classrooms, no sleeps or remote DB.
+for (const mode of ["classic","teams","racing","boss","tug"]) {
+  const c=crypto.randomUUID();
+  await as(teacher);
+  await rpc("roster",{id:c,name:"Auto Next "+mode,students:[{id:"001",name:"Alpha"},{id:"002",name:"Beta"}],pins:[{id:"001",pin:"123456"},{id:"002",pin:"123456"}]});
+  const round={kind:"Multiple choice",seconds:90,points:1000,options:[{id:"a",text:"A"},{id:"b",text:"B"}],key:["a"]};
+  const autoCode=await rpc("host",{classId:c,quiz:{...quiz,questions:[round,round]}});
+  const room={code:autoCode};
+  const control=(op,phase,idx,count)=>rpc(op,{...room,phase,idx,count});
+  // Test-only privileged clock manipulation inside isolated PGlite. The host
+  // deliberately has no direct update grant on these internal timing columns.
+  const backdate=async sql=>{await db.exec("reset role");try{await db.query(sql,[autoCode]);}finally{await as(teacher);}};
+  assert.equal((await rpc("state",room)).autoNext,false);
+  if(mode==="teams")await rpc("teams",{...room,count:2});
+  if(mode==="racing")await rpc("racing",{...room,count:1});
+  if(mode==="boss"||mode==="tug")await rpc("arena",{...room,count:mode==="boss"?2:3});
+  await as("");
+  const seats=[];
+  for(const student of ["001","002"])seats.push({...room,token:await rpc("join",{...room,name:student,student,pin:"123456",look:{characterId:"fox",color:"red",item:"none"}})});
+  await assert.rejects(rpc("auto_settings",{...seats[0],phase:"lobby",idx:-1,count:5}));
+  await assert.rejects(rpc("auto_tick",{...seats[0],phase:"lobby",idx:-1}));
+  await as(teacher);
+  const lobby=await rpc("state",room);
+  assert.equal(await control("auto_tick","lobby",lobby.idx),false);
+  await control("auto_settings","lobby",lobby.idx,5);
+  assert.equal(await control("auto_tick","lobby",lobby.idx),false);
+  await control("advance","lobby",lobby.idx);
+  assert.equal(await control("auto_tick","open",0),false);
+  await as(other);await assert.rejects(control("auto_settings","open",0,5));
+  await as("");
+  await rpc("answer",{...seats[0],idx:0,answer:["a"]});
+  assert.ok(!(await rpc("state",seats[0])).autoNext);
+  await as(teacher);
+  assert.equal(await control("auto_tick","open",0),false);
+  await rpc("pause",{...room,idx:0});
+  assert.equal(await control("auto_tick","open",0),false);
+  await rpc("resume",{...room,idx:0});
+  await as("");
+  await rpc("answer",{...seats[1],idx:0,answer:["a"]});
+  await as(teacher);
+  assert.equal((await rpc("state",room)).autoReady,true);
+  const duplicate=await Promise.all([control("auto_tick","open",0),control("auto_tick","open",0)]);
+  assert.equal(duplicate.filter(Boolean).length,1);
+  assert.equal((await rpc("state",room)).phase,"reveal");
+  assert.equal(await control("auto_tick","reveal",0),false);
+  await control("auto_settings","reveal",0,0);
+  await backdate("update desk_games set auto_revealed_at=clock_timestamp()-interval '20 seconds' where code=$1");
+  assert.equal(await control("auto_tick","reveal",0),false);
+  await control("auto_settings","reveal",0,8);
+  assert.equal(await control("auto_tick","reveal",0),false);
+  await backdate("update desk_games set auto_revealed_at=clock_timestamp()-interval '20 seconds' where code=$1");
+  assert.equal(await control("auto_tick","reveal",0),true);
+  assert.equal((await rpc("state",room)).idx,1);
+  assert.equal(await control("auto_tick","reveal",0),false);
+  // No responses: only the authoritative timer can reveal.
+  await backdate("update desk_games set started=clock_timestamp()-interval '100 seconds' where code=$1");
+  assert.equal(await control("auto_tick","open",1),true);
+  await backdate("update desk_games set auto_revealed_at=clock_timestamp()-interval '20 seconds' where code=$1");
+  const finish=await Promise.all([control("auto_tick","reveal",1),control("auto_tick","reveal",1)]);
+  assert.equal(finish.filter(Boolean).length,1);
+  assert.equal((await rpc("state",room)).phase,"finished");
+  assert.equal(await control("auto_tick","finished",1),false);
+  await as("");
+  assert.equal((await rpc("state",seats[0])).profile.xp,25);
+}
+await as(teacher);
+console.log("Auto Next passed: manual default, all-seat and timer gates, five modes, pause, disable/re-enable, reveal delays, stale/duplicate/unauthorized requests, final awards once.");
 const code = await rpc("host", { classId, quiz });
 await as(other);
 assert.equal((await db.query("select * from desk_games")).rows.length, 0);

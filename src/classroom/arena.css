@@ -151,7 +151,7 @@
   .pull-side span {
     font-size: 11px;
   }
-  .show-room:has(.sheet > progress) .arena-pane {
+  .show-room:has(.sheet > progress) .arena-pane.titan {
     display: none;
   }
 }
@@ -161,3 +161,12 @@
     animation: none !important;
   }
 }
+
+/* The team portraits are actual transparent scene sprites, not avatar cards. */
+.pull-field {gap:8px; min-width:0;}
+.pull-side {flex:0 1 96px; min-width:0;}
+.pull-side > .race-hero {flex:none; max-width:100%; filter:drop-shadow(0 3px 3px #160b3d77);}
+.pull-side > b, .pull-side > span {max-width:100%; overflow-wrap:anywhere;}
+.local-tug-stage .pull-field {margin-top:8px;}
+.local-tug-stage .hemp {z-index:0;}
+@media(max-width:520px){.pull-side {flex-basis:84px;} .hemp{left:60px;right:60px;}}

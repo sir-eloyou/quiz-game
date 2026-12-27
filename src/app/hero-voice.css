@@ -1,0 +1,14 @@
+/* Compact explicit speaker action beside the preview, not a permanently open panel. */
+body .hero-voice-control{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;margin:6px 0;color:var(--quest-ink,#fff)}
+body .hero-voice-control .hero-voice-icon{display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;padding:0;border:1px solid var(--quest-line,#657399);border-radius:50%;background:var(--color-stage-900,#1a2438);color:var(--quest-teal,#70f9eb);box-shadow:none}
+body .hero-voice-control .hero-voice-icon:focus-visible{outline:2px solid var(--quest-teal,#70f9eb);outline-offset:3px}
+body .hero-voice-control .hero-voice-inline{line-height:1.35;overflow-wrap:anywhere;text-align:left;min-width:0;max-width:26rem;font-size:13px}
+body .hero-voice-control .hero-voice-inline:empty{display:none}
+body .hero-voice-control small{display:block;font-size:11px;color:var(--quest-muted,#c1cce1);margin:2px 0 0}
+body .hero-voice-control a{color:var(--quest-teal,#70f9eb);text-decoration:underline}
+@media print{body .hero-voice-control{display:none!important}}
+
+/* Stage illustration is absolutely positioned: keep the compact speaker action
+   above its canvas and away from the bottom carousel's reserved controls. */
+body .arena .stage>.hero-voice-control{position:absolute;z-index:5;top:12px;right:12px;max-width:calc(100% - 24px);flex-direction:row-reverse;align-items:flex-start;margin:0;justify-content:flex-start}
+body .arena .stage>.hero-voice-control .hero-voice-inline:not(:empty){max-width:min(190px,65vw);padding:5px 8px;background:#14203bed;border-radius:8px;color:#fff;font-size:12px}

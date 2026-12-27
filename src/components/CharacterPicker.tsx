@@ -1,6 +1,8 @@
 "use client";
 
 import { useHeroMove } from "./useHeroMove";
+import { useHeroVoice } from "./useHeroVoice";
+import { HeroVoiceCaption } from "./HeroVoiceCaption";
 import {
   Component,
   useCallback,
@@ -9,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
+import { scriptureHeroMotion } from "@/lib/scriptureHeroMotion";
 import { scriptureHero, type HeroCategory } from "@/lib/scriptureHeroes";
 import { HeroCategoryTabs } from "./HeroCategoryTabs";
 import { CharacterPicture } from "@/components/CharacterPicture";
@@ -51,9 +54,11 @@ class PreviewErrorBoundary extends Component<
 export function HeroModel({
   value,
   close = false,
+  onTap,
 }: {
   value: CharacterLook;
   close?: boolean;
+  onTap?: () => void;
 }) {
   const [canRender3D, setCanRender3D] = useState(false);
   const [failed3d, setFailed3d] = useState(false);
@@ -89,8 +94,9 @@ export function HeroModel({
       type="button"
       className="hero-model"
       data-move={move}
+      data-renderer={showPicture ? "illustration" : "3d"}
       aria-label={`Random move with ${characterName(value.characterId)}`}
-      onClick={perform}
+      onClick={()=>{perform();onTap?.()}}
     >
       {showPicture ? (
         <div
@@ -153,6 +159,7 @@ export function CharacterPicker({
   }
 
   const isScripture = Boolean(scriptureHero(value.characterId));
+  const voice=useHeroVoice(value.characterId);
   return (
     <section className="mt-6" aria-label="Pick your character">
       <div className="flex items-center justify-between gap-2">
@@ -183,8 +190,9 @@ export function CharacterPicker({
           {characterName(value.characterId)}
         </p>
         <p className="mt-0.5 text-center text-xs text-white/50">
-          {colorLabel(value.color)} · {isScripture ? scriptureItems.find(i=>i.id===value.item)?.label??"None" : itemLabel(value.item)} · Tap for a move
+          {colorLabel(value.color)} · {isScripture ? scriptureItems.find(i=>i.id===value.item)?.label??"None" : itemLabel(value.item)} · {scriptureHeroMotion(value.characterId)?.[0] ?? "Tap for a move"}
         </p>
+        <HeroVoiceCaption voice={voice}/>
       </div>
 
       <div
@@ -217,7 +225,7 @@ export function CharacterPicker({
           );
         })}
       </div>
-      {isScripture ? <div className="hero-customization mt-3 space-y-3"><p className="text-sm text-white/70">{scriptureHero(value.characterId)?.category} · {scriptureHero(value.characterId)?.trait}. Signature prop stays with the hero.</p><div role="group" aria-label="Outfit color" className="flex flex-wrap gap-1">{CHARACTER_COLORS.map(c=><button key={c.id} type="button" aria-label={"Outfit color "+c.label} aria-pressed={value.color===c.id} className="grid h-10 w-10 place-items-center rounded-full border border-white/20" onClick={()=>onChange({...value,color:c.id})}><span className="h-6 w-6 rounded-full" style={{background:c.hex}}/></button>)}</div><div role="group" aria-label="Accessories" className="flex flex-wrap gap-2">{scriptureItems.map(it=><button key={it.id} type="button" aria-pressed={value.item===it.id} className="rounded-lg border border-white/20 px-3 py-2" onClick={()=>onChange({...value,item:it.id})}>{it.label}</button>)}</div><a href="/heroes" className="text-sm text-sun-400 underline">Customize face, hair and layers in Heroes</a></div> : <div className="hero-customization mt-3 space-y-3"><div role="group" aria-label="Outfit color" className="flex flex-wrap gap-1">{CHARACTER_COLORS.map(c=><button key={c.id} type="button" aria-label={"Outfit color "+c.label} aria-pressed={value.color===c.id} className="grid h-10 w-10 place-items-center rounded-full border border-white/20" onClick={()=>onChange({...value,color:c.id})}><span className="h-6 w-6 rounded-full" style={{background:c.hex}}/></button>)}</div><div role="group" aria-label="Item" className="flex flex-wrap gap-2">{CHARACTER_ITEMS.slice(0,4).map(it=><button key={it.id} type="button" aria-pressed={value.item===it.id} className="rounded-lg border border-white/20 px-3 py-2" onClick={()=>onChange({...value,item:it.id})}>{it.label}</button>)}</div></div>}
+      {isScripture ? <div className="hero-customization mt-3 space-y-3"><p className="text-sm text-white/70">{scriptureHero(value.characterId)?.category} · {scriptureHero(value.characterId)?.trait}. Signature prop stays with the hero.</p><h3 className="hero-customization-label">Outfit color</h3><div role="group" aria-label="Outfit color" className="hero-palette">{CHARACTER_COLORS.map(c=><button key={c.id} type="button" aria-label={"Outfit color "+c.label} aria-pressed={value.color===c.id} className="hero-color-swatch" onClick={()=>onChange({...value,color:c.id})}><span aria-hidden="true" className="h-6 w-6 rounded-full" style={{background:c.hex}}/><span>{c.label}</span></button>)}</div><h3 className="hero-customization-label">Accessories</h3><div role="group" aria-label="Accessories" className="hero-accessories">{scriptureItems.map(it=><button key={it.id} type="button" aria-pressed={value.item===it.id} className="rounded-lg border border-white/20 px-3 py-2" onClick={()=>onChange({...value,item:it.id})}>{it.label}</button>)}</div><a href="/heroes" className="text-sm text-sun-400 underline">Customize face, hair and layers in Heroes</a></div> : <div className="hero-customization mt-3 space-y-3"><h3 className="hero-customization-label">Outfit color</h3><div role="group" aria-label="Outfit color" className="hero-palette">{CHARACTER_COLORS.map(c=><button key={c.id} type="button" aria-label={"Outfit color "+c.label} aria-pressed={value.color===c.id} className="hero-color-swatch" onClick={()=>onChange({...value,color:c.id})}><span aria-hidden="true" className="h-6 w-6 rounded-full" style={{background:c.hex}}/><span>{c.label}</span></button>)}</div><h3 className="hero-customization-label">Gear</h3><div role="group" aria-label="Item" className="hero-accessories">{CHARACTER_ITEMS.slice(0,4).map(it=><button key={it.id} type="button" aria-pressed={value.item===it.id} className="rounded-lg border border-white/20 px-3 py-2" onClick={()=>onChange({...value,item:it.id})}>{it.label}</button>)}</div></div>}
     </section>
   );
 }

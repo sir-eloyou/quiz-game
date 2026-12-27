@@ -7,6 +7,8 @@ import { heroesForCategory, characterCategory, freeHeroes, DEFAULT_LOOK, type Ch
 import { scriptureHero, type HeroCategory } from "@/lib/scriptureHeroes";
 import { HeroCategoryTabs } from "./HeroCategoryTabs";
 import { HeroModel } from "./CharacterPicker";
+import { useHeroVoice } from "./useHeroVoice";
+import { HeroVoiceCaption } from "./HeroVoiceCaption";
 
 export function Arena({ signedIn }: { signedIn: boolean }) {
   const [index, select] = useState(0);
@@ -28,6 +30,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
     return () => window.removeEventListener("pageshow", restore);
   }, []);
   const hero = categoryHeroes[index]??categoryHeroes[0];
+  const voice=useHeroVoice(hero.id);
   const cycle = (n: number) => {setChosen(true);select((i) => (i + n + categoryHeroes.length) % categoryHeroes.length)};
   return (
     <section className="arena">
@@ -57,6 +60,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
           </Link>
         </div>
         <div className="quest-home-links">
+          <Link href="/design-preview">Explore scripture study preview →</Link>
           <Link href="/demo/local-play">Practice without a room →</Link>
           <Link
             href="/demo"
@@ -88,6 +92,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
         <div className="platform" />
         <div className="figure">
           <HeroModel
+           
             value={
               saved?.characterId === hero.id
                 ? saved
@@ -114,6 +119,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
             ›
           </button>
         </div>
+        <HeroVoiceCaption voice={voice}/>
       </div>
     </section>
   );

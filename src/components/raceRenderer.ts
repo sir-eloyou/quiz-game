@@ -123,6 +123,7 @@ function render(now: number) {
       y = Math.floor(i / cols) * tile;
     gl.setViewport(x, y, tile, tile);
     gl.setScissor(x, y, tile, tile);
+    gl.clear(true, true, true);
     slot.draw(now);
   });
   batch.forEach(({ ctx, target }, i) => {
@@ -159,6 +160,7 @@ export function mount(
       powerPreference: "low-power",
     });
     renderer.setSize(tile * cols, tile * cols, false);
+    renderer.setClearColor(0x000000, 0);
   }
   const url = characterModelUrl(look.characterId);
   if (!models.has(url)) models.set(url, loader.loadAsync(url));

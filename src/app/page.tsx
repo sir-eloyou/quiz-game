@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Arena } from "@/components/Arena";
 import { Header } from "@/components/Header";
 import { getCurrentUser } from "@/lib/supabase/server";
@@ -24,6 +25,10 @@ export default async function HomePage() {
           </li>
         ))}
       </ol>
+      <section className="mt-8 rounded-3xl border border-white/20 bg-stage-800 p-5 sm:p-7" aria-label="Scripture study preview">
+        <p className="text-sm font-extrabold tracking-widest text-teal-300 uppercase">Private practice · Preview</p><h2 className="mt-2 font-display text-3xl font-semibold">Grow through scripture</h2><p className="mt-1 text-white/75">Try three guided ways to learn, remember and apply scripture. No grades or reflections are submitted.</p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-3">{[["Scripture Quests","Unlock story stages","quests"],["Verse Mastery","Match meaning and review","verse"],["Ponder & Apply","Reflect privately","ponder"]].map(([title,description,track])=><Link key={track} href={`/design-preview?track=${track}`} className="grid min-h-24 gap-2 rounded-2xl border border-white/20 bg-stage-900 p-4 text-white hover:border-sun-400"><strong className="font-display text-xl">{title} <span aria-hidden>→</span></strong><span className="text-sm text-white/75">{description}</span></Link>)}</div>
+      </section>
     </main>
   </>;
 }

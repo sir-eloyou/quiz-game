@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { HERO_LINES } from "../src/lib/heroLines.ts";
+import { SCRIPTURE_HEROES } from "../src/lib/scriptureHeroes.ts";
+const roster=new Set([...SCRIPTURE_HEROES.map(h=>h.id),"fox","panda","dino","robot","cat","penguin","frog","astronaut","bunny","bear","bee","mouse","dragon","deer","shark","owl","lotus","comet","frost","sun"]);assert.equal(roster.size,52);assert.deepEqual(Object.keys(HERO_LINES).sort(),[...roster].sort());
+assert.equal(new Set(Object.values(HERO_LINES).map(l=>l.text)).size,52);
+for(const h of SCRIPTURE_HEROES){const line=HERO_LINES[h.id];assert.ok(line.reference&&line.source?.startsWith("https://")&&line.kind!=="Original hero encouragement");assert.ok(line.text.split(/\s+/).length<=18);}
+for(const [id,line] of Object.entries(HERO_LINES)){if(!SCRIPTURE_HEROES.some(h=>h.id===id))assert.equal(line.kind,"Original hero encouragement")}
+const browser=await chromium.launch({args:["--no-sandbox","--disable-webgl"]});
+const root="http://127.0.0.1:3000";
+try{
+for(const width of [320,390,768,1440]){
+ const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
+ await context.route("**/*",r=>r.request().url().startsWith(root)&&["GET","HEAD","OPTIONS"].includes(r.request().method())?r.continue():r.abort());
+ await context.addInitScript(()=>{
+  window.__speech={calls:[],cancels:0,local:true};
+  Object.defineProperty(window,"SpeechSynthesisUtterance",{configurable:true,value:class{constructor(text){this.text=text}}});
+  Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{
+   getVoices:()=>[{name:"Remote English",lang:"en-US",localService:false},...(window.__speech.local?[{name:"Local English",lang:"en-US",localService:true}]:[])],
+   speak(u){window.__speech.calls.push({text:u.text,voice:u.voice?.name??"browser-default",local:u.voice?.localService??null});},
+   cancel(){window.__speech.cancels++}
+  }})
+ });
+ const page=await context.newPage();const errs=[];page.on("pageerror",e=>errs.push(e.message));
+ await page.goto(root+"/heroes");const panel=page.getByRole("region",{name:"Hero voice"});await panel.waitFor();
+ assert.equal(await page.evaluate(()=>window.__speech.calls.length),0,"no autoplay");assert.equal(await page.locator('.hero-voice-panel').count(),0);assert.equal(await panel.locator('.hero-voice-inline').innerText(),'');
+ await page.getByRole("button",{name:"Book of Mormon",exact:true}).click();
+ const tile=page.locator(".studio-grid button").filter({has:page.getByRole("img",{name:"Nephi",exact:true})});await tile.click();
+ const model=page.getByRole("button",{name:"Random move with Nephi",exact:true});
+ await panel.getByRole("button",{name:"Hear hero message"}).click();await panel.getByRole("link",{name:"1 Nephi 3:7",exact:true}).waitFor();
+ assert.equal(await panel.locator(".hero-voice-line").innerText(),HERO_LINES["scripture-nephi"].text);
+ assert.deepEqual(await page.evaluate(()=>window.__speech.calls[0]),{text:HERO_LINES["scripture-nephi"].text,voice:"Local English",local:true});
+ await panel.getByRole("button",{name:"Replay hero message",exact:true}).click();assert.equal(await page.evaluate(()=>window.__speech.calls.length),2);assert.ok(await page.evaluate(()=>window.__speech.cancels)>=1);
+ await page.evaluate(()=>{localStorage.setItem("quiz-sound","off");window.dispatchEvent(new CustomEvent("quiz-audio-settings",{detail:{effects:false}}))});
+ await panel.getByRole("button",{name:"Replay hero message",exact:true}).click();assert.equal(await page.evaluate(()=>window.__speech.calls.length),2);assert.ok(await panel.getByText(/Effects muted/).isVisible());
+ await page.evaluate(()=>{localStorage.setItem("quiz-sound","on");window.dispatchEvent(new CustomEvent("quiz-audio-settings",{detail:{effects:true}}));window.__speech.local=false});
+ await page.getByRole("button",{name:"New Testament",exact:true}).click();await page.locator(".studio-grid button").filter({has:page.getByRole("img",{name:"Mary Magdalene",exact:true})}).click();
+ await panel.getByRole("button",{name:"Hear hero message"}).click();await panel.getByRole("link",{name:"John 20:18",exact:true}).waitFor();
+ assert.ok(await panel.getByText(/Inspired reflection/).isVisible());assert.equal(await panel.locator("q").count(),0);assert.deepEqual(await page.evaluate(()=>window.__speech.calls.at(-1)),{text:HERO_LINES["nt-mary-magdalene"].text,voice:"browser-default",local:null});assert.equal(await page.evaluate(()=>window.__speech.calls.length),3);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ if(width===390||width===1440)await page.locator(".studio-stage").screenshot({path:`hero-voice-reflection-${width}.png`});
+ await page.evaluate(()=>window.__speech.local=true);
+ await page.getByRole("button",{name:"Book of Mormon",exact:true}).click();await tile.click();await panel.getByRole("button",{name:"Hear hero message"}).click();await panel.getByRole("link",{name:"1 Nephi 3:7"}).waitFor();
+ if(width===390||width===1440)await page.locator(".studio-stage").screenshot({path:`hero-voice-scripture-${width}.png`});
+ await page.getByRole("button",{name:"Old Testament",exact:true}).click();await page.locator(".studio-grid button").filter({has:page.getByRole("img",{name:"Ruth",exact:true})}).click();
+ assert.ok(await page.evaluate(()=>window.__speech.cancels)>=2);assert.equal(await panel.locator(".hero-voice-line").count(),0);
+ await page.goto(root+"/join?hero=ot-ruth");await page.getByRole("button",{name:"Hear hero message"}).click();await page.getByRole("region",{name:"Hero voice"}).getByRole("link",{name:"Ruth 1:16"}).waitFor();
+ assert.equal(await page.evaluate(()=>window.__speech.calls.length),1);
+ await page.goto(root);const homePanel=page.getByRole("region",{name:"Hero voice"});await page.getByRole("button",{name:"Classic",exact:true}).click();await homePanel.getByRole("button",{name:"Hear hero message"}).click();await homePanel.getByText("Be curious and keep exploring.",{exact:true}).waitFor();
+ assert.ok(await homePanel.getByText(/Original hero encouragement/).isVisible());assert.equal(await homePanel.locator("a").count(),0);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ assert.deepEqual(errs,[]);await context.close();console.log("PASS caption, local-preferred/default browser speech, global mute, selection cleanup, replay and Classic at",width)
+}
+ // Test actual browser, no fake speech engine. Native local English voice may be missing in headless CI.
+ const actual=await browser.newPage({viewport:{width:390,height:844}});
+ await actual.goto(root+"/heroes");await actual.getByRole("button",{name:"Old Testament",exact:true}).click();await actual.locator(".studio-grid button").filter({has:actual.getByRole("img",{name:"Ruth",exact:true})}).click();
+ await actual.getByRole("button",{name:"Hear hero message"}).click();const realPanel=actual.getByRole("region",{name:"Hero voice"});await realPanel.getByRole("link",{name:"Ruth 1:16"}).waitFor();
+ console.log("Actual browser local English voice count",await actual.evaluate(()=>window.speechSynthesis?.getVoices().filter(v=>v.localService&&v.lang.toLowerCase().startsWith("en")).length??0));
+ await realPanel.screenshot({path:"hero-voice-real-browser.png"});await actual.close();
+}finally{await browser.close()}
