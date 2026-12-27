@@ -111,7 +111,14 @@ export function buildScriptureHero(s, H) {
   for(let i=0;i<layers;i++){
     const x=(i-(layers-1)/2)*.12,z=.58-x*x*.9;
     const y=.47+(.07*Math.cos(i*1.55));
-    if(["wavy","curly-bob","short-curls"].includes(s.hairStyle))sphere(Hair,hair,x,.61,z-.06,.13,.13,.13);
+    if(feminine){
+      // Smooth, softly swept locks instead of the shared angular fringe. The placement varies by style/identity.
+      const part=s.id==="ot-ruth"||s.id==="nt-tabitha"||s.id==="nt-mary-magdalene"?-1:1;
+      const curl=s.hairStyle==="short-curls"||s.hairStyle==="half-up";
+      const sweep=.085*Math.cos((i+.5)*.65)+part*x*.13;
+      sphere(Hair,hair,x,.57+sweep,z-.055,curl?.125:.105,curl?.124:.136,.100,-part*.47+x*.38);
+      if(!curl)sphere(Hair,hair,x-part*.03,.47+sweep,z-.03,.085,.100,.070,-part*.56);
+    }else if(["wavy","curly-bob","short-curls"].includes(s.hairStyle))sphere(Hair,hair,x,.61,z-.06,.13,.13,.13);
     else if(s.hairStyle==="short-gray"||s.hairStyle==="cropped")sphere(Hair,hair,x,.59,z-.065,.13,.085,.12,-x);
     else loft(Hair,hair,[[y,x+.04,z,0,0],[y+.04,x+.025,z,.067,.033],[.63,x-.02,z-.08,.09,.06],[.76,x*.63,z-.29,.08,.07],[.78,x*.63,z-.33,0,0]]);
   }
@@ -133,9 +140,9 @@ export function buildScriptureHero(s, H) {
       if(i===7&&!crown)sphere(Hair,trim,x,y-.04,.31,.085,.035,.08);
     }
   }
-  if(feminine&&["high-bun","low-bun","short-curls","headband"].includes(s.hairStyle)){
+  if(feminine&&["high-bun","low-bun","short-curls","headband","braided-crown","half-up"].includes(s.hairStyle)){
     for(const side of [-1,1]){
-      const count=s.hairStyle==="short-curls"?4:s.hairStyle==="headband"?5:2;
+      const count=s.hairStyle==="short-curls"?4:s.hairStyle==="headband"?5:s.hairStyle==="half-up"?4:3;
       for(let j=0;j<count;j++)sphere(Hair,hair,side*(.44+.02*Math.cos(j)),.29-j*.11,.32,.092,.105,.105,side*.22);
     }
   }

@@ -194,3 +194,11 @@ body main :is(a,button).bg-sun-400{box-shadow:0 3px #88a254;color:#17251b}
 /* Preserve transparent runner button/canvas in the new branded theme. */
 body .desk button.race-hero:not(.hero-model),body .quest-local button.race-hero{appearance:none;background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;translate:none;overflow:visible}
 body .desk button.race-hero:not(.hero-model):focus-visible,body .quest-local button.race-hero:focus-visible{outline:2px solid var(--quest-teal);outline-offset:2px;border-radius:10px}
+
+/* Keep the global footer at the viewport bottom on short pages without covering content. */
+@media screen {
+  body:not(:has(.show-room)){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+  /* Desk pages used block auto width and auto margins; avoid flex shrink-to-fit and vertical centering. */
+  body:not(:has(.show-room))>.desk{width:100%;margin-block:0}
+  body:not(:has(.show-room))>.quest-credits{flex-shrink:0;margin-top:auto;margin-bottom:max(30px,env(safe-area-inset-bottom,0px))}
+}

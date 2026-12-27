@@ -1,0 +1,23 @@
+/* Scoped to the leaderboard; no global class changes. */
+.rank-standings .rank-heading{flex-wrap:wrap}
+.rank-standings .rank-heading h2{margin-right:auto}
+.rank-standings .rank-signal{display:flex;align-items:center;gap:.75rem;background:#163f38;color:#e5fff4;border:2px solid #72ffc0;border-radius:14px;padding:.7rem .9rem;min-width:0;overflow-wrap:anywhere}
+.rank-standings .rank-signal strong{font-size:1.8rem;line-height:1;background:#72ffc0;color:#0d2821;border-radius:50%;width:2.4rem;height:2.4rem;display:grid;place-items:center;flex:none}
+.rank-standings .rank-signal small,.rank-standings .rank-signal b{display:block}
+.rank-standings .rank-signal small{text-transform:uppercase;letter-spacing:.08em;font-size:.7rem;color:#b6fbdc}
+.rank-standings .rank-grid{display:grid;gap:8px;min-width:0}
+.rank-standings .rank-grid[data-overview=true]{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.desk .rank-standings .rank-row{position:relative;inset:auto;height:70px;min-width:0;transform:none}
+.desk .rank-standings .rank-row[data-animate=true]{animation:rank-settle .82s cubic-bezier(.2,.8,.25,1) both}
+.desk .rank-standings .rank-row[data-rising=true],.classic-rank-row[data-rising=true]{border:2px solid #72ffc0!important;background:#163f38!important;box-shadow:inset 5px 0 #72ffc0,0 0 0 2px #72ffc033!important;z-index:1}
+.rank-standings .rank-name{display:flex;min-width:0;flex-direction:column;overflow:hidden}
+.rank-standings .rank-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-standings .rank-rise,.classic-rank-rise{display:inline-flex;align-items:center;align-self:flex-start;gap:.2rem;font:800 .75rem/1.35 system-ui,sans-serif;background:#72ffc0;color:#0d2821;border-radius:999px;padding:.12rem .45rem;white-space:nowrap}
+.rank-standings .rank-points{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;flex:none}
+.rank-standings .rank-points small{display:block}
+.rank-standings .rank-overview-label{color:#b6fbdc;font-weight:700}
+.desk .rank-standings .rank-grid[data-overview=true] .rank-row{height:56px;padding:6px 10px;font-size:.95rem;gap:7px;animation:none}
+.rank-grid[data-overview=true] .rank-name small:empty{display:none}
+@keyframes rank-settle{from{transform:translateY(var(--rank-offset,0px))}to{transform:translateY(0)}}
+@media(max-width:480px){.desk .rank-standings .rank-row{padding:7px;gap:5px;font-size:.9rem}.rank-standings .rank-heading button{min-height:44px}.rank-standings .rank-rise span{display:none}.classic-rank-row{gap:.4rem!important;padding-inline:.5rem!important}}
+@media(prefers-reduced-motion:reduce){.desk .rank-standings .rank-row{animation:none!important;transition:none!important}.classic-rank-row{transition:none!important;transform:none!important}}

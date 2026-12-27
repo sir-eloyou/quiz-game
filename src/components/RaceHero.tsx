@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { CharacterPicture } from "./CharacterPicture";
 import { useHeroMove } from "./useHeroMove";
+import "./race-hero-surface.css";
 import { characterName, type CharacterLook } from "@/lib/characters";
 
 export function RaceHero({

@@ -1,0 +1,23 @@
+/* Do not let generic themed control tiles add a square behind leaderboard heroes.
+   Applies only to the shared RaceHero button, not the surrounding scoring row. */
+body button.race-hero:not(.hero-model) {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  display: grid !important;
+  place-items: center;
+  flex: none;
+}
+body button.race-hero:not(.hero-model) > :is(canvas,svg) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+body button.race-hero:not(.hero-model):focus-visible {
+  outline: 2px solid #72ffc0 !important;
+  outline-offset: 3px;
+  border-radius: 8px !important;
+}

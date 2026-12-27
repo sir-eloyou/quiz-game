@@ -215,13 +215,14 @@ function sculptFace(head,skin,iris,ink,shine,blush,softFace=0) {
     for(let j=0;j<pos.count;j++){
       const x=pos.getX(j),y=pos.getY(j),z=pos.getZ(j);
       const lower=Math.max(0,-y-.23)/.77;
-      const cheek=softFace*.045*Math.max(0,1-Math.abs(y+.18)/.42);
-      pos.setXYZ(j,x*(1+(taper-softFace*.13)*lower**1.6+square*(1-softFace*.65)*lower**3+cheek),y*(1+square*.17*(1-lower)*lower*(1-softFace*.65)),z);
+      const cheek=softFace*.075*Math.max(0,1-Math.abs(y+.20)/.48);
+      const roundedJaw=taper*(1-softFace*.63)-.035*softFace;
+      pos.setXYZ(j,x*(1+roundedJaw*lower**1.6+square*(1-softFace*.85)*lower**3+cheek),y*(1+square*.17*(1-lower)*lower*(1-softFace*.85)),z);
     }
     geo.computeVertexNormals();
     const normals=geo.attributes.normal;
     for(let n=0;n<normals.count;n++)if(!normals.getX(n)&&!normals.getY(n)&&!normals.getZ(n))normals.setXYZ(n,0,Math.sign(pos.getY(n)),0);
-    ell(face,skin,[0,.15,.29],[w*(1-softFace*.035),h*(1+softFace*.025),.395],null,geo);
+    ell(face,skin,[0,.15,.29],[w*(1-softFace*.035),h*(1-softFace*.02),.395],null,geo);
     const eye=group(eyes,"Eye_"+i),pupil=group(eyes,"Iris_"+i),brow=group(head,"Brow_"+i);
     const [rx,ry,tilt]=eyeStyles[i];
     for(const s of [-1,1]){
@@ -243,8 +244,8 @@ function sculptFace(head,skin,iris,ink,shine,blush,softFace=0) {
       }else ell(globe,shine,[-.023,.04,.042],[.024,.029,.01]);
       ell(globe,shine,[.026,-.047,.037],[.011,.013,.008]);
       const [inside,mid,outside]=[[.26,.294,.273],[.254,.326,.291],[.223,.285,.317],[.314,.291,.244],[.267,.267,.268]][i];
-      const smooth=t=>t*(1-softFace*.32)+.27*softFace*.32;
-      line(brow,ink,[[s*.095,smooth(inside),.709],[s*.21,smooth(mid)+softFace*.012,.699],[s*.335,smooth(outside),.627]],(i===2?.023:.014)*(1-softFace*.26));
+      const smooth=(t,target)=>t*(1-softFace*.83)+target*softFace*.83;
+      line(brow,ink,[[s*.095,smooth(inside,.270),.709],[s*.21,smooth(mid,.306),.699],[s*.335,smooth(outside,.264),.627]],(i===2?.023:.014)*(1-softFace*.47));
       ell(face,blush,[s*.319,-.025,.581],[.059,.019,.014],[0,s*.53,0]);
     }
     const mouth=group(smile,"Mouth_"+i);
@@ -253,7 +254,7 @@ function sculptFace(head,skin,iris,ink,shine,blush,softFace=0) {
       ell(mouth,blush,[0,-.123,.651],[i===1?.075:.028,.026,.011]);
       if(i===1)ell(mouth,shine,[0,-.077,.654],[.083,.019,.009]);
     }else{
-      line(mouth,ink,[[-.092,-.087,.632],[0,i===4?-.084:-.119,.639],[.092,i===2?-.049:-.087,.632]],.012);
+      line(mouth,ink,[[-.092,-.087,.632],[0,i===4?-.084-softFace*.018:-.119,.639],[.092,i===2?-.049:-.087,.632]],.012*(1-softFace*.20));
     }
   }
   for(let i=0;i<4;i++){

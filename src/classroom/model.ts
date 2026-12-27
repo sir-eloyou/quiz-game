@@ -101,6 +101,10 @@ export type State = {
   distance?: number;
   teamCount?: number;
   profile?: import("./Studio").Profile | null;
+  autoNext?: boolean | null;
+  autoDelay?: number | null;
+  autoReady?: boolean;
+  autoWait?: number | null;
   paused?: boolean;
   countdown?: number;
   idx: number;
