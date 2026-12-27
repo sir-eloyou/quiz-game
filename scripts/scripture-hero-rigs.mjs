@@ -1,5 +1,6 @@
 // New original low-poly educational models, separate from the existing fantasy rigs.
 import * as T from "three";
+import { applyRestPose, gripPoint, RIGHT_GRIP, riggedScriptureClips } from "./scripture-motion-rig.mjs";
 
 export function buildScriptureHero(s, H) {
   const {mat,ell,add,loft,sculptFace,BOX,CYL,CONE}=H;
@@ -72,9 +73,20 @@ export function buildScriptureHero(s, H) {
     const longSleeves=garment.includes("cloak")||garment.includes("coat")||garment==="mentor-robe";
     ell(arm,cloth,[0,longSleeves?-.16:-.10,0],[.113,longSleeves?.28:.19,.122]);
     band(arm,trim,-.24,.092,.095,.035);
-    ell(arm,skin,[0,-.35,.018],[.07,.18,.074]);
-    ell(arm,skin,[0,-.53,.057],[.073,.093,.07]);
-    ell(arm,skin,[-side*.052,-.51,.095],[.032,.047,.032]);
+    const forearm=group(arm,"Forearm"+suffix,0,-.245,0);
+    ell(forearm,skin,[0,-.128,0],[.068,.148,.073]);
+    const hand=group(forearm,"Hand"+suffix,0,-.280,0);
+    // Palm, curled fingers, knuckles and opposing thumb form a real grip.
+    ell(hand,skin,[0,-.018,.010],[.073,.080,.047]);
+    const fingers=group(hand,"Fingers"+suffix);
+    for(let i=0;i<4;i++){
+      const y=-.075+i*.029;
+      ell(fingers,skin,[side*.048,y,.048],[.035,.015,.042],[0,0,-side*.12]);
+      ell(fingers,skin,[side*.025,y-.002,.093],[.042,.014,.025],[0,0,side*.10]);
+    }
+    ell(hand,skin,[-side*.045,-.003,.055],[.032,.048,.028],[0,0,side*.45]);
+    ell(hand,skin,[-side*.030,-.029,.093],[.024,.035,.025],[0,0,-side*.30]);
+    if(side===1)group(hand,"GripSocketR",...RIGHT_GRIP);
   }
   // Shared detailed face, then unique anchored sculpted hair.
   sphere(head,hair,0,.25,-.04,.60,.55,.48);
@@ -172,7 +184,10 @@ export function buildScriptureHero(s, H) {
   const charm=group(torso,"Item_crown");
   add(charm,new T.TorusGeometry(.04,.012,7,16),metal,[.17,.99,.225]);
   add(charm,new T.OctahedronGeometry(1),trim,[.17,.91,.23],[.039,.075,.028]);
-  const prop=group(torso,"ScriptureProp",.37,.85,.30);
+  const socket=root.getObjectByName("GripSocketR");
+  const grip=gripPoint(s);
+  const prop=group(socket,"ScriptureProp",-grip.x,-grip.y,-grip.z);
+  group(prop,"PropGripPoint",grip.x,grip.y,grip.z);
   const rod=(p,m,x,y,z,r,h)=>ell(p,m,[x,y,z],[r,h,r],null,CYL(12));
   switch(s.prop){
     case "mallet":
@@ -294,16 +309,8 @@ export function buildScriptureHero(s, H) {
       add(prop,BOX(),wood,[.04,.01,.03],[.28,.105,.14],[0,0,.10]);
       add(prop,new T.TorusGeometry(.072,.017,7,20,Math.PI),leather,[.05,.07,.03]);break;
   }
+  applyRestPose(root,s);
   return {root,torso,head};
 }
 
-export function scriptureClips(clips){
-  // Keep expected shared clip names but use gentle salutes/nods, not theatrical flips.
-  const aliases={"Top move":"Bow","Dance":"Wave","Backflip":"Bow","Cheer":"Wave","Win":"Wave"};
-  return clips.map((clip)=>{
-    const source=clips.find(c=>c.name===aliases[clip.name])||clip;
-    const tracks=source.tracks.filter(t=>!t.name.startsWith("Reward_")&&!t.name.startsWith("Ribbon"));
-    return new T.AnimationClip(clip.name,source.duration,tracks.map(t=>t.clone()));
-  });
-}
-
+export function scriptureClips(clips,spec){return riggedScriptureClips(clips,spec);}

@@ -601,7 +601,7 @@ async function main() {
     // Put the feet on the ground plane.
     r.root.position.y = -0.03;
 
-    const glb = await exporter.parseAsync(r.root, { binary: true, animations: scripture ? scriptureClips(clips) : clips, onlyVisible: true });
+    const glb = await exporter.parseAsync(r.root, { binary: true, animations: scripture ? scriptureClips(clips,spec) : clips, onlyVisible: true });
     const file = path.join(OUT_DIR, `${spec.id}.glb`);
     fs.writeFileSync(file, Buffer.from(glb));
     console.log(`${spec.id}.glb: ${(glb.byteLength / 1024).toFixed(1)} KB`);

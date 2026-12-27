@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
+import { scriptureHeroMotion } from "@/lib/scriptureHeroMotion";
 import { scriptureHero, type HeroCategory } from "@/lib/scriptureHeroes";
 import { HeroCategoryTabs } from "./HeroCategoryTabs";
 import { CharacterPicture } from "@/components/CharacterPicture";
@@ -89,6 +90,7 @@ export function HeroModel({
       type="button"
       className="hero-model"
       data-move={move}
+      data-renderer={showPicture ? "illustration" : "3d"}
       aria-label={`Random move with ${characterName(value.characterId)}`}
       onClick={perform}
     >
@@ -183,7 +185,7 @@ export function CharacterPicker({
           {characterName(value.characterId)}
         </p>
         <p className="mt-0.5 text-center text-xs text-white/50">
-          {colorLabel(value.color)} · {isScripture ? scriptureItems.find(i=>i.id===value.item)?.label??"None" : itemLabel(value.item)} · Tap for a move
+          {colorLabel(value.color)} · {isScripture ? scriptureItems.find(i=>i.id===value.item)?.label??"None" : itemLabel(value.item)} · {scriptureHeroMotion(value.characterId)?.[0] ?? "Tap for a move"}
         </p>
       </div>
 
