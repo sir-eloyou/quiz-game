@@ -33,7 +33,7 @@ try{
    await d.waitFor({state:"hidden"});
    await page.locator(".round-review .round-question").waitFor();
    assert.equal(await page.locator(".stage-tools .primary").isDisabled(),false);
-   await page.getByRole("button",{name:"Show cinematic leaderboard",exact:true}).click();
+   await page.getByRole("button",{name:"Show leaderboard focus",exact:true}).click();
    await d.waitFor();assert.equal(await d.locator(".ceremony-row").count(),30);
    await page.locator(".rank-ceremony[data-stage=moving][open]").waitFor();
    assert.ok(await d.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"same-round replay moves from original rankings");
