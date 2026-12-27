@@ -1,0 +1,64 @@
+name: Isolated classroom capacity audit
+on:
+  pull_request:
+    paths:
+      - 'scripts/classroom-capacity.test.mjs'
+      - '.github/workflows/classroom-capacity.yml'
+  workflow_dispatch:
+jobs:
+  capacity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      pg:
+        image: postgres:16
+        env:
+          POSTGRES_USER: capacity_fixture
+          POSTGRES_PASSWORD: synthetic-local-fixture-only
+          POSTGRES_DB: capacity_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U capacity_fixture -d capacity_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CAPACITY_DATABASE_URL: postgresql://capacity_fixture:synthetic-local-fixture-only@127.0.0.1:5432/capacity_fixture
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund pg@8.16.3 playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Isolated actual SQL/RPC load and browser measurement
+        env:
+          FIXTURE_CONTAINER: ${{ job.services.pg.id }}
+        run: |
+          mkdir -p capacity-audit
+          npm run start -- --hostname 127.0.0.1 > /tmp/quiz-capacity-next.log 2>&1 &
+          SERVER=$!
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          curl -fsS http://127.0.0.1:3000/ >/dev/null
+          (
+            while kill -0 "$SERVER" 2>/dev/null; do
+              printf '%s ' "$(date -u +%FT%TZ)"
+              docker stats --no-stream --format 'Postgres CPU={{.CPUPerc}} RAM={{.MemUsage}}' "$FIXTURE_CONTAINER" || true
+              ps -C next-server -o rss=,pcpu=,comm= || true
+              sleep 4
+            done
+          ) > capacity-audit/resource-samples.txt 2>&1 &
+          SAMPLER=$!
+          trap 'kill "$SAMPLER" "$SERVER" 2>/dev/null || true' EXIT
+          node scripts/classroom-capacity.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-capacity-audit
+          path: capacity-audit
+          if-no-files-found: warn
