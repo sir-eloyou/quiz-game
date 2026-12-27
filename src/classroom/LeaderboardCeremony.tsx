@@ -23,7 +23,7 @@ export function LeaderboardCeremony({board,round,autoReturn,onComplete}:{board:R
   function clear(){timer.current.forEach(clearTimeout);timer.current=[];}
   function close(){if(finished.current)return;finished.current=true;clear();animations.current.forEach(a=>a.cancel());complete.current();}
   function fade(){if(fading.current||finished.current)return;fading.current=true;clear();setStage("fading");timer.current.push(setTimeout(close,reduced?0:REVEAL_TIMING.fade));}
-  function skip(){clear();animations.current.forEach(a=>a.cancel());setStage("final");}
+  function skip(){if(fading.current||finished.current)return;clear();animations.current.forEach(a=>a.cancel());animations.current=[];setStage("final");}
   useEffect(()=>{
     const d=dialog.current;if(!d)return;
     try{if(!d.open)d.showModal();}catch{close();return;}
@@ -61,7 +61,7 @@ export function LeaderboardCeremony({board,round,autoReturn,onComplete}:{board:R
   const max=Math.max(1,...shown.map(p=>stage==="before"?p.previous:p.score));
   return <dialog ref={dialog} className="rank-ceremony" data-stage={stage} aria-labelledby="ceremony-heading" onCancel={e=>{e.preventDefault();if(stage==="final")fade();else if(stage!=="fading")skip();}}>
     <header><div><small>ROUND {round} · LIVE LEADERBOARD</small><h2 id="ceremony-heading">{stage==="before"?"Before this round":stage==="moving"?"Ranks are changing…":"Updated standings"}</h2></div>
-      {stage==="before"||stage==="moving"?<button type="button" onClick={skip}>Skip animation</button>:<button className="ceremony-next" type="button" disabled={stage==="fading"} onClick={fade}>Return to results</button>}
+      <button className={stage==="final"||stage==="fading"?"ceremony-next":undefined} type="button" disabled={stage==="fading"} onClick={stage==="before"||stage==="moving"?skip:fade}>{stage==="before"||stage==="moving"?"Skip animation":"Return to results"}</button>
     </header>
     <p role="status">{stage==="before"?"Previous confirmed scores":stage==="moving"?"Showing the new ranks and scores":leader?leader.name+" moved up "+((prior.get(leader.id)??0)-final.indexOf(leader))+" places":"Final round ranking"}{stage==="final"&&autoReturn?" · Returning to review; next question waits for reading time":""}</p>
     <div className="ceremony-scroll" tabIndex={0} aria-label="All players leaderboard">
