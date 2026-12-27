@@ -143,10 +143,12 @@ export function Studio({
           <h3>Heroes</h3>
           <HeroCategoryTabs category={category} onChange={setCategory} />
           <div className="stack">
-          <div className="studio-grid">
+          <div className="studio-grid" role="group" aria-label={category}>
             {heroesForCategory(category).map((c) => (
               <button
                 key={c.id}
+                type="button"
+                className="hero-tile"
                 aria-pressed={look.characterId === c.id}
                 onClick={() =>
                   set({

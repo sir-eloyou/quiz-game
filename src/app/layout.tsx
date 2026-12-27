@@ -4,6 +4,7 @@ import "@fontsource-variable/fredoka/index.css";
 import "@fontsource-variable/nunito/index.css";
 import "./globals.css";
 import "./quest-refinements.css";
+import "./hero-selectors.css";
 
 export const metadata: Metadata = {
   title: "Covenant Quest — Explore. Learn. Become.",
