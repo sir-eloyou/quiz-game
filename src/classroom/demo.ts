@@ -26,6 +26,11 @@ function sample(
     text,
     options,
     seconds: 12,
+    note: text.includes("Red Planet") ? "Iron oxide in Martian dust gives Mars its reddish color." :
+      text.includes("Light") ? "Light reaches you before sound, so you see lightning before hearing thunder." :
+      text.includes("prime") ? "11 and 13 each have just two factors. Both 9 and 15 are divisible by 3." :
+      text.includes("15%") ? "10% is 20 and 5% is 10. Together they make 30." :
+      "The Pacific covers about a third of Earth's surface.",
     key: right.map((i) => options[i].id),
   };
 }
@@ -141,7 +146,9 @@ export class Rehearsal {
   play(op: string, at = Date.now()) {
     const { phase } = this.state;
     if (phase === "finished") return false;
-    if (op === "hint" || op === "double" || op === "shield") {
+    if (["quick","show","learn"].includes(op) && phase==="lobby") {
+      this.state={...this.state,presentation:op as State["presentation"]};
+    } else if (op === "hint" || op === "double" || op === "shield") {
       this.usePower(op, at);
     } else {
       if (
@@ -187,6 +194,8 @@ export class Rehearsal {
           color: hero.defaultColor,
           item: CHARACTER_ITEMS[Math.floor(i / 4) % 4].id,
         },
+        signal: i%3+1,
+        rounds: {},
         score: 0,
         previous: 0,
         streak: 0,
@@ -194,6 +203,8 @@ export class Rehearsal {
       };
     });
     this.state = {
+      presentation:"show",
+      gradedRounds:[],
       host: true,
       arena,
       gradedTotal: this.rounds.length,
@@ -218,6 +229,7 @@ export class Rehearsal {
     return {
       ...s,
       paused: !!this.frozen,
+      preview:elapsed<0&&-elapsed<=this.readTime()?s.q.text:undefined,
       countdown: Math.max(0, -elapsed),
       left: Math.max(0, s.q.seconds * 1000 - Math.max(0, elapsed)),
       board: s.board.map((p, i) => ({
@@ -248,6 +260,7 @@ export class Rehearsal {
         this.answers[0].value = [wrong[2].id];
     }
   }
+  private readTime(){return this.state.presentation==="learn"?5000:this.state.presentation==="show"?3000:0}
   private control(op: string, now: number) {
     const s = this.read(now);
     if (op === "pause") {
@@ -272,6 +285,7 @@ export class Rehearsal {
           : s.powers,
         eliminated: undefined,
         phase: "reveal",
+        gradedRounds:skip?s.gradedRounds:[...(s.gradedRounds||[]),s.idx],
         gradedTotal: (s.gradedTotal ?? s.total) - Number(skip),
         q: { ...s.q, skipped: skip },
         board: s.board.map((p, i) => {
@@ -301,6 +315,7 @@ export class Rehearsal {
           return {
             ...p,
             hits: (p.hits ?? 0) + Number(a.correct),
+            rounds:{...p.rounds,[s.idx]:[a.correct,a.ms,points]},
             score: p.score + points,
             streak,
             last: { ...a, points, streak, power },
@@ -315,7 +330,7 @@ export class Rehearsal {
       this.state = { ...s, phase: "finished" };
       return;
     }
-    this.started = now + (idx === 0 ? 3000 : 0);
+    this.started = now + this.readTime() + (idx === 0 && s.presentation!=="quick" ? 3000 : 0);
     const wrong = q.options.filter((o) => !q.key.includes(o.id));
     this.answers = s.board.map((_, i) => {
       const correct = this.random() < 0.68;

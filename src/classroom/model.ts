@@ -87,12 +87,17 @@ export type Game = {
   archived: boolean;
 };
 export type Row = Omit<Player, "answers" | "student"> & {
+  rounds?: import("@/lib/classAwards").RecordsByRound | null;
+  signal?: number;
   hits?: number;
   previous: number;
   answered: boolean;
   last?: Answer;
 };
 export type State = {
+  presentation?: "quick"|"show"|"learn";
+  gradedRounds?: number[];
+  preview?: string;
   arena?: "boss" | "tug" | null;
   gradedTotal?: number;
   racing?: boolean;

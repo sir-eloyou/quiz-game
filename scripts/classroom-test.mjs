@@ -64,6 +64,7 @@ await db.exec(
   readFileSync("supabase/migrations/20261226170000_quiz_arena.sql", "utf8"),
 );
 await db.exec(readFileSync("supabase/migrations/20261227170000_quiz_auto_next.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/20261228110000_quiz_show.sql", "utf8"));
 const as = (uid) =>
   db.exec(`set role ${uid ? "authenticated" : "anon"}; set test.uid='${uid}'`);
 const rpc = async (op, args) =>
@@ -110,6 +111,41 @@ await db.query("insert into desk_docs(id,kind,data) values($1,'quiz',$2)", [
   JSON.stringify(quiz),
 ]);
 // Synthetic Auto Next fixtures: no real classrooms, no sleeps or remote DB.
+for(const [count,delay] of [[1,0],[2,3000],[3,5000]]){
+ await as(teacher);
+ const c=crypto.randomUUID();
+ await rpc("roster",{id:c,name:"Show",students:[{id:"001",name:"Jane"}],pins:[{id:"001",pin:"123456"}]});
+ const code=await rpc("host",{classId:c,quiz:{...quiz,questions:[{...quiz.questions[0],kind:"Multiple choice",text:"Read this"}]}});
+ await as("");
+ const seat={code,token:await rpc("join",{code,name:"Jane",student:"001",pin:"123456",look:{characterId:"fox",color:"red",item:"none"}})};
+ await assert.rejects(rpc("presentation",{...seat,count}));
+ await rpc("signal",{...seat,count:2});
+ await as(teacher);
+ const lobby=await rpc("state",{code});
+ assert.equal(lobby.board[0].signal,2);
+ await rpc("presentation",{code,count});
+ await rpc("advance",{code,phase:"lobby",idx:lobby.idx,countdown:true});
+ await assert.rejects(rpc("presentation",{code,count:1}));
+ await as("");
+ if(delay){
+  await assert.rejects(rpc("answer",{...seat,idx:0,answer:["a"]}));
+  await db.exec("reset role");
+  await db.query("update desk_games set started=started-interval '3 seconds' where code=$1",[code]);
+  await as("");
+  const state=await rpc("state",seat);
+  assert.equal(state.preview,"Read this");assert.equal(state.q,null);assert.ok(state.countdown<=delay&&state.countdown>delay-500);
+  await db.exec("reset role");
+  await db.query("update desk_games set started=clock_timestamp() where code=$1",[code]);
+  await as("");
+ }
+ await rpc("answer",{...seat,idx:0,answer:["a"]});
+ await as(teacher);
+ for(const phase of ["open","reveal"])await rpc("advance",{code,phase,idx:0});
+ const result=await rpc("state",{code});
+ assert.deepEqual(result.gradedRounds,[0]);assert.equal(result.board[0].rounds[0][0],true);
+ await as("");assert.equal((await rpc("state",seat)).board[0].rounds,null);
+}
+console.log("Presentation clocks, permissions, lobby signals and host-only awards passed");
 for (const mode of ["classic","teams","racing","boss","tug"]) {
   const c=crypto.randomUUID();
   await as(teacher);
