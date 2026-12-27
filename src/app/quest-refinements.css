@@ -66,10 +66,10 @@ body .desk p{color:var(--quest-muted)}
 body .desk a{color:var(--quest-teal);text-underline-offset:4px}
 body .desk .gold{color:var(--quest-gold)}
 body .desk [role=status]{color:var(--quest-teal)}
-body .desk :is(button:not(.hero-model),.upload label){min-height:44px;background:#303b56;border:1px solid #52617c;border-radius:11px;color:var(--quest-ink);font-weight:600;padding:10px 13px}
+body .desk :is(button:not(.hero-model,.answer),.upload label):not(.choices button,.trend button,.insight-chart button){min-height:44px;background:#303b56;border:1px solid #52617c;border-radius:11px;color:var(--quest-ink);font-weight:600;padding:10px 13px}
 body .desk button.primary{background:var(--quest-accent);color:#17251b;border-color:#d6f787;box-shadow:0 3px #8da651}
-body .desk button[aria-pressed=true]:not(.hero-model){background:#455578;border-color:var(--quest-teal);box-shadow:inset 0 0 0 1px var(--quest-teal);color:#f6f8fb}
-body .desk button[class*="danger"],body .desk button[class*="delete"]{background:#422a40;border-color:#b9627b;color:#ffb8c5}
+body .desk button[aria-pressed=true]:not(.hero-model,.answer,.choices button,.trend button,.insight-chart button){background:#455578;border-color:var(--quest-teal);box-shadow:inset 0 0 0 1px var(--quest-teal);color:#f6f8fb}
+body .desk button[class*="danger"],body .desk button[class*="delete"],body .desk button[class*="answer-red"]{background:#422a40;border-color:#b9627b;color:#ffb8c5}
 body .desk :is(input:not([type=checkbox],[type=radio]),textarea,select){background:#11192b;color:var(--quest-ink);border-color:#62708b;border-radius:10px;min-height:44px;font-size:16px;}
 body .desk :is(.stats div,.option,.student-counts>div,.badges>div,.collection>div){background:#122035;border:1px solid #41516b;border-radius:13px}
 body .desk .stats b{color:var(--quest-teal);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -90,6 +90,8 @@ body .desk .insight-chart{background:repeating-linear-gradient(to top,transparen
 body .desk .insight-chart i{background:linear-gradient(#c6bcff,#726fbe)}
 body .desk .insight-chart [aria-pressed=true] i{background:linear-gradient(#9ef3d9,#319c93)}
 body .desk .insight-chart button{min-height:44px}
+body .desk .choices button,body .desk .answer{min-height:100px;border-radius:14px}
+body .desk .choices button[aria-pressed=true]{outline:3px solid var(--quest-accent);outline-offset:2px}
 body .desk .titan,body .desk .rope-stage{border-color:#52617c}
 body .desk .team-options{padding:14px;border:1px solid var(--quest-line);border-radius:14px;background:#121d31}
 body .desk .stage-tools{padding:4px 0}
