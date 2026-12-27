@@ -1,0 +1,36 @@
+name: Podium reveal synthetic browser audit
+on:
+  pull_request:
+    paths:
+      - 'src/classroom/Room.tsx'
+      - 'src/classroom/PodiumReveal.tsx'
+      - 'src/classroom/podium-reveal.css'
+      - 'src/lib/podiumReveal.ts'
+      - 'src/lib/sounds.ts'
+      - 'scripts/podium-reveal*'
+      - '.github/workflows/podium-reveal.yml'
+  workflow_dispatch:
+jobs:
+  synthetic-podium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: node --test scripts/podium-reveal.test.mjs
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/quiz-podium.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          node scripts/podium-reveal.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: podium-reveal-synthetic-evidence
+          path: podium-audit/
