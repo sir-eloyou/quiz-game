@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Arena } from "@/components/Arena";
 import { Header } from "@/components/Header";
 import { getCurrentUser } from "@/lib/supabase/server";
@@ -13,6 +14,7 @@ export default async function HomePage() {
   return <>
     <Header />
     <main className="mx-auto w-full max-w-6xl px-4 pb-14 sm:px-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-300/50 bg-stage-800 p-3"><p className="font-bold">Covenant Quest · Proposed design trial</p><Link href="/design-preview" className="inline-flex min-h-11 items-center rounded-xl bg-teal-200 px-4 font-extrabold text-stage-950">Try new design →</Link></div>
       <Arena signedIn={!!user} />
       <h2 className="mt-8 mb-4 font-display text-2xl font-bold">How to play</h2>
       <ol className="steps grid gap-4 md:grid-cols-3">
