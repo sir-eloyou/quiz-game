@@ -169,6 +169,11 @@ export function CharacterPicker({
         </button>
       </div>
 
+      {/* Four categories; Classic guest choices retain their existing starter entitlement. */}
+      <div className="hero-categories mt-4">
+      <h3 className="font-display text-lg font-bold text-white">Heroes</h3>
+      <HeroCategoryTabs category={category} onChange={setCategory}/>
+      </div>
       {/* One 3D preview that turns and plays Idle. */}
       <div className="hero-preview mt-3 rounded-3xl border border-white/10 bg-stage-900/60 p-3">
         <div className="picker-stage">
@@ -182,12 +187,8 @@ export function CharacterPicker({
         </p>
       </div>
 
-      {/* Four categories; Classic guest choices retain their existing starter entitlement. */}
-      <div className="mt-4">
-      <h3 className="font-display text-lg font-bold text-white">Heroes</h3>
-      <HeroCategoryTabs category={category} onChange={setCategory}/>
       <div
-        className="mt-3 grid grid-cols-4 gap-2"
+        className="hero-roster mt-3 grid grid-cols-4 gap-2"
         role="group"
         aria-label={category}
       >
@@ -220,9 +221,7 @@ export function CharacterPicker({
           );
         })}
       </div>
-
-      </div>
-      {isScripture ? <div className="mt-3 space-y-3"><p className="text-sm text-white/70">{scriptureHero(value.characterId)?.category} · {scriptureHero(value.characterId)?.trait}. Signature prop stays with the hero.</p><div role="group" aria-label="Outfit color" className="flex flex-wrap gap-1">{CHARACTER_COLORS.map(c=><button key={c.id} type="button" aria-label={"Outfit color "+c.label} aria-pressed={value.color===c.id} className="grid h-10 w-10 place-items-center rounded-full border border-white/20" onClick={()=>onChange({...value,color:c.id})}><span className="h-6 w-6 rounded-full" style={{background:c.hex}}/></button>)}</div><div role="group" aria-label="Accessories" className="flex flex-wrap gap-2">{scriptureItems.map(it=><button key={it.id} type="button" aria-pressed={value.item===it.id} className="rounded-lg border border-white/20 px-3 py-2" onClick={()=>onChange({...value,item:it.id})}>{it.label}</button>)}</div><a href="/heroes" className="text-sm text-sun-400 underline">Customize face, hair and layers in Heroes</a></div> : <div className="mt-3 space-y-3"><div role="group" aria-label="Outfit color" className="flex flex-wrap gap-1">{CHARACTER_COLORS.map(c=><button key={c.id} type="button" aria-label={"Outfit color "+c.label} aria-pressed={value.color===c.id} className="grid h-10 w-10 place-items-center rounded-full border border-white/20" onClick={()=>onChange({...value,color:c.id})}><span className="h-6 w-6 rounded-full" style={{background:c.hex}}/></button>)}</div><div role="group" aria-label="Item" className="flex flex-wrap gap-2">{CHARACTER_ITEMS.slice(0,4).map(it=><button key={it.id} type="button" aria-pressed={value.item===it.id} className="rounded-lg border border-white/20 px-3 py-2" onClick={()=>onChange({...value,item:it.id})}>{it.label}</button>)}</div></div>}
+      {isScripture ? <div className="hero-customization mt-3 space-y-3"><p className="text-sm text-white/70">{scriptureHero(value.characterId)?.category} · {scriptureHero(value.characterId)?.trait}. Signature prop stays with the hero.</p><div role="group" aria-label="Outfit color" className="flex flex-wrap gap-1">{CHARACTER_COLORS.map(c=><button key={c.id} type="button" aria-label={"Outfit color "+c.label} aria-pressed={value.color===c.id} className="grid h-10 w-10 place-items-center rounded-full border border-white/20" onClick={()=>onChange({...value,color:c.id})}><span className="h-6 w-6 rounded-full" style={{background:c.hex}}/></button>)}</div><div role="group" aria-label="Accessories" className="flex flex-wrap gap-2">{scriptureItems.map(it=><button key={it.id} type="button" aria-pressed={value.item===it.id} className="rounded-lg border border-white/20 px-3 py-2" onClick={()=>onChange({...value,item:it.id})}>{it.label}</button>)}</div><a href="/heroes" className="text-sm text-sun-400 underline">Customize face, hair and layers in Heroes</a></div> : <div className="hero-customization mt-3 space-y-3"><div role="group" aria-label="Outfit color" className="flex flex-wrap gap-1">{CHARACTER_COLORS.map(c=><button key={c.id} type="button" aria-label={"Outfit color "+c.label} aria-pressed={value.color===c.id} className="grid h-10 w-10 place-items-center rounded-full border border-white/20" onClick={()=>onChange({...value,color:c.id})}><span className="h-6 w-6 rounded-full" style={{background:c.hex}}/></button>)}</div><div role="group" aria-label="Item" className="flex flex-wrap gap-2">{CHARACTER_ITEMS.slice(0,4).map(it=><button key={it.id} type="button" aria-pressed={value.item===it.id} className="rounded-lg border border-white/20 px-3 py-2" onClick={()=>onChange({...value,item:it.id})}>{it.label}</button>)}</div></div>}
     </section>
   );
 }

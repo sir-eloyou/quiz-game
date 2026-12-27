@@ -150,22 +150,36 @@ main :is(section,div,article)[class*="bg-stage-800"] {
 .picker-stage { height:210px; background:radial-gradient(ellipse closest-side,#7544ca,transparent) }
 .hop { animation:hop .55s ease-in-out 2 }
 @keyframes hop { 50% { transform:translateY(-7%) rotate(6deg) } }
-@media(min-width:820px){
-  .join-fields { display:grid; grid-template-columns:1fr 1fr; align-items:start; gap:16px 32px; grid-template-rows:auto auto auto auto auto }
-  .join-fields > * { grid-column:1; margin:0 }
-  .join-fields section { display:contents }
-  .join-fields section > div { grid-column:2; margin:0 }
-  .join-fields section > div:first-child { grid-row:1 }
-  .join-fields section > .hero-preview { grid-column:1; grid-row:3 }
-  .join-fields section > [aria-label="Characters"] { grid-row:2/4; align-self:start }
-  .join-fields section > [aria-label="Characters"] button { min-height:110px }
-  .join-fields section > [aria-label="Characters"] svg { width:64px; height:64px }
-  .join-fields section > .colors { grid-row:3; align-self:end }
-  .join-fields section > div:last-child { grid-row:4/6 }
-  .join-fields > button { grid-row:4 }
-  .join-fields > [role="alert"] { grid-row:5 }
-  .join-panel { position:relative }
+/* Join fields have their own layout; avoid coupling picker positioning to form rows. */
+.join-fields { display:grid; gap:16px; min-width:0 }
+.join-fields > * { min-width:0; margin:0 }
+.join-fields section[aria-label="Pick your character"] { display:grid; gap:14px; min-width:0 }
+.join-fields section[aria-label="Pick your character"] > * { min-width:0; margin:0 }
+.join-fields .hero-roster button { min-width:0; min-height:78px; overflow-wrap:anywhere }
+.join-fields .hero-roster button span { line-height:1.15 }
+.join-fields .hero-preview { align-self:start }
+.join-fields .hero-categories { min-width:0 }
+.join-fields .hero-customization { min-width:0 }
+@media(min-width:820px) {
+  .join-fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 24px; align-items:start }
+  .join-fields > section,.join-fields > div,.join-fields > button,.join-fields > [role="alert"] { grid-column:1/-1 }
+  .join-fields section[aria-label="Pick your character"] {
+    grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);
+    grid-template-rows:auto auto auto auto;
+    align-items:start; gap:16px 24px;
+  }
+  .join-fields section[aria-label="Pick your character"] > div:first-child { grid-column:1/-1;grid-row:1 }
+  .join-fields .hero-categories { grid-column:1/-1;grid-row:2 }
+  .join-fields .hero-preview { grid-column:1;grid-row:3 }
+  .join-fields .hero-roster { grid-column:2;grid-row:3/5;align-self:start }
+  .join-fields .hero-customization { grid-column:1;grid-row:4;align-self:start }
+  .join-fields .hero-roster button { min-height:92px }
+  .join-fields .hero-roster svg { width:60px;height:60px }
 }
+@media(max-width:420px) {
+  .join-fields .hero-roster { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
+
 @media(max-width:900px){
   .actions a { padding:13px 14px; font-size:17px }
   .steps li { padding:15px; gap:10px }
@@ -196,17 +210,11 @@ main :is(section,div,article)[class*="bg-stage-800"] {
   35% { transform:translateY(-22%) rotate(-12deg) }
   70% { transform:translateY(-9%) rotate(10deg) }
 }
-@media(min-width:820px){.join-fields:has(input[type=password]) .hero-preview{grid-row:4}.join-fields:has(input[type=password])>button{grid-row:5}.join-fields:has(input[type=password])>[role=alert]{grid-row:6}}
 [data-reaction=Bow] svg,.hero-model[data-move=Bow] .hop{animation:bow .95s both;transform-origin:bottom}
 [data-reaction=Wave] svg,.hero-model[data-move=Wave] .hop{animation:wave .6s 2;transform-origin:bottom}
 [role=button]{cursor:pointer}
 @keyframes bow{50%{transform:perspective(300px) rotateX(-35deg)}}
 @keyframes wave{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
-@media(min-width:820px){
-.join-fields:has(input[type=password]) section > [aria-label=Characters]{grid-row:2/4}
-.join-fields:has(input[type=password]) section > .colors{grid-row:4;align-self:start}
-.join-fields:has(input[type=password]) section > div:last-child{grid-row:4;align-self:center}
-}
 
 [data-reaction=Dance] svg,.hero-model[data-move=Dance] .hop{animation:dance .6s 2}
 [data-reaction=Backflip] svg,.hero-model[data-move=Backflip] .hop{animation:flip 1.2s}
