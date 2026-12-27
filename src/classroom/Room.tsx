@@ -940,7 +940,7 @@ export default function Room({
       )}
       {ceremony&&s.host&&!student&&s.phase==="reveal"&&ceremony.key===stateCeremonyKey(s)&&<LeaderboardCeremony key={ceremony.key} board={ceremony.board} round={ceremony.round} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>}
       {!lobby && !open && (!s.racing || done || reviewRound) && (!done || !s.host || podiumDone) && (
-        <Standings key={s.idx + "-" + s.phase} s={s} autoOverview={!cinematic&&!reviewRound} settled={reviewRound} />
+        <Standings key={s.idx + "-" + s.phase} s={s} autoOverview={!cinematic} settled={reviewRound&&cinematic} />
       )}
       {reviewRound&&modeResults}
       {reviewRound&&stageTools}
