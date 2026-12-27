@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useAnimations, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
@@ -21,6 +21,7 @@ function CharacterRig({
   turn,
   onReady,
   podiumFrame=false,
+  onFit,
 }: {
   characterId: string;
   voice?: React.RefObject<(() => number) | null>;
@@ -35,10 +36,12 @@ function CharacterRig({
   turn: boolean;
   onReady?: (id: CharacterId) => void;
   podiumFrame?:boolean|number;
+  onFit?:(metrics:string)=>void;
 }) {
   const gltf = useGLTF(characterModelUrl(characterId as CharacterId));
   const pivot = useRef<THREE.Group>(null);
   const frame=useRef<THREE.Group>(null);
+  const render=useThree(state=>state.gl),scene=useThree(state=>state.scene),camera=useThree(state=>state.camera) as THREE.PerspectiveCamera;
   const framed=useRef(false);
   const prepared = useMemo(() => prepare(gltf), [gltf]);
   const { actions } = useAnimations(gltf.animations, pivot);
@@ -81,6 +84,45 @@ function CharacterRig({
         const second=podiumFrame===2;
         const scale=Math.min((second?2.3:2.18)/Math.max(.01,span.y),(second?2.12:2.2)/Math.max(.01,span.x),2.1);
         holder.scale.setScalar(scale);holder.position.set(-center.x*scale,.12-bounds.min.y*scale,-center.z*scale);
+        // Geometry bounds do not always match the painted silhouette (costumes,
+        // animated rigs, transparent materials). Measure it once, offscreen,
+        // before marking this 3D avatar ready. Never make this a frame loop.
+        const target=new THREE.WebGLRenderTarget(128,128,{depthBuffer:true,stencilBuffer:false});
+        const previousTarget=render.getRenderTarget(),clear=render.getClearColor(new THREE.Color()).clone(),alpha=render.getClearAlpha();
+        const pixels=new Uint8Array(128*128*4);
+        const distance=second?4.48:4.95;
+        const sample=()=>{
+          holder.updateWorldMatrix(true,true);camera.updateMatrixWorld(true);
+          render.setRenderTarget(target);render.setClearColor(0,0);render.clear(true,true,true);render.render(scene,camera);
+          render.readRenderTargetPixels(target,0,0,128,128,pixels);
+          let x0=128,x1=-1,y0=128,y1=-1;
+          for(let y=0;y<128;y++)for(let x=0;x<128;x++)if(pixels[(y*128+x)*4+3]>24){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+          return x1>=x0&&y1>=y0?{x0,x1,y0,y1,w:x1-x0+1,h:y1-y0+1}:null;
+        };
+        try{
+          camera.position.set(0,1.31,distance);camera.updateProjectionMatrix();
+          const initial=sample();
+          if(initial){
+            const magnify=Math.max(.65,Math.min(2.8,(second?105:100)/initial.h,110/initial.w));
+            const worldPerPixel=2*distance*Math.tan(camera.fov*Math.PI/360)/128;
+            const oldX=((initial.x0+initial.x1)/2-63.5)*worldPerPixel;
+            const oldY=1.31+((initial.y0+initial.y1)/2-63.5)*worldPerPixel;
+            const goalY=1.31+(12+initial.h*magnify/2-63.5)*worldPerPixel;
+            holder.position.x=-(oldX-holder.position.x)*magnify;
+            holder.position.y=goalY-(oldY-holder.position.y)*magnify;
+            holder.scale.multiplyScalar(magnify);
+            // Recenter via measured screen coordinates after resizing; reserve
+            // top and side clearance and keep feet close to their podium step.
+            let painted=sample();
+            if(painted){
+              holder.position.x+=(63.5-(painted.x0+painted.x1)/2)*worldPerPixel;
+              holder.position.y+=(12-painted.y0)*worldPerPixel;
+              painted=sample();
+              if(painted)onFit?.(JSON.stringify({width:painted.w/128,height:painted.h/128,bottom:painted.y0/128,top:painted.y1/128,left:painted.x0/128,right:painted.x1/128}));
+            }
+          }
+        }catch{/* no GPU/readback: retain conservative geometry framing */}
+        finally{render.setRenderTarget(previousTarget);render.setClearColor(clear,alpha);target.dispose();}
         framed.current=true;
       }
     }
@@ -209,12 +251,14 @@ export default function Character3D({
   podiumFrame?: boolean|number;
   onReady?: (id: CharacterId) => void;
 }) {
+  const [fitMetrics,setFitMetrics]=useState<string>();
+  const onFit=useCallback((metrics:string)=>setFitMetrics(metrics),[]);
   const containerStyle: React.CSSProperties = fill
     ? { width: "100%", height: "100%" }
     : { width: size ?? 48, height: size ?? 48 };
 
   return (
-    <div style={containerStyle} className="relative">
+    <div style={containerStyle} className="relative" data-podium-fit={podiumFrame?fitMetrics:undefined}>
       <Canvas
         camera={{
           fov: 32,
@@ -258,6 +302,7 @@ export default function Character3D({
             turn={turn}
             onReady={onReady}
             podiumFrame={podiumFrame}
+            onFit={onFit}
           />
         </Suspense>
       </Canvas>
