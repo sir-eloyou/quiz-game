@@ -1,0 +1,43 @@
+name: Picture upload regression
+on:
+  pull_request:
+    paths:
+      - 'src/classroom/pictureUpload.ts'
+      - 'src/classroom/Question.tsx'
+      - 'scripts/picture-upload.test.mjs'
+      - '.github/workflows/picture-upload.yml'
+  workflow_dispatch:
+jobs:
+  picture-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        phase: [before, after]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Use baseline product code only for reproduction
+        if: matrix.phase == 'before'
+        run: git checkout 65e1449cca10bef61f5e5bebcb2e5761a039ef7f -- src/classroom/Question.tsx
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium webkit
+      - run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/quiz-picture.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          UPLOAD_BASELINE=${{ matrix.phase == 'before' && '1' || '0' }} node scripts/picture-upload.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: picture-upload-${{ matrix.phase }}
+          path: picture-upload-evidence

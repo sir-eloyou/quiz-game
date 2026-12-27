@@ -2,6 +2,7 @@
 import { readDraft, writeDraft, type Draft } from "./recovery";
 import { DeleteAction } from "@/components/DeleteAction";
 import Smart from "./Smart";
+import { preparePicture, pictureError } from "./pictureUpload";
 import { useEffect, useRef, useState } from "react";
 import {
   db,
@@ -51,114 +52,51 @@ export function Picture({
     </div>
   );
 }
-function Upload({
-  uploading,
-  path,
-  change,
-}: {
-  uploading: (busy: boolean) => void;
+type Transfer = { message: string; cancel?: () => void };
+function Upload({ uploading, path, change, label }: {
+  uploading: (busy: Transfer|null) => void;
   path?: string;
   change: (v?: string) => void;
+  label: string;
 }) {
-  const [url, set] = useState(""),
-    [err, error] = useState(""),
-    [crop, toggle] = useState(false);
+  const [url,set]=useState(""),[err,error]=useState(""),[crop,toggle]=useState(false),[retryFile,setRetry]=useState<File>();
+  const active=useRef(false);
   useEffect(() => {
-    let live = true;
-    set("");
-    if (path)
-      db()
-        .storage.from("quiz-media")
-        .createSignedUrl(path, 3600)
-        .then(({ data }) => {
-          if (live) set(data?.signedUrl || "");
-        });
-    return () => {
-      live = false;
-    };
-  }, [path]);
-  async function load(file?: File) {
-    if (!file) return;
-    uploading(true);
+    let live=true;set("");
+    if(path) db().storage.from("quiz-media").createSignedUrl(path,3600).then(({data})=>{if(live)set(data?.signedUrl||"");});
+    return ()=>{live=false;};
+  },[path]);
+  async function load(file?:File) {
+    if(!file || active.current) return;
+    active.current=true;error("");setRetry(undefined);
+    const controller=new AbortController();
+    uploading({message:"Preparing and compressing picture…",cancel:()=>controller.abort()});
     try {
-      if (
-        !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-        file.size > 10000000
-      )
-        throw Error("Use PNG, JPEG or WebP under 10 MB.");
-      error("Uploading…");
-      const bitmap = await createImageBitmap(file),
-        canvas = document.createElement("canvas");
-      const w = crop ? Math.min(bitmap.width, bitmap.height) : bitmap.width,
-        h = crop ? w : bitmap.height;
-      const scale = Math.min(1, 1280 / Math.max(w, h));
-      canvas.width = w * scale;
-      canvas.height = h * scale;
-      canvas
-        .getContext("2d")!
-        .drawImage(
-          bitmap,
-          (bitmap.width - w) / 2,
-          (bitmap.height - h) / 2,
-          w,
-          h,
-          0,
-          0,
-          canvas.width,
-          canvas.height,
-        );
-      bitmap.close();
-      const blob = await new Promise<Blob>((resolve, reject) =>
-        canvas.toBlob(
-          (b) => (b ? resolve(b) : reject(Error("Conversion failed"))),
-          "image/webp",
-          0.82,
-        ),
-      );
-      const {
-        data: { user },
-      } = await db().auth.getUser();
-      if (!user) throw Error("Sign in again before uploading a picture.");
-      const key = user.id + "/" + crypto.randomUUID() + ".webp";
-      const result = await db().storage.from("quiz-media").upload(key, blob);
-      if (result.error) throw result.error;
-      error("");
-      change(key);
-    } catch (e) {
-      error((e as Error).message);
-    } finally {
-      uploading(false);
-    }
+      const prepared=await preparePicture(file,crop,controller.signal);
+      if(controller.signal.aborted) throw Error("Upload cancelled. Your draft is unchanged.");
+      const {data:{user}}=await db().auth.getUser();
+      if(!user)throw Error("Sign in again before uploading a picture.");
+      if(controller.signal.aborted) throw Error("Upload cancelled. Your draft is unchanged.");
+      uploading({message:`Uploading optimized picture (${Math.ceil(prepared.blob.size/1000)} KB)…`});
+      const key=user.id+"/"+crypto.randomUUID()+"."+prepared.extension;
+      const result=await db().storage.from("quiz-media").upload(key,prepared.blob,{contentType:prepared.blob.type,upsert:false});
+      if(result.error)throw result.error;
+      change(key);error("Picture uploaded.");
+    } catch(e) {
+      error(pictureError(e));
+      if(!controller.signal.aborted && file.size<=20_000_000) setRetry(file);
+    } finally {active.current=false;uploading(null);}
   }
-  return (
-    <div
-      className="upload"
-      tabIndex={0}
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => {
-        e.preventDefault();
-        void load(e.dataTransfer.files[0]);
-      }}
-      onPaste={(e) => void load(e.clipboardData.files[0])}
-    >
-      {url && <img src={url} alt="Attachment" />}
-      <label>
-        ＋ {path ? "Replace" : "Picture"}
-        <input
-          hidden
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={(e) => void load(e.target.files?.[0])}
-        />
-      </label>
-      <label>
-        <input type="checkbox" checked={crop} onChange={() => toggle(!crop)} />{" "}
-        Square crop
-      </label>
-      {path && <button onClick={() => change()}>Remove</button>}
-      {err}
-    </div>
-  );
+  return <div className="upload" role="group" aria-label={label} tabIndex={0}
+    onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void load(e.dataTransfer.files[0]);}}
+    onPaste={e=>{const file=e.clipboardData.files[0];if(file){e.preventDefault();void load(file);}}}>
+    {url&&<img src={url} alt="Attachment"/>}
+    <label>＋ {path?"Replace":"Picture"}<input hidden type="file" aria-label={label} accept="image/jpeg,image/png,image/webp,.heic,.heif" onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value="";void load(file);}}/></label>
+    <label><input type="checkbox" checked={crop} onChange={()=>toggle(!crop)}/> Square crop</label>
+    {path&&<button type="button" onClick={()=>{change();error("");setRetry(undefined);}}>Remove</button>}
+    {retryFile&&<button type="button" onClick={()=>void load(retryFile)}>Retry picture</button>}
+    {err&&<small role="status">{err}</small>}
+  </div>;
 }
 export function Response({
   q,
@@ -286,7 +224,7 @@ export function Editor({
   back: () => void;
 }) {
   const [smart, openSmart] = useState(false);
-  const [transferring, uploading] = useState(false);
+  const [transferring, uploading] = useState<Transfer|null>(null);
   const [quiz, set] = useState(initial),
     [i, select] = useState(0),
     [msg, status] = useState(""),
@@ -355,7 +293,8 @@ export function Editor({
   }
   const multi = q.kind === "Multiple select";
   return (
-    <div className="stack" inert={transferring} aria-busy={transferring}>
+    <>
+    <div className="stack" inert={!!transferring} aria-busy={!!transferring}>
       <div className="line">
         <button
           onClick={() =>
@@ -534,6 +473,7 @@ export function Editor({
           </p>
           <Upload
             uploading={uploading}
+            label="Question picture"
             path={q.image}
             change={(v) =>
               update({
@@ -614,6 +554,7 @@ export function Editor({
                 </div>
                 <Upload
                   uploading={uploading}
+                  label={"Choice "+(n+1)+" picture"}
                   path={o.image}
                   change={(image) => patch({ image })}
                 />
@@ -682,5 +623,11 @@ export function Editor({
         </div>
       )}
     </div>
+    {transferring&&<div className="overlay" role="dialog" aria-modal="true" aria-label="Picture upload">
+      <section className="sheet stack"><p role="status">{transferring.message}</p>
+        {transferring.cancel?<button type="button" autoFocus onClick={()=>{transferring.cancel?.();uploading({message:"Cancelling picture preparation…"});}}>Cancel preparation</button>:<p>Finishing safely. Please wait.</p>}
+      </section>
+    </div>}
+    </>
   );
 }
