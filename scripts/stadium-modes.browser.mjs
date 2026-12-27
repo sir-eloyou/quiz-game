@@ -3,8 +3,8 @@ import fs from "node:fs/promises";
 import {chromium} from "playwright";
 await fs.mkdir("podium-audit",{recursive:true});const browser=await chromium.launch({args:["--no-sandbox"]}),base="http://127.0.0.1:3000";
 try{
- for(const [width,height] of [[375,900],[622,420],[768,900],[1440,900]])for(const mode of ["classic","racing","boss","tug"]){
-  const ctx=await browser.newContext({viewport:{width,height},reducedMotion:"no-preference"});
+ for(const [width,height] of [[375,900],[622,420],[768,900],[1440,900]].filter(([w])=>!process.env.STADIUM_WIDTH||String(w)===process.env.STADIUM_WIDTH))for(const mode of ["classic","racing","boss","tug"]){
+  const ctx=await browser.newContext({viewport:{width,height},reducedMotion:"no-preference",...(width===1440?{recordVideo:{dir:"podium-audit/video-"+mode,size:{width,height}}}:{})});
   await ctx.route("**/*",r=>r.request().url().startsWith(base)||/^(data:|blob:)/.test(r.request().url())?r.continue():r.abort());
   const p=await ctx.newPage();p.setDefaultTimeout(25000);await p.goto(base+"/demo?mode="+mode);
   await p.getByRole("button",{name:"Cinematic ranks on"}).click();await p.getByRole("button",{name:/Start game/}).click();

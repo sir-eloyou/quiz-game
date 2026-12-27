@@ -1,0 +1,45 @@
+name: Stadium all-modes viewport audit
+on:
+  pull_request:
+    paths:
+      - 'src/classroom/PodiumReveal.tsx'
+      - 'src/classroom/StadiumBackdrop.tsx'
+      - 'src/classroom/podium-reveal.css'
+      - 'src/classroom/Room.tsx'
+      - 'src/components/Character3D.tsx'
+      - 'src/components/CharacterAvatar.tsx'
+      - 'src/lib/sounds.ts'
+      - 'public/audio/stadium-applause*'
+      - 'scripts/stadium-*'
+      - '.github/workflows/stadium-modes.yml'
+  workflow_dispatch:
+jobs:
+  modes:
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [375, 622, 768, 1440]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      STADIUM_WIDTH: ${{ matrix.width }}
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/stadium-modes.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          node scripts/stadium-modes.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stadium-modes-${{ matrix.width }}
+          path: podium-audit/
