@@ -9,16 +9,38 @@ export type SoundName =
   | "correct"
   | "wrong"
   | "finish"
+  | "applause"
   | "tick";
 let ctx: AudioContext | undefined;
 const cache = new Map<string, Promise<AudioBuffer>>();
 const active = new Set<AudioBufferSourceNode>();
+// Original short non-musical applause: seeded noise claps prepared locally.
+// No audio fetch, 3rd-party service or persistent recording.
+function applauseBuffer(context: AudioContext) {
+  const rate=context.sampleRate,length=Math.round(rate*2.1);
+  const audio=context.createBuffer(1,length,rate),data=audio.getChannelData(0);
+  let seed=0x9e3779b9;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  for(let k=0;k<45;k++){
+    const start=Math.floor(random()*rate*1.9),duration=Math.floor(rate*(.045+random()*.075));
+    const amp=.10+random()*.10;
+    let smooth=0;
+    for(let n=0;n<duration&&start+n<length;n++){
+      const noise=random()*2-1;smooth=.78*smooth+.22*noise;
+      const env=Math.min(1,n/(rate*.003))*Math.exp(-n/(rate*.019));
+      const crowd=Math.min(1,(length-start-n)/(rate*.18));
+      data[start+n]+=amp*(noise-smooth)*env*crowd;
+    }
+  }
+  for(let i=0;i<length;i++)data[i]=Math.max(-.8,Math.min(.8,data[i]));
+  return audio;
+}
 function buffer(name: string) {
   if (!cache.has(name)) {
     const context = ctx!;
     cache.set(
       name,
-      fetch("/audio/" + name + ".mp3")
+      name==="applause"?Promise.resolve(applauseBuffer(context)):fetch("/audio/" + name + ".mp3")
         .then((r) => r.arrayBuffer())
         .then((a) => context.decodeAudioData(a))
         .catch((e) => {
@@ -57,6 +79,7 @@ export function useQuizSounds() {
   }, []);
   const play = useCallback(async (name: SoundName) => {
     if (!on.current || document.hidden) return;
+    if (name==="applause" && ctx?.state!=="running") return;
     unlockAudio();
     if (!ctx) return;
     try {
@@ -66,7 +89,7 @@ export function useQuizSounds() {
       if (!on.current || ctx.state !== "running") return;
       const src = ctx.createBufferSource(),
         gain = ctx.createGain();
-      gain.gain.value = name === "tick" ? 0.25 : 0.63;
+      gain.gain.value = name === "tick" ? 0.25 : name==="applause" ? 0.45 : 0.63;
       src.buffer = sound;
       src.connect(gain).connect(ctx.destination);
       active.add(src);
