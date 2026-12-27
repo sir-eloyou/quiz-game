@@ -20,7 +20,7 @@ try{
     assert.equal(leadProof.hero,0);assert.equal(leadProof.light,1);if(rank===1)assert.equal(leadProof.beams,2);
     await p.screenshot({path:`podium-audit/${mode}-${width}-light-${rank}.png`});
     const stage=p.locator(`.podium-cinema[open][data-stage="rank-${rank}"]`);await stage.waitFor();await p.waitForTimeout(850);
-    assert.equal(await d.locator(`.stadium-rank-spotlight[data-rank="${rank}"][data-active=true]`).count(),1);
+    const activeProof=await stage.evaluate((el,rank)=>el.querySelectorAll('.stadium-rank-spotlight[data-rank="'+rank+'"][data-active=true]').length,rank);assert.equal(activeProof,1);
     await p.screenshot({path:`podium-audit/${mode}-${width}-rank-${rank}.png`});
   }
   await p.locator('.podium-cinema[open][data-stage="complete"]').waitFor();

@@ -106,3 +106,13 @@
  .direct-podium [data-rank="1"] .podium-pedestal{height:64px}
  .direct-podium [data-rank="3"] .podium-pedestal{height:44px}
 }
+
+@media(max-height:580px){
+ .desk .podium-cinema.direct-cinema .podium-cinema-header{display:grid!important;grid-template-columns:minmax(115px,1fr) auto;align-items:center;justify-content:space-between;gap:4px;text-align:left}
+ .desk .podium-cinema.direct-cinema .podium-cinema-header[data-champion=true]>div:first-child h2{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .podium-cinema.direct-cinema .podium-cinema-header small{font-size:.63rem}
+ .podium-header-actions,.podium-audio-controls{display:flex!important;flex-wrap:nowrap;align-items:center;justify-content:flex-end}
+ .podium-audio-controls span{position:absolute;top:45px;right:8px;max-width:220px;background:#12213d;padding:3px;border-radius:5px}
+ .podium-audio-controls span:empty{display:none}
+ .podium-cinema.direct-cinema .direct-stage-banner[data-champion=true]{min-height:50px}
+}
