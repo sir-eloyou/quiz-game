@@ -60,3 +60,7 @@
 @media(max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}.card,.roster{grid-column:1;grid-row:auto}.card{padding:16px}.roster{padding:14px}.list{max-height:260px}.summary{grid-template-columns:1fr}.total{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:390px){.mastery{gap:13px}.courses button,.modes button{padding:9px;font-size:14px}.courses button[aria-pressed=true],.modes button[aria-pressed=true]{padding:8px}.studyIntro,.total,.summary,.privacy{padding:12px}.card{padding:12px}.answers button{font-size:14px;padding:8px;gap:6px}}
 @media(prefers-reduced-motion:reduce){.mastery *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Keep reset control static while the confirmation region opens/closes. */
+.privacy{overflow-anchor:none}.privacy .resetControls{flex:0 1 auto;min-width:0;display:grid;gap:8px}.resetControls button{margin:0;transform:none!important;translate:none!important}.resetConfirm{display:grid;gap:8px;min-width:0;max-width:280px}
+@media(max-width:720px){.privacy .resetControls{flex:1 1 100%}.resetConfirm{max-width:none}}
