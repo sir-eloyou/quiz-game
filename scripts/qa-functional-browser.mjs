@@ -37,7 +37,7 @@ try{
    await page.getByLabel("Import questions (.xlsx)").setInputFiles({name:"qa-template.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:await readFile(path)});
    await page.getByRole("heading",{name:"Review questions"}).waitFor();
    await page.getByRole("button",{name:/Add to quiz/}).click();await page.getByRole("heading",{name:/Practice quiz/}).waitFor();
-   await page.getByRole("button",{name:"Question bank",exact:true}).click();await page.getByLabel("Search question bank").fill("Mercury");
+   await page.getByRole("button",{name:"Question bank",exact:true}).click();await page.getByLabel("Search question bank").fill("closest");
    await page.getByRole("button",{name:/Which planet is closest/}).first().click();await page.getByRole("button",{name:/Add to quiz/}).click();
   });
   await check("teacher-report-fixture",width,async(page,ctx)=>{
