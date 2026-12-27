@@ -1,0 +1,66 @@
+name: Racing follow camera preview
+on:
+  pull_request:
+    paths:
+      - 'src/classroom/Circuit.tsx'
+      - 'src/classroom/RaceCameraTrack.tsx'
+      - 'src/classroom/race-camera.css'
+      - 'src/components/LocalQuizPlayer.tsx'
+      - 'src/lib/race-camera.ts'
+      - 'scripts/race-camera*.mjs'
+      - '.github/workflows/race-camera.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  camera:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [before, after]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MODE: ${{ matrix.mode }}
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Exact production baseline product code
+        if: matrix.mode == 'before'
+        run: |
+          cp scripts/race-camera-browser.test.mjs /tmp/race-camera-browser.test.mjs
+          git checkout 4aa6496ec7a6bd3dd98b9cf20677971cf91df693
+          cp /tmp/race-camera-browser.test.mjs scripts/race-camera-browser.test.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - if: matrix.mode == 'after'
+        run: |
+          node scripts/race-camera.test.mjs
+          node --test scripts/local-play.test.mjs
+          npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/race-camera.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/demo/local-play >/dev/null && break; sleep 2; done
+          node scripts/race-camera-browser.test.mjs
+      - name: Encode actual silent browser recordings
+        if: always()
+        run: |
+          if command -v ffmpeg >/dev/null; then
+            for f in race-camera-preview/*.webm; do
+              test -f "$f" || continue
+              ffmpeg -y -i "$f" -c:v libx264 -preset fast -crf 24 -pix_fmt yuv420p -an -movflags +faststart "${f%.webm}.mp4"
+            done
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: race-camera-${{ matrix.mode }}
+          path: race-camera-preview
