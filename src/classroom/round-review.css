@@ -29,6 +29,6 @@
 .auto-next-settings .auto-next-fields[data-enabled=false]{grid-template-columns:minmax(0,1fr)}
 .auto-next-settings .auto-next-field{display:flex;flex-direction:column;gap:8px;min-width:0;margin:0;font-size:inherit}
 .auto-next-settings .auto-next-field>strong,.auto-next-settings .auto-next-field>span{font-weight:700;line-height:1.4}
-.auto-next-settings .auto-next-field>button,.auto-next-settings .auto-next-field>select{box-sizing:border-box;width:100%;min-height:46px;height:46px;margin:0;padding:10px 14px}
+.desk .auto-next-settings .auto-next-fields .auto-next-field > :is(button,select){box-sizing:border-box;flex:0 0 46px;width:100%;min-height:46px;max-height:46px;height:46px;margin:0;padding:10px 14px}
 .auto-next-settings .auto-next-field>button{text-align:center;white-space:normal}
 @media(max-width:600px){.auto-next-settings .auto-next-fields{grid-template-columns:minmax(0,1fr);gap:14px}}
