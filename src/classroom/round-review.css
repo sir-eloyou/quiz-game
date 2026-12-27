@@ -32,3 +32,7 @@
 .desk .auto-next-settings .auto-next-fields .auto-next-field > :is(button,select){box-sizing:border-box;flex:0 0 46px;width:100%;min-height:46px;max-height:46px;height:46px;margin:0;padding:10px 14px}
 .auto-next-settings .auto-next-field>button{text-align:center;white-space:normal}
 @media(max-width:600px){.auto-next-settings .auto-next-fields{grid-template-columns:minmax(0,1fr);gap:14px}}
+
+.race-presentation-controls{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:8px 0 12px;padding:10px 12px;border:1px solid var(--quest-line);border-radius:12px;background:#14243a}
+.race-presentation-controls p{margin:0;flex:1 1 240px;color:var(--quest-muted);font-size:14px}
+.race-presentation-controls button{min-height:44px}

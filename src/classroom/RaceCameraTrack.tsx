@@ -1,9 +1,10 @@
 "use client";
-import {useEffect,useState,type CSSProperties} from "react";
+import {useEffect,useRef,useState,type CSSProperties} from "react";
 import {RaceHero} from "@/components/RaceHero";
 import type {CharacterLook} from "@/lib/characters";
 import {clamp,followCamera,raceEdge,VIEW_SPAN,type TrackView} from "@/lib/race-camera";
 import "./race-camera.css";
+import {raceFrameElapsed,RACE_MOVE_MS,RACE_READING_MS,RACE_REDUCED_MS} from "@/lib/racePresentation";
 
 let viewPreference:TrackView="follow";
 export function useRaceCameraView(){
@@ -14,20 +15,34 @@ export function useRaceCameraView(){
 }
 
 // Reveal has the actual from/to scores; no perpetual simulated travel.
-export function useRaceMotion(key:string){
+export function useRaceMotion(key:string,onComplete?:()=>void,active=true){
  const [readyKey,setReadyKey]=useState<string|null>(null);
  const [movingKey,setMovingKey]=useState<string|null>(null);
+ const callback=useRef(onComplete);callback.current=onComplete;
  useEffect(()=>{
+  // Explicit return-to-results settles the track immediately. No callback
+  // from an obsolete phase/replay may advance or dismiss a newer lap.
+  if(!active){setReadyKey(key);setMovingKey(null);return}
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // New phase is rendered at the previous real position immediately, never
-  // with stale ready state from the last phase before this effect executes.
-  if(reduced){setReadyKey(key);setMovingKey(null);return}
-  setMovingKey(key);
-  let second=0;
-  const first=requestAnimationFrame(()=>{second=requestAnimationFrame(()=>setReadyKey(key))});
-  const stop=setTimeout(()=>setMovingKey(null),1750);
-  return()=>{cancelAnimationFrame(first);cancelAnimationFrame(second);clearTimeout(stop)}
- },[key]);
+  let raf=0,previous:number|null=null,elapsed=0,cancelled=false,frames=0,stopped=false;
+  const frame=(now:number)=>{
+   if(cancelled)return;
+   if(document.visibilityState!=="visible"){previous=null;raf=requestAnimationFrame(frame);return}
+   // Wait for two visible animation frames so the old position/track is
+   // painted before setting the destination. Delayed mount cannot eat the lap.
+   if(frames<2){frames++;if(frames===2){setReadyKey(key);setMovingKey(reduced?null:key);previous=now;}raf=requestAnimationFrame(frame);return}
+   elapsed=raceFrameElapsed(elapsed,previous,now,true);previous=now;
+   if(!reduced&&!stopped&&elapsed>=RACE_MOVE_MS){stopped=true;setMovingKey(null)}
+   if(elapsed>=(reduced?RACE_REDUCED_MS:RACE_MOVE_MS+RACE_READING_MS)){
+    setMovingKey(null);callback.current?.();return
+   }
+   raf=requestAnimationFrame(frame)
+  };
+  const visibility=()=>{previous=null};
+  document.addEventListener("visibilitychange",visibility);
+  raf=requestAnimationFrame(frame);
+  return()=>{cancelled=true;cancelAnimationFrame(raf);document.removeEventListener("visibilitychange",visibility)}
+ },[key,active]);
  return {ready:readyKey===key,moving:movingKey===key};
 }
 export function RaceCameraControls({view,change,focusName,focusPosition,leaderPosition,children}:{
