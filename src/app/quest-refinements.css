@@ -1,0 +1,158 @@
+/* Covenant Quest candidate: scoped, source-backed real-screen refinement.
+   Palette uses low-distraction ink, readable slate surfaces, and lime actions.
+   Populated game views retain answer hues and distinct semantic outcomes. */
+:root {
+  --quest-bg:#101426; --quest-panel:#1b233a; --quest-panel-raised:#252f49;
+  --quest-line:#43506b; --quest-ink:#f6f8fb; --quest-muted:#c1cce1;
+  --quest-accent:#d6f787; --quest-gold:#ffd37b; --quest-violet:#b8a6ff;
+  --quest-teal:#70e2ca; --quest-danger:#ffa7b7;
+  --color-stage-950:#0c1122; --color-stage-900:#12192d; --color-stage-800:#202a42;
+  --color-stage-700:#303b58; --color-stage-600:#4d447c;
+  --color-sun-400:var(--quest-accent); --color-sun-500:#bce46e;
+}
+body {
+  color:var(--quest-ink);background-color:var(--quest-bg);
+  background-image:radial-gradient(60rem 36rem at 90% -10%,#42558a44,transparent 65%),radial-gradient(44rem 30rem at 4% 95%,#39736b24,transparent 65%);
+  background-attachment:scroll;
+}
+body :focus-visible {outline:3px solid var(--quest-teal);outline-offset:3px;}
+body main :is(button,a)[class*="rounded"]{min-height:44px}
+body main :is(input:not([type=checkbox],[type=radio]),select,textarea){font-size:max(16px,1em)}
+body main :is(button,a){text-underline-offset:4px}
+body main :is(button,a):not(.hero-model):active{translate:0 1px}
+body main :is(section,article,div)[class*="bg-stage-800"]{background-image:linear-gradient(135deg,#647da30b,transparent);border-color:var(--quest-line)}
+/* Guest/host navigation uses visible, predictable destinations on narrow phones. */
+.quest-header{border-bottom:1px solid #43506b67;margin-bottom:16px}
+.quest-header a,.quest-header button{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+.quest-header nav{flex-wrap:wrap;justify-content:flex-end}
+.quest-header .quest-brand{justify-content:flex-start}
+.quest-brand small{display:block;font-size:10px;color:var(--quest-muted);line-height:1.3;font-weight:800;letter-spacing:.08em}
+.quest-header .quest-primary{background:var(--quest-accent);color:var(--quest-bg);box-shadow:0 3px #779847}
+@media(max-width:600px){
+ .quest-header{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:12px 14px}
+ .quest-header nav{justify-content:flex-start;gap:6px}
+ .quest-header nav a,.quest-header nav button{flex:1 1 auto;padding:9px 11px;font-size:13px}
+ .quest-header .quest-brand{width:max-content}
+}
+/* Home: immersive stage, quieter background, unskewed headings, visible practice route. */
+body .arena{background:linear-gradient(120deg,#303b61 0%,#24364b 63%,#2b5a60);border:1px solid #647590;border-radius:28px;box-shadow:0 16px 50px #090e1b55}
+body .arena::before{background:none;mask-image:none}
+body .pitch{padding:clamp(28px,5vw,62px);padding-right:10px}
+body .pitch h1{font-size:clamp(52px,6.4vw,92px);line-height:.98;transform:none;text-shadow:none;letter-spacing:-.03em}
+body .pitch em{color:var(--quest-accent);text-shadow:none}
+body .pitch .intro{color:var(--quest-muted);font-size:18px}
+body .pitch .kicker{color:var(--quest-teal)}
+body .pitch .actions{flex-wrap:wrap;gap:10px}
+body .pitch .actions a{min-height:48px;border-radius:12px;box-shadow:none;border:1px solid #8794b8}
+body .pitch .actions a:first-child{background:var(--quest-accent);color:#16221a;border-color:#d6f787;box-shadow:0 3px #88a254}
+body .orbit{box-shadow:0 0 0 18px #a8bbd513,inset 0 0 0 15px #a8bbd515;border-color:#c0d6dc55}
+body .platform{background:radial-gradient(ellipse,#285053,#7eada6 65%,#c1e5cf);border:2px solid #b7dbc5;box-shadow:0 5px #304c52,0 11px 20px #102130}
+body .cycle small{color:#d2e2e6}body .cycle button{background:#293750;border:1px solid #93a8be}
+body .steps li{background:var(--quest-panel);border-color:var(--quest-line);border-radius:16px;padding:20px}
+body .quest-home-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+body .quest-home-links a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;background:#17294080;border:1px solid #72909a77;border-radius:10px;color:#e2f6ed;font-size:14px;font-weight:800}
+@media(max-width:740px){body .pitch{padding:26px 20px 0}body .pitch h1{font-size:clamp(43px,12vw,62px)}body .pitch .intro{font-size:16px;margin:0 auto}body .quest-home-links{justify-content:center}body .stage{min-height:325px}}
+/* Teacher, creator, reports and classroom screens use common accessible surfaces;
+   retain existing workflow-specific components and semantic status colors. */
+body .desk{color:var(--quest-ink);font-size:16px;line-height:1.55;overflow-wrap:break-word}
+body .desk.stack{gap:20px}
+body .desk .stack{gap:16px}
+body .desk :is(.sheet,.banner){background:var(--quest-panel);border:1px solid var(--quest-line);border-radius:18px;padding:clamp(16px,2.5vw,28px);box-shadow:0 10px 28px #090e1c40}
+body .desk .banner{background:linear-gradient(120deg,#344260,#24494d);border-color:#617994}
+body .desk h1{font-size:clamp(32px,5vw,53px);overflow-wrap:normal;font-weight:650;line-height:1.08}
+body .desk h2{font-size:clamp(22px,3vw,30px);line-height:1.2;font-weight:650}
+body .desk small{color:var(--quest-muted);font-size:13px;line-height:1.45;letter-spacing:0}
+body .desk p{color:var(--quest-muted)}
+body .desk a{color:var(--quest-teal);text-underline-offset:4px}
+body .desk .gold{color:var(--quest-gold)}
+body .desk [role=status]{color:var(--quest-teal)}
+body .desk :is(button:not(.hero-model),.upload label){min-height:44px;background:#303b56;border:1px solid #52617c;border-radius:11px;color:var(--quest-ink);font-weight:600;padding:10px 13px}
+body .desk button.primary{background:var(--quest-accent);color:#17251b;border-color:#d6f787;box-shadow:0 3px #8da651}
+body .desk button[aria-pressed=true]:not(.hero-model){background:#455578;border-color:var(--quest-teal);box-shadow:inset 0 0 0 1px var(--quest-teal);color:#f6f8fb}
+body .desk button[class*="danger"],body .desk button[class*="delete"]{background:#422a40;border-color:#b9627b;color:#ffb8c5}
+body .desk :is(input:not([type=checkbox],[type=radio]),textarea,select){background:#11192b;color:var(--quest-ink);border-color:#62708b;border-radius:10px;min-height:44px;font-size:16px;}
+body .desk :is(.stats div,.option,.student-counts>div,.badges>div,.collection>div){background:#122035;border:1px solid #41516b;border-radius:13px}
+body .desk .stats b{color:var(--quest-teal);font-variant-numeric:tabular-nums;white-space:nowrap}
+body .desk .quiz-toolbar{gap:12px}
+body .desk .report-toolbar{align-items:end}
+body .desk .scroll{max-width:100%;border:1px solid var(--quest-line);border-radius:12px;scrollbar-color:#8193b0 #192239;scrollbar-width:auto;box-shadow:inset -6px 0 0 #8193b018}
+body .desk .scroll-hint{color:var(--quest-muted);font-size:13px;display:flex;align-items:center;gap:8px;margin:0}
+body .desk .scroll th{background:#25334b;color:#b8f2e2;font-weight:900;}
+body .desk .scroll :is(td,th){padding:12px;border-bottom-color:#52617c5a}
+body .desk .scroll tbody tr:nth-child(even){background:#d8e8ff08}
+body .desk .scroll tbody td:first-child,body .desk .scroll thead th:first-child{position:sticky;left:0;background:#252f49;z-index:1}
+body .desk .scroll td:first-child button{font-size:14px}
+body .desk .line.noPrint{gap:9px}
+body .desk .analysis-row summary{align-items:flex-start;gap:10px}
+body .desk .analysis-row summary strong{flex:none;white-space:nowrap}
+body .desk .insights .review-tools{background:#101b2e;border:1px solid #41516b}
+body .desk .insight-chart{background:repeating-linear-gradient(to top,transparent 0 26px,#ffffff15 26px 27px)}
+body .desk .insight-chart i{background:linear-gradient(#c6bcff,#726fbe)}
+body .desk .insight-chart [aria-pressed=true] i{background:linear-gradient(#9ef3d9,#319c93)}
+body .desk .insight-chart button{min-height:44px}
+body .desk .titan,body .desk .rope-stage{border-color:#52617c}
+body .desk .team-options{padding:14px;border:1px solid var(--quest-line);border-radius:14px;background:#121d31}
+body .desk .stage-tools{padding:4px 0}
+body .desk .room-header{gap:12px;align-items:center;border-bottom:1px solid var(--quest-line);padding-bottom:14px}
+body .desk .room-header a{min-height:44px;display:inline-flex;align-items:center}
+body .desk .race{background:#121d31;border-radius:14px}
+body .desk .meter{background:linear-gradient(90deg,#425a84,#4e7e7f)}
+body .desk .seat-grid>div{background:#151e32;border:1px solid #394963;border-radius:12px;padding:8px;min-width:0}
+body .desk .podium{gap:10px}
+body .desk .studio-stage{background:radial-gradient(ellipse at 50% 18%,#557087, #1b2945 72%);border:1px solid #52617c;box-shadow:none}
+body .desk .studio-grid button{min-height:84px;text-align:center;justify-content:center}
+body .desk .hero-studio .studio-tabs button{min-height:44px;font-size:14px;padding:8px 3px}
+body .desk .hero-studio .studio-grid button{font-size:13px;line-height:1.25;overflow-wrap:normal}
+body .desk .student-login{background:var(--quest-panel)}
+body .desk .student-login>div[role=button]{display:grid;place-items:center;margin:auto;width:132px!important;height:132px!important}
+body .desk .student-summary{align-items:center}
+body .desk .reward-tile{background:#15243a;border-color:#506078}
+body .desk .trend{padding:12px 4px}
+body .desk .trend button{min-height:44px}
+body .desk .trend>button>div{background:linear-gradient(#c9b9ff,#7572c8)}
+body .desk .trend>button:last-child>div{background:linear-gradient(#a8f2dd,#369a88)}
+@media(max-width:740px){
+ body .desk{padding:16px 12px 52px}
+ body .desk .banner>.line h1{flex:1 0 100%;word-break:normal;overflow-wrap:normal;font-size:34px}
+ body .desk .banner>.line a{flex:1 1 auto;min-height:44px;display:inline-flex;align-items:center}
+ body .desk .banner>.line button.primary{flex:1 1 auto}
+ body .desk .banner .stats{gap:8px}
+ body .desk .stats div{padding:12px}
+ body .desk nav.line.noPrint{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ body .desk nav.line.noPrint button{min-width:0;font-size:14px;padding:9px 5px}
+ body .desk nav.line.noPrint a{grid-column:1/-1;min-height:44px;display:flex;align-items:center}
+ body .desk .analysis-row summary .question-text{min-width:0;overflow-wrap:break-word}
+ body .desk .scroll :is(td,th){padding:9px 10px}
+ body .desk .scroll tbody td:first-child,body .desk .scroll thead th:first-child{max-width:155px;white-space:normal}
+ body .desk .scroll tbody td:first-child button{max-width:140px;white-space:normal;font-size:12px}
+ body .desk .hero-studio .studio-stage{position:static;top:auto}
+ body .desk .hero-studio :is(select,button){scroll-margin-top:16px}
+ body .desk .hero-studio .studio-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body .desk .hero-studio .studio-tabs button{font-size:14px}
+ body .desk .room-header .sound-controls{gap:10px}
+ body .desk .room-header b,body .desk .room-header .gold{min-width:0;overflow-wrap:break-word}
+ body .desk .seat-grid{gap:8px}
+}
+@media(max-width:390px){
+ body .desk .hero-studio .studio-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body .desk .stats b{font-size:25px}
+}
+/* Actual no-room player, not the simulated design-preview route. */
+.quest-local .quest-mode-card{display:grid;grid-template-columns:44px minmax(0,1fr);text-align:left;column-gap:12px;row-gap:4px;align-items:start;min-height:100px;background:var(--quest-panel-raised);border-color:var(--quest-line)}
+.quest-local .quest-mode-card[aria-pressed=true]{border-color:var(--quest-accent);box-shadow:inset 0 0 0 1px var(--quest-accent);background:#324354}
+.quest-local .quest-mode-icon{grid-row:1/3;width:44px;height:44px;padding:10px;color:var(--quest-mode-color);background:#121d35;border-radius:12px}
+.quest-local .quest-mode-card b{font:650 21px/1.25 var(--font-display)}
+.quest-local .quest-mode-card>span{grid-column:2;font-size:15px;color:var(--quest-muted)}
+.quest-local .quest-score{background:#16263a;border-color:#566985}
+.quest-local .quest-score span{font-variant-numeric:tabular-nums}
+.quest-local .quest-question{border-color:#61738e;background:linear-gradient(125deg,#283a54,#1e293f)}
+.quest-local .quest-question h2{font-size:clamp(24px,3.4vw,36px);line-height:1.2}
+.quest-local .quest-question strong[role=timer]{padding:4px 10px;border-radius:999px;background:#121b2e;color:#f9df9b;font-variant-numeric:tabular-nums}
+.quest-local .quest-result{background:linear-gradient(130deg,#293d50,#234a44);border-color:#668d85}
+.quest-local button[disabled]{cursor:default}
+.quest-local :is([aria-label="Power-ups"] button,.quest-question button){min-height:48px}
+body .quest-credits{max-width:1140px;padding:18px 18px;margin:0 auto 30px;color:var(--quest-muted);border-top:1px solid var(--quest-line);font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}
+body .quest-credits a{color:var(--quest-teal);text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px}
+body:has(.show-room) .quest-credits{display:none}
+@media(prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{body .quest-header,body .quest-credits,body .desk .scroll-hint{display:none!important}body .desk .scroll{border:0;overflow:visible}body .desk .scroll :is(td,th){position:static;background:none;color:inherit}}
