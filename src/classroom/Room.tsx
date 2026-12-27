@@ -28,25 +28,8 @@ import {LeaderboardCeremony} from "./LeaderboardCeremony";
 import {ceremonyKey,nextCeremonyGate,holdAdvance,type CeremonyGate} from "@/lib/leaderboardCeremony";
 import {nextRoundReview,reviewWait,type RoundReviewGate} from "@/lib/roundReview";
 import "./round-review.css";
-function Count({ from, to }: { from: number; to: number }) {
-  const [n, set] = useState(from);
-  useEffect(() => {
-    if (from === to || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      set(to);
-      return;
-    }
-    let frame = 0;
-    const start = performance.now();
-    function step(now: number) {
-      const f = Math.min(1, (now - start) / 950);
-      set(Math.round(from + (to - from) * (1 - (1 - f) ** 3)));
-      if (f < 1) frame = requestAnimationFrame(step);
-    }
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [from, to]);
-  return <>{n.toLocaleString()}</>;
-}
+import {RankRows} from "./RankRows";
+import {TugSceneFocus} from "./TugSceneFocus";
 function rank(board: Row[], key: "score" | "previous") {
   return [...board].sort((a, b) => b[key] - a[key]);
 }
@@ -62,7 +45,6 @@ export function Standings({ s, autoOverview=true, settled=false }: { s: State; a
   const gains = rankGains(list, old, (p) => p.previous);
   const mover = list.reduce<Row | undefined>((best, p) => (gains.get(p.id) || 0) > (best ? gains.get(best.id) || 0 : 0) ? p : best, undefined);
   const significant = !!mover && (gains.get(mover.id) || 0) >= 3;
-  const peak = Math.max(1, list[0]?.score || 1);
   const winner = s.phase === "finished";
   useEffect(() => {
     const hide = setTimeout(() => setHighlight(false), 3200);
@@ -94,28 +76,7 @@ export function Standings({ s, autoOverview=true, settled=false }: { s: State; a
         </div>
       )}
       {overview && <small className="rank-overview-label" role="status">Whole leaderboard overview · returns shortly</small>}
-      <div className="rank-grid" data-overview={compact}>
-        {list.slice(0, displayed).map((p, i) => {
-          const gain = gains.get(p.id) || 0;
-          const former = previous.get(p.id) ?? i;
-          // Animate only within the same visible list; entrants below its cutoff
-          // never stack at the last row. Compact overview is a normal grid.
-          const offset = !compact && former < displayed ? (former - i) * 78 : 0;
-          return (
-            <div key={p.id} className={"race rank-row " + (p.id === s.mine ? "own" : "")} data-rising={gain > 0 && highlight} data-animate={highlight && !compact} style={{ "--rank-offset": offset + "px" } as React.CSSProperties}>
-              <div className="meter" style={{ width: (100 * p.score) / peak + "%" }} />
-              <strong className="rank-number" aria-label={"Rank " + (i + 1)}>{i + 1}</strong>
-              {compact ? <CharacterAvatar {...p.look} size={34} forcePicture /> : <RaceHero look={p.look} rank={i} celebrate={winner && i < 3 ? "Win" : gain > 0 ? "Top move" : p.last?.correct ? "Cheer" : "Idle"} />}
-              <div className="grow rank-name">
-                <b>{p.name}</b>
-                <small><TeamLabel team={p.team}/>{p.streak >= 3 ? "🔥 " + p.streak : ""}</small>
-                {gain > 0 && <span className="rank-rise" aria-label={"Up " + gain + " places, from rank " + (former + 1) + " to " + (i + 1)}>↑ {gain} <span>places</span></span>}
-              </div>
-              <div className="rank-points"><Count from={winner||settled?p.score:p.previous || 0} to={p.score} />{!!p.last?.points && !compact && <small className="gold">+{p.last.points}</small>}</div>
-            </div>
-          );
-        })}
-      </div>
+      <RankRows rows={list.slice(0,displayed)} previous={previous} gains={gains} winner={winner} compact={compact} highlight={highlight} settled={settled} mine={s.mine}/>
     </section>
   );
 }
@@ -159,7 +120,7 @@ export default function Room({
   const review=useRef<RoundReviewGate|null>(null);
   const [ceremony,setCeremony]=useState<{key:string;board:Row[];round:number}|null>(null);
   useEffect(()=>{try{const enabled=localStorage.getItem("quiz-cinematic-ranks")!=="off";cinematicRef.current=enabled;setCinematic(enabled);}catch{}},[]);
-  function stateCeremonyKey(next:State){return ceremonyKey(next.idx,next.phase,next.host&&!student&&!next.q?.skipped,next.board.length);}
+  function stateCeremonyKey(next:State){return ceremonyKey(next.idx,next.phase,next.host&&!student&&!next.racing&&!next.q?.skipped,next.board.length);}
   function stateReviewKey(next:State){return next.host&&!student&&next.phase==="reveal"?"review:"+next.idx:null;}
   function acceptState(next:State){
     const k=stateCeremonyKey(next),prior=gate.current;
@@ -478,7 +439,7 @@ export default function Room({
       );
   const modeResults=<>
 {s.arena && !s.countdown && !lobby && (!open || s.host) && (
-        <ArenaStage s={s} />
+        <ArenaStage s={s} settled={reviewRound&&cinematic}/>
       )}
       {!s.arena && teamCount > 0 && !open && !lobby && (
         <Battle
@@ -555,7 +516,7 @@ export default function Room({
           <small>{!s.autoNext ? "Manual host controls remain the default." : s.paused ? "Auto Next paused with the timer." : lobby ? "Start game manually. Auto Next works once questions begin." : s.countdown ? "Waiting for countdown." : open ? "Reveal after all joined players answer or time expires." : "Results reading time: " + (Number.isFinite(waitForReview)?Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"after leaderboard presentation") + ". You can switch to manual or advance now."} Keep this host room open; guests cannot advance.</small>
         </div>
       )}
-      {reviewRound&&<div className="round-review-banner"><div><small>ROUND {s.idx+1} · REVIEW RESULTS</small><h2>Review before continuing</h2><p>See the question, answer breakdown and updated leaderboard below.</p></div><strong>{s.autoNext?(Number.isFinite(waitForReview)?"Auto Next in "+Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"Auto Next waits for the review"):"Manual · Next when ready"}</strong>{!ceremony&&stateCeremonyKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayCeremony}>Show cinematic leaderboard</button>}</div>}
+      {reviewRound&&<div className="round-review-banner"><div><small>ROUND {s.idx+1} · REVIEW RESULTS</small><h2>Review before continuing</h2><p>See the question, answer breakdown and updated leaderboard below.</p></div><strong>{s.autoNext?(Number.isFinite(waitForReview)?"Auto Next in "+Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"Auto Next waits for the review"):"Manual · Next when ready"}</strong>{!ceremony&&stateCeremonyKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayCeremony}>{s.arena==="tug"?"Show Tug of War":s.arena==="boss"?"Show Boss Battle standings":"Show cinematic leaderboard"}</button>}</div>}
       {!reviewRound&&stageTools}
       {!reviewRound&&modeResults}
       {s.countdown ? (
@@ -946,7 +907,7 @@ export default function Room({
       {s.host && open && !s.countdown && s.racing && (
         <Circuit key={"grid" + s.idx} s={s} list={list} />
       )}
-      {ceremony&&s.host&&!student&&s.phase==="reveal"&&ceremony.key===stateCeremonyKey(s)&&<LeaderboardCeremony key={ceremony.key} board={ceremony.board} round={ceremony.round} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>}
+      {ceremony&&s.host&&!student&&s.phase==="reveal"&&ceremony.key===stateCeremonyKey(s)&&(s.arena==="tug"?<TugSceneFocus key={ceremony.key} s={{...s,board:ceremony.board}} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>:<LeaderboardCeremony key={ceremony.key} board={ceremony.board} round={ceremony.round} highlightOnly={s.arena==="boss"} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>)}
       {!lobby && !open && (!s.racing || done || reviewRound) && (!done || !s.host || podiumDone) && (
         <Standings key={s.idx + "-" + s.phase} s={s} autoOverview={!cinematic} settled={reviewRound&&cinematic} />
       )}
