@@ -13,6 +13,7 @@ export function LeaderboardCeremony({board,round,highlightOnly=false,autoReturn,
   const prior=new Map(before.map((p,i)=>[p.id,i]));
   const [stage,setStage]=useState<"before"|"moving"|"final"|"fading">(highlightOnly?"final":"before");
   const [reduced,setReduced]=useState(false);
+  const [limit,setLimit]=useState(9999);
   const dialog=useRef<HTMLDialogElement>(null);
   const grid=useRef<HTMLDivElement>(null);
   const rowRefs=useRef(new Map<string,HTMLDivElement>());
@@ -57,19 +58,19 @@ export function LeaderboardCeremony({board,round,highlightOnly=false,autoReturn,
     });
     return()=>{animations.current.forEach(a=>a.cancel());animations.current=[];};
   },[stage,reduced]);
-  const shown=stage==="before"?before:final;
+  const shown=(stage==="before"?before:final).slice(0,limit);
+  function chooseView(n:number){setLimit(n);if(stage==="before"||stage==="moving")skip();}
   const leader=final.reduce<Row|undefined>((best,p)=>((prior.get(p.id)??0)-final.indexOf(p)>(best?(prior.get(best.id)??0)-final.indexOf(best):0)?p:best),undefined);
   const gains=rankGains(final,before,p=>p.previous);
-  return <dialog ref={dialog} className="desk rank-ceremony" data-stage={stage} aria-labelledby="ceremony-heading" onCancel={e=>{e.preventDefault();if(stage==="final")fade();else if(stage!=="fading")skip();}}>
-    <header><div><small>ROUND {round} · {highlightOnly?"BOSS BATTLE STANDINGS":"LIVE LEADERBOARD"}</small><h2 id="ceremony-heading">{stage==="before"?"Before this round":stage==="moving"?"Ranks are changing…":"Updated standings"}</h2></div>
+  return <dialog ref={dialog} className="desk rank-ceremony rank-focus-only" data-stage={stage} aria-labelledby="ceremony-heading" onCancel={e=>{e.preventDefault();if(stage==="final")fade();else if(stage!=="fading")skip();}}>
+    <header><small>ROUND {round}</small>
       <button className={stage==="final"||stage==="fading"?"ceremony-next":undefined} type="button" disabled={stage==="fading"} onClick={stage==="before"||stage==="moving"?skip:fade}>{stage==="before"||stage==="moving"?"Skip animation":"Return to results"}</button>
     </header>
-    <p role="status">{stage==="before"?"Previous confirmed scores":stage==="moving"?"Showing the new ranks and scores":leader?leader.name+" moved up "+((prior.get(leader.id)??0)-final.indexOf(leader))+" places":"Final round ranking"}{stage==="final"&&autoReturn?" · Returning to review; next question waits for reading time":""}</p>
     <section className="sheet stack rank-standings focus-normal-board" aria-label="Leaderboard">
-      <div className="line rank-heading"><h2>Leaderboard</h2><span className="rank-overview-label">Everyone · {shown.length} players</span></div>
+      <div className="line rank-heading"><h2 id="ceremony-heading">Leaderboard</h2>{[5,10,9999].map(n=><button key={n} type="button" aria-pressed={limit===n} onClick={()=>chooseView(n)} disabled={stage==="fading"}>{n===9999?"Everyone":"Top "+n}</button>)}</div>
       {stage!=="before"&&leader&&<div className="rank-signal"><strong aria-hidden="true">↑</strong><div><small>Top climber</small><b>{leader.name} climbed {(prior.get(leader.id)??0)-final.indexOf(leader)} places!</b></div></div>}
       <div className="ceremony-scroll" tabIndex={0} aria-label="All players leaderboard">
-        <RankRows rows={shown} previous={prior} gains={gains} compact={shown.length>5} settled focus before={stage==="before"} highlight={stage!=="before"} gridRef={grid} onRowRef={(id,el)=>{if(el)rowRefs.current.set(id,el);else rowRefs.current.delete(id);}}/>
+        <RankRows rows={shown} previous={prior} gains={gains} compact={limit===9999&&rows.length>5} settled focus before={stage==="before"} highlight={stage!=="before"} gridRef={grid} onRowRef={(id,el)=>{if(el)rowRefs.current.set(id,el);else rowRefs.current.delete(id);}}/>
       </div>
     </section>
   </dialog>;
