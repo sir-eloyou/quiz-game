@@ -49,42 +49,43 @@ try{
    const slug=q.kind.toLowerCase().replaceAll(/[^a-z]+/g,"-");
    await page.locator(".studio aside button").nth(i).click();
    if(!baseline){
-     const teacher=page.getByRole("region",{name:"How to play "+q.kind,exact:true});
-     await teacher.getByRole("button",{name:"Try a practice example"}).click();await teacher.getByText("Practice only · no score").waitFor();
-     await teacher.getByRole("button",{name:"Close practice example"}).click();
+     const teacher=page.getByRole("region",{name:"Question help "+q.kind,exact:true});
+     const icon=teacher.getByRole("button",{name:"Question help",exact:true});
+     assert.equal(await teacher.getByRole("button").count(),1);
+     await icon.click();await teacher.locator(".qguide-panel").waitFor();
+     assert.equal(await teacher.locator(".qguide-panel button, .qguide-panel input, .qguide-panel select").count(),0);
+     await icon.press("Escape"); assert.equal(await icon.getAttribute("aria-expanded"),"false");
    }
    await page.getByRole("button",{name:"Student preview",exact:true}).click();
    const modal=page.locator(".overlay .sheet");
    const real=modal.getByRole("button",{name:"Submit answer",exact:true});
-   if(!baseline){
-     const student=modal.getByRole("region",{name:"How to play "+q.kind,exact:true});
+   const student=modal.getByRole("region",{name:"How to play "+q.kind,exact:true});
+   await student.waitFor();
+   if(baseline){
      await student.getByRole("button",{name:"Try a practice example"}).click();
-     const practice=student.locator(".qguide-practice");
-     assert(await real.isDisabled(),"practice should not prefill actual question");
-   switch(q.kind){
-    case "Multiple choice": await practice.getByRole("button",{name:"Bird",exact:true}).click();break;
-    case "True / false": await practice.getByRole("button",{name:"True",exact:true}).click();break;
-    case "Multiple select": await practice.getByRole("button",{name:"Apple",exact:true}).click();await practice.getByRole("button",{name:"Banana",exact:true}).click();break;
-    case "Type answer": await practice.getByLabel("Practice response").fill("4");break;
-    case "Puzzle": for(const x of ["1","2","3"])await practice.getByRole("button",{name:x,exact:true}).click();break;
-    case "Image quiz": await practice.getByRole("button",{name:"Triangle",exact:true}).click();break;
-    case "Poll": await practice.getByRole("button",{name:"Read",exact:true}).click();break;
-    case "Matching": await practice.getByLabel("Match Cat").selectOption("Meow");await practice.getByLabel("Match Dog").selectOption("Bark");break;
-    case "Pin image": await practice.getByRole("button",{name:"Select star"}).click();break;
-    case "Word cloud": await practice.getByLabel("Practice response").fill("Blue");break;
+     await student.getByText("Practice only · no score").waitFor();
+     await modal.screenshot({path:`question-guide-evidence/before-${width}-${slug}-guide.png`});
+     await student.getByRole("button",{name:"Close practice example"}).click();
+   }else{
+     const icon=student.getByRole("button",{name:"How to play",exact:true});
+     assert.equal(await student.getByRole("button").count(),1,"one visible help control");
+     assert.equal(await icon.getAttribute("aria-expanded"),"false");
+     assert(await icon.evaluate(el=>el.getBoundingClientRect().height>=44&&el.getBoundingClientRect().width>=44),"touch target");
+     await modal.screenshot({path:`question-guide-evidence/${width}-${slug}-closed.png`});
+     await icon.focus();await icon.press("Enter");
+     const panel=student.locator(".qguide-panel");await panel.waitFor();
+     assert.equal(await icon.getAttribute("aria-expanded"),"true");
+     assert((await panel.innerText()).trim().length>10,"static guidance not blank");
+     assert.equal(await panel.locator("button,input,select,textarea").count(),0,"guidance is not a practice exercise");
+     assert.equal(await student.getByText(/Practice only|Check practice|Try a practice example/).count(),0);
+     assert(await real.isDisabled(),"opening guide cannot fill response");
+     assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),"no guide overflow");
+     await modal.screenshot({path:`question-guide-evidence/${width}-${slug}-guide.png`});
+     await icon.press("Escape");assert.equal(await icon.getAttribute("aria-expanded"),"false");
+     assert(await icon.evaluate(el=>document.activeElement===el),"Escape restores focus");
+     await icon.click();await panel.waitFor();await icon.click();await panel.waitFor({state:"hidden"});
    }
-   await practice.getByRole("button",{name:"Check practice"}).click();
-   await practice.getByRole("status").filter({hasText:/Correct!|Practice response recorded/}).waitFor();
-   assert(await real.isDisabled(),"practice state leaked into actual question");
-   const m=await practice.evaluate(el=>{
-      const actions=[...el.querySelectorAll(".qguide-actions button")].map(b=>b.getBoundingClientRect());
-      return {overflow:el.scrollWidth>el.clientWidth+1,widths:actions.map(r=>Math.round(r.width)),gap:Math.round(actions[1].left-actions[0].right)};
-   });assert(!m.overflow,"practice overflow");assert(Math.abs(m.widths[0]-m.widths[1])<=2,"practice action widths differ");assert(m.gap>=8,"practice controls too close");
-   await student.screenshot({path:`question-guide-evidence/${width}-${slug}-practice.png`});
-   await student.getByRole("button",{name:"Close practice example"}).click();
-
-   }
-   const choices=baseline?modal.locator(".choices"):modal.getByRole("group",{name:"Answer choices"});
+   const choices=modal.getByRole("group",{name:"Answer choices"});
    switch(q.kind){
     case "Multiple choice": await choices.getByRole("button",{name:"Mercury",exact:true}).click();break;
     case "True / false": await choices.getByRole("button",{name:"True",exact:true}).click();break;
@@ -93,11 +94,12 @@ try{
     case "Puzzle": for(const x of ["10","20","30"])await choices.getByRole("button",{name:x,exact:true}).click();break;
     case "Image quiz": await choices.getByRole("button",{name:"Circle",exact:true}).click();break;
     case "Poll": await choices.getByRole("button",{name:"Math",exact:true}).click();break;
-    case "Matching": if(baseline){await choices.locator("select").nth(0).selectOption("Warm");await choices.locator("select").nth(1).selectOption("Cool");}else{await choices.getByLabel("Match Hot").selectOption("Warm");await choices.getByLabel("Match Cold").selectOption("Cool");}break;
-    case "Pin image": if(baseline)await modal.locator(".target").click();else await modal.getByRole("button",{name:/Select a location/}).press("Enter");break;
+    case "Matching": await choices.getByLabel("Match Hot").selectOption("Warm");await choices.getByLabel("Match Cold").selectOption("Cool");break;
+    case "Pin image": await modal.getByRole("button",{name:/Select a location/}).press("Enter");break;
     case "Word cloud": await modal.getByPlaceholder("Your answer").fill("Curiosity");break;
    }
    assert(!await real.isDisabled(),"real response not ready");
+   if(!baseline){ const icon=student.getByRole("button",{name:"How to play",exact:true}); await icon.click(); assert(!await real.isDisabled(),"guide cannot clear selected response"); await icon.click(); }
    if(!baseline){
     const layout=await modal.evaluate(el=>{
      const rects=[...el.querySelectorAll(".question-choice")].map(b=>b.getBoundingClientRect());
@@ -120,22 +122,22 @@ try{
     await page.goto(base+"/room/1234567?student=1");
     const guide=page.getByRole("region",{name:"How to play Multiple choice"});
     await guide.waitFor();
-    assert.equal(await guide.getByRole("button",{name:"Try a practice example"}).getAttribute("aria-expanded"),"false");
+    const icon=guide.getByRole("button",{name:"How to play",exact:true});
+    assert.equal(await icon.getAttribute("aria-expanded"),"false");
     const progress=page.locator("progress").first();
     const initial=await progress.evaluate(el=>el.value);
-    await guide.getByRole("button",{name:"Try a practice example"}).click();
-    await guide.getByText("The live timer continues while you practise.").waitFor();
-    await guide.getByRole("button",{name:"Bird",exact:true}).click();
-    await guide.getByRole("button",{name:"Check practice"}).click();
+    await icon.click();
+    await guide.getByText("The live timer continues while you read this guide.").waitFor();
+    await page.screenshot({path:"question-guide-evidence/390-live-guide.png"});
     await page.waitForTimeout(1300);
     assert((await progress.evaluate(el=>el.value))<initial,"live timer did not continue");
-    assert.equal(timed.answers.length,0,"practice sent a live answer");
-    await guide.getByRole("button",{name:"Close practice example"}).click();
+    assert.equal(timed.answers.length,0,"guide sent a live answer");
+    await icon.press("Escape");
     await page.getByRole("group",{name:"Answer choices"}).getByRole("button",{name:"Mercury",exact:true}).click();
     await page.getByRole("button",{name:"Submit answer",exact:true}).click();
     await page.getByText("✓ Answer saved",{exact:false}).waitFor();
     assert.deepEqual(timed.answers,[["o0"]]);
-    console.log("PASS optional practice leaves live timer running and sends no answer; real submit sends exactly one");
+    console.log("PASS static guide leaves live timer running and sends no answer; real submit sends exactly one");
     results.push({width,kind:"Timed synthetic student",pass:true});
   }
   await context.close();
