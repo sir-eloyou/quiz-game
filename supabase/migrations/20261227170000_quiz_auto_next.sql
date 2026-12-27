@@ -30,8 +30,9 @@ begin
  ($old$ if op='advance' and host then$old$,$new$
  if op='auto_settings' then
    if not host then raise exception 'Only the host can change Auto Next'; end if;
-   if g.archived or g.phase='finished' or args->>'phase' is distinct from g.phase
-      or (args->>'idx')::int is distinct from g.idx then return 'false'; end if;
+   -- This setting is room-scoped, not round-scoped: a disable arriving
+   -- just after an auto transition still takes effect for subsequent rounds.
+   if g.archived or g.phase='finished' then return 'false'; end if;
    if coalesce(args->>'count','') not in ('0','5','8','12') then
      raise exception 'Choose manual or 5, 8, or 12 seconds';
    end if;
