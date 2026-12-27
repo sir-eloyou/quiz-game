@@ -5,7 +5,7 @@ import type {Row} from "./model";
 import {REVEAL_TIMING} from "@/lib/leaderboardCeremony";
 import "./leaderboard-ceremony.css";
 
-export function LeaderboardCeremony({board,round,autoReady,autoWait,nextLabel,onComplete}:{board:Row[];round:number;autoReady:boolean;autoWait:number|null;nextLabel:string;onComplete:(action:"manual"|"auto"|"return")=>void}){
+export function LeaderboardCeremony({board,round,autoReturn,onComplete}:{board:Row[];round:number;autoReturn:boolean;onComplete:()=>void}){
   const [rows]=useState(()=>board.slice());
   const before=rows.slice().sort((a,b)=>b.previous-a.previous);
   const final=rows.slice().sort((a,b)=>b.score-a.score);
@@ -21,12 +21,12 @@ export function LeaderboardCeremony({board,round,autoReady,autoWait,nextLabel,on
   const timer=useRef<ReturnType<typeof setTimeout>[]>([]);
   const animations=useRef<Animation[]>([]);
   function clear(){timer.current.forEach(clearTimeout);timer.current=[];}
-  function close(action:"manual"|"auto"|"return"){if(finished.current)return;finished.current=true;clear();animations.current.forEach(a=>a.cancel());complete.current(action);}
-  function fade(action:"manual"|"auto"|"return"){if(fading.current||finished.current)return;fading.current=true;clear();setStage("fading");timer.current.push(setTimeout(()=>close(action),reduced?0:REVEAL_TIMING.fade));}
+  function close(){if(finished.current)return;finished.current=true;clear();animations.current.forEach(a=>a.cancel());complete.current();}
+  function fade(){if(fading.current||finished.current)return;fading.current=true;clear();setStage("fading");timer.current.push(setTimeout(close,reduced?0:REVEAL_TIMING.fade));}
   function skip(){clear();animations.current.forEach(a=>a.cancel());setStage("final");}
   useEffect(()=>{
     const d=dialog.current;if(!d)return;
-    try{if(!d.open)d.showModal();}catch{close("return");return;}
+    try{if(!d.open)d.showModal();}catch{close();return;}
     rowRefs.current.forEach((el,id)=>positions.current.set(id,{x:el.offsetLeft,y:el.offsetTop}));
     const media=matchMedia("(prefers-reduced-motion: reduce)");
     const update=()=>{if(media.matches&&!fading.current){clear();animations.current.forEach(a=>a.cancel());setReduced(true);setStage("final");}};
@@ -39,7 +39,7 @@ export function LeaderboardCeremony({board,round,autoReady,autoWait,nextLabel,on
     return()=>{clear();media.removeEventListener("change",update);animations.current.forEach(a=>a.cancel());if(d.open)d.close();};
   },[]);
   useEffect(()=>{if(stage==="final")finalAt.current=performance.now();},[stage]);
-  useEffect(()=>{if(stage!=="final"||!autoReady)return;const t=setTimeout(()=>fade("auto"),Math.max(0,REVEAL_TIMING.settled-(performance.now()-finalAt.current)));return()=>clearTimeout(t);},[stage,autoReady]);
+  useEffect(()=>{if(stage!=="final"||!autoReturn)return;const t=setTimeout(fade,Math.max(0,REVEAL_TIMING.settled-(performance.now()-finalAt.current)));return()=>clearTimeout(t);},[stage,autoReturn]);
   useLayoutEffect(()=>{
     if(!grid.current)return;
     if(stage==="before"){
@@ -59,11 +59,11 @@ export function LeaderboardCeremony({board,round,autoReady,autoWait,nextLabel,on
   const shown=stage==="before"?before:final;
   const leader=final.reduce<Row|undefined>((best,p)=>((prior.get(p.id)??0)-final.indexOf(p)>(best?(prior.get(best.id)??0)-final.indexOf(best):0)?p:best),undefined);
   const max=Math.max(1,...shown.map(p=>stage==="before"?p.previous:p.score));
-  return <dialog ref={dialog} className="rank-ceremony" data-stage={stage} aria-labelledby="ceremony-heading" onCancel={e=>{e.preventDefault();if(stage==="final")fade("return");else if(stage!=="fading")skip();}}>
+  return <dialog ref={dialog} className="rank-ceremony" data-stage={stage} aria-labelledby="ceremony-heading" onCancel={e=>{e.preventDefault();if(stage==="final")fade();else if(stage!=="fading")skip();}}>
     <header><div><small>ROUND {round} · LIVE LEADERBOARD</small><h2 id="ceremony-heading">{stage==="before"?"Before this round":stage==="moving"?"Ranks are changing…":"Updated standings"}</h2></div>
-      {stage==="before"||stage==="moving"?<button type="button" onClick={skip}>Skip animation</button>:<><button type="button" disabled={stage==="fading"} onClick={()=>fade("return")}>Return to results</button><button className="ceremony-next" type="button" disabled={stage==="fading"} onClick={()=>fade("manual")}>{nextLabel} →</button></>}
+      {stage==="before"||stage==="moving"?<button type="button" onClick={skip}>Skip animation</button>:<button className="ceremony-next" type="button" disabled={stage==="fading"} onClick={fade}>Return to results</button>}
     </header>
-    <p role="status">{stage==="before"?"Previous confirmed scores":stage==="moving"?"Showing the new ranks and scores":leader?leader.name+" moved up "+((prior.get(leader.id)??0)-final.indexOf(leader))+" places":"Final round ranking"}{stage==="final"&&autoWait!==null?" · Auto Next in "+Math.max(0,autoWait)+"s":""}</p>
+    <p role="status">{stage==="before"?"Previous confirmed scores":stage==="moving"?"Showing the new ranks and scores":leader?leader.name+" moved up "+((prior.get(leader.id)??0)-final.indexOf(leader))+" places":"Final round ranking"}{stage==="final"&&autoReturn?" · Returning to review; next question waits for reading time":""}</p>
     <div className="ceremony-scroll" tabIndex={0} aria-label="All players leaderboard">
       <div className="ceremony-grid" ref={grid}>
         {shown.map((p,i)=>{
