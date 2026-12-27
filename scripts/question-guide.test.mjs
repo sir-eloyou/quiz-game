@@ -76,6 +76,10 @@ try{
    await practice.getByRole("button",{name:"Check practice"}).click();
    await practice.getByRole("status").filter({hasText:/Correct!|Practice response recorded/}).waitFor();
    assert(await real.isDisabled(),"practice state leaked into actual question");
+   const m=await practice.evaluate(el=>{
+      const actions=[...el.querySelectorAll(".qguide-actions button")].map(b=>b.getBoundingClientRect());
+      return {overflow:el.scrollWidth>el.clientWidth+1,widths:actions.map(r=>Math.round(r.width)),gap:Math.round(actions[1].left-actions[0].right)};
+   });assert(!m.overflow,"practice overflow");assert(Math.abs(m.widths[0]-m.widths[1])<=2,"practice action widths differ");assert(m.gap>=8,"practice controls too close");
    await student.screenshot({path:`question-guide-evidence/${width}-${slug}-practice.png`});
    await student.getByRole("button",{name:"Close practice example"}).click();
 
@@ -94,6 +98,16 @@ try{
     case "Word cloud": await modal.getByPlaceholder("Your answer").fill("Curiosity");break;
    }
    assert(!await real.isDisabled(),"real response not ready");
+   if(!baseline){
+    const layout=await modal.evaluate(el=>{
+     const rects=[...el.querySelectorAll(".question-choice")].map(b=>b.getBoundingClientRect());
+     const controls=[...el.querySelectorAll(".question-choices")];
+     return {overflow:el.scrollWidth>el.clientWidth+1||document.documentElement.scrollWidth>innerWidth+1,heights:rects.map(r=>Math.round(r.height)),empty:controls.some(x=>!x.children.length)};
+    });
+    assert(!layout.overflow,"question preview overflow");
+    assert(!layout.empty,"empty choice grid creates extra spacing");
+    if(layout.heights.length>1)assert(Math.max(...layout.heights)-Math.min(...layout.heights)<=2,"answer tile heights changed when selected");
+   }
    await modal.screenshot({path:`question-guide-evidence/${baseline?"before-":""}${width}-${slug}-answer.png`});
    await real.click();await modal.getByText(/Key ·/).waitFor();
    await modal.getByRole("button",{name:"Close preview"}).click();

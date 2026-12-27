@@ -223,7 +223,7 @@ export function Response({
       {multi&&<small className="question-progress" role="status">{v.length} selected</small>}
       {match&&<small className="question-progress" role="status">{v.filter(Boolean).length}/{q.options.length} matched</small>}
       {q.kind==="Pin image"&&<small className="question-progress" role="status">{v.length===2?"Location selected. Adjust if needed.":"No location selected yet."} Keyboard: arrow keys move the marker.</small>}
-      <div className="choices question-choices" role="group" aria-label="Answer choices">
+      {q.options.length>0&&<div className="choices question-choices" data-kind={q.kind} role="group" aria-label="Answer choices">
         {q.options.map((o, i) =>
           match ? (
             <label key={o.id}>
@@ -250,6 +250,7 @@ export function Response({
             <button
               key={o.id}
               type="button"
+              className={"question-choice"+(o.image?" has-image":"")}
               aria-pressed={v.includes(o.id)}
               onClick={() =>
                 set(
@@ -267,7 +268,7 @@ export function Response({
             </button>
           ),
         )}
-      </div>
+      </div>}
       {draft && v.some(Boolean) && (
         <small role="status">
           {saved
@@ -681,9 +682,9 @@ export function Editor({
         </section>
       </div>
       {preview && (
-        <div className="overlay">
-          <section className="sheet stack">
-            <button onClick={() => show(undefined)}>Close preview</button>
+        <div className="overlay question-preview-overlay">
+          <section className="sheet stack question-preview-shell">
+            <button type="button" className="question-preview-close" onClick={() => show(undefined)}>Close preview</button>
             <Response q={preview} send={() => reveal(true)} />
             {seen && (
               <p>
