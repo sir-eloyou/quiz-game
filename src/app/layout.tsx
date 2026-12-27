@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/fredoka/index.css";
 import "@fontsource-variable/nunito/index.css";
 import "./globals.css";
+import "./hero-selectors.css";
 
 export const metadata: Metadata = {
   title: "Quiz Game — live quiz host",
