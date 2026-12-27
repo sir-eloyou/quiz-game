@@ -5,6 +5,7 @@ import { AnswerShape } from "./AnswerShape";
 import { RaceHero } from "./RaceHero";
 import { Monster } from "@/classroom/ArenaStage";
 import { DEFAULT_LOOK } from "@/lib/characters";
+import { readLocalLook } from "@/lib/localLook";
 import { answerStyle } from "@/lib/answer";
 import {
   advance, accuracy, bossStatus, currentTeam, questionIndex, start, styles, submit,
@@ -26,6 +27,8 @@ const secondary="rounded-2xl border border-white/25 px-4 py-3 font-bold text-whi
 const percent=(v:number)=>Math.round(v*100);
 
 export function LocalQuizPlayer({title,questions,onBack}:{title:string;questions:LocalQuestion[];onBack:()=>void}){
+ const [look,setLook]=useState(DEFAULT_LOOK);
+ useEffect(()=>{const saved=readLocalLook();if(saved)setLook(saved)},[]);
  const [mode,setMode]=useState<PlayStyle>("classic");
  const [game,setGame]=useState<LocalGame|null>(null);
  const [now,setNow]=useState(0);
@@ -71,7 +74,7 @@ export function LocalQuizPlayer({title,questions,onBack}:{title:string;questions
      <button type="button" disabled={!validQuestions(questions)} onClick={begin} className={primary+" mt-5 w-full"}>Start {labels[mode]}</button>
    </div>:<div className="space-y-4">
      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/15 bg-stage-800/70 p-4"><strong>{labels[game.mode]}</strong><span>Question {questionIndex(game)+1} / {questions.length}</span>{game.mode!=="tug"&&<span>{game.stats[0].score} points · {game.stats[0].streak} streak</span>}</div>
-     {race&&<div className="rounded-2xl bg-stage-800/70 border border-white/15 p-4"><div className="flex items-center justify-between"><b>Hero race</b><span>{game.stats[0].hits}/{questions.length} checkpoints</span></div><div className="relative mt-4 h-20 rounded-xl bg-white/5"><div className="absolute top-0 bottom-0 right-2 flex items-center text-2xl" aria-hidden>🏁</div><div style={{left:`${Math.max(0,Math.min(80,80*game.stats[0].hits/questions.length))}%`}} className="absolute top-1 transition-all motion-reduce:transition-none"><RaceHero look={DEFAULT_LOOK} rank={0} celebrate={last?.correct?"Cheer":"Idle"}/></div></div></div>}
+     {race&&<div className="rounded-2xl bg-stage-800/70 border border-white/15 p-4"><div className="flex items-center justify-between"><b>Hero race</b><span>{game.stats[0].hits}/{questions.length} checkpoints</span></div><div className="relative mt-4 h-20 rounded-xl bg-white/5"><div className="absolute top-0 bottom-0 right-2 flex items-center text-2xl" aria-hidden>🏁</div><div style={{left:`${Math.max(0,Math.min(80,80*game.stats[0].hits/questions.length))}%`}} className="absolute top-1 transition-all motion-reduce:transition-none"><RaceHero look={look} rank={0} celebrate={last?.correct?"Cheer":"Idle"}/></div></div></div>}
      {game.mode==="boss"&&boss&&<div className="rounded-2xl border border-purple-300/40 bg-stage-800/70 p-4"><div className="flex items-center gap-4"><div className="w-28 shrink-0"><Monster down={boss.won} hit={!!last?.correct&&game.phase==="reveal"}/></div><div className="min-w-0 flex-1"><b className="text-xl">{boss.won?"Titan defeated!":"Crystal Titan"}</b><p>{boss.left} / {boss.hp} HP · One correct answer = one hit</p><div role="meter" aria-label="Titan health" aria-valuemin={0} aria-valuemax={boss.hp} aria-valuenow={boss.left} className="mt-2 h-4 rounded-full bg-black/30"><div className="h-full rounded-full bg-purple-400 transition-all motion-reduce:transition-none" style={{width:`${100*boss.left/boss.hp}%`}}/></div></div></div></div>}
      {game.mode==="tug"&&tug&&<div className="rounded-2xl border border-white/15 bg-stage-800/70 p-4"><div className="flex justify-between font-bold"><span className="text-red-300">Blaze · {percent(tug.rates[0])}%</span><span className="text-cyan-300">Tide · {percent(tug.rates[1])}%</span></div><div className="relative my-5 h-4 rounded-full bg-amber-700"><div aria-hidden className="absolute -top-2 h-8 w-3 rounded bg-white transition-all motion-reduce:transition-none" style={{left:`${50-35*(tug.rates[0]-tug.rates[1])}%`}}/></div><p className="text-sm text-white/70">Both teams answer each question before results are revealed.</p></div>}
      {game.phase==="finished"?<div className="rounded-3xl border border-white/20 bg-stage-800/70 p-6 text-center"><h2 className="font-display text-3xl font-bold">{game.mode==="boss"?(boss?.won?"Titan defeated!":"Time to practice again"):game.mode==="tug"?(tug?.winner==null?"It’s a draw!":teamNames[tug.winner]+" wins!"):"Quiz complete!"}</h2>{game.mode==="tug"?<p>{teamNames[0]} {game.stats[0].hits}/{game.stats[0].attempts} · {teamNames[1]} {game.stats[1].hits}/{game.stats[1].attempts}</p>:<p>Accuracy: {game.stats[0].hits}/{game.stats[0].attempts} · {percent(accuracy(game.stats[0]))}% · {game.stats[0].score} points</p>}<p className="mt-2 text-white/70">Local practice only; no grades submitted.</p><button type="button" onClick={()=>setGame(null)} className={primary+" mt-4"}>Play again / choose style</button></div>
