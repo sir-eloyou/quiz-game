@@ -160,4 +160,5 @@ body .quest-credits a{color:var(--quest-teal);text-decoration:underline;text-und
 body:has(.show-room) .quest-credits{display:none}
 @media(prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{body .quest-header,body .quest-credits,body .desk .scroll-hint{display:none!important}body .desk .scroll{border:0;overflow:visible}body .desk .scroll :is(td,th){position:static;background:none;color:inherit}}
-\nbody main :is(a,button).bg-sun-400{box-shadow:0 3px #88a254;color:#17251b}\n
+
+body main :is(a,button).bg-sun-400{box-shadow:0 3px #88a254;color:#17251b}
