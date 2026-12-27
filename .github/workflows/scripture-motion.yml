@@ -6,6 +6,7 @@ on:
       - 'scripts/scripture-motion-rig.mjs'
       - 'scripts/scripture-hero-rigs.mjs'
       - 'scripts/scripture-motion-visual.test.mjs'
+      - 'scripts/hand-detail-visual.test.mjs'
       - '.github/workflows/scripture-motion.yml'
 jobs:
   motion:
@@ -13,10 +14,20 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: npm install --no-audit --no-fund
+      - name: Generate exact previous preview model assets
+        run: |
+          cp scripts/scripture-hero-rigs.mjs /tmp/refined-rigs.mjs
+          git show 39067121820730146e584c3ec9df292e0a865685:scripts/scripture-hero-rigs.mjs > scripts/scripture-hero-rigs.mjs
+          npm run characters
+          mkdir -p /tmp/hand-before
+          cp public/characters/*.glb /tmp/hand-before/
+          cp /tmp/refined-rigs.mjs scripts/scripture-hero-rigs.mjs
       - run: npm run characters
       - run: node scripts/check-scripture-characters.mjs
       - run: node scripts/check-custom-hero-appearance.mjs
@@ -29,8 +40,11 @@ jobs:
           npm run start -- --hostname 127.0.0.1 > /tmp/motion-preview.log 2>&1 &
           for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
           node scripts/scripture-motion-visual.test.mjs
+          node scripts/hand-detail-visual.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: scripture-motion-visual
-          path: motion-*.png
+          path: |
+            motion-*.png
+            hand-*.png

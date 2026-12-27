@@ -92,7 +92,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
         <div className="platform" />
         <div className="figure">
           <HeroModel
-            onTap={voice.play}
+           
             value={
               saved?.characterId === hero.id
                 ? saved
@@ -112,15 +112,15 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
           <div aria-live="polite">
             <b>{hero.name}</b>
             <small>
-              {category} · {freeHeroes.some(c=>c.id===hero.id)?"Tap for a move & message":"Class unlock"}
+              {category} · {freeHeroes.some(c=>c.id===hero.id)?"Tap for a move":"Class unlock"}
             </small>
           </div>
           <button aria-label="Next hero" onClick={() => cycle(1)}>
             ›
           </button>
         </div>
+        <HeroVoiceCaption voice={voice}/>
       </div>
-      <div className="arena-voice-panel"><HeroVoiceCaption voice={voice}/></div>
     </section>
   );
 }

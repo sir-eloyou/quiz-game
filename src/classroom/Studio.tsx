@@ -101,7 +101,7 @@ export function Studio({
     <section className="hero-studio sheet">
       <div className="studio-stage">
         <div className="picker-stage">
-          <HeroModel value={look} close={tab === "Face"} onTap={voice.play} />
+          <HeroModel value={look} close={tab === "Face"} />
         </div>
         <h2>{name}</h2>
         <p>{scriptureHeroMotion(look.characterId) ? `Tap to ${scriptureHeroMotion(look.characterId)![0].toLowerCase()}` : "Tap for a random move"}</p>

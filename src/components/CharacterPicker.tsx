@@ -184,7 +184,7 @@ export function CharacterPicker({
       {/* One 3D preview that turns and plays Idle. */}
       <div className="hero-preview mt-3 rounded-3xl border border-white/10 bg-stage-900/60 p-3">
         <div className="picker-stage">
-          <HeroModel value={value} onTap={voice.play} />
+          <HeroModel value={value} />
         </div>
         <p className="text-center font-display text-base font-bold text-white">
           {characterName(value.characterId)}

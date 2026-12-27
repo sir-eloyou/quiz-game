@@ -84,16 +84,22 @@ export function buildScriptureHero(s, H) {
     const forearm=group(arm,"Forearm"+suffix,0,-.245,0);
     ell(forearm,skin,[0,-.128,0],[.068,.148,.073]);
     const hand=group(forearm,"Hand"+suffix,0,-.280,0);
-    // Palm, curled fingers, knuckles and opposing thumb form a real grip.
-    ell(hand,skin,[0,-.018,.010],[.073,.080,.047]);
+    // Rounded mitten-like hand with gently separated compact curled digits.
+    // Keep the shared grip socket at its original position; fingers wrap around it,
+    // rather than placing large knuckles on the outside of the prop.
+    ell(hand,skin,[0,-.025,.014],[.061,.074,.043]);
     const fingers=group(hand,"Fingers"+suffix);
     for(let i=0;i<4;i++){
-      const y=-.075+i*.029;
-      ell(fingers,skin,[side*.048,y,.048],[.035,.015,.042],[0,0,-side*.12]);
-      ell(fingers,skin,[side*.025,y-.002,.093],[.042,.014,.025],[0,0,side*.10]);
+      const y=-.068+i*.023;
+      // Continuous overlapping side / knuckle / fingertip contour.
+      ell(fingers,skin,[side*.047,y,.041],[.024,.0145,.031],[0,0,-side*.08]);
+      ell(fingers,skin,[side*.038,y-.003,.070],[.026,.014,.029],[0,0,side*.10]);
+      ell(fingers,skin,[side*.013,y-.004,.088],[.023,.0135,.015],[0,0,side*.13]);
     }
-    ell(hand,skin,[-side*.045,-.003,.055],[.032,.048,.028],[0,0,side*.45]);
-    ell(hand,skin,[-side*.030,-.029,.093],[.024,.035,.025],[0,0,-side*.30]);
+    // An opposing thumb closes the grasp without a detached bulge.
+    ell(hand,skin,[-side*.035,-.003,.034],[.026,.036,.026],[0,0,side*.42]);
+    ell(hand,skin,[-side*.033,-.024,.066],[.020,.027,.021],[0,0,-side*.20]);
+    ell(hand,skin,[-side*.016,-.037,.084],[.022,.018,.016],[0,0,-side*.25]);
     if(side===1)group(hand,"GripSocketR",...RIGHT_GRIP);
   }
   // Shared detailed face, then unique anchored sculpted hair.
