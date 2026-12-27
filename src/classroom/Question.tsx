@@ -2,6 +2,7 @@
 import { readDraft, writeDraft, type Draft } from "./recovery";
 import { DeleteAction } from "@/components/DeleteAction";
 import Smart from "./Smart";
+import QuestionGuide from "./QuestionGuide";
 import { useEffect, useRef, useState } from "react";
 import {
   db,
@@ -31,6 +32,17 @@ export function Picture({
     <div className={big ? "zoomed" : ""}>
       <div
         className="target"
+        role={mark?"button":undefined}
+        tabIndex={mark?0:undefined}
+        aria-label={mark?"Select a location on the picture. Arrow keys move the marker.":undefined}
+        onKeyDown={e=>{
+          if(!mark)return;
+          const move:Record<string,[number,number]>={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,-5],ArrowDown:[0,5],Enter:[0,0]," ":[0,0]};
+          const delta=move[e.key];if(!delta)return;
+          e.preventDefault();
+          const x=point?.length===2?Number(point[0]):50,y=point?.length===2?Number(point[1]):50;
+          mark([Math.min(100,Math.max(0,x+delta[0])).toFixed(2),Math.min(100,Math.max(0,y+delta[1])).toFixed(2)]);
+        }}
         onClick={(e) => {
           if (!mark) return expand(!big);
           const r = e.currentTarget.getBoundingClientRect();
@@ -187,38 +199,38 @@ export function Response({
       ? v.filter(Boolean).length === q.options.length
       : !!v[0]?.trim();
   return (
-    <fieldset disabled={locked} className="stack">
+    <fieldset disabled={locked} className="stack question-response">
       <h2>{q.text}</h2>
+      <QuestionGuide key={q.kind} kind={q.kind} timed={!!draft}/>
       {q.image && (
         <Picture
           src={q.image}
-          point={v}
+          point={q.kind==="Pin image"?v:undefined}
           mark={q.kind === "Pin image" && !locked ? set : undefined}
         />
       )}
       {["Type answer", "Word cloud"].includes(q.kind) && (
-        <input
-          maxLength={120}
-          placeholder="Your answer"
-          value={v[0] || ""}
-          onChange={(e) => set([e.target.value])}
-        />
+        <label className="question-text-input">Your {q.kind==="Word cloud"?"word or phrase":"answer"}
+          <input maxLength={120} placeholder="Your answer" value={v[0]||""} onChange={e=>set([e.target.value])}/>
+          <small>{(v[0]||"").length}/120 characters</small>
+        </label>
       )}
-      {puzzle && (
-        <p>
-          Tap in order · {describe(q, v)}{" "}
-          <button onClick={() => set([])}>Restart</button>
-        </p>
-      )}
-      {multi && <p>Select all correct answers.</p>}
-      {q.kind === "Pin image" && <p>Tap the target on the picture.</p>}
-      <div className="choices">
+
+      {puzzle&&<div className="question-progress">
+        <div className="question-action-row"><strong>Sequence · {v.length}/{q.options.length}</strong><button type="button" onClick={()=>set([])} disabled={!v.length}>Restart</button></div>
+        <div className="question-sequence" aria-live="polite">{v.length?v.map((id,index)=><span key={id}>{index+1}. {q.options.find(o=>o.id===id)?.text||"Picture"}</span>):"Tap the first item."}</div>
+      </div>}
+      {multi&&<small className="question-progress" role="status">{v.length} selected</small>}
+      {match&&<small className="question-progress" role="status">{v.filter(Boolean).length}/{q.options.length} matched</small>}
+      {q.kind==="Pin image"&&<small className="question-progress" role="status">{v.length===2?"Location selected. Adjust if needed.":"No location selected yet."} Keyboard: arrow keys move the marker.</small>}
+      {q.options.length>0&&<div className="choices question-choices" data-kind={q.kind} role="group" aria-label="Answer choices">
         {q.options.map((o, i) =>
           match ? (
             <label key={o.id}>
               {o.image && <img src={o.image} alt="Match" />}
               {o.text}
               <select
+                aria-label={"Match "+(o.text||"choice "+(i+1))}
                 value={v[i] || ""}
                 onChange={(e) => {
                   const next = [...v];
@@ -237,6 +249,8 @@ export function Response({
           ) : (
             <button
               key={o.id}
+              type="button"
+              className={"question-choice"+(o.image?" has-image":"")}
               aria-pressed={v.includes(o.id)}
               onClick={() =>
                 set(
@@ -249,14 +263,12 @@ export function Response({
               }
             >
               {o.image && <img src={o.image} alt={"Option " + (i + 1)} />}
-              {v.includes(o.id)
-                ? (puzzle ? v.indexOf(o.id) + 1 : "✓") + " "
-                : ""}
-              {o.text}
+              {v.includes(o.id)&&<span className="question-number" aria-hidden="true">{puzzle?v.indexOf(o.id)+1:"✓"}</span>}
+              <span>{o.text}</span>
             </button>
           ),
         )}
-      </div>
+      </div>}
       {draft && v.some(Boolean) && (
         <small role="status">
           {saved
@@ -265,7 +277,8 @@ export function Response({
         </small>
       )}
       <button
-        className="primary"
+        className="primary question-submit"
+        type="button"
         disabled={!valid || locked}
         onClick={() => send(v)}
       >
@@ -523,6 +536,7 @@ export function Editor({
               </label>
             )}
           </div>
+          <QuestionGuide key={q.kind} kind={q.kind} teacher/>
           <textarea
             placeholder="Ask your question…"
             value={q.text}
@@ -668,9 +682,9 @@ export function Editor({
         </section>
       </div>
       {preview && (
-        <div className="overlay">
-          <section className="sheet stack">
-            <button onClick={() => show(undefined)}>Close preview</button>
+        <div className="overlay question-preview-overlay">
+          <section className="sheet stack question-preview-shell">
+            <button type="button" className="question-preview-close" onClick={() => show(undefined)}>Close preview</button>
             <Response q={preview} send={() => reveal(true)} />
             {seen && (
               <p>

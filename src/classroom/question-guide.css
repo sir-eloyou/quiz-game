@@ -1,0 +1,90 @@
+/* Scoped to the ten question formats; preserve existing site theme. */
+.desk .qguide{display:grid;gap:10px;padding:14px;border:1px solid #92ecd04d;border-radius:16px;background:#0e263440;min-width:0;text-align:left}
+.desk .qguide-summary{display:grid;grid-template-columns:36px minmax(0,1fr);gap:11px;align-items:start}
+.desk .qguide-step{display:grid;place-items:center;width:36px;height:36px;border:1px solid #8ee3c8;color:#9cefd7;background:#173b40;border-radius:12px;font-weight:800}
+.desk .qguide strong{display:block;color:#f7fbff;font-size:16px;line-height:1.35}
+.desk .qguide small{color:#9cefd7;font-size:12px;line-height:1.4;letter-spacing:.02em}
+.desk .qguide p{font-size:14px;line-height:1.55;margin:4px 0 0;color:#dfe9f4}
+.desk .qguide .qguide-toggle{justify-self:start;min-height:44px;padding:9px 13px;font-size:14px}
+.desk .qguide-practice{background:#101b2a;border:1px solid #5b7088;border-radius:12px;padding:12px;display:grid;gap:12px;min-width:0}
+.desk .qguide .qguide-example{font-size:12px;color:#9cefd7;text-transform:uppercase;letter-spacing:.05em}
+.desk .qguide-prompt{font-size:16px!important;font-weight:700}
+.desk .qguide-options,.desk .qguide-match{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.desk .qguide button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.desk .qguide-options button,.desk .question-choices button{justify-content:flex-start;text-align:left;gap:9px;min-width:0;min-height:48px}
+.desk .qguide-options button[aria-pressed=true],.desk .question-choices button[aria-pressed=true]{background:#284c4b;color:#fff;border-color:#9cefd7;box-shadow:0 0 0 2px #9cefd7}
+.desk .qguide button:focus-visible,.desk .question-response button:focus-visible,.desk .question-response input:focus-visible,.desk .question-response select:focus-visible,.desk .target[role=button]:focus-visible{outline:3px solid #d6f783;outline-offset:3px}
+.desk .qguide-number,.desk .question-number{display:inline-grid;place-items:center;min-width:26px;height:26px;border:1px solid #95e6ce;border-radius:50%;color:#c7fdeb;font-size:13px;flex:none;font-weight:800}
+.desk .qguide-shape{max-width:150px;width:100%;height:96px;justify-self:center;background:#1d2b3e;border-radius:12px}
+.desk .qguide-pin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:#1d2b3e;padding:12px;border-radius:12px}
+.desk .qguide-pin button span{font-size:30px;line-height:1}.desk .pin-circle{color:#fab6c9}.desk .pin-star{color:#a4e88a}.desk .pin-square{color:#8fcaff}
+.desk .qguide-actions,.desk .question-action-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.desk .qguide-feedback,.desk .question-progress{padding:8px 10px;border-radius:8px;background:#0c2535;color:#9cefd7;font-size:13px}
+.desk .question-response{min-width:0;gap:14px}
+.desk .question-response .question-choices{gap:12px}
+.desk .question-response .question-choices button{word-break:normal;overflow-wrap:anywhere;min-height:60px}
+.desk .question-response .question-choices label{padding:12px;background:#152c3c;border:1px solid #638594;border-radius:12px}
+.desk .question-response .question-choices label select{min-height:44px}
+.desk .question-response .question-choices button img{max-width:100%;max-height:160px;object-fit:contain}
+.desk .question-response .question-submit{min-height:48px}
+.desk .question-response .question-sequence{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.desk .question-response .question-sequence span{padding:6px 9px;color:#d6f8ee;background:#18363b;border:1px solid #6bb2a4;border-radius:9px;font-size:13px}
+.desk .question-response .question-text-input{display:grid;gap:6px}.desk .question-response .question-text-input input{width:100%;min-height:48px}
+@media(max-width:480px){.desk .qguide-options,.desk .qguide-match,.desk .question-response .question-choices{grid-template-columns:minmax(0,1fr)}.desk .qguide{padding:11px}.desk .qguide-summary{grid-template-columns:30px minmax(0,1fr)}.desk .qguide-step{width:30px;height:30px}}
+@media(prefers-reduced-motion:reduce){.desk .qguide *,.desk .question-response *{transition:none!important;animation:none!important}}
+
+/* Intentional rhythm across every format and every viewport. Use higher
+   specificity than the global quest theme, which otherwise adds huge outlines. */
+body .desk .question-preview-overlay{padding:clamp(12px,3vw,28px)}
+body .desk .question-preview-shell{padding:clamp(16px,3vw,24px);gap:18px;width:min(100%,640px);box-sizing:border-box}
+body .desk .question-preview-shell .question-preview-close{min-height:44px;width:100%;margin:0}
+body .desk .question-response{display:flex;flex-direction:column;gap:16px;min-width:0}
+body .desk .question-response h2{margin:0;line-height:1.35;overflow-wrap:anywhere}
+body .desk .question-response .question-choices{display:grid;gap:12px;align-items:stretch;margin:0}
+body .desk .question-response .question-choices .question-choice{box-sizing:border-box;position:relative;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:14px 42px;line-height:1.35;margin:0;border-width:2px;border-color:#6984a4;white-space:normal;outline:none}
+body .desk .question-response .question-choices .question-choice.has-image{flex-direction:column;padding:14px 36px}
+body .desk .question-response .question-choices .question-choice[aria-pressed=true]{border:2px solid #99eed5;box-shadow:inset 0 0 0 1px #99eed5;outline:none;background:#284c4b}
+body .desk .question-response .question-choices .question-choice:focus-visible{outline:3px solid #d6f783;outline-offset:-6px}
+body .desk .question-response .question-choices .question-number{position:absolute;left:10px;top:50%;transform:translateY(-50%);margin:0}
+body .desk .question-response .question-choices .has-image .question-number{top:12px;transform:none}
+body .desk .question-response .question-action-row{justify-content:space-between;gap:8px}
+body .desk .question-response .question-progress{display:grid;gap:10px;line-height:1.45;margin:0;padding:12px;text-align:left}
+body .desk .question-response .question-text-input{gap:7px;text-align:left;margin:0}
+body .desk .question-response .question-text-input input{margin:0}
+body .desk .question-response .question-text-input small{text-align:right;font-weight:500}
+body .desk .question-response .target{margin:0 auto 12px}
+body .desk .question-response .target img{border-radius:10px}
+body .desk .question-response .question-submit{min-height:48px;width:100%;margin:0}
+body .desk .qguide{padding:14px;gap:12px;margin:0}
+body .desk .qguide-summary{gap:12px}
+body .desk .qguide-summary small{margin:0 0 3px}
+body .desk .qguide-summary p{margin:5px 0 0}
+body .desk .qguide .qguide-toggle{width:100%;min-height:44px;justify-content:center;padding:10px 13px;margin:0}
+body .desk .qguide-practice{padding:14px;gap:12px}
+body .desk .qguide-practice .qguide-prompt{margin:0;line-height:1.45}
+body .desk .qguide-options,body .desk .qguide-match{gap:10px}
+body .desk .qguide-options button{min-height:48px;padding:11px 15px;line-height:1.35;position:relative;margin:0}
+body .desk .qguide-options button:has(.qguide-number){padding-inline:40px}
+body .desk .qguide-options .qguide-number{position:absolute;left:9px;top:50%;transform:translateY(-50%)}
+body .desk .qguide-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch;margin:0}
+body .desk .qguide-actions button{width:100%;min-width:0;min-height:44px;padding:10px 8px;margin:0;font-size:14px;white-space:normal;line-height:1.3}
+body .desk .qguide-feedback{margin:0;padding:11px;line-height:1.5}
+body .desk .qguide-match label,body .desk .qguide-practice>label{display:grid;gap:6px;margin:0}
+body .desk .qguide-match select,body .desk .qguide-practice>label input{margin:0;min-height:44px}
+body .desk .qguide-order{margin:0;line-height:1.5}
+@media(min-width:600px){
+ body .desk .qguide-options:has(>button:nth-child(3):last-child),body .desk .question-response .question-choices:has(>button:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:480px){
+ body .desk .question-preview-shell{padding:14px;gap:14px}
+ body .desk .question-response{gap:14px}
+ body .desk .qguide{padding:12px;gap:10px}
+ body .desk .qguide-practice{padding:12px;gap:10px}
+ body .desk .qguide-summary{grid-template-columns:32px minmax(0,1fr);gap:9px}
+ body .desk .qguide-step{width:32px;height:32px}
+ body .desk .question-response .question-choices{gap:10px}
+ body .desk .qguide-options[data-kind="True / false"],body .desk .question-response .question-choices[data-kind="True / false"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body .desk .question-response .question-choices[data-kind="True / false"] .question-choice{padding-inline:28px}
+ body .desk .question-response .question-choices[data-kind="True / false"] .question-number{left:4px;width:21px;min-width:21px;height:21px}
+}
+@media(max-width:340px){body .desk .qguide-actions{grid-template-columns:minmax(0,1fr)}}
