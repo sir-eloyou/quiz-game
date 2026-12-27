@@ -15,17 +15,20 @@ export function useRaceCameraView(){
 
 // Reveal has the actual from/to scores; no perpetual simulated travel.
 export function useRaceMotion(key:string){
- const [ready,setReady]=useState(false);
- const [moving,setMoving]=useState(false);
+ const [readyKey,setReadyKey]=useState<string|null>(null);
+ const [movingKey,setMovingKey]=useState<string|null>(null);
  useEffect(()=>{
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  setReady(false);setMoving(!reduced);
+  // New phase is rendered at the previous real position immediately, never
+  // with stale ready state from the last phase before this effect executes.
+  if(reduced){setReadyKey(key);setMovingKey(null);return}
+  setMovingKey(key);
   let second=0;
-  const first=requestAnimationFrame(()=>{second=requestAnimationFrame(()=>setReady(true))});
-  const stop=setTimeout(()=>setMoving(false),1750);
+  const first=requestAnimationFrame(()=>{second=requestAnimationFrame(()=>setReadyKey(key))});
+  const stop=setTimeout(()=>setMovingKey(null),1750);
   return()=>{cancelAnimationFrame(first);cancelAnimationFrame(second);clearTimeout(stop)}
  },[key]);
- return {ready,moving};
+ return {ready:readyKey===key,moving:movingKey===key};
 }
 export function RaceCameraControls({view,change,focusName,focusPosition,leaderPosition,children}:{
  view:TrackView;change:(v:TrackView)=>void;focusName:string;focusPosition:number;leaderPosition:number;children?:React.ReactNode;

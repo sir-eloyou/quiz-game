@@ -28,7 +28,7 @@ try{
   await actualHero(page,track);await fitting(page);
   await page.getByRole("button",{name:"Mercury",exact:true}).click();
   if(!baseline){
-   await page.waitForFunction(()=>Number(document.querySelector(".local-race-road")?.getAttribute("data-position"))===.5);
+   await page.waitForFunction(()=>Number(document.querySelector(".local-race-road")?.getAttribute("data-position"))===.5&&Number(document.querySelector(".local-race-road")?.getAttribute("data-camera"))>0);
    const camera=Number(await track.getAttribute("data-camera"));assert(camera>0);
    if(width===320)assert.equal(await track.locator(".race-world").evaluate(e=>getComputedStyle(e).transitionDuration),"0s");
    else assert.notEqual(await track.locator(".race-world").evaluate(e=>getComputedStyle(e).transitionDuration),"0s");
