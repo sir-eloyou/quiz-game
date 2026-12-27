@@ -71,7 +71,11 @@ try{
  // Six consecutive 30-seat synthetic rounds in every mode, all through the actual host UI.
  for(const mode of ["classic","racing","boss","tug"]){
   const c=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:"no-preference",recordVideo:{dir:"round-review-preview",size:{width:1280,height:900}}});
-  await c.addInitScript(()=>localStorage.setItem("quiz-cinematic-ranks","off"));
+  await c.addInitScript(()=>{
+   localStorage.setItem("quiz-cinematic-ranks","off");window.__finalFocusRounds=[];
+   const start=()=>new MutationObserver(()=>{const d=document.querySelector(".rank-ceremony[data-stage=final][open]");const n=Number(d?.querySelector("header small")?.textContent.match(/ROUND (\d+)/)?.[1]);if(n&&!window.__finalFocusRounds.includes(n))window.__finalFocusRounds.push(n)}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["open","data-stage"]});
+   if(document.documentElement)start();else document.addEventListener("DOMContentLoaded",start,{once:true});
+  });
   let idx6=0,phase6="open",advances6=0,ticks6=0,reveals6=0;
   let score6=Array.from({length:30},(_,i)=>(29-i)*10),old6=score6.slice(),hits6=Array(30).fill(0);
   const looks=["fox","panda","cat","dino"];
@@ -118,7 +122,7 @@ try{
      assert.ok(await d6.locator(".pull-side[data-pull=true] > .race-hero").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"actual team avatar pull");
     }
     if(i%2===0)await d6.getByRole("button",{name:"Skip animation",exact:true}).click();
-    await hp.locator(".rank-ceremony[data-stage=final][open]").waitFor();
+    if(mode==="tug"&&i===5)await hp.waitForFunction(round=>window.__finalFocusRounds.includes(round),i+1);else await hp.locator(".rank-ceremony[data-stage=final][open]").waitFor();
    }
    if(mode!=="racing"){
     if(mode!=="tug")assert.deepEqual((await d6.locator(".ceremony-score").allTextContents()).map(x=>Number(x.replaceAll(",",""))),score6.slice().sort((a,b)=>b-a));
