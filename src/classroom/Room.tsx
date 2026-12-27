@@ -50,6 +50,7 @@ export function Standings({ s }: { s: State }) {
   const [overview, setOverview] = useState(false);
   const [highlight, setHighlight] = useState(true);
   const manual = useRef(false);
+  const autoPlayed = useRef(false);
   const list = rank(s.board, "score");
   const old = rank(s.board, "previous");
   const previous = new Map(old.map((p, i) => [p.id, i]));
@@ -63,10 +64,10 @@ export function Standings({ s }: { s: State }) {
     return () => clearTimeout(hide);
   }, []);
   useEffect(() => {
-    if (!s.host || winner || !significant || list.length <= 5 || manual.current) return;
+    if (!s.host || winner || !significant || list.length <= 5 || manual.current || autoPlayed.current) { setOverview(false); return; }
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     if (media.matches || !matchMedia("(min-width: 760px)").matches) return;
-    const show = setTimeout(() => { if (!manual.current && !media.matches) setOverview(true); }, 1100);
+    const show = setTimeout(() => { if (!manual.current && !media.matches) { autoPlayed.current = true; setOverview(true); } }, 1100);
     const restore = setTimeout(() => setOverview(false), 4600);
     return () => { clearTimeout(show); clearTimeout(restore); };
   }, [s.host, winner, significant, list.length]);

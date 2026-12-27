@@ -330,6 +330,12 @@ export function HostLobby({
       baselineRef.current = true;
       return;
     }
+    // A later rank drop or departure supersedes an earlier rise immediately.
+    const dropped = new Set([...prevRanksRef.current].filter(([id, oldRank]) => !currentRanks.has(id) || (currentRanks.get(id) ?? oldRank) > oldRank).map(([id]) => id));
+    if (dropped.size) {
+      setMovedUp(prev => new Map([...prev].filter(([id]) => !dropped.has(id))));
+      setTopMovePlayers(prev => new Set([...prev].filter(id => !dropped.has(id))));
+    }
     const moved = new Map<string, number>();
     const topMovers = new Set<string>();
     currentRanks.forEach((newRank, id) => {
