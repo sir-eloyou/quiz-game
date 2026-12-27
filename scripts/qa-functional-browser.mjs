@@ -1,7 +1,8 @@
 import { chromium } from "playwright";
 import { strict as assert } from "node:assert";
 import { mkdir,readFile,writeFile } from "node:fs/promises";
-import { Workbook } from "exceljs";
+import ExcelJS from "exceljs";
+const { Workbook } = ExcelJS;
 import fixture,{cookieValue} from "./ui-audit-fixture.mjs";
 const base="http://127.0.0.1:3000", mock="http://127.0.0.1:54321";
 await mkdir("qa-results",{recursive:true});
