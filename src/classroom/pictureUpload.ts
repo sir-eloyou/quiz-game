@@ -108,7 +108,7 @@ export async function preparePicture(file:File,crop:boolean,signal:AbortSignal) 
 
 export function pictureError(e: unknown):string {
   const message=e instanceof Error?e.message:typeof e==="object"&&e&&"message" in e?String(e.message):"Picture upload failed.";
-  if(/maximum allowed size|too large|413/i.test(message)) return "This picture exceeds storage limits. Choose a smaller picture and retry. Your draft is unchanged.";
+  if(/maximum allowed size|413|payload too large/i.test(message)) return "This picture exceeds storage limits. Choose a smaller picture and retry. Your draft is unchanged.";
   if(/network|fetch|timeout/i.test(message)) return "Connection interrupted. Retry the picture upload. Your draft is unchanged.";
   return message;
 }
