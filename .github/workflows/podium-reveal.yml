@@ -36,8 +36,11 @@ jobs:
       - run: |
           npm run start -- --hostname 127.0.0.1 > /tmp/quiz-podium.log 2>&1 &
           for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
-          node scripts/podium-reveal.browser.mjs
-          node scripts/stadium-model-fit.browser.mjs
+          # Run both independent visual audits even if one reports a failure.
+          code=0
+          node scripts/stadium-model-fit.browser.mjs || code=1
+          node scripts/podium-reveal.browser.mjs || code=1
+          exit "$code"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
