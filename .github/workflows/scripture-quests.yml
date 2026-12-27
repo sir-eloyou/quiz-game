@@ -1,0 +1,34 @@
+name: Scripture Quests Phase 1
+on:
+  pull_request:
+    paths:
+      - 'src/app/design-preview/**'
+      - 'scripts/scripture-quest*.mjs'
+      - '.github/workflows/scripture-quests.yml'
+  workflow_dispatch:
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: node --test scripts/scripture-quest-data.test.mjs
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/scripture-quest.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          node scripts/scripture-quest-browser.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Scripture-Quests-Phase-1
+          path: scripture-quest-preview
