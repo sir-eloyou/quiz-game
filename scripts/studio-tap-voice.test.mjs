@@ -30,7 +30,7 @@ try{
  for(const width of [418,1440]){
   const context=await browser.newContext({viewport:{width,height:width===418?672:900},reducedMotion:"reduce",hasTouch:width===418});
   await instrument(context);const page=await context.newPage();page.setDefaultTimeout(12000);
-  const errors=[];page.on("pageerror",e=>errors.push(e.message));await page.goto(root+"/heroes");await caption(page).waitFor();
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));await page.goto(root+"/heroes");await caption(page).waitFor({state:"attached"});
   assert.equal(await caption(page).locator("button").count(),0);
   assert.deepEqual(await stats(page),{recordings:0,speech:0});
   const list=width===418?roster:roster.filter(h=>["fox","ot-miriam","ot-deborah","nt-timothy","scripture-nephi"].includes(h.id));

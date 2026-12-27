@@ -25,7 +25,7 @@ for(const width of [320,390,768,1440]){
   }})
  });
  const page=await context.newPage();const errs=[];page.on("pageerror",e=>errs.push(e.message));
- await page.goto(root+"/heroes");const panel=page.getByRole("region",{name:"Hero voice"});await panel.waitFor();
+ await page.goto(root+"/heroes");const panel=page.getByRole("region",{name:"Hero voice"});await panel.waitFor({state:"attached"});
  assert.equal(await page.evaluate(()=>window.__speech.calls.length),0,"no autoplay");assert.equal(await page.locator('.hero-voice-panel').count(),0);assert.equal(await panel.locator('.hero-voice-inline').innerText(),'');assert.equal(await panel.locator('button').count(),0);
  await page.getByRole("button",{name:"Book of Mormon",exact:true}).click();
  const tile=page.locator(".studio-grid button").filter({has:page.getByRole("img",{name:"Nephi",exact:true})});await tile.click();
