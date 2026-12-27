@@ -1,0 +1,23 @@
+name: Scripture heroes
+on:
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - 'src/**'
+      - 'supabase/migrations/**'
+      - '.github/workflows/scripture-heroes.yml'
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: npm run characters
+      - run: node scripts/check-characters.mjs
+      - run: node scripts/check-scripture-characters.mjs
+      - run: npm run typecheck
+

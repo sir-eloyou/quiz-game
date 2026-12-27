@@ -1,4 +1,5 @@
-// The first eight heroes and four items are supported by classic games.
+// Preserve original identifiers and first eight starter heroes.
+import { SCRIPTURE_HEROES } from "./scriptureHeroes";
 
 export const CHARACTER_IDS = [
   "fox",
@@ -21,6 +22,14 @@ export const CHARACTER_IDS = [
   "comet",
   "frost",
   "sun",
+  "scripture-nephi",
+  "scripture-lehi",
+  "scripture-sariah",
+  "scripture-king-benjamin",
+  "scripture-ammon",
+  "scripture-helaman",
+  "scripture-captain-moroni",
+  "scripture-moroni",
 ] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 
@@ -71,8 +80,11 @@ export const CHARACTERS: {
   { id: "comet", name: "Comet", defaultColor: "orange" },
   { id: "frost", name: "Frost", defaultColor: "blue" },
   { id: "sun", name: "Sun", defaultColor: "yellow" },
+  ...SCRIPTURE_HEROES.map(({ id, name, defaultColor }) => ({ id, name, defaultColor })),
 ];
+export const scriptureHeroes = CHARACTERS.filter((hero) => SCRIPTURE_HEROES.some((s) => s.id === hero.id));
 export const starters = CHARACTERS.slice(0, 8);
+export const freeHeroes = [...starters, ...scriptureHeroes];
 export const heroCost = 30;
 export const hairstyles = ["short", "tails", "buns", "spikes"] as const;
 export const outfits = ["hoodie", "armor", "scarf", "suit"] as const;
@@ -135,3 +147,4 @@ export function characterDefaultColor(id: CharacterId): CharacterColorId {
 export function characterModelUrl(id: CharacterId): string {
   return `/characters/${id}.glb?v=7`;
 }
+

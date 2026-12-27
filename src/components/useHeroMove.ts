@@ -1,4 +1,5 @@
 "use client";
+import { scriptureHero } from "@/lib/scriptureHeroes";
 import { useEffect, useState } from "react";
 export function useHeroMove(id: string, loading = false) {
   const [move, play] = useState("Idle");
@@ -14,7 +15,7 @@ export function useHeroMove(id: string, loading = false) {
   }, [move, loading]);
 
   function perform() {
-    const choices = [
+    const choices = (scriptureHero(id) ? ["Wave", "Bow"] : [
       "Cheer",
       "Top move",
       "Win",
@@ -22,7 +23,7 @@ export function useHeroMove(id: string, loading = false) {
       "Bow",
       "Dance",
       "Backflip",
-    ].filter((m) => m !== last);
+    ]).filter((m) => m !== last);
     const next = choices[Math.floor(Math.random() * choices.length)];
     remember(next);
     play(next);
@@ -30,3 +31,4 @@ export function useHeroMove(id: string, loading = false) {
 
   return { move, perform };
 }
+

@@ -30,6 +30,14 @@ export const signature: Record<CharacterId, string> = {
   comet: "243201",
   frost: "230434",
   sun: "103121",
+  "scripture-nephi": "013014",
+  "scripture-lehi": "304104",
+  "scripture-sariah": "111104",
+  "scripture-king-benjamin": "401104",
+  "scripture-ammon": "223210",
+  "scripture-helaman": "312104",
+  "scripture-captain-moroni": "423304",
+  "scripture-moroni": "302114",
 };
 export const presets = {
   Sunny: signature.sun,
@@ -55,3 +63,4 @@ export function faceNodes(id: CharacterId, face?: string) {
     "Mouth_" + mouth,
   ];
 }
+

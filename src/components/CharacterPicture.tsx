@@ -1,3 +1,5 @@
+import { scriptureHero } from "@/lib/scriptureHeroes";
+import { ScripturePicture } from "./ScripturePicture";
 import { faceCode } from "@/lib/faces";
 import {
   characterDefaultColor,
@@ -37,6 +39,8 @@ export function CharacterPicture({
   className?: string;
   title?: string;
 }) {
+  const scripture = scriptureHero(characterId);
+  if (scripture) return <ScripturePicture hero={scripture} className={className} title={title} />;
   const has = (sku: string) => rewards?.split(",").includes(sku);
   const [shape, eye, pupil, brow, nose, mouth] = faceCode(characterId, face)
     .split("")
@@ -65,7 +69,7 @@ export function CharacterPicture({
     comet: ["#a22639", "#ffcaa7", "#6366ff"],
     frost: ["#c4efff", "#a36344", "#289eca"],
     sun: ["#e35829", "#ffbe92", "#38aba4"],
-  }[characterId];
+  }[characterId as Exclude<CharacterId, import("@/lib/scriptureHeroes").ScriptureHeroId>];
   const crest: Partial<Record<CharacterId, string>> = {
     dragon: "M10 34L14 1 34 20Z",
     deer: "M27 33L18 1 15 14 6 6 12 23Z",
@@ -430,3 +434,4 @@ export function CharacterPicture({
     </svg>
   );
 }
+

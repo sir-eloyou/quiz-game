@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { readLocalLook } from "@/lib/localLook";
 import { useEffect, useState } from "react";
-import { CHARACTERS, starters, type CharacterLook } from "@/lib/characters";
+import { CHARACTERS, freeHeroes, type CharacterLook } from "@/lib/characters";
 import { HeroModel } from "./CharacterPicker";
 
 export function Arena({ signedIn }: { signedIn: boolean }) {
@@ -45,7 +45,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
         <div className="actions">
           <Link
             href={
-              index > 0 && index < starters.length
+              index > 0 && freeHeroes.some((c) => c.id === hero.id)
                 ? `/join?hero=${hero.id}`
                 : "/join"
             }
@@ -107,7 +107,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
           <div aria-live="polite">
             <b>{hero.name}</b>
             <small>
-              {index < starters.length ? "Tap for a move" : "Class unlock"}
+              {freeHeroes.some((c) => c.id === hero.id) ? "Tap for a move" : "Class unlock"}
             </small>
           </div>
           <button aria-label="Next hero" onClick={() => cycle(1)}>
@@ -118,3 +118,4 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
     </section>
   );
 }
+

@@ -9,9 +9,11 @@ import {
   type ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
+import { scriptureHero } from "@/lib/scriptureHeroes";
 import { CharacterPicture } from "@/components/CharacterPicture";
 import {
   starters,
+  scriptureHeroes,
   CHARACTER_COLORS,
   CHARACTER_ITEMS,
   characterDefaultColor,
@@ -134,6 +136,7 @@ export function CharacterPicker({
   function setCharacter(characterId: CharacterId) {
     onChange({
       ...value,
+      ...(scriptureHero(characterId) ? { item: "none" as const, hair: undefined, outfit: undefined, face: undefined } : {}),
       characterId,
       color: characterDefaultColor(characterId),
     });
@@ -152,6 +155,7 @@ export function CharacterPicker({
     });
   }
 
+  const isScripture = Boolean(scriptureHero(value.characterId));
   return (
     <section className="mt-6" aria-label="Pick your character">
       <div className="flex items-center justify-between gap-2">
@@ -181,13 +185,15 @@ export function CharacterPicker({
         </p>
       </div>
 
-      {/* 8 characters. */}
+      {/* Two collections; original starter IDs remain unchanged. */}
+      {([{name: "Classic heroes", items: starters}, {name: "Book of Mormon heroes", items: scriptureHeroes}]).map((collection) => <div key={collection.name} className="mt-4">
+      <p className="text-sm font-bold text-white/80">{collection.name}</p>
       <div
         className="mt-3 grid grid-cols-4 gap-2"
         role="group"
-        aria-label="Characters"
+        aria-label={collection.name}
       >
-        {starters.map((c) => {
+        {collection.items.map((c) => {
           const selected = c.id === value.characterId;
           return (
             <button
@@ -217,6 +223,8 @@ export function CharacterPicker({
         })}
       </div>
 
+      </div>)}
+      {isScripture ? <p className="mt-3 text-sm text-white/70">Book of Mormon collection · Original artistic interpretation. Inspired by {scriptureHero(value.characterId)?.reference}. Signature clothing and props are fixed.</p> : <>
       {/* Outfit color row. */}
       <div className="colors mt-4">
         <p className="text-sm font-bold text-white/80">Outfit color</p>
@@ -281,6 +289,8 @@ export function CharacterPicker({
           })}
         </div>
       </div>
+      </>}
     </section>
   );
 }
+

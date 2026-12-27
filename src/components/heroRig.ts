@@ -4,6 +4,7 @@ import {
   type CharacterId,
   type CharacterColorId,
 } from "@/lib/characters";
+import { scriptureHero } from "@/lib/scriptureHeroes";
 import { faceCode, faceNodes } from "@/lib/faces";
 // Three light bands and a dark silhouette keep the small avatars readable.
 const bands = new THREE.DataTexture(
@@ -92,7 +93,9 @@ export function dress(
   },
   clip: string,
 ) {
-  prepared.body.color.set(colorHex(color as CharacterColorId));
+  const scripture = scriptureHero(characterId);
+  if (!scripture) prepared.body.color.set(colorHex(color as CharacterColorId));
+  if (scripture) { face = undefined; rewards = undefined; hair = undefined; outfit = undefined; item = "none"; }
   const mood =
     clip === "Sad"
       ? "sad"
@@ -117,3 +120,4 @@ export function dress(
     prepared.items["Iris_" + faceCode(characterId as CharacterId, face)[2]];
   if (iris) iris.scale.y = [0.92, 1.23, 0.66, 0.66, 0.98][eye];
 }
+

@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { scriptureHero } from "@/lib/scriptureHeroes";
 import { readLocalLook, saveLocalLook } from "@/lib/localLook";
 import { faceCode, features, presets } from "@/lib/faces";
 import { HeroModel } from "@/components/CharacterPicker";
@@ -10,7 +11,7 @@ import {
   CHARACTER_ITEMS,
   DEFAULT_LOOK,
   characterName,
-  starters,
+  freeHeroes,
   heroCost,
   hairstyles,
   outfits,
@@ -66,9 +67,10 @@ export function Studio({
     }
   }
   const owned = (id: string) =>
-    starters.some((c) => c.id === id) || profile?.unlocked.includes(id);
+    freeHeroes.some((c) => c.id === id) || profile?.unlocked.includes(id);
   const locked = !owned(look.characterId);
   const name = characterName(look.characterId);
+  const scripture = scriptureHero(look.characterId);
   async function equip() {
     if (!save || pending) return;
     busy(true);
@@ -92,6 +94,7 @@ export function Studio({
         </div>
         <h2>{name}</h2>
         <p>Tap for a random move</p>
+        {scripture && <div><strong>{scripture.trait}</strong><p>Original artistic interpretation · <a href={scripture.source} target="_blank" rel="noreferrer">{scripture.reference}</a></p></div>}
         {!profile && !save && (
           <button
             className="primary"
@@ -122,21 +125,25 @@ export function Studio({
       </div>
       <div className="stack">
         <div className="studio-tabs">
-          {["Heroes", "Face", "Hair", "Outfit", "Gear"].map((t) => (
+          {(scripture ? ["Heroes"] : ["Heroes", "Face", "Hair", "Outfit", "Gear"]).map((t) => (
             <button key={t} aria-pressed={t === tab} onClick={() => select(t)}>
               {t}
             </button>
           ))}
         </div>
         {tab === "Heroes" ? (
+          <div className="stack">
+          {([{name: "Classic & collectible heroes",items: CHARACTERS.filter(c => !scriptureHero(c.id))}, {name:"Book of Mormon heroes",items:CHARACTERS.filter(c => scriptureHero(c.id))}]).map(collection => <div key={collection.name} className="stack">
+          <h3>{collection.name}</h3>
           <div className="studio-grid">
-            {CHARACTERS.map((c) => (
+            {collection.items.map((c) => (
               <button
                 key={c.id}
                 aria-pressed={look.characterId === c.id}
                 onClick={() =>
                   set({
                     ...look,
+                    ...(scriptureHero(c.id) ? { item: "none" as const, hair: undefined, outfit: undefined, face: undefined } : {}),
                     characterId: c.id,
                     color: c.defaultColor,
                     face: c.id === look.characterId ? look.face : undefined,
@@ -145,9 +152,11 @@ export function Studio({
               >
                 <CharacterPicture characterId={c.id} className="w-11 h-11" />
                 {c.name}
+                {scriptureHero(c.id) && <small>Scripture collection</small>}
                 {!owned(c.id) && <small className="gold">● {heroCost}</small>}
               </button>
             ))}
+          </div></div>)}
           </div>
         ) : tab === "Face" ? (
           <section className="face-panel stack" aria-label="Face editor">
@@ -277,3 +286,4 @@ export function Studio({
     </section>
   );
 }
+
