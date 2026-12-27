@@ -25,14 +25,30 @@ try{
    assert.deepEqual(scores,scores.slice().sort((a,b)=>b-a));assert.equal(scores.length,30);
    assert.ok(await d.locator('.ceremony-row[data-rise="true"]').count()>0);
    await page.screenshot({path:"ceremony-audit/"+width+"-final.png"});
+   assert.equal(await d.getByText("Ranks are changing…",{exact:true}).count(),0);
+   for(const [name,count] of [["Top 5",5],["Top 10",10],["Everyone",30]]){await d.getByRole("button",{name,exact:true}).click();assert.equal(await d.locator(".ceremony-row").count(),count);assert.equal(await d.getByRole("button",{name,exact:true}).getAttribute("aria-pressed"),"true");}
    await page.waitForTimeout(1100);assert.equal(await d.getAttribute("data-stage"),"final","manual host holds final ranks until Next");
-   await d.getByRole("button",{name:/Next question/}).click();
+   assert.equal(await d.getByRole("button",{name:/Next question/}).count(),0);
+   await d.getByRole("button",{name:"Return to results"}).click();
    await page.locator(".rank-ceremony[data-stage=fading][open]").waitFor();
    assert.equal(await page.locator(".stage-tools .primary").isDisabled(),true);
    await d.waitFor({state:"hidden"});
+   await page.locator(".round-review .round-question").waitFor();
+   assert.equal(await page.locator(".stage-tools .primary").isDisabled(),false);
+   await page.getByRole("button",{name:"Show leaderboard focus",exact:true}).click();
+   await d.waitFor();assert.equal(await d.locator(".ceremony-row").count(),30);
+   await page.locator(".rank-ceremony[data-stage=moving][open]").waitFor();
+   assert.ok(await d.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"same-round replay moves from original rankings");
+   await page.screenshot({path:"ceremony-audit/"+width+"-replay-moving.png"});
+   await d.getByRole("button",{name:"Skip animation",exact:true}).click();
+   await d.getByRole("button",{name:"Return to results",exact:true}).click();await d.waitFor({state:"hidden"});
+   await page.getByRole("button",{name:/Next question/}).click();
    await page.getByRole("button",{name:/Reveal answers/}).waitFor();
+   await page.getByText(/30\s*\/\s*30 answered/).waitFor({timeout:20000});
    await page.getByRole("button",{name:/Reveal answers/}).click();
-   await d.waitFor();await d.getByRole("button",{name:"Skip animation"}).click();
+   await d.waitFor();await page.locator(".rank-ceremony[data-stage=moving][open]").waitFor();
+   assert.ok(await d.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"next round has fresh natural movement");
+   await d.getByRole("button",{name:"Skip animation",exact:true}).click();
    await page.locator(".rank-ceremony[data-stage=final][open]").waitFor();
    await d.getByRole("button",{name:"Return to results"}).click();await d.waitFor({state:"hidden"});assert.equal(await page.locator(".stage-tools .primary").isDisabled(),false);
    await ctx.close();
@@ -56,7 +72,7 @@ try{
    if(req.method()==="OPTIONS"){await r.fulfill({status:204,headers});return;}
    const {op}=req.postDataJSON();let data=true;
    if(op==="state")data={host:true,mine:null,phase,idx,title:"Ceremony auto fixture",total:2,left:30000,q:question,board,paused:false,countdown:0,autoNext:true,autoDelay:5,autoReady:idx===0,autoWait:0};
-   if(op==="auto_tick"){ticks++;if(phase==="open")phase="reveal";else{phase="open";idx=1;}}
+   if(op==="auto_tick"){if(phase==="reveal")assert.equal(await host.locator(".rank-ceremony[open]").count(),0,"auto advance must never occur while focus is open");ticks++;if(phase==="open")phase="reveal";else{phase="open";idx=1;}}
    await r.fulfill({status:200,json:data,headers});return;
   }
   if(url.startsWith(base)||/^(data:|blob:)/.test(url))await r.continue();else await r.abort();
@@ -64,9 +80,11 @@ try{
  const host=await fixture.newPage();await host.goto(base+"/room/1000001");
  await host.locator(".rank-ceremony[open]").waitFor();assert.equal(ticks,1);
  await host.waitForTimeout(3500);assert.equal(ticks,1,"no auto advance while rank reveal is active");
- await host.locator(".rank-ceremony[data-stage=fading][open]").waitFor();assert.equal(ticks,1,"no RPC before fade ends");
+ assert.equal(ticks,1,"no RPC while presentation is active");
  await host.locator(".rank-ceremony[open]").waitFor({state:"hidden"});
- await host.waitForFunction(()=>document.body.textContent.includes("2 / 2"));
- assert.equal(ticks,2,"exactly one advance after the ceremony");await fixture.close();
+ await host.locator(".round-review .round-question").waitFor();
+ await host.waitForTimeout(2600);assert.equal(ticks,1,"results remain visible after ceremony for configured hold");
+ await host.getByRole("button",{name:/Reveal answers/}).waitFor({timeout:15000});
+ assert.equal(ticks,2,"exactly one advance after the ceremony and review hold");await fixture.close();
 }finally{await browser.close();}
 

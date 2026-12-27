@@ -6,7 +6,7 @@ await fs.mkdir("ceremony-audit",{recursive:true});
 const browser=await chromium.launch({args:["--no-sandbox"]});
 const externalBlocked=r=>r.request().url().startsWith(base)||/^(data:|blob:)/.test(r.request().url())?r.continue():r.abort();
 async function finalRows(dialog){
-  const values=await dialog.locator(".ceremony-row").evaluateAll(rows=>rows.map(row=>({name:row.querySelector(".ceremony-name").innerText.split(/[↑↓]/)[0].trim(),score:Number(row.querySelector(".ceremony-score").innerText.replaceAll(",",""))})));
+  const values=await dialog.locator(".ceremony-row").evaluateAll(rows=>rows.map(row=>({name:row.querySelector(".ceremony-name > b").innerText.trim(),score:Number(row.querySelector(".ceremony-score").innerText.replaceAll(",",""))})));
   assert.equal(values.length,30);assert.deepEqual(values.map(p=>p.score),values.map(p=>p.score).sort((a,b)=>b-a));
   return values;
 }
@@ -31,8 +31,13 @@ try{
    await p.locator('.rank-ceremony[data-stage="final"][open]').waitFor();
    const rows=await finalRows(d);assert.equal(await p.locator(".stage-tools .primary").isDisabled(),true);
    await p.waitForTimeout(700);assert.equal(await d.getAttribute("data-stage"),"final");
-   await d.getByRole("button",{name:i===4?/Show podium/:/Next question/}).click();
-   await d.waitFor({state:"hidden"});if(i===4)await podium(p,rows,"combined-manual");
+   assert.equal(await d.getByRole("button",{name:/Next question|Show podium/}).count(),0);
+   await d.getByRole("button",{name:"Return to results",exact:true}).click();
+   await d.waitFor({state:"hidden"});
+   await p.locator(".round-review .round-question").waitFor();
+   assert.equal(await p.locator(".stage-tools .primary").isDisabled(),false);
+   await p.getByRole("button",{name:i===4?/Show podium/:/Next question/}).click();
+   if(i===4)await podium(p,rows,"combined-manual");
  }
  await ctx.close();
  // Authoritative RPC-style synthetic fixture: 30 fake players, two questions,
@@ -48,7 +53,7 @@ try{
    if(req.method()==="OPTIONS"){await r.fulfill({status:204,headers});return;}
    const {op}=req.postDataJSON();let data=true;
    if(op==="state")data={host:true,mine:null,phase,idx,title:"Combined auto fixture",total:2,left:30000,q:question,board:board(),paused:false,countdown:0,autoNext:true,autoDelay:5,autoReady:phase!=="finished"&&(phase!=="open"||idx===0||Date.now()>=nextOpenAt),autoWait:0};
-   if(op==="auto_tick"){ticks++;if(phase==="open")phase="reveal";else if(idx===0){phase="open";idx=1;nextOpenAt=Date.now()+1500;}else phase="finished";}
+   if(op==="auto_tick"){if(phase==="reveal")assert.equal(await p2.locator(".rank-ceremony[open]").count(),0,"no automatic advance while focus is visible");ticks++;if(phase==="open")phase="reveal";else if(idx===0){phase="open";idx=1;nextOpenAt=Date.now()+1500;}else phase="finished";}
    if(op==="advance")manualCalls++;
    await r.fulfill({status:200,json:data,headers});return;
   }
@@ -60,9 +65,10 @@ try{
    await p2.waitForTimeout(3500);assert.equal(ticks,baseline,"server ready cannot bypass staged ranking");
    await p2.locator('.rank-ceremony[data-stage="final"][open]').waitFor();
    const rows=await finalRows(d);
-   await p2.locator('.rank-ceremony[data-stage="fading"][open]').waitFor();assert.equal(ticks,baseline,"no RPC before fade completes");
-   await d.waitFor({state:"hidden"});if(round===1)await podium(p2,rows,"combined-auto");
-   else await p2.waitForTimeout(500);
+   assert.equal(ticks,baseline,"no RPC while focus is visible");
+   await d.waitFor({state:"hidden"});await p2.locator(".round-review .round-question").waitFor();
+   await p2.waitForTimeout(2600);assert.equal(ticks,baseline,"fresh reading hold after focus closes");
+   if(round===1)await podium(p2,rows,"combined-auto");
  }
  assert.equal(ticks,4,"exactly one reveal and one advance per question");assert.equal(manualCalls,0);
  await ctx2.close();
