@@ -11,7 +11,7 @@ body .desk .room-header{position:relative;overflow:visible}
 .host-auto-next-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .desk .host-auto-next-close{width:44px;height:44px;min-height:44px;padding:0;flex:none;font-size:24px;line-height:1;margin:0}
 .desk .host-auto-next-panel .auto-next-fields{display:flex;flex-direction:column;gap:12px;align-items:stretch}
-.desk .host-auto-next-panel .auto-next-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.desk .host-auto-next-panel .auto-next-field{display:flex;flex-direction:column;flex:0 0 auto;gap:5px;min-width:0}
 .desk .host-auto-next-panel .auto-next-field>span{font-size:13px;line-height:1.4}
 .desk .host-auto-next-panel .auto-next-fields .auto-next-field>:is(button,select){width:100%;height:46px;min-height:46px;margin:0}
 .host-auto-next-panel small{display:block;color:#d9d3e7;font-size:12px;line-height:1.5}

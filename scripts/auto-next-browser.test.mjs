@@ -43,7 +43,7 @@ for(const width of [320,390,768,1440]){
   assert.equal(await page.locator(".room-header .host-auto-next-trigger").count(),1);
   assert.equal(await page.locator(".show-room > .auto-next-settings").count(),0,"no oversized page settings card");
   assert.equal(await page.getByRole("button",{name:"Off · Enable auto next"}).count(),0);
-  await page.screenshot({path:"auto-next-preview/"+width+"-header-default.png",fullPage:false});
+  await page.screenshot({path:"auto-next-preview/"+width+"-header-default.png",fullPage:false});if(width===1440)await page.waitForTimeout(900);
   await trigger.focus();await trigger.press("Enter");
   await page.getByRole("button",{name:"Off · Enable auto next"}).waitFor();
   await page.keyboard.press("Escape");assert.equal(await trigger.getAttribute("aria-expanded"),"false");
@@ -51,15 +51,16 @@ for(const width of [320,390,768,1440]){
   await trigger.click();await page.getByRole("button",{name:"Off · Enable auto next"}).click();
   await page.getByRole("button",{name:"On · Switch to manual"}).waitFor();
   const settings=page.locator(".host-auto-next-panel:not([hidden])");await settings.locator(".auto-next-field select").waitFor();
-  const geometry=await settings.evaluate(el=>{const box=node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,b:r.bottom,right:r.right}};return {panel:box(el),vw:innerWidth,fields:[...el.querySelectorAll(".auto-next-field")].map(f=>({label:box(f.firstElementChild),control:box(f.lastElementChild)}))}});
+  const geometry=await settings.evaluate(el=>{const box=node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,b:r.bottom,right:r.right}};return {panel:box(el),status:box(el.querySelector("small")),vw:innerWidth,fields:[...el.querySelectorAll(".auto-next-field")].map(f=>({label:box(f.firstElementChild),control:box(f.lastElementChild)}))}});
   console.log("Compact header popover geometry",width,JSON.stringify(geometry));
   await settings.screenshot({path:"auto-next-preview/"+width+"-popover.png"});
-  await page.screenshot({path:"auto-next-preview/"+width+"-header-open.png",fullPage:false});
+  await page.screenshot({path:"auto-next-preview/"+width+"-header-open.png",fullPage:false});if(width===1440)await page.waitForTimeout(1300);
   assert(geometry.panel.x>=-1&&geometry.panel.right<=geometry.vw+1,"popover fits viewport");
   assert.equal(geometry.fields.length,2);assert(geometry.fields.every(f=>f.label.b<f.control.y&&f.control.h>=44));
   assert(Math.abs(geometry.fields[0].control.h-geometry.fields[1].control.h)<1);
   assert(Math.abs(geometry.fields[0].control.x-geometry.fields[1].control.x)<1);
   assert(geometry.fields[1].label.y>geometry.fields[0].control.b,"compact fields stack with spacing");
+  assert(geometry.status.y-geometry.fields[1].control.b<=20,"no excess blank gap below delay select");
   await page.getByLabel("Results display").selectOption("12");
   const enabledTrigger=page.getByRole("button",{name:"Auto Next Questions · 12 seconds",exact:true});await enabledTrigger.waitFor();
   assert.equal(await page.getByLabel("Results display").inputValue(),"12");
@@ -80,13 +81,13 @@ for(const width of [320,390,768,1440]){
   }
   assert.equal(await page.locator(".show-room.projector").count(),1);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"no horizontal overflow after Start");
-  await page.screenshot({path:"auto-next-preview/"+width+"-start-"+fullscreenCase+".png",fullPage:false});
+  await page.screenshot({path:"auto-next-preview/"+width+"-start-"+fullscreenCase+".png",fullPage:false});if(width===1440)await page.waitForTimeout(1300);
   // Automatic progression and review policy remain unchanged.
   autoReady=true;
   await page.getByText("Review before continuing",{exact:true}).waitFor();
   assert.equal(autoTicks,1);
   await enabledTrigger.click();await page.getByText(/Results reading time/).waitFor();
-  await page.screenshot({path:"auto-next-preview/"+width+"-result-delay.png",fullPage:false});
+  await page.screenshot({path:"auto-next-preview/"+width+"-result-delay.png",fullPage:false});if(width===1440)await page.waitForTimeout(1000);
   await page.getByRole("button",{name:"On · Switch to manual"}).click();
   await page.getByRole("button",{name:"Off · Enable auto next"}).waitFor();
   assert.equal(autoTicks,1);
