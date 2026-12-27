@@ -7,6 +7,17 @@ const baseline=process.env.UPLOAD_BASELINE==="1";
 await fs.mkdir("picture-upload-evidence",{recursive:true});
 await new Promise(r=>server.listen(54321,"127.0.0.1",r));
 const results=[];
+let activeUploads;
+const oldHandler=server.listeners("request")[0];
+server.removeListener("request",oldHandler);
+server.on("request",(req,res)=>{
+ const url=new URL(req.url,mock),prefix="/storage/v1/object/sign/quiz-media/";
+ if(req.method==="GET"&&url.pathname.startsWith(prefix)){
+  const obj=activeUploads?.get(decodeURIComponent(url.pathname.slice(prefix.length)));
+  if(obj){res.writeHead(200,{"Content-Type":obj.mime,"Content-Length":obj.bytes.length,"Access-Control-Allow-Origin":base,"Cache-Control":"no-store"});return res.end(obj.bytes);}
+ }
+ return oldHandler(req,res);
+});
 try {
  for(const [name,engine,width] of [["chromium",chromium,1440],["webkit",webkit,768]]) {
   const browser=await engine.launch();
@@ -15,7 +26,7 @@ try {
   await context.addCookies([{name:"sb-127-auth-token",value:cookieValue,url:base}]);
   // Simulate an encoder without WebP support, as can happen on Safari.
   await context.addInitScript(()=>{const original=HTMLCanvasElement.prototype.toBlob;HTMLCanvasElement.prototype.toBlob=function(cb,type,quality){return original.call(this,cb,type==="image/webp"?"image/png":type,quality)};});
-  const uploads=new Map(), attempts=[], docs=[];
+  const uploads=new Map(), attempts=[], docs=[];activeUploads=uploads;
   let failNext=false;
   await context.route("**/*",async route=>{
    const req=route.request(), url=new URL(req.url());
@@ -45,7 +56,7 @@ try {
     return json({signedURL:"/object/sign/quiz-media/"+key+"?token=fixture"});
    }
    if(url.pathname.startsWith(sign)&&req.method()==="GET"){
-    const key=decodeURIComponent(url.pathname.slice(sign.length));const obj=uploads.get(key);if(obj)return route.fulfill({status:200,headers,contentType:obj.mime,body:obj.bytes});
+    return route.continue();
    }
    return route.continue();
   });
@@ -99,7 +110,7 @@ try {
   const choice=page.getByRole("group",{name:"Choice 1 picture",exact:true});
   const choice2=page.getByRole("group",{name:"Choice 2 picture",exact:true});
   await q.locator("input[type=file]").setInputFiles(noisy);
-  await q.getByText("Picture uploaded.").waitFor();await q.getByRole("img",{name:"Attachment"}).waitFor();
+  await q.getByText("Picture uploaded.").waitFor();await q.getByRole("img",{name:"Attachment"}).evaluate(el=>el.decode());
   assert(attempts[0].bytes<=1_400_000);
   await page.screenshot({path:`picture-upload-evidence/after-${name}.png`,fullPage:true});
   await choice.getByLabel("Square crop").check();
