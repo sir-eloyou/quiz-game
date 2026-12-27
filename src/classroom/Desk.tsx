@@ -227,6 +227,7 @@ export default function Desk({
         <div className="line">
           <h1>Teacher desk</h1>
           <a href="/demo">Try demo ↗</a>
+          <a className="quest-classic-quick-link" href="/quizzes">Classic quizzes ↗</a>
           <button className="primary" onClick={() => edit(blank())}>
             ＋ Create quiz
           </button>
@@ -270,7 +271,6 @@ export default function Desk({
             {t}
           </button>
         ))}
-        <a href="/quizzes">Classic quizzes ↗</a>
       </nav>
       {msg && (
         <p role="status">
