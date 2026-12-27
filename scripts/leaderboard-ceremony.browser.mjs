@@ -63,7 +63,7 @@ try{
  });
  const host=await fixture.newPage();await host.goto(base+"/room/1000001");
  await host.locator(".rank-ceremony[open]").waitFor();assert.equal(ticks,1);
- await host.waitForTimeout(1700);assert.equal(ticks,1,"no auto advance while rank reveal is active");
+ await host.waitForTimeout(3500);assert.equal(ticks,1,"no auto advance while rank reveal is active");
  await host.locator(".rank-ceremony[data-stage=fading][open]").waitFor();assert.equal(ticks,1,"no RPC before fade ends");
  await host.locator(".rank-ceremony[open]").waitFor({state:"hidden"});
  await host.waitForFunction(()=>document.body.textContent.includes("2 / 2"));

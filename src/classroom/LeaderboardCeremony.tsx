@@ -51,7 +51,7 @@ export function LeaderboardCeremony({board,round,autoReady,autoWait,nextLabel,on
       const old=positions.current.get(id);if(!old)return;
       const dx=old.x-el.offsetLeft,dy=old.y-el.offsetTop;
       if((!dx&&!dy)||typeof el.animate!=="function")return;
-      const anim=el.animate([{transform:"translate("+dx+"px,"+dy+"px)"},{transform:"translate(0,0)"}],{duration:REVEAL_TIMING.move,easing:"cubic-bezier(.22,.75,.2,1)"});
+      const anim=el.animate([{transform:"translate("+dx+"px,"+dy+"px)"},{transform:"translate(0,0)"}],{duration:REVEAL_TIMING.move,easing:"cubic-bezier(.45,0,.25,1)"});
       animations.current.push(anim);
     });
     return()=>{animations.current.forEach(a=>a.cancel());animations.current=[];};

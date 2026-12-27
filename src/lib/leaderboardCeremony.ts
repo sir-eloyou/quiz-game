@@ -1,4 +1,4 @@
-export const REVEAL_TIMING={before:900,move:2100,settled:650,fade:420} as const;
+export const REVEAL_TIMING={before:1000,move:3800,settled:650,fade:420} as const;
 export const REVEAL_DURATION=REVEAL_TIMING.before+REVEAL_TIMING.move+REVEAL_TIMING.settled+REVEAL_TIMING.fade;
 export type CeremonyGate={key:string;complete:boolean};
 export function ceremonyKey(idx:number,phase:string,host:boolean,count:number):string|null{
