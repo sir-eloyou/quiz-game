@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import {chromium} from "playwright";
+import server,{cookieValue} from "./ui-audit-fixture.mjs";
+const base="http://127.0.0.1:3000",mock="http://127.0.0.1:54321",img="https://fixture.invalid/picture.svg";
+const def=(kind,text,options,key=[],image)=>({kind,text,options:options.map((o,i)=>({id:"o"+i,text:typeof o==="string"?o:o[0],match:typeof o==="string"?"":o[1]})),key,seconds:30,points:1000,note:"Synthetic explanation",image});
+const questions=[
+def("Multiple choice","Choose the closest planet.",["Mercury","Earth","Mars"],["o0"]),
+def("True / false","Earth is a planet.",["True","False"],["o0"]),
+def("Multiple select","Select the gas giants.",["Jupiter","Saturn","Earth"],["o0","o1"]),
+def("Type answer","Write the name of our planet.",[],["Earth"]),
+def("Puzzle","Order these numbers from smallest to largest.",["10","20","30"],[]),
+def("Image quiz","Identify the shown shape.",["Circle","Triangle"],["o0"],img),
+def("Poll","Choose your favorite class.",["Math","Science"],[]),
+def("Matching","Match each word to its meaning.",[["Hot","Warm"],["Cold","Cool"]],[]),
+def("Pin image","Select the center of the diagram.",[],["50","50"],img),
+def("Word cloud","Share one word about learning.",[],[])
+];
+const quiz={id:"00000000-0000-4000-8000-000000000077",title:"Synthetic ten question types",subject:"Practice",grade:"6",quarter:"1",speed:true,bonus:false,mix:false,shuffle:false,questions};
+const svg='<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#173a51"/><circle cx="160" cy="90" r="60" fill="#9cefd7"/></svg>';
+await fs.mkdir("question-guide-evidence",{recursive:true});
+await new Promise(r=>server.listen(54321,"127.0.0.1",r));
+const b=await chromium.launch({args:["--no-sandbox"]}),results=[];
+try{
+ for(const width of [390,768,1440]){
+  const context=await b.newContext({viewport:{width,height:1000},reducedMotion:"reduce"});
+  await context.addCookies([{name:"sb-127-auth-token",url:base,value:cookieValue}]);
+  await context.route("**/*",async route=>{
+   const req=route.request(),url=new URL(req.url());
+   if(req.url()===img)return route.fulfill({status:200,contentType:"image/svg+xml",body:svg});
+   if(req.url().startsWith(mock)&&url.pathname==="/rest/v1/desk_docs"&&req.method()==="GET")return route.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":base,"Content-Range":"0-0/1"},body:JSON.stringify([{kind:"quiz",data:quiz}])});
+   if(req.url().startsWith(base)||req.url().startsWith(mock)||req.url().startsWith("blob:")||req.url().startsWith("data:"))return route.continue();
+   return route.abort();
+  });
+  const page=await context.newPage();page.setDefaultTimeout(12000);
+  await page.goto(base+"/classroom");
+  await page.getByRole("heading",{name:quiz.title}).waitFor();
+  await page.getByRole("button",{name:"Edit",exact:true}).click();
+  for(const [i,q] of questions.entries()){
+   const slug=q.kind.toLowerCase().replaceAll(/[^a-z]+/g,"-");
+   await page.locator(".studio aside button").nth(i).click();
+   const teacher=page.getByRole("region",{name:"How to play "+q.kind,exact:true});
+   await teacher.getByRole("button",{name:"Try a practice example"}).click();
+   await teacher.getByText("Practice only · no score").waitFor();
+   // Teacher and student use the same local, harmless tutorial.
+   await teacher.getByRole("button",{name:"Close practice example"}).click();
+   await page.getByRole("button",{name:"Student preview",exact:true}).click();
+   const modal=page.locator(".overlay .sheet");
+   const student=modal.getByRole("region",{name:"How to play "+q.kind,exact:true});
+   await student.getByRole("button",{name:"Try a practice example"}).click();
+   const practice=student.locator(".qguide-practice");
+   const real=modal.getByRole("button",{name:"Submit answer",exact:true});
+   assert(await real.isDisabled(),"practice should not prefill actual question");
+   switch(q.kind){
+    case "Multiple choice": await practice.getByRole("button",{name:"Bird",exact:true}).click();break;
+    case "True / false": await practice.getByRole("button",{name:"True",exact:true}).click();break;
+    case "Multiple select": await practice.getByRole("button",{name:"Apple",exact:true}).click();await practice.getByRole("button",{name:"Banana",exact:true}).click();break;
+    case "Type answer": await practice.getByLabel("Practice response").fill("4");break;
+    case "Puzzle": for(const x of ["1","2","3"])await practice.getByRole("button",{name:x,exact:true}).click();break;
+    case "Image quiz": await practice.getByRole("button",{name:"Triangle",exact:true}).click();break;
+    case "Poll": await practice.getByRole("button",{name:"Read",exact:true}).click();break;
+    case "Matching": await practice.getByLabel("Match Cat").selectOption("Meow");await practice.getByLabel("Match Dog").selectOption("Bark");break;
+    case "Pin image": await practice.getByRole("button",{name:"Select star"}).click();break;
+    case "Word cloud": await practice.getByLabel("Practice response").fill("Blue");break;
+   }
+   await practice.getByRole("button",{name:"Check practice"}).click();
+   await practice.getByRole("status").filter({hasText:/Correct!|Practice response recorded/}).waitFor();
+   assert(await real.isDisabled(),"practice state leaked into actual question");
+   await student.screenshot({path:`question-guide-evidence/${width}-${slug}-practice.png`});
+   await student.getByRole("button",{name:"Close practice example"}).click();
+   const choices=modal.getByRole("group",{name:"Answer choices"});
+   switch(q.kind){
+    case "Multiple choice": await choices.getByRole("button",{name:"Mercury",exact:true}).click();break;
+    case "True / false": await choices.getByRole("button",{name:"True",exact:true}).click();break;
+    case "Multiple select": await choices.getByRole("button",{name:"Jupiter",exact:true}).click();await choices.getByRole("button",{name:"Saturn",exact:true}).click();break;
+    case "Type answer": await modal.getByPlaceholder("Your answer").fill("Earth");break;
+    case "Puzzle": for(const x of ["10","20","30"])await choices.getByRole("button",{name:x,exact:true}).click();break;
+    case "Image quiz": await choices.getByRole("button",{name:"Circle",exact:true}).click();break;
+    case "Poll": await choices.getByRole("button",{name:"Math",exact:true}).click();break;
+    case "Matching": await choices.getByLabel("Match Hot").selectOption("Warm");await choices.getByLabel("Match Cold").selectOption("Cool");break;
+    case "Pin image": await modal.getByRole("button",{name:/Select a location/}).press("Enter");break;
+    case "Word cloud": await modal.getByPlaceholder("Your answer").fill("Curiosity");break;
+   }
+   assert(!await real.isDisabled(),"real response not ready");
+   await modal.screenshot({path:`question-guide-evidence/${width}-${slug}-answer.png`});
+   await real.click();await modal.getByText(/Key ·/).waitFor();
+   await modal.getByRole("button",{name:"Close preview"}).click();
+   results.push({width,kind:q.kind,pass:true});
+   console.log("PASS",width,q.kind);
+  }
+  await context.close();
+ }
+}finally{await b.close();await new Promise(r=>server.close(r));await fs.writeFile("question-guide-evidence/report.json",JSON.stringify(results,null,2))}
