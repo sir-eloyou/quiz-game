@@ -40,10 +40,10 @@ for(const viewport of viewportCases){
     const f=document.querySelector("body > .quest-credits"),r=f.getBoundingClientRect(),s=getComputedStyle(f);
     const previous=[...document.body.children].filter(e=>e!==f&&e.getBoundingClientRect().height&&getComputedStyle(e).position!=="fixed"&&getComputedStyle(e).position!=="absolute");
     const lastBottom=Math.max(0,...previous.map(e=>e.getBoundingClientRect().bottom));
-    return {viewport:innerHeight,document:document.documentElement.scrollHeight,width:innerWidth,scrollWidth:document.documentElement.scrollWidth,footerTop:r.top,footerBottom:r.bottom,footerHeight:r.height,lastBottom,bottomMargin:parseFloat(s.marginBottom),position:s.position,bodyDisplay:getComputedStyle(document.body).display};
+    return {viewport:innerHeight,document:document.documentElement.scrollHeight,width:innerWidth,scrollWidth:document.documentElement.scrollWidth,footerTop:r.top,footerBottom:r.bottom,footerHeight:r.height,lastBottom,mainWidth:document.querySelector("main")?.getBoundingClientRect().width??0,bottomMargin:parseFloat(s.marginBottom),position:s.position,bodyDisplay:getComputedStyle(document.body).display};
   });
   // Restore only the original two declarations to reproduce the base layout, not a mock page.
-  const old=await page.addStyleTag({content:"body:not(:has(.show-room)){display:block;min-height:100vh}body:not(:has(.show-room))>.quest-credits{margin:0 auto 30px}"});
+  const old=await page.addStyleTag({content:"body:not(:has(.show-room)){display:block;min-height:100vh}body:not(:has(.show-room))>.desk{width:auto;margin-block:auto}body:not(:has(.show-room))>.quest-credits{margin:0 auto 30px}"});
   const before=await measure();const prefix="ui-audit/footer-"+viewport.width+"x"+viewport.height+"-"+name;
   if(name==="login")await page.screenshot({path:prefix+"-before.png",fullPage:true});
   await old.evaluate(e=>e.remove());
@@ -51,10 +51,11 @@ for(const viewport of viewportCases){
   if(name==="login"||name==="home-long")await page.screenshot({path:prefix+"-after.png",fullPage:true});
   let errors=[];
   if(after.bodyDisplay!=="flex"||after.position!=="static")errors.push("footer not in normal flex flow");
+  if(Math.abs(after.mainWidth-before.mainWidth)>1)errors.push("main content width changed");
   if(after.scrollWidth>after.width+1)errors.push("horizontal overflow");
   if(after.footerTop<after.lastBottom-1)errors.push("footer overlaps page content");
   if(Math.abs(after.document-after.footerBottom-after.bottomMargin)>2)errors.push("incorrect document bottom gap");
-  if(before.document<=viewport.height+1&&Math.abs(viewport.height-after.footerBottom-after.bottomMargin)>2)errors.push("short page footer is not at viewport bottom");
+  if(after.lastBottom+after.footerHeight+after.bottomMargin<=viewport.height+1&&Math.abs(viewport.height-after.footerBottom-after.bottomMargin)>2)errors.push("short page footer is not at viewport bottom");
   await page.emulateMedia({media:"print"});
   if(await footer.isVisible())errors.push("footer visible in print");
   await page.emulateMedia({media:"screen"});
