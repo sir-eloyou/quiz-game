@@ -21,3 +21,18 @@ body .arena-hero .hero-voice-inline:not(:empty) {
    caption remains in normal flow; no separate speaker control on this card. */
 body .hero-studio .studio-stage .hero-model:focus-visible { outline:3px solid var(--quest-accent,#d8faac); outline-offset:-5px; border-radius:18px }
 body .hero-studio .studio-stage > .hero-voice-control .hero-voice-inline:not(:empty) { text-align:center; width:100%; max-width:28rem }
+
+/* Studio keeps the hero, its short tap hint and save action in focus.
+   Native disclosure retains the complete sources and signature controls. */
+body .hero-studio .studio-tap-hint { margin:4px 0; font-size:13px; }
+body .hero-studio .hero-voice-compact { margin:0; }
+body .hero-studio .hero-voice-compact:not(:has(.hero-voice-inline:not(:empty))) { height:0; }
+body .hero-studio .studio-hero-details { width:100%; max-width:30rem; margin:2px auto 10px; text-align:left; }
+body .hero-studio .studio-hero-details > summary { display:flex; align-items:center; justify-content:center; min-height:44px; cursor:pointer; font-size:13px; color:var(--quest-muted,#c1cce1); list-style:none; gap:6px; }
+body .hero-studio .studio-hero-details > summary::after { content:""; width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-top:-3px; }
+body .hero-studio .studio-hero-details[open] > summary::after { transform:rotate(225deg);margin-top:3px; }
+body .hero-studio .studio-hero-details > summary::-webkit-details-marker { display:none; }
+body .hero-studio .studio-hero-details > summary:focus-visible { outline:2px solid var(--quest-teal,#70f9eb);outline-offset:2px;border-radius:8px; }
+body .hero-studio .studio-hero-detail-content { display:grid; gap:6px; padding:12px; border:1px solid var(--quest-line,#657399);border-radius:12px;overflow-wrap:anywhere;font-size:13px; }
+body .hero-studio .studio-hero-detail-content p,body .hero-studio .studio-hero-detail-content small { margin:0; }
+body .hero-studio .studio-hero-detail-content a { color:var(--quest-teal,#70f9eb);text-decoration:underline; }
