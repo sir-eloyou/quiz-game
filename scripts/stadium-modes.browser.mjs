@@ -20,7 +20,9 @@ try{
     assert.equal(leadProof.hero,0);assert.equal(leadProof.light,1);if(rank===1)assert.equal(leadProof.beams,2);
     await p.screenshot({path:`podium-audit/${mode}-${width}-light-${rank}.png`});
     const stage=p.locator(`.podium-cinema[open][data-stage="rank-${rank}"]`);await stage.waitFor();await p.waitForTimeout(850);
-    const activeProof=await stage.evaluate((el,rank)=>el.querySelectorAll('.stadium-rank-spotlight[data-rank="'+rank+'"][data-active=true]').length,rank);assert.equal(activeProof,1);
+    // The next light may already be active during the current hero hold.
+    // Confirm the revealed hero and its persistent light on the stable dialog.
+    const shown=await d.evaluate((el,rank)=>({hero:el.querySelectorAll('.reveal-podium-seat[data-rank="'+rank+'"][data-visible=true]').length,light:el.querySelectorAll('.stadium-rank-spotlight[data-rank="'+rank+'"][data-revealed=true]').length}),rank);assert.equal(shown.hero,1);assert.equal(shown.light,1);
     await p.screenshot({path:`podium-audit/${mode}-${width}-rank-${rank}.png`});
   }
   await p.locator('.podium-cinema[open][data-stage="complete"]').waitFor();

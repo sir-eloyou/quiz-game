@@ -43,7 +43,7 @@ try{
       const rect=x=>{const r=x.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom}};
       const seat=el.querySelector('.reveal-podium-seat[data-rank="'+rank+'"]'),h=seat.querySelector(".direct-podium-character"),t=seat.querySelector(".podium-trophy");
       const heroes=Array.from(el.querySelectorAll(".direct-podium-character")).map(x=>({rank:x.closest(".reveal-podium-seat").dataset.rank,rect:rect(x)}));
-      return {hero:rect(h),trophy:t?rect(t):null,pedestal:rect(seat.querySelector(".podium-pedestal")),heroes,seats:el.querySelectorAll(".reveal-podium-seat[data-visible=true]").length,banner:rect(el.querySelector('.direct-stage-banner')),score:rect(el.querySelector('.direct-stage-banner p')),light:el.querySelectorAll('.stadium-rank-spotlight[data-rank="'+rank+'"][data-active=true]').length,placeholders:el.querySelectorAll('.podium-placeholder').length,underlying:document.querySelectorAll(".rank-standings").length};
+      return {hero:rect(h),trophy:t?rect(t):null,pedestal:rect(seat.querySelector(".podium-pedestal")),heroes,seats:el.querySelectorAll(".reveal-podium-seat[data-visible=true]").length,banner:rect(el.querySelector('.direct-stage-banner')),score:rect(el.querySelector('.direct-stage-banner p')),light:el.querySelectorAll('.stadium-rank-spotlight[data-rank="'+rank+'"][data-revealed=true]').length,placeholders:el.querySelectorAll('.podium-placeholder').length,underlying:document.querySelectorAll(".rank-standings").length};
     },rank);
     const bounds=metrics.hero;
     assert.ok(bounds.width>=Math.min(300,width*.22),"hero should fill its own podium column");
