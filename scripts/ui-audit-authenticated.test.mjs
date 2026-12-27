@@ -10,10 +10,16 @@ const browser=await chromium.launch({args:["--no-sandbox"]}), report=[];
 async function inspectGradebook(page,width,context){
  const heading=page.getByRole("heading",{name:"Class insights",exact:true});
  await heading.waitFor();
- const classSelect=page.getByLabel("Class",{exact:true});await classSelect.selectOption({label:"Fixture class"});
+ const classSelect=page.locator("select").filter({has:page.getByRole("option",{name:"Fixture class",exact:true})});await classSelect.selectOption({label:"Fixture class"});
  await page.evaluate(()=>document.fonts.ready);
  const panel=page.getByRole("region",{name:"Class insights",exact:true});
  const hasCharts=await panel.count()===1;
+ const classicLink=page.getByRole("link",{name:"Classic quizzes ↗",exact:true});
+ if(await classicLink.count()!==1)throw Error("Classic quiz shortcut duplicated or missing");
+ if(await page.locator(".quest-classic-quick-link").count()===1){
+  const box=await classicLink.boundingBox();
+  if(!box||box.height<44||!await classicLink.isVisible()||await classicLink.getAttribute("href")!=="/quizzes")throw Error("Classic quiz shortcut unreadable or wrong route");
+ }
  if(!hasCharts){
   const book=heading.locator("..");
   await book.screenshot({path:`ui-audit/gradebook-insights-${width}-before.png`});
@@ -33,13 +39,13 @@ async function inspectGradebook(page,width,context){
  if(!(await needs.innerText()).includes("Sample Student B")||!(await needs.innerText()).includes("0.0%")||!await needs.getByText("1 student",{exact:true}).isVisible())throw Error("Below-75 list does not match fixture");
  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error("Gradebook chart horizontal overflow");
  await panel.screenshot({path:`ui-audit/gradebook-insights-${width}-after.png`});
- await page.getByLabel("From",{exact:true}).fill("2026-12-01");
+ await page.locator("input[type=date]").first().fill("2026-12-01");
  await page.waitForTimeout(150);
  if(await monthly.getByRole("listitem").count()!==1||!(await monthly.innerText()).includes("50.0%"))throw Error("Single-month monthly chart must show actual visible value");
  const bar=monthly.locator("[data-chart-value='50.0%']");
  if(await bar.count()!==1||!(await bar.boundingBox())?.height)throw Error("Single-month bar not visible");
  await panel.screenshot({path:`ui-audit/gradebook-insights-${width}-one-month.png`});
- await page.getByLabel("From",{exact:true}).fill("");
+ await page.locator("input[type=date]").first().fill("");
  await classSelect.selectOption({label:"Fixture no graded results"});
  if(!(await monthly.innerText()).includes("No graded attempts")||!await needs.getByText("0 students",{exact:true}).isVisible())throw Error("No-data state not distinguishable");
  await classSelect.selectOption({label:"Fixture class"});
