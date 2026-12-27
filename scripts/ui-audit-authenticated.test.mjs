@@ -26,7 +26,7 @@ try {
   await capture("teacher-desk",()=>page.goto(base+"/classroom"),()=>page.getByRole("heading",{name:"Synthetic science review",exact:true}).waitFor());
   for(const tab of ["Classes","Gradebook","Analytics","History","Archive"])await capture("teacher-"+tab.toLowerCase(),()=>page.getByRole("button",{name:tab,exact:true}).first().click(),()=>page.getByRole("heading",{name:"Teacher desk",exact:true}).waitFor());
   await capture("teacher-results",async()=>{await page.getByRole("button",{name:"History",exact:true}).first().click();await page.getByRole("button",{name:"Results",exact:true}).first().click()},()=>page.getByRole("heading",{name:/Synthetic science review/}).waitFor());
-  await capture("teacher-editor",()=>page.goto(base+"/classroom?create=1"),()=>page.getByRole("heading",{name:"Smart quiz creator",exact:true}).waitFor());
+  await capture("teacher-editor",()=>page.goto(base+"/classroom?create=1"),()=>page.getByPlaceholder("Name your quiz",{exact:true}).waitFor());
   await capture("classic-quiz-library",()=>page.goto(base+"/quizzes"),()=>page.getByRole("heading",{name:"My quizzes",exact:true}).waitFor());
   await capture("classic-new-quiz",()=>page.goto(base+"/quizzes/new"),()=>page.getByLabel("Quiz title",{exact:true}).waitFor());
   await capture("classic-edit-quiz",()=>page.goto(base+"/quizzes/"+quizId),()=>page.getByLabel("Quiz title",{exact:true}).waitFor());
