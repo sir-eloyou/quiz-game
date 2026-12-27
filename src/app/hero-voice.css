@@ -12,8 +12,6 @@ body .hero-voice-control a{color:var(--quest-teal,#70f9eb);text-decoration:under
 .arena-hero { position:relative; min-width:0; display:flex; flex-direction:column }
 .arena-hero .stage { flex:1 }
 body .arena-hero > .hero-voice-control { margin:0 }
-body .arena-hero .hero-voice-icon { position:absolute; z-index:5; top:12px; right:12px }
-body .arena-hero .hero-voice-icon + .hero-voice-icon { top:64px }
 body .arena-hero .hero-voice-inline:not(:empty) {
   width:calc(100% - 32px); text-align:center; margin:0 16px 16px; background:#14203bed;
   padding:10px 12px; border-radius:12px; color:#fff; font-size:14px;

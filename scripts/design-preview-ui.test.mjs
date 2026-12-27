@@ -7,7 +7,8 @@ try{
   const page=await context.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message));
   const base="http://127.0.0.1:3000";
   await page.goto(base);
-  await page.getByRole("link",{name:/Explore scripture study preview/}).click();
+  await page.getByRole("navigation",{name:"Explore",exact:true}).getByRole("link",{name:"Demos",exact:true}).click();
+  await page.getByRole("link",{name:/^Scripture study preview/}).click();
   await page.getByRole("heading",{name:/Seek wisdom/}).waitFor();
   async function fits(){await page.evaluate(()=>document.fonts.ready);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"horizontal overflow "+width)}
   await fits();
@@ -66,8 +67,8 @@ try{
   await page.screenshot({path:`covenant-ponder-${width}.png`,fullPage:true});
   assert(!await page.evaluate(()=>Object.values(localStorage).some(v=>v.includes("A small practice reflection"))));
   await page.getByRole("link",{name:"Back to Covenant Quest",exact:true}).click();
-  await page.getByRole("link",{name:/Explore scripture study preview/}).waitFor();
-  for(const [title,heading] of [["Scripture Quests","Scripture Quests"],["Verse Mastery","Verse Mastery"],["Ponder & Apply","Ponder & Apply"]]){await page.getByRole("link",{name:new RegExp("^"+title.replace("&","\\&"))}).click();await page.getByRole("heading",{name:heading,exact:true}).waitFor();await fits();await page.getByRole("link",{name:"Back to Covenant Quest",exact:true}).click();}
+  await page.getByRole("navigation",{name:"Explore",exact:true}).getByRole("link",{name:"Demos",exact:true}).waitFor();
+  for(const [title,heading] of [["Scripture Quests","Scripture Quests"],["Verse Mastery","Verse Mastery"],["Ponder & Apply","Ponder & Apply"]]){await page.getByRole("navigation",{name:"Explore",exact:true}).getByRole("link",{name:"Demos",exact:true}).click();await page.getByRole("link",{name:new RegExp("^"+title.replace("&","\\&"))}).click();await page.getByRole("heading",{name:heading,exact:true}).waitFor();await fits();await page.getByRole("link",{name:"Back to Covenant Quest",exact:true}).click();}
   assert.deepEqual(errors,[]);console.log("Trial verified at "+width);
   await context.close();
  }

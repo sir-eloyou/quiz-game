@@ -59,9 +59,12 @@ try {
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('quiz.studio.look.v1')).characterId),'nt-mary-magdalene');
  await page.reload();await page.getByRole('heading',{name:'Mary Magdalene',exact:true}).waitFor();
  await page.goto(origin);
- await page.getByRole('button',{name:'Random move with Mary Magdalene',exact:true}).waitFor();
- await page.getByRole('button',{name:'Old Testament',exact:true}).click();
- await page.getByRole('button',{name:'Random move with Deborah',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Hear Mary Magdalene and see a random move',exact:true}).waitFor();
+ assert.equal(await page.locator('.arena [aria-label="Hero categories"]').count(),0);
+ await page.getByRole('button',{name:'Next hero',exact:true}).click();
+ assert.notEqual(await page.locator('[data-home-hero]').getAttribute('data-home-hero'),'nt-mary-magdalene');
+ await page.getByRole('button',{name:'Previous hero',exact:true}).click();
+ await page.getByRole('button',{name:'Hear Mary Magdalene and see a random move',exact:true}).waitFor();
  await page.goto(origin+'/join?hero=nt-peter');
  await page.getByRole('button',{name:'Character Peter',exact:true}).waitFor();
  await page.getByRole('button',{name:'Classic',exact:true}).click();await page.getByRole('button',{name:'Character Fox',exact:true}).waitFor();
@@ -86,7 +89,7 @@ try {
  await legacy.goto(origin+'/heroes');
  await legacy.getByRole('heading',{name:'Fox',exact:true}).waitFor();
  assert.equal(await legacy.locator('.studio-grid').getByRole('img',{name:'Fox',exact:true}).count(),1);
- await legacy.goto(origin);await legacy.getByRole('button',{name:'Random move with Fox',exact:true}).waitFor();
+ await legacy.goto(origin);await legacy.getByRole('button',{name:'Hear Fox and see a random move',exact:true}).waitFor();
  console.log('PASS saved Classic Fox is restored and Classic remains selectable');
  await page.close();await legacy.close();
 } finally {await browser.close()}
