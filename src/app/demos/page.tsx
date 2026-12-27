@@ -39,9 +39,10 @@ const study:DemoLink[]=[
 {title:"Ponder & Apply",description:"Read a passage and reflect privately. Your reflection is not stored or submitted.",href:"/design-preview?track=ponder",tag:"Private trial",accent:"#ff9db3",icon:icons.ponder},
 ];
 function DemoCard({item}:{item:DemoLink}){
- return <Link href={item.href} className={styles.card} style={{"--demo-accent":item.accent} as React.CSSProperties}>
+ const descriptionId="demo-"+item.href.replace(/[^a-z0-9]+/gi,"-");
+ return <Link href={item.href} aria-label={item.title+" · "+item.tag} aria-describedby={descriptionId} className={styles.card} style={{"--demo-accent":item.accent} as React.CSSProperties}>
    <div className={styles.cardIconRow}><span className={styles.icon}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={item.icon}/></svg></span><span className={styles.tag}>{item.tag}</span></div>
-   <strong className={styles.cardTitle}>{item.title}</strong><span className={styles.description}>{item.description}</span><span className={styles.action}>Open demo</span>
+   <strong className={styles.cardTitle}>{item.title}</strong><span className={styles.description} id={descriptionId}>{item.description}</span><span className={styles.action}>Open demo</span>
  </Link>;
 }
 export default function Demos(){
