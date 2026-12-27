@@ -195,7 +195,7 @@ const SPECS = [
   ["sun", "#ffd84d", "#e35829", "#ffbe92", "#38aba4"],
 ].map(([id, defaultColor, hair, skin, iris]) => ({id, defaultColor, hair, skin, iris}));
 
-function sculptFace(head,skin,iris,ink,shine,blush) {
+function sculptFace(head,skin,iris,ink,shine,blush,softFace=0) {
   function group(parent,name){
     const g=new THREE.Group();g.name=name;parent.add(g);return g;
   }
@@ -215,18 +215,19 @@ function sculptFace(head,skin,iris,ink,shine,blush) {
     for(let j=0;j<pos.count;j++){
       const x=pos.getX(j),y=pos.getY(j),z=pos.getZ(j);
       const lower=Math.max(0,-y-.23)/.77;
-      pos.setXYZ(j,x*(1+taper*lower**1.6+square*lower**3),y*(1+square*.17*(1-lower)*lower),z);
+      const cheek=softFace*.045*Math.max(0,1-Math.abs(y+.18)/.42);
+      pos.setXYZ(j,x*(1+(taper-softFace*.13)*lower**1.6+square*(1-softFace*.65)*lower**3+cheek),y*(1+square*.17*(1-lower)*lower*(1-softFace*.65)),z);
     }
     geo.computeVertexNormals();
     const normals=geo.attributes.normal;
     for(let n=0;n<normals.count;n++)if(!normals.getX(n)&&!normals.getY(n)&&!normals.getZ(n))normals.setXYZ(n,0,Math.sign(pos.getY(n)),0);
-    ell(face,skin,[0,.15,.29],[w,h,.395],null,geo);
+    ell(face,skin,[0,.15,.29],[w*(1-softFace*.035),h*(1+softFace*.025),.395],null,geo);
     const eye=group(eyes,"Eye_"+i),pupil=group(eyes,"Iris_"+i),brow=group(head,"Brow_"+i);
     const [rx,ry,tilt]=eyeStyles[i];
     for(const s of [-1,1]){
       const rim=group(eye,'Lid'+i+(s<0?'L':'R'));
       rim.position.set(.207*s,0,.661);
-      rim.rotation.set(0,s*.34,s*tilt);
+      rim.rotation.set(0,s*.34,s*tilt*(1-softFace*.38));
       ell(rim,ink,[0,.006,0],[rx+.012,ry+.014,.031]);
       ell(rim,shine,[0,-.006,.012],[rx,ry,.03]);
       if(i!==3)ell(rim,ink,[s*rx*.87,ry*.59,0],[.067,.014,.016],[0,0,s*.5]);
@@ -242,7 +243,8 @@ function sculptFace(head,skin,iris,ink,shine,blush) {
       }else ell(globe,shine,[-.023,.04,.042],[.024,.029,.01]);
       ell(globe,shine,[.026,-.047,.037],[.011,.013,.008]);
       const [inside,mid,outside]=[[.26,.294,.273],[.254,.326,.291],[.223,.285,.317],[.314,.291,.244],[.267,.267,.268]][i];
-      line(brow,ink,[[s*.095,inside,.709],[s*.21,mid,.699],[s*.335,outside,.627]],i===2?.023:.014);
+      const smooth=t=>t*(1-softFace*.32)+.27*softFace*.32;
+      line(brow,ink,[[s*.095,smooth(inside),.709],[s*.21,smooth(mid)+softFace*.012,.699],[s*.335,smooth(outside),.627]],(i===2?.023:.014)*(1-softFace*.26));
       ell(face,blush,[s*.319,-.025,.581],[.059,.019,.014],[0,s*.53,0]);
     }
     const mouth=group(smile,"Mouth_"+i);
@@ -256,7 +258,7 @@ function sculptFace(head,skin,iris,ink,shine,blush) {
   }
   for(let i=0;i<4;i++){
     const nose=group(head,"Nose_"+i);
-    ell(nose,skin,[0,.002,.666],[i===1?.022:.036,i===3?.078:.034,i===1?.068:.04]);
+    ell(nose,skin,[0,.002,.666],[(i===1?.022:.036)*(1-softFace*.15),(i===3?.078:.034)*(1-softFace*.15),i===1?.068:.04]);
     ell(nose,shade,[.006,-.016,.699],[i===3?.027:.016,.009,.009],[0,0,i===1?.52:0]);
     if(i===2) for(const s of [-1,1]) for(let j=0;j<3;j++)
       ell(nose,shade,[s*(.227+j*.039),-.036+.018*(j%2),.649-j*.018],[.011,.011,.011]);
@@ -601,7 +603,7 @@ async function main() {
     // Put the feet on the ground plane.
     r.root.position.y = -0.03;
 
-    const glb = await exporter.parseAsync(r.root, { binary: true, animations: scripture ? scriptureClips(clips) : clips, onlyVisible: true });
+    const glb = await exporter.parseAsync(r.root, { binary: true, animations: scripture ? scriptureClips(clips,spec) : clips, onlyVisible: true });
     const file = path.join(OUT_DIR, `${spec.id}.glb`);
     fs.writeFileSync(file, Buffer.from(glb));
     console.log(`${spec.id}.glb: ${(glb.byteLength / 1024).toFixed(1)} KB`);

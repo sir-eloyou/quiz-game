@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { CharacterAvatar } from "@/components/CharacterAvatar";
+import { RaceHero } from "@/components/RaceHero";
 import { DEFAULT_LOOK } from "@/lib/characters";
 import type { State, Row } from "./model";
 import { teams } from "./teams";
@@ -120,13 +120,11 @@ export function ArenaStage({ s }: { s: State }) {
       <div className="pull-field">
         {sides.map((side, i) => (
           <div className="pull-side" key={i} style={{ color: teams[i].color }}>
-            <CharacterAvatar
-              {...(side[0]?.look ?? {
-                ...DEFAULT_LOOK,
-                color: i ? "teal" : "red",
-              })}
+            <RaceHero
+              look={side[0]?.look ?? { ...DEFAULT_LOOK, color: i ? "teal" : "red" }}
+              rank={i}
               size={84}
-              clip={
+              celebrate={
                 done && diff !== 0 && lead === i
                   ? "Win"
                   : reveal && side.some((p) => p.last?.correct)

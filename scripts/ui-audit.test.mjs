@@ -5,7 +5,7 @@ const report=[], browser=await chromium.launch({args:["--no-sandbox"]});
 const widths=[320,375,768,1024,1440], sizes=new Set([375,1440]);
 await fs.mkdir("ui-audit",{recursive:true});
 const pages=[
- ["home","/"],["join","/join?hero=ot-david"],["heroes","/heroes"],["login","/login"],
+ ["home","/"],["study-preview","/design-preview"],["join","/join?hero=ot-david"],["heroes","/heroes"],["login","/login"],
  ["student-signin","/student"],["student-progress-demo","/student?demo=1"],
  ["classroom-demo-lobby","/demo"],["quiz-creator-demo","/demo/creator"],
  ["class-cards-demo","/demo/classes"],["analytics-demo","/demo/analytics"],["local-mode-selection","/demo/local-play"],

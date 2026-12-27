@@ -1,0 +1,19 @@
+/* Local hero speech is a caption panel, never a face-obscuring overlay. */
+body .hero-voice-panel{display:grid;gap:8px;text-align:left;padding:12px;margin:12px 0;border:1px solid var(--quest-line,#52617c);background:var(--quest-panel,#1b233a);border-radius:14px;min-width:0;color:var(--quest-muted,#c1cce1);font:650 14px/1.45 var(--font-sans)}
+body .arena-voice-panel{grid-column:1/-1;margin:0 22px 16px;width:auto;min-width:0}
+body .arena-voice-panel .hero-voice-panel{margin:0;grid-template-columns:minmax(145px,.62fr) minmax(0,2fr) auto;align-items:center;gap:12px}
+body .hero-voice-panel .hero-voice-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-wrap:wrap}
+body .hero-voice-panel .hero-voice-title{display:inline-flex;align-items:center;gap:7px;color:var(--quest-ink,#fff);font-weight:900}
+body .hero-voice-panel .hero-voice-title svg{flex:none;color:var(--quest-teal,#70f9eb)}
+body .hero-voice-panel button{min-height:44px;min-width:44px;border:1px solid var(--quest-line,#657399);border-radius:10px;background:var(--color-stage-900);color:var(--quest-ink,#fff);font:800 13px/1.25 var(--font-sans);padding:8px 10px;white-space:normal;text-align:center;box-shadow:none}
+body .hero-voice-panel button[aria-pressed=true]{border-color:var(--color-sun-400);color:var(--color-sun-400);background:var(--color-stage-900);box-shadow:none}
+body .hero-voice-panel .hero-voice-play{display:flex;justify-content:center;align-items:center;gap:7px;background:var(--color-sun-400);color:var(--quest-bg,#101426);border-color:var(--color-sun-400);box-shadow:none}
+body .hero-voice-panel .hero-voice-message{min-width:0;overflow-wrap:break-word}
+body .hero-voice-panel p{margin:0;color:var(--quest-muted,#c1cce1);font-size:14px}
+body .hero-voice-panel .hero-voice-line{color:var(--quest-ink,#fff);font-weight:850;font-size:16px;line-height:1.4}
+body .hero-voice-panel .hero-voice-source{font-size:12px;margin-top:4px}
+body .hero-voice-panel .hero-voice-source a{color:var(--quest-teal,#70f9eb);text-decoration:underline;text-underline-offset:3px}
+body .hero-voice-panel small{font-size:12px;color:var(--quest-muted,#c1cce1);display:block;margin-top:5px}
+@media(max-width:900px){body .arena-voice-panel .hero-voice-panel{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media(max-width:540px){body .arena-voice-panel{margin:0 12px 12px}}
+@media print{body .hero-voice-panel{display:none!important}}

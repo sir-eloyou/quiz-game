@@ -80,6 +80,7 @@ export function useQuizSounds() {
     try {
       localStorage.setItem("quiz-sound", on.current ? "on" : "off");
     } catch {}
+    window.dispatchEvent(new CustomEvent("quiz-audio-settings",{detail:{effects:on.current}}));
     if (on.current) void play("correct");
     else stopEffects();
   }, [play]);
