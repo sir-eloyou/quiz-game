@@ -120,9 +120,11 @@ function CharacterRig({
 function CameraSetup({
   distance,
   close,
+  podiumFrame,
 }: {
   distance: number;
   close: boolean;
+  podiumFrame:boolean;
 }) {
   const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
   const aspect = useThree(
@@ -131,7 +133,7 @@ function CameraSetup({
   const target = close
     ? Math.max(2.12, 1.75 / aspect)
     : Math.max(distance, 4.08 / aspect);
-  const height = close ? 1.925 : distance > 5.2 ? 1.43 : 1.237;
+  const height = close ? 1.925 : podiumFrame ? 1.31 : distance > 5.2 ? 1.43 : 1.237;
   const first = useRef(true);
   const motion = useMemo(
     () => window.matchMedia("(prefers-reduced-motion: reduce)"),
@@ -164,6 +166,7 @@ export default function Character3D({
   size,
   close = false,
   fill = false,
+  podiumFrame = false,
   onReady,
 }: {
   characterId: string;
@@ -180,6 +183,7 @@ export default function Character3D({
   size?: number;
   close?: boolean;
   fill?: boolean;
+  podiumFrame?: boolean;
   onReady?: (id: CharacterId) => void;
 }) {
   const containerStyle: React.CSSProperties = fill
@@ -205,7 +209,8 @@ export default function Character3D({
       >
         <CameraSetup
           close={close && clip === "Idle"}
-          distance={clip === "Idle" ? 4.95 : clip === "Backflip" ? 6.5 : 5.95}
+          podiumFrame={podiumFrame}
+          distance={podiumFrame && clip!=="Backflip" ? 4.95 : clip === "Idle" ? 4.95 : clip === "Backflip" ? 6.5 : 5.95}
         />
         <hemisphereLight args={["#fff5ef", "#af9fd4", 1.55]} />
         <directionalLight position={[-3, 4, 5]} intensity={1.85} />

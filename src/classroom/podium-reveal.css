@@ -44,3 +44,28 @@
 @media(prefers-reduced-motion:reduce){.podium-cinema .podium-confetti{display:none}.direct-podium-pop{animation:none!important}}
 .podium-reveal .reveal-podium:not(.modal-podium) [data-rank="1"] .podium-hero-space{height:165px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}
 .podium-reveal .reveal-podium:not(.modal-podium) .podium-trophy{width:48px;height:48px;filter:drop-shadow(0 0 10px #ffd86688)}
+
+.podium-cinema.direct-cinema{background:radial-gradient(ellipse at 50% 36%,#35486b 0,#15233e 47%,#081025 100%);isolation:isolate}
+.podium-stadium{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.podium-stadium-svg{width:100%;height:100%;display:block;opacity:.88}
+.stage-winner-glow{opacity:.4;transition:opacity .8s ease}
+.podium-stadium[data-champion=true] .stage-winner-glow{opacity:1}
+.podium-stadium[data-champion=true] .stadium-cheer-arm{animation:stadium-wave .72s ease-in-out 3 alternate both;transform-box:fill-box;transform-origin:bottom center}
+@keyframes stadium-wave{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+.podium-header-actions{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:flex-end;gap:5px;max-width:55%}
+.podium-audio-controls{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px}
+.podium-audio-controls span{max-width:240px;color:#f8edc4;font-size:.8rem}
+.podium-cinema .direct-stage-banner,.podium-cinema .podium-player-name{text-shadow:0 2px 12px #041126}
+.direct-podium .podium-player-name{height:2.1em}
+.direct-podium .podium-pedestal{height:clamp(75px,12vh,120px)}
+.direct-podium [data-rank="1"] .podium-pedestal{height:clamp(100px,15vh,150px)}
+.direct-podium [data-rank="3"] .podium-pedestal{height:clamp(58px,9vh,95px)}
+@media(max-width:620px){.podium-cinema-header{flex-wrap:wrap}.podium-header-actions{max-width:100%;justify-content:flex-start}.podium-audio-controls{justify-content:flex-start}.podium-stadium-svg{opacity:.72}}
+@media(prefers-reduced-motion:reduce){.stage-winner-glow{transition:none}.stadium-cheer-arm{animation:none!important}}
+
+.stadium-rank-spotlight{opacity:0;transition:opacity .65s ease}
+.stadium-rank-spotlight[data-revealed=true]{opacity:.5}
+.stadium-rank-spotlight[data-active=true]{opacity:1}
+.podium-stadium[data-champion=true] .stadium-rank-spotlight[data-revealed=true]{opacity:.85}
+.podium-stadium[data-champion=true] .stadium-rank-spotlight[data-rank="1"]{opacity:1}
+@media(prefers-reduced-motion:reduce){.stadium-rank-spotlight{transition:none}}

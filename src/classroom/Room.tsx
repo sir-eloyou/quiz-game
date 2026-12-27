@@ -715,7 +715,7 @@ export default function Room({
           </h1>
           {mine && <a href={"/student?code=" + code}>View my quiz history →</a>}
           {s.profile && <Progress profile={s.profile} />}
-          <PodiumReveal players={list} animate={s.host&&!student} onChampion={()=>void play("applause")} onStart={()=>setPodiumDone(false)} onComplete={()=>setPodiumDone(true)}/>
+          <PodiumReveal players={list} animate={s.host&&!student} onChampion={()=>play("applause")} effectsEnabled={enabled} onToggleEffects={toggle} onStart={()=>setPodiumDone(false)} onComplete={()=>setPodiumDone(true)}/>
           {mine && (
             <h2>
               You finished #{index + 1} · {mine.score} points

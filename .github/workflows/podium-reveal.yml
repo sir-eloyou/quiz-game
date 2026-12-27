@@ -8,6 +8,11 @@ on:
       - 'src/lib/podiumReveal.ts'
       - 'src/lib/sounds.ts'
       - 'scripts/podium-reveal*'
+      - 'src/components/Character3D.tsx'
+      - 'src/components/CharacterAvatar.tsx'
+      - 'src/classroom/StadiumBackdrop.tsx'
+      - 'src/lib/crowdApplause.ts'
+      - 'scripts/stadium-*'
       - '.github/workflows/podium-reveal.yml'
   workflow_dispatch:
 jobs:
@@ -20,7 +25,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm install --no-audit --no-fund
-      - run: node --test scripts/podium-reveal.test.mjs
+      - run: node --test scripts/podium-reveal.test.mjs scripts/stadium-applause.test.mjs
       - run: npm run typecheck
       - run: npm run build
       - run: npm install --no-save --ignore-scripts playwright
@@ -29,6 +34,7 @@ jobs:
           npm run start -- --hostname 127.0.0.1 > /tmp/quiz-podium.log 2>&1 &
           for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
           node scripts/podium-reveal.browser.mjs
+          node scripts/stadium-modes.browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
