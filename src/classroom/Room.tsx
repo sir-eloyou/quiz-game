@@ -26,6 +26,8 @@ import "./rank-movement.css";
 import {PodiumReveal,prewarmPodium} from "./PodiumReveal";
 import {LeaderboardCeremony} from "./LeaderboardCeremony";
 import {ceremonyKey,nextCeremonyGate,holdAdvance,type CeremonyGate} from "@/lib/leaderboardCeremony";
+import {nextRoundReview,reviewWait,type RoundReviewGate} from "@/lib/roundReview";
+import "./round-review.css";
 function Count({ from, to }: { from: number; to: number }) {
   const [n, set] = useState(from);
   useEffect(() => {
@@ -48,10 +50,10 @@ function Count({ from, to }: { from: number; to: number }) {
 function rank(board: Row[], key: "score" | "previous") {
   return [...board].sort((a, b) => b[key] - a[key]);
 }
-export function Standings({ s, autoOverview=true }: { s: State; autoOverview?:boolean }) {
+export function Standings({ s, autoOverview=true, settled=false }: { s: State; autoOverview?:boolean;settled?:boolean }) {
   const [limit, setLimit] = useState(5);
   const [overview, setOverview] = useState(false);
-  const [highlight, setHighlight] = useState(s.phase!=="finished");
+  const [highlight, setHighlight] = useState(s.phase!=="finished"&&!settled);
   const manual = useRef(false);
   const autoPlayed = useRef(false);
   const list = rank(s.board, "score");
@@ -109,7 +111,7 @@ export function Standings({ s, autoOverview=true }: { s: State; autoOverview?:bo
                 <small><TeamLabel team={p.team}/>{p.streak >= 3 ? "🔥 " + p.streak : ""}</small>
                 {gain > 0 && <span className="rank-rise" aria-label={"Up " + gain + " places, from rank " + (former + 1) + " to " + (i + 1)}>↑ {gain} <span>places</span></span>}
               </div>
-              <div className="rank-points"><Count from={winner?p.score:p.previous || 0} to={p.score} />{!!p.last?.points && !compact && <small className="gold">+{p.last.points}</small>}</div>
+              <div className="rank-points"><Count from={winner||settled?p.score:p.previous || 0} to={p.score} />{!!p.last?.points && !compact && <small className="gold">+{p.last.points}</small>}</div>
             </div>
           );
         })}
@@ -154,21 +156,26 @@ export default function Room({
   const [cinematic,setCinematic]=useState(true);
   const cinematicRef=useRef(true);
   const gate=useRef<CeremonyGate|null>(null);
+  const review=useRef<RoundReviewGate|null>(null);
   const [ceremony,setCeremony]=useState<{key:string;board:Row[];round:number}|null>(null);
   useEffect(()=>{try{const enabled=localStorage.getItem("quiz-cinematic-ranks")!=="off";cinematicRef.current=enabled;setCinematic(enabled);}catch{}},[]);
   function stateCeremonyKey(next:State){return ceremonyKey(next.idx,next.phase,next.host&&!student&&!next.q?.skipped,next.board.length);}
+  function stateReviewKey(next:State){return next.host&&!student&&next.phase==="reveal"?"review:"+next.idx:null;}
   function acceptState(next:State){
     const k=stateCeremonyKey(next),prior=gate.current;
     gate.current=nextCeremonyGate(prior,k,cinematicRef.current);
+    review.current=nextRoundReview(review.current,stateReviewKey(next),!holdAdvance(gate.current,k),performance.now());
     if(k&&prior?.key!==k&&!gate.current?.complete)setCeremony({key:k,board:next.board.slice(),round:next.idx+1});
     else if(!k&&prior)setCeremony(null);
     set(next);
   }
-  function completeCeremony(k:string,action:"manual"|"auto"|"return"="return"){
+  function completeCeremony(k:string){
     if(gate.current?.key!==k||gate.current.complete)return;
     gate.current={key:k,complete:true};
+    if(s&&stateCeremonyKey(s)===k)review.current=nextRoundReview(review.current,stateReviewKey(s),true,performance.now());
     setCeremony(null);
-    if(action==="manual")void act();else refresh.current();
+    // Return to the confirmed question and leaderboard; never advance from the cinematic dialog.
+    refresh.current();
   }
   function toggleCinematic(){
     const enabled=!cinematicRef.current;cinematicRef.current=enabled;setCinematic(enabled);
@@ -285,7 +292,7 @@ export default function Room({
         warn("");
         // Only live authenticated hosts drive auto-next. The server repeats all
         // eligibility, time and stale-phase checks under the room row lock.
-        if (!student && state.host && state.autoNext && state.autoReady && !manualInFlight.current && !autoTickInFlight.current && !holdAdvance(gate.current,stateCeremonyKey(state))) {
+        if (!student && state.host && state.autoNext && state.autoReady && !manualInFlight.current && !autoTickInFlight.current && !holdAdvance(gate.current,stateCeremonyKey(state)) && reviewWait(review.current,stateReviewKey(state),state.autoDelay,performance.now())===0) {
           autoTickInFlight.current=true;
           try{const advanced = await rpc<boolean>("auto_tick", { ...args(), phase: state.phase, idx: state.idx });
           if (advanced) requested = true;}finally{autoTickInFlight.current=false;}
@@ -340,7 +347,7 @@ export default function Room({
     const engine = new Rehearsal(count, teams, racing, undefined, arena);
     simulation.current = engine;
     engine.save();
-    gate.current=null;setCeremony(null);acceptState(engine.read());
+    gate.current=null;review.current=null;setCeremony(null);acceptState(engine.read());
   }
   async function act(
     answer?: string[],
@@ -417,6 +424,8 @@ export default function Room({
     done = s.phase === "finished",
     open = s.phase === "open",
     lobby = s.phase === "lobby";
+  const reviewRound=s.host&&!student&&s.phase==="reveal";
+  const waitForReview=reviewRound&&s.autoNext?reviewWait(review.current,stateReviewKey(s),s.autoDelay,performance.now()):0;
   const teamCount = s.teamCount ?? 0;
   const needsPlayers = list.length < teamCount;
   const index = mine ? list.indexOf(mine) : 0;
@@ -426,12 +435,62 @@ export default function Room({
   for (const p of list)
     for (const v of p.last?.value || [])
       counts.set(v, (counts.get(v) || 0) + 1);
+  const stageTools=s.host && !done && !s.countdown && (
+        <div className="line stage-tools">
+          {open && (
+            <>
+              <button
+                disabled={pending || (!s.paused && left <= 0)}
+                onClick={() => act(undefined, s.paused ? "resume" : "pause")}
+              >
+                {s.paused ? "Resume" : "Pause"}
+              </button>
+              <button disabled={pending} onClick={() => act(undefined, "skip")}>
+                Skip
+              </button>
+            </>
+          )}
+          <button
+            className="primary"
+            disabled={
+              pending || !list.length || s.paused || (lobby && needsPlayers) || holdAdvance(gate.current,stateCeremonyKey(s))
+            }
+            onClick={() => act()}
+          >
+            {lobby
+              ? "Start game"
+              : open
+                ? "Reveal answers"
+                : s.idx === s.total - 1
+                  ? "Show podium"
+                  : "Next question"}{" "}
+            →
+          </button>
+        </div>
+      );
+  const modeResults=<>
+{s.arena && !s.countdown && !lobby && (!open || s.host) && (
+        <ArenaStage s={s} />
+      )}
+      {!s.arena && teamCount > 0 && !open && !lobby && (
+        <Battle
+          count={teamCount}
+          players={s.board}
+          phase={s.phase}
+          mine={s.mine}
+        />
+      )}
+      {s.racing && s.phase === "reveal" && (
+        <Circuit key={s.idx} s={s} list={list} />
+      )}
+  </>;
   return (
     <main
       className={
         "desk stack show-room" +
         (wide ? " projector" : "") +
-        (s.host && !lobby && (!open || (s.racing && !s.countdown))
+        (reviewRound?" round-review":"")+
+        (!reviewRound&&s.host && !lobby && (!open || (s.racing && !s.countdown))
           ? " results-stage"
           : "")
       }
@@ -485,56 +544,12 @@ export default function Room({
               {[5,8,12].map(n => <option key={n} value={n}>{n} seconds</option>)}
             </select></label>}
           </div>
-          <small>{!s.autoNext ? "Manual host controls remain the default." : s.paused ? "Auto Next paused with the timer." : lobby ? "Start game manually. Auto Next works once questions begin." : s.countdown ? "Waiting for countdown." : open ? "Reveal after all joined players answer or time expires." : "Results reading time: " + Math.max(0, s.autoWait ?? 0) + "s. You can switch to manual or advance now."} Keep this host room open; guests cannot advance.</small>
+          <small>{!s.autoNext ? "Manual host controls remain the default." : s.paused ? "Auto Next paused with the timer." : lobby ? "Start game manually. Auto Next works once questions begin." : s.countdown ? "Waiting for countdown." : open ? "Reveal after all joined players answer or time expires." : "Results reading time: " + (Number.isFinite(waitForReview)?Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"after leaderboard presentation") + ". You can switch to manual or advance now."} Keep this host room open; guests cannot advance.</small>
         </div>
       )}
-      {s.host && !done && !s.countdown && (
-        <div className="line stage-tools">
-          {open && (
-            <>
-              <button
-                disabled={pending || (!s.paused && left <= 0)}
-                onClick={() => act(undefined, s.paused ? "resume" : "pause")}
-              >
-                {s.paused ? "Resume" : "Pause"}
-              </button>
-              <button disabled={pending} onClick={() => act(undefined, "skip")}>
-                Skip
-              </button>
-            </>
-          )}
-          <button
-            className="primary"
-            disabled={
-              pending || !list.length || s.paused || (lobby && needsPlayers) || holdAdvance(gate.current,stateCeremonyKey(s))
-            }
-            onClick={() => act()}
-          >
-            {lobby
-              ? "Start game"
-              : open
-                ? "Reveal answers"
-                : s.idx === s.total - 1
-                  ? "Show podium"
-                  : "Next question"}{" "}
-            →
-          </button>
-        </div>
-      )}
-      {s.arena && !s.countdown && !lobby && (!open || s.host) && (
-        <ArenaStage s={s} />
-      )}
-      {!s.arena && teamCount > 0 && !open && !lobby && (
-        <Battle
-          count={teamCount}
-          players={s.board}
-          phase={s.phase}
-          mine={s.mine}
-        />
-      )}
-      {s.racing && s.phase === "reveal" && (
-        <Circuit key={s.idx} s={s} list={list} />
-      )}
+      {reviewRound&&<div className="round-review-banner"><div><small>ROUND {s.idx+1} · REVIEW RESULTS</small><h2>Review before continuing</h2><p>See the question, answer breakdown and updated leaderboard below.</p></div><strong>{s.autoNext?(Number.isFinite(waitForReview)?"Auto Next in "+Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"Auto Next waits for the review"):"Manual · Next when ready"}</strong></div>}
+      {!reviewRound&&stageTools}
+      {!reviewRound&&modeResults}
       {s.countdown ? (
         <div className="count-in center sheet" role="status">
           <p>Get ready</p>
@@ -734,7 +749,7 @@ export default function Room({
           )}
         </section>
       ) : (
-        <section className="sheet stack">
+        <section className={"sheet stack"+(reviewRound?" round-question":"")} aria-label={reviewRound?"Question results":undefined}>
           <div className="line">
             <b>
               {s.idx + 1} / {s.total} · {q.kind}
@@ -923,10 +938,12 @@ export default function Room({
       {s.host && open && !s.countdown && s.racing && (
         <Circuit key={"grid" + s.idx} s={s} list={list} />
       )}
-      {ceremony&&s.host&&!student&&s.phase==="reveal"&&ceremony.key===stateCeremonyKey(s)&&<LeaderboardCeremony key={ceremony.key} board={ceremony.board} round={ceremony.round} autoReady={!!s.autoNext&&!!s.autoReady&&!s.paused} autoWait={s.autoNext&&!s.paused?s.autoWait??0:null} nextLabel={s.idx===s.total-1?"Show podium":"Next question"} onComplete={action=>completeCeremony(ceremony.key,action)}/>}
-      {!lobby && !open && (!s.racing || done) && (!done || !s.host || podiumDone) && (
-        <Standings key={s.idx + "-" + s.phase} s={s} autoOverview={!cinematic} />
+      {ceremony&&s.host&&!student&&s.phase==="reveal"&&ceremony.key===stateCeremonyKey(s)&&<LeaderboardCeremony key={ceremony.key} board={ceremony.board} round={ceremony.round} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>}
+      {!lobby && !open && (!s.racing || done || reviewRound) && (!done || !s.host || podiumDone) && (
+        <Standings key={s.idx + "-" + s.phase} s={s} autoOverview={!cinematic&&!reviewRound} settled={reviewRound} />
       )}
+      {reviewRound&&modeResults}
+      {reviewRound&&stageTools}
     </main>
   );
 }
