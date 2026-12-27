@@ -201,11 +201,7 @@ export function CharacterPicker({
               onClick={() => setCharacter(c.id)}
               aria-pressed={selected}
               aria-label={`Character ${c.name}`}
-              className={`flex min-h-[4.5rem] touch-manipulation flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-1 py-2 transition active:scale-95 ${
-                selected
-                  ? "border-sun-400 bg-sun-400/15"
-                  : "border-white/10 bg-white/5 hover:border-white/25 hover:bg-white/10"
-              }`}
+              className="hero-tile flex touch-manipulation flex-col items-center justify-center gap-0.5"
             >
               <CharacterPicture
                 characterId={c.id}
