@@ -21,6 +21,8 @@ import {
   type Row,
 } from "./model";
 import { Response, Picture } from "./Question";
+import { rankGains } from "@/lib/rankMovement";
+import "./rank-movement.css";
 function Count({ from, to }: { from: number; to: number }) {
   const [n, set] = useState(from);
   useEffect(() => {
@@ -43,105 +45,71 @@ function Count({ from, to }: { from: number; to: number }) {
 function rank(board: Row[], key: "score" | "previous") {
   return [...board].sort((a, b) => b[key] - a[key]);
 }
-function Standings({ s }: { s: State }) {
-  const [limit, set] = useState(5);
-  const [shifted, shift] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => shift(true), 180);
-    return () => clearTimeout(t);
-  }, []);
-  const list = rank(s.board, "score"),
-    old = rank(s.board, "previous");
-  const gain = (p: Row) => old.indexOf(p) - list.indexOf(p);
-  const mover = list.slice().sort((a, b) => gain(b) - gain(a))[0];
+export function Standings({ s }: { s: State }) {
+  const [limit, setLimit] = useState(5);
+  const [overview, setOverview] = useState(false);
+  const [highlight, setHighlight] = useState(true);
+  const manual = useRef(false);
+  const autoPlayed = useRef(false);
+  const list = rank(s.board, "score");
+  const old = rank(s.board, "previous");
+  const previous = new Map(old.map((p, i) => [p.id, i]));
+  const gains = rankGains(list, old, (p) => p.previous);
+  const mover = list.reduce<Row | undefined>((best, p) => (gains.get(p.id) || 0) > (best ? gains.get(best.id) || 0 : 0) ? p : best, undefined);
+  const significant = !!mover && (gains.get(mover.id) || 0) >= 3;
   const peak = Math.max(1, list[0]?.score || 1);
   const winner = s.phase === "finished";
+  useEffect(() => {
+    const hide = setTimeout(() => setHighlight(false), 3200);
+    return () => clearTimeout(hide);
+  }, []);
+  useEffect(() => {
+    if (!s.host || winner || !significant || list.length <= 5 || manual.current || autoPlayed.current) { setOverview(false); return; }
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    if (media.matches || !matchMedia("(min-width: 760px)").matches) return;
+    const show = setTimeout(() => { if (!manual.current && !media.matches) { autoPlayed.current = true; setOverview(true); } }, 1100);
+    const restore = setTimeout(() => setOverview(false), 4600);
+    return () => { clearTimeout(show); clearTimeout(restore); };
+  }, [s.host, winner, significant, list.length]);
+  const displayed = overview ? 9999 : limit;
+  const compact = displayed === 9999 && list.length > 5;
   return (
-    <section className="sheet stack">
-      <div className="line">
+    <section className="sheet stack rank-standings" aria-label={winner ? "Final standings" : "Leaderboard"}>
+      <div className="line rank-heading">
         <h2>{winner ? "Final standings" : "Leaderboard"}</h2>
         {[5, 10, 9999].map((n) => (
-          <button key={n} aria-pressed={limit === n} onClick={() => set(n)}>
+          <button key={n} aria-pressed={displayed === n} onClick={() => { manual.current = true; setOverview(false); setLimit(n); }}>
             {n === 9999 ? "Everyone" : "Top " + n}
           </button>
         ))}
       </div>
-      {mover && gain(mover) > 0 && (
-        <b className="gold">
-          ↑ {mover.name} climbed {gain(mover)} places!
-        </b>
+      {mover && (
+        <div className="rank-signal" role="status">
+          <strong aria-hidden="true">↑</strong><div><small>Top climber</small><b>{mover.name} climbed {gains.get(mover.id)} {gains.get(mover.id) === 1 ? "place" : "places"}!</b></div>
+        </div>
       )}
-      <div
-        style={{
-          position: "relative",
-          height: Math.min(list.length, limit) * 78,
-        }}
-      >
-        {list.slice(0, limit).map((p, i) => (
-          <div
-            key={p.id}
-            className={"race " + (p.id === s.mine ? "own" : "")}
-            style={{
-              transform:
-                "translateY(" +
-                78 * (shifted ? i : Math.min(old.indexOf(p), limit - 1)) +
-                "px)",
-            }}
-          >
-            <div
-              className="meter"
-              style={{
-                width: (100 * (shifted ? p.score : p.previous)) / peak + "%",
-              }}
-            />
-            <strong>
-              {i === 0 ? (
-                <svg
-                  role="img"
-                  aria-label="Rank 1"
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="#ffda53"
-                >
-                  <path d="M2 6l5 4 5-8 5 8 5-4-3 11H5zM5 19h14v2H5z" />
-                  <path d="m12 10 2 3-2 2-2-2z" fill="#603ab4" />
-                </svg>
-              ) : (
-                i + 1
-              )}
-            </strong>
-            <RaceHero
-              look={p.look}
-              rank={i}
-              celebrate={
-                winner && i < 3
-                  ? "Win"
-                  : gain(p) > 0
-                    ? i % 2
-                      ? "Dance"
-                      : "Top move"
-                    : p.last?.correct
-                      ? "Cheer"
-                      : "Idle"
-              }
-            />
-            <div className="grow truncate">
-              {p.name}
-              <small>
-                <TeamLabel team={p.team} />
-                {gain(p) > 0 ? "↑ " + gain(p) + " " : ""}
-                {p.streak >= 3 ? "🔥 " + p.streak : ""}
-              </small>
+      {overview && <small className="rank-overview-label" role="status">Whole leaderboard overview · returns shortly</small>}
+      <div className="rank-grid" data-overview={compact}>
+        {list.slice(0, displayed).map((p, i) => {
+          const gain = gains.get(p.id) || 0;
+          const former = previous.get(p.id) ?? i;
+          // Animate only within the same visible list; entrants below its cutoff
+          // never stack at the last row. Compact overview is a normal grid.
+          const offset = !compact && former < displayed ? (former - i) * 78 : 0;
+          return (
+            <div key={p.id} className={"race rank-row " + (p.id === s.mine ? "own" : "")} data-rising={gain > 0 && highlight} data-animate={highlight && !compact} style={{ "--rank-offset": offset + "px" } as React.CSSProperties}>
+              <div className="meter" style={{ width: (100 * p.score) / peak + "%" }} />
+              <strong className="rank-number" aria-label={"Rank " + (i + 1)}>{i + 1}</strong>
+              {compact ? <CharacterAvatar {...p.look} size={34} forcePicture /> : <RaceHero look={p.look} rank={i} celebrate={winner && i < 3 ? "Win" : gain > 0 ? "Top move" : p.last?.correct ? "Cheer" : "Idle"} />}
+              <div className="grow rank-name">
+                <b>{p.name}</b>
+                <small><TeamLabel team={p.team}/>{p.streak >= 3 ? "🔥 " + p.streak : ""}</small>
+                {gain > 0 && <span className="rank-rise" aria-label={"Up " + gain + " places, from rank " + (former + 1) + " to " + (i + 1)}>↑ {gain} <span>places</span></span>}
+              </div>
+              <div className="rank-points"><Count from={p.previous || 0} to={p.score} />{!!p.last?.points && !compact && <small className="gold">+{p.last.points}</small>}</div>
             </div>
-            <div>
-              <Count from={p.previous || 0} to={p.score} />
-              {!!p.last?.points && (
-                <small className="gold">+{p.last.points}</small>
-              )}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
