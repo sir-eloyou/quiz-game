@@ -170,3 +170,10 @@
 .local-tug-stage .pull-field {margin-top:8px;}
 .local-tug-stage .hemp {z-index:0;}
 @media(max-width:520px){.pull-side {flex-basis:84px;} .hemp{left:60px;right:60px;}}
+
+/* A confirmed answer cues a brief pull from the existing team sprite. No score changes. */
+@media (prefers-reduced-motion: no-preference){
+ .pull-side[data-pull="true"] > .race-hero{animation:team-pull 1.1s ease-in-out both;--pull-dir:-1;}
+ .pull-side[data-pull="true"][data-side="1"] > .race-hero{--pull-dir:1;}
+ @keyframes team-pull{0%,100%{transform:translateX(0) rotate(0)} 25%,65%{transform:translateX(calc(9px * var(--pull-dir))) rotate(calc(7deg * var(--pull-dir)))} 45%,85%{transform:translateX(calc(4px * var(--pull-dir))) rotate(calc(2deg * var(--pull-dir)))}}
+}
