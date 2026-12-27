@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import {chromium} from "playwright";
 import server,{cookieValue} from "./ui-audit-fixture.mjs";
+const baseline=process.env.GUIDE_BASELINE==="1";
 const base="http://127.0.0.1:3000",mock="http://127.0.0.1:54321",img="https://fixture.invalid/picture.svg";
 const def=(kind,text,options,key=[],image)=>({kind,text,options:options.map((o,i)=>({id:"o"+i,text:typeof o==="string"?o:o[0],match:typeof o==="string"?"":o[1]})),key,seconds:30,points:1000,note:"Synthetic explanation",image});
 const questions=[
@@ -39,18 +40,19 @@ try{
   for(const [i,q] of questions.entries()){
    const slug=q.kind.toLowerCase().replaceAll(/[^a-z]+/g,"-");
    await page.locator(".studio aside button").nth(i).click();
-   const teacher=page.getByRole("region",{name:"How to play "+q.kind,exact:true});
-   await teacher.getByRole("button",{name:"Try a practice example"}).click();
-   await teacher.getByText("Practice only · no score").waitFor();
-   // Teacher and student use the same local, harmless tutorial.
-   await teacher.getByRole("button",{name:"Close practice example"}).click();
+   if(!baseline){
+     const teacher=page.getByRole("region",{name:"How to play "+q.kind,exact:true});
+     await teacher.getByRole("button",{name:"Try a practice example"}).click();await teacher.getByText("Practice only · no score").waitFor();
+     await teacher.getByRole("button",{name:"Close practice example"}).click();
+   }
    await page.getByRole("button",{name:"Student preview",exact:true}).click();
    const modal=page.locator(".overlay .sheet");
-   const student=modal.getByRole("region",{name:"How to play "+q.kind,exact:true});
-   await student.getByRole("button",{name:"Try a practice example"}).click();
-   const practice=student.locator(".qguide-practice");
    const real=modal.getByRole("button",{name:"Submit answer",exact:true});
-   assert(await real.isDisabled(),"practice should not prefill actual question");
+   if(!baseline){
+     const student=modal.getByRole("region",{name:"How to play "+q.kind,exact:true});
+     await student.getByRole("button",{name:"Try a practice example"}).click();
+     const practice=student.locator(".qguide-practice");
+     assert(await real.isDisabled(),"practice should not prefill actual question");
    switch(q.kind){
     case "Multiple choice": await practice.getByRole("button",{name:"Bird",exact:true}).click();break;
     case "True / false": await practice.getByRole("button",{name:"True",exact:true}).click();break;
@@ -68,7 +70,9 @@ try{
    assert(await real.isDisabled(),"practice state leaked into actual question");
    await student.screenshot({path:`question-guide-evidence/${width}-${slug}-practice.png`});
    await student.getByRole("button",{name:"Close practice example"}).click();
-   const choices=modal.getByRole("group",{name:"Answer choices"});
+
+   }
+   const choices=baseline?modal.locator(".choices"):modal.getByRole("group",{name:"Answer choices"});
    switch(q.kind){
     case "Multiple choice": await choices.getByRole("button",{name:"Mercury",exact:true}).click();break;
     case "True / false": await choices.getByRole("button",{name:"True",exact:true}).click();break;
@@ -77,12 +81,12 @@ try{
     case "Puzzle": for(const x of ["10","20","30"])await choices.getByRole("button",{name:x,exact:true}).click();break;
     case "Image quiz": await choices.getByRole("button",{name:"Circle",exact:true}).click();break;
     case "Poll": await choices.getByRole("button",{name:"Math",exact:true}).click();break;
-    case "Matching": await choices.getByLabel("Match Hot").selectOption("Warm");await choices.getByLabel("Match Cold").selectOption("Cool");break;
-    case "Pin image": await modal.getByRole("button",{name:/Select a location/}).press("Enter");break;
+    case "Matching": if(baseline){await choices.locator("select").nth(0).selectOption("Warm");await choices.locator("select").nth(1).selectOption("Cool");}else{await choices.getByLabel("Match Hot").selectOption("Warm");await choices.getByLabel("Match Cold").selectOption("Cool");}break;
+    case "Pin image": if(baseline)await modal.locator(".target").click();else await modal.getByRole("button",{name:/Select a location/}).press("Enter");break;
     case "Word cloud": await modal.getByPlaceholder("Your answer").fill("Curiosity");break;
    }
    assert(!await real.isDisabled(),"real response not ready");
-   await modal.screenshot({path:`question-guide-evidence/${width}-${slug}-answer.png`});
+   await modal.screenshot({path:`question-guide-evidence/${baseline?"before-":""}${width}-${slug}-answer.png`});
    await real.click();await modal.getByText(/Key ·/).waitFor();
    await modal.getByRole("button",{name:"Close preview"}).click();
    results.push({width,kind:q.kind,pass:true});

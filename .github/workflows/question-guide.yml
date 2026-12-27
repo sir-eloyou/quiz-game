@@ -12,11 +12,20 @@ jobs:
   question-guide:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        phase: [before, after]
     env:
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reproduce released UI
+        if: matrix.phase == 'before'
+        run: git checkout 65e1449cca10bef61f5e5bebcb2e5761a039ef7f -- src/classroom/Question.tsx
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -27,9 +36,9 @@ jobs:
       - run: |
           npm run start -- --hostname 127.0.0.1 >/tmp/quiz-guide.log 2>&1 &
           for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
-          node scripts/question-guide.test.mjs
+          GUIDE_BASELINE=${{ matrix.phase == 'before' && '1' || '0' }} node scripts/question-guide.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ten-question-type-ux-screenshots
+          name: ten-question-type-ux-screenshots-${{ matrix.phase }}
           path: question-guide-evidence
