@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import { CharacterPicture } from "./CharacterPicture";
 import { useHeroMove } from "./useHeroMove";
-import type { CharacterLook } from "@/lib/characters";
+import { characterName, type CharacterLook } from "@/lib/characters";
 
 export function RaceHero({
   look,
@@ -75,7 +75,7 @@ export function RaceHero({
       type="button"
       className="race-hero"
       style={{ width: size, height: size }}
-      aria-label={"Random move with " + characterId}
+      aria-label={"Random move with " + characterName(characterId)}
       onClick={perform}
       data-reaction={move === "Idle" ? celebrate : move}
     >

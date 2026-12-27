@@ -1,12 +1,13 @@
 "use client";
 import { useState, useEffect } from "react";
-import { scriptureHero } from "@/lib/scriptureHeroes";
+import { scriptureHero, type HeroCategory } from "@/lib/scriptureHeroes";
+import { HeroCategoryTabs } from "@/components/HeroCategoryTabs";
 import { readLocalLook, saveLocalLook } from "@/lib/localLook";
 import { faceCode, features, presets } from "@/lib/faces";
 import { HeroModel } from "@/components/CharacterPicker";
 import { CharacterPicture } from "@/components/CharacterPicture";
 import {
-  CHARACTERS,
+  scriptureHeroes,
   CHARACTER_COLORS,
   CHARACTER_ITEMS,
   DEFAULT_LOOK,
@@ -46,6 +47,8 @@ export function Studio({
     [pending, busy] = useState(false),
     [error, warn] = useState("");
   const [stored, remember] = useState("");
+  const [category,setCategory]=useState<HeroCategory>(scriptureHero(initial.characterId)?.category??"Old Testament");
+  useEffect(()=>{const next=scriptureHero(look.characterId);if(next)setCategory(next.category)},[look.characterId]);
 
   const code = faceCode(look.characterId, look.face);
   useEffect(() => {
@@ -95,6 +98,7 @@ export function Studio({
         <h2>{name}</h2>
         <p>Tap for a random move</p>
         {scripture && <div><strong>{scripture.trait}</strong><p>Original artistic interpretation · <a href={scripture.source} target="_blank" rel="noreferrer">{scripture.reference}</a></p></div>}
+        {!scripture && <p>Your previously saved hero remains compatible. Choose from the three new categories to switch.</p>}
         {!profile && !save && (
           <button
             className="primary"
@@ -133,10 +137,11 @@ export function Studio({
         </div>
         {tab === "Heroes" ? (
           <div className="stack">
-          {([{name: "Classic & collectible heroes",items: CHARACTERS.filter(c => !scriptureHero(c.id))}, {name:"Book of Mormon heroes",items:CHARACTERS.filter(c => scriptureHero(c.id))}]).map(collection => <div key={collection.name} className="stack">
-          <h3>{collection.name}</h3>
+          <h3>Heroes</h3>
+          <HeroCategoryTabs category={category} onChange={setCategory} />
+          <div className="stack">
           <div className="studio-grid">
-            {collection.items.map((c) => (
+            {scriptureHeroes.filter(c=>scriptureHero(c.id)?.category===category).map((c) => (
               <button
                 key={c.id}
                 aria-pressed={look.characterId === c.id}
@@ -152,11 +157,11 @@ export function Studio({
               >
                 <CharacterPicture characterId={c.id} className="w-11 h-11" />
                 {c.name}
-                {scriptureHero(c.id) && <small>Scripture collection</small>}
+                <small>{scriptureHero(c.id)?.trait}</small>
                 {!owned(c.id) && <small className="gold">● {heroCost}</small>}
               </button>
             ))}
-          </div></div>)}
+          </div></div>
           </div>
         ) : tab === "Face" ? (
           <section className="face-panel stack" aria-label="Face editor">

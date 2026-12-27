@@ -7,7 +7,7 @@ import Link from "next/link";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { CharacterPicker } from "@/components/CharacterPicker";
 import {
-  freeHeroes,
+  scriptureHeroes,
   isCharacterId,
   characterDefaultColor,
   DEFAULT_LOOK,
@@ -34,7 +34,7 @@ export function JoinForm({
   const [nickname, setNickname] = useState("");
   const [changed, mark] = useState(false);
   const [look, setLook] = useState<CharacterLook>(
-    isCharacterId(hero) && freeHeroes.some((c) => c.id === hero)
+    isCharacterId(hero) && scriptureHeroes.some((c) => c.id === hero)
       ? { characterId: hero, color: characterDefaultColor(hero), item: "none" }
       : DEFAULT_LOOK,
   );

@@ -596,7 +596,7 @@ async function main() {
 
   for (const spec of [...SPECS, ...SCRIPTURE_HEROES]) {
     const M = materialsFor(spec);
-    const scripture = spec.id.startsWith("scripture-");
+    const scripture = "hairStyle" in spec;
     const r = scripture ? buildScriptureHero(spec, { mat, ell, add, loft, sculptFace, BOX, CYL, CONE }) : buildHero(M, spec);
     // Put the feet on the ground plane.
     r.root.position.y = -0.03;

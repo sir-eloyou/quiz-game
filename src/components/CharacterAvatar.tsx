@@ -11,6 +11,7 @@ import {
 import dynamic from "next/dynamic";
 import { CharacterPicture } from "@/components/CharacterPicture";
 import {
+  characterName,
   isCharacterId,
   isCharacterColor,
   isCharacterItem,
@@ -100,7 +101,7 @@ export function CharacterAvatar({
   const controls = {
     role: "button",
     tabIndex: 0,
-    "aria-label": "Random move with " + cid,
+    "aria-label": "Random move with " + characterName(cid),
     onClick: perform,
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.key === "Enter" || e.key === " ") {

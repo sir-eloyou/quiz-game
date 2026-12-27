@@ -3,30 +3,32 @@
 import Link from "next/link";
 import { readLocalLook } from "@/lib/localLook";
 import { useEffect, useState } from "react";
-import { CHARACTERS, freeHeroes, type CharacterLook } from "@/lib/characters";
+import { scriptureHeroes, DEFAULT_LOOK, type CharacterLook } from "@/lib/characters";
+import { scriptureHero, type HeroCategory } from "@/lib/scriptureHeroes";
+import { HeroCategoryTabs } from "./HeroCategoryTabs";
 import { HeroModel } from "./CharacterPicker";
 
 export function Arena({ signedIn }: { signedIn: boolean }) {
   const [index, select] = useState(0);
+  const [category,setCategory]=useState<HeroCategory>(scriptureHero(DEFAULT_LOOK.characterId)?.category??"Old Testament");
+  const categoryHeroes=scriptureHeroes.filter(c=>scriptureHero(c.id)?.category===category);
   const [saved, remember] = useState<CharacterLook>();
   useEffect(() => {
     function restore() {
       const look = readLocalLook();
+      const hero=look&&scriptureHero(look.characterId);
       remember(look);
-      select(
-        Math.max(
-          0,
-          CHARACTERS.findIndex((c) => c.id === look?.characterId),
-        ),
-      );
+      const nextCategory=hero?.category??"Old Testament";
+      setCategory(nextCategory);
+      select(Math.max(0,scriptureHeroes.filter(c=>scriptureHero(c.id)?.category===nextCategory).findIndex(c=>c.id===look?.characterId)));
     }
     restore();
     window.addEventListener("pageshow", restore);
     return () => window.removeEventListener("pageshow", restore);
   }, []);
-  const hero = CHARACTERS[index];
+  const hero = categoryHeroes[index]??categoryHeroes[0];
   const cycle = (n: number) =>
-    select((i) => (i + n + CHARACTERS.length) % CHARACTERS.length);
+    select((i) => (i + n + categoryHeroes.length) % categoryHeroes.length);
   return (
     <section className="arena">
       <div className="pitch">
@@ -42,12 +44,11 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
           Pick your hero and race your friends to the podium. Play on your phone
           or host on the big screen.
         </p>
+        <div className="mt-4"><HeroCategoryTabs category={category} onChange={next=>{setCategory(next);select(0)}}/></div>
         <div className="actions">
           <Link
             href={
-              index > 0 && freeHeroes.some((c) => c.id === hero.id)
-                ? `/join?hero=${hero.id}`
-                : "/join"
+              `/join?hero=${hero.id}`
             }
           >
             Join a game <span aria-hidden>→</span>
@@ -68,7 +69,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
             className="inline-block font-bold text-yellow-200 underline underline-offset-4"
             href="/heroes"
           >
-            Hero studio →
+            Explore Heroes →
           </Link>
           <Link
             className="inline-block font-bold text-white underline underline-offset-4"
@@ -107,7 +108,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
           <div aria-live="polite">
             <b>{hero.name}</b>
             <small>
-              {freeHeroes.some((c) => c.id === hero.id) ? "Tap for a move" : "Class unlock"}
+              {category} · Tap for a move
             </small>
           </div>
           <button aria-label="Next hero" onClick={() => cycle(1)}>

@@ -30,6 +30,30 @@ export const CHARACTER_IDS = [
   "scripture-helaman",
   "scripture-captain-moroni",
   "scripture-moroni",
+  "ot-deborah",
+  "ot-ruth",
+  "ot-esther",
+  "ot-hannah",
+  "ot-abigail",
+  "ot-miriam",
+  "ot-moses",
+  "ot-joshua",
+  "ot-samuel",
+  "ot-david",
+  "ot-joseph",
+  "ot-daniel",
+  "nt-mary-magdalene",
+  "nt-martha",
+  "nt-lydia",
+  "nt-priscilla",
+  "nt-phoebe",
+  "nt-tabitha",
+  "nt-peter",
+  "nt-paul",
+  "nt-john",
+  "nt-matthew",
+  "nt-timothy",
+  "nt-barnabas",
 ] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 
@@ -83,8 +107,10 @@ export const CHARACTERS: {
   ...SCRIPTURE_HEROES.map(({ id, name, defaultColor }) => ({ id, name, defaultColor })),
 ];
 export const scriptureHeroes = CHARACTERS.filter((hero) => SCRIPTURE_HEROES.some((s) => s.id === hero.id));
-export const starters = CHARACTERS.slice(0, 8);
-export const freeHeroes = [...starters, ...scriptureHeroes];
+// Keep legacy free IDs for existing profiles and server compatibility; only scripture heroes are selectable.
+export const starters = scriptureHeroes;
+const legacyStarters = CHARACTERS.slice(0, 8);
+export const freeHeroes = [...legacyStarters, ...scriptureHeroes];
 export const heroCost = 30;
 export const hairstyles = ["short", "tails", "buns", "spikes"] as const;
 export const outfits = ["hoodie", "armor", "scarf", "suit"] as const;
@@ -99,9 +125,8 @@ export type CharacterLook = {
 };
 
 export const DEFAULT_LOOK: CharacterLook = {
-  hair: "tails",
-  characterId: "fox",
-  color: "orange",
+  characterId: "ot-deborah",
+  color: "blue",
   item: "none",
 };
 
@@ -145,6 +170,6 @@ export function characterDefaultColor(id: CharacterId): CharacterColorId {
 }
 
 export function characterModelUrl(id: CharacterId): string {
-  return `/characters/${id}.glb?v=7`;
+  return `/characters/${id}.glb?v=${scriptureHeroes.some(hero => hero.id === id) ? 8 : 7}`;
 }
 

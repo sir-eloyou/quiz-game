@@ -12,19 +12,49 @@ export function buildScriptureHero(s, H) {
   const ink=mat("Ink","#32241e"),shine=new T.MeshBasicMaterial({name:"Sparkle",color:0xffffff}),iris=mat("Iris",s.iris),blush=mat("Blush","#af6954");
   const sphere=(p,m,x,y,z,a,b,c,tilt=0)=>ell(p,m,[x,y,z],[a,b,c],[0,0,tilt]);
   const band=(p,m,y,w,d,h)=>ell(p,m,[0,y,0],[w,h,d],null,CYL(24));
-  // A separate dress/robe silhouette rather than fantasy costume or animal ears.
+  // Each original design has a distinct costume silhouette and separate layered geometry.
+  const garment=s.outfitStyle;
+  const short=["work-tunic","field-tunic","travel-vest","courier-vest","work-apron","harbor-apron"].includes(garment);
+  const wide=["mentor-robe","woven-wrap","sky-cloak","garden-apron","sand-wrap"].includes(garment);
+  const hem=short?.77:wide?.43:.55, width=short?.30:wide?.44:.37;
   band(torso,skin,1.56,.106,.106,.25);
-  loft(torso,cloth,[[.48,0,0,.38,.22],[.54,0,0,.38,.225],[.89,0,0,.25,.18],[1.11,0,0,.2,.155],[1.4,0,0,.28,.2],[1.48,0,0,.27,.15],[1.55,0,0,.11,.11]],.055);
-  loft(torso,trim,[[.47,0,0,.382,.227],[.53,0,0,.382,.227]],.055);
+  loft(torso,cloth,[[hem,0,0,width,.22],[hem+.065,0,0,width,.225],[.98,0,0,.25,.18],[1.11,0,0,.205,.155],[1.4,0,0,.28,.2],[1.48,0,0,.27,.15],[1.55,0,0,.11,.11]],.055);
+  loft(torso,trim,[[hem-.01,0,0,width+.002,.227],[hem+.05,0,0,width+.002,.227]],.055);
   band(torso,leather,1.04,.25,.204,.065);
   add(torso,BOX(),metal,[0,1.04,.215],[.077,.049,.026]);
-  // Diagonal woven cloth panel.
+  // Outfit-specific trim and useful gear, never magical or combat weapons.
   const sash=group(torso,"WovenMantle",.03,1.21,.186);
   sash.rotation.z=s.id==="scripture-sariah"?.55:-.54;
+  if(["work-tunic","field-tunic","woven-wrap","sand-wrap","mentor-robe","archive-cloak"].includes(garment)){
   ell(sash,trim,[0,0,0],[.14,.35,.07]);
   ell(sash,linen,[0,0,.035],[.081,.31,.021]);
   for(let k=-2;k<=2;k++)add(sash,BOX(),trim,[0,k*.105,.057],[.145,.016,.014]);
-  if(["scripture-lehi","scripture-king-benjamin","scripture-moroni","scripture-sariah"].includes(s.id)){
+  }
+  const costume=group(torso,"AdventureOutfit");
+  if(garment==="patterned-coat"){
+    const colors=["#ad6253","#ddb969","#658b83","#72678f"];
+    for(let i=0;i<4;i++)loft(costume,mat("CoatStripe"+i,colors[i]),[[.57+i*.19,0,0,.35-i*.025,.235],[.73+i*.19,0,0,.35-i*.025,.235]],.045);
+  }else if(garment.includes("apron")){
+    const a=group(costume,"Apron",0,.98,.205);
+    loft(a,linen,[[-.42,0,.04,.245,.035],[-.33,0,.02,.24,.035],[.13,0,0,.14,.04],[.34,0,-.03,.125,.045]],.04);
+    add(a,BOX(),trim,[0,-.18,.045],[.26,.15,.027]);
+    for(const side of [-1,1])add(costume,BOX(),leather,[side*.12,1.34,.177],[.045,.32,.027],[0,0,side*.2]);
+  } else if(garment.includes("vest")||garment.includes("coat")){
+    for(const side of [-1,1]){
+      loft(costume,leather,[[.89,side*.12,.10,.117,.105],[1.21,side*.13,.125,.10,.09],[1.48,side*.12,.06,.13,.09]],.035);
+      add(costume,BOX(),trim,[side*.10,1.18,.238],[.028,.48,.025]);
+      for(let y=1.05;y<=1.37;y+=.10)sphere(costume,metal,side*.067,y,.26,.018,.018,.014);
+    }
+  } else if(garment.includes("cape")||garment.includes("cloak")){
+    loft(costume,trim,[[hem-.11,0,-.29,.39,.10],[.98,0,-.23,.33,.115],[1.4,0,-.13,.31,.14],[1.49,0,-.05,.22,.15]],.11);
+    for(const side of [-1,1])ell(costume,trim,[side*.24,1.43,.015],[.16,.09,.21]);
+  } else if(garment==="sand-wrap"||garment==="woven-wrap"){
+    add(costume,BOX(),trim,[0,.78,.23],[.45,.065,.035]);
+    for(let i=0;i<5;i++)add(costume,BOX(),linen,[(i-2)*.075,hem+.13,.24],[.034,.12,.022]);
+  } else if(garment==="sky-cloak"){
+    for(const side of [-1,1])sphere(costume,metal,side*.23,1.44,.16,.07,.045,.07);
+  }
+  if(["mentor-robe","woven-wrap","archive-cloak","travel-cloak"].includes(garment)){
     loft(torso,trim,[[.72,0,-.15,.34,.09],[1.05,0,-.16,.32,.12],[1.39,0,-.13,.31,.14],[1.49,0,-.05,.22,.15]],.06);
     for(const side of [-1,1])ell(torso,trim,[side*.225,1.415,.02],[.16,.10,.21],[0,0,side*.4]);
   }
@@ -32,14 +62,15 @@ export function buildScriptureHero(s, H) {
     const suffix=side<0?"L":"R";
     const leg=group(root,"Leg"+suffix,.15*side,.91);
     leg.rotation.z=side*.1;
-    ell(leg,linen,[0,-.33,0],[.105,.29,.1]);
+    ell(leg,short?leather:linen,[0,-.33,0],[.105,.29,.1]);
     ell(leg,skin,[0,-.68,.01],[.077,.19,.09]);
     ell(leg,leather,[0,-.84,.075],[.11,.05,.166]);
     ell(leg,skin,[0,-.79,.105],[.087,.06,.131]);
     for(let i=0;i<2;i++)add(leg,BOX(),leather,[0,-.77+i*.05,.112-i*.045],[.15,.025,.027],[0,0,(i?-.45:.45)]);
     const arm=group(torso,"Arm"+suffix,.255*side,1.415);
     arm.rotation.z=side*.3;
-    ell(arm,cloth,[0,-.10,0],[.113,.19,.122]);
+    const longSleeves=garment.includes("cloak")||garment.includes("coat")||garment==="mentor-robe";
+    ell(arm,cloth,[0,longSleeves?-.16:-.10,0],[.113,longSleeves?.28:.19,.122]);
     band(arm,trim,-.24,.092,.095,.035);
     ell(arm,skin,[0,-.35,.018],[.07,.18,.074]);
     ell(arm,skin,[0,-.53,.057],[.073,.093,.07]);
@@ -50,19 +81,44 @@ export function buildScriptureHero(s, H) {
   sphere(head,hair,0,.24,.10,.57,.51,.49);
   sculptFace(head,skin,iris,ink,shine,blush);
   const Hair=group(head,"ScriptureHair");
-  const long=s.hairStyle==="long-gray"||s.hairStyle==="shoulder"||s.hairStyle==="shawl";
+  const long=["long-gray","shoulder","shawl","side-braid","double-braids","half-up"].includes(s.hairStyle);
   for(const side of [-1,1]){
     sphere(head,skin,side*.49,.08,.25,.078,.10,.075);
     sphere(Hair,hair,side*.46,.23,.37,.103,.20,.12,side*.17);
     if(long||s.hairStyle==="tied-back")sphere(Hair,hair,side*.45,-.07,.06,.13,.37,.145,side*.15);
   }
-  const layers=s.hairStyle==="cropped"?4:7;
+  const layers=["cropped","side-part","headband"].includes(s.hairStyle)?4:7;
   for(let i=0;i<layers;i++){
     const x=(i-(layers-1)/2)*.12,z=.58-x*x*.9;
     const y=.47+(.07*Math.cos(i*1.55));
-    if(s.hairStyle==="wavy")sphere(Hair,hair,x,.61,z-.06,.13,.13,.13);
+    if(["wavy","curly-bob","short-curls"].includes(s.hairStyle))sphere(Hair,hair,x,.61,z-.06,.13,.13,.13);
     else if(s.hairStyle==="short-gray"||s.hairStyle==="cropped")sphere(Hair,hair,x,.59,z-.065,.13,.085,.12,-x);
     else loft(Hair,hair,[[y,x+.04,z,0,0],[y+.04,x+.025,z,.067,.033],[.63,x-.02,z-.08,.09,.06],[.76,x*.63,z-.29,.08,.07],[.78,x*.63,z-.33,0,0]]);
+  }
+  if(["high-bun","low-bun","half-up"].includes(s.hairStyle)){
+    const y=s.hairStyle==="high-bun"?.73:s.hairStyle==="low-bun"?.03:.43;
+    sphere(Hair,hair,0,y,-.42,.25,.21,.22);
+    sphere(Hair,trim,0,y-.14,-.46,.22,.035,.20);
+  }
+  if(["side-braid","double-braids","braided-crown"].includes(s.hairStyle)){
+    const sides=s.hairStyle==="side-braid"?[1]:[-1,1];
+    for(const side of sides)for(let i=0;i<8;i++){
+      const crown=s.hairStyle==="braided-crown";
+      const y=crown?.57+.16*Math.sin(i*Math.PI/7):.33-i*.092;
+      const x=crown?(side*(.49-i*.06)):side*(.49+.025*Math.sin(i*1.5));
+      sphere(Hair,hair,x,y,crown?.07:.31,.09,.075,.085,side*(i%2?.6:-.6));
+      if(i===7&&!crown)sphere(Hair,trim,x,y-.04,.31,.085,.035,.08);
+    }
+  }
+  if(["headband","hood"].includes(s.hairStyle)){
+    const cover=group(head,"TravelHeadwear");
+    if(s.hairStyle==="headband"){
+      add(cover,new T.TorusGeometry(.5,.055,8,36),trim,[0,.43,.04],null,[Math.PI/2,0,0]);
+      sphere(cover,metal,.42,.43,.39,.07,.055,.045);
+    }else{
+      sphere(cover,cloth,0,.40,-.15,.65,.47,.49);
+      for(const side of [-1,1])sphere(cover,trim,side*.49,.10,.19,.12,.32,.20,side*.1);
+    }
   }
   if(s.hairStyle==="tied-back"){
     sphere(Hair,hair,0,.31,-.49,.18,.17,.16);
@@ -81,8 +137,8 @@ export function buildScriptureHero(s, H) {
     loft(beard,hair,[[-.22-length,0,.30,0,0],[-.13-length,0,.38,.14,.09],[-.12,0,.46,.33,.16],[-.02,0,.48,.36,.105]]);
     for(const side of [-1,1])sphere(beard,hair,side*.12,-.043,.63,.115,.033,.045,side*.21);
   }
-  if(s.id==="scripture-captain-moroni"){
-    // Defensive layered armor is text-supported; the exact design is imagined.
+  if(garment==="guard-armor"){
+    // Original fantasy guardian outfit without combat accessories.
     for(const side of [-1,1])ell(torso,leather,[side*.29,1.42,.07],[.17,.10,.19],[0,0,side*.35]);
     for(let y=1.12;y<=1.39;y+=.09)for(let column=-1;column<=1;column++)ell(torso,metal,[column*.104,y,.211],[.074,.042,.032]);
   }
@@ -92,7 +148,7 @@ export function buildScriptureHero(s, H) {
     case "mallet":
       rod(prop,wood,.07,-.03,0,.029,.42);
       add(prop,BOX(),wood,[.07,.19,0],[.27,.13,.12],[0,0,.13]);break;
-    case "liahona":
+    case "liahona":case "compass":
       sphere(prop,metal,0,.08,.012,.145,.145,.145);
       add(prop,new T.TorusGeometry(.15,.011,8,28),leather,[0,.08,.012],null,[0,0,.3]);
       for(let i=0;i<2;i++)add(prop,BOX(),trim,[0,.08,.157],[.14,.018,.012],[0,0,i?1.0:-.57]);break;
@@ -113,9 +169,100 @@ export function buildScriptureHero(s, H) {
       loft(banner,linen,[[-.22,.16,.01,.17,.02],[.08,.16,0,.17,.024],[.11,.16,0,.17,.02]],.12);
       for(let i=0;i<3;i++)add(banner,BOX(),trim,[.15,-.1+i*.065,.031],[.16,.018,.013]);
       break;
-    case "plates":
+    case "plates":case "tablets":
       for(let i=0;i<5;i++)add(prop,BOX(),metal,[0,-.09+i*.038,0],[.29,.028,.19],[0,.09,0]);
       for(const side of [-1,1])add(prop,new T.TorusGeometry(.047,.009,7,16),leather,[-.15,.01,side*.058],null,[0,Math.PI/2,0]);break;
+    case "palm-leaf":
+      rod(prop,wood,.04,.14,0,.018,.42).rotation.z=-.4;
+      for(let i=0;i<5;i++)for(const side of [-1,1])sphere(prop,mat("Palm","#6b9b51"),.04+side*(.10+i*.005),.15+i*.052,.04,.12,.037,.022,side*.62);
+      break;
+    case "grain":
+      for(let i=-2;i<=2;i++){
+        rod(prop,wood,.03+i*.045,.105,0,.012,.34).rotation.z=i*.15;
+        for(let j=0;j<3;j++)sphere(prop,mat("Grain","#d5b363"),.03+i*.045,.22+j*.055,.04,.029,.041,.025,i*.2);
+      }break;
+    case "scepter":
+      rod(prop,metal,.04,.26,0,.028,.64);
+      sphere(prop,metal,.04,.62,0,.071,.07,.071);
+      sphere(prop,trim,.04,.65,.045,.038,.04,.029);break;
+    case "folded-cloth":
+      for(let i=0;i<3;i++)add(prop,BOX(),i%2?trim:linen,[.035,-.06+i*.055,.031],[.27,.046,.19],[0,i*.08,0]);
+      break;
+    case "bread-basket":case "fish-basket":
+      loft(prop,wood,[[-.13,0,0,.12,.075],[.03,0,0,.18,.12],[.09,0,0,.18,.12]],.05);
+      add(prop,new T.TorusGeometry(.16,.02,6,22,Math.PI),wood,[0,.09,0]);
+      for(let i=-1;i<=1;i++)sphere(prop,s.prop==="bread-basket"?mat("Bread","#d1a66b"):mat("Fish","#97b4b4"),i*.085,.07,.04,.063,.046,.07,i*.3);
+      break;
+    case "timbrel":
+      add(prop,new T.TorusGeometry(.13,.025,8,24),wood,[.03,.1,.03]);
+      sphere(prop,linen,.03,.1,.025,.113,.113,.018);
+      for(let i=0;i<6;i++)sphere(prop,metal,.03+.13*Math.cos(i*Math.PI/3),.10+.13*Math.sin(i*Math.PI/3),.035,.022,.022,.013);break;
+    case "straight-staff":
+      rod(prop,wood,.06,.48,0,.026,1.35);break;
+    case "oil-vessel":case "spice-jar":
+      sphere(prop,mat("Clay","#bb8b65"),.02,-.015,0,.14,.16,.12);
+      rod(prop,trim,.02,.14,0,.062,.095);
+      sphere(prop,wood,.02,.19,0,.061,.025,.061);break;
+    case "harp":
+      add(prop,new T.TorusGeometry(.15,.026,8,22,Math.PI*1.45),wood,[.02,.09,0],null,[0,0,-.6]);
+      rod(prop,wood,.13,.02,0,.026,.29).rotation.z=-.54;
+      for(let i=0;i<4;i++)add(prop,BOX(),trim,[-.065+i*.046,.085,0],[.009,.24-i*.03,.01]);break;
+    case "tablet":
+      add(prop,BOX(),wood,[.03,.06,.02],[.25,.29,.045],[0,0,-.10]);
+      for(let i=0;i<3;i++)add(prop,BOX(),trim,[.03,-.02+i*.057,.045],[.15,.012,.01]);break;
+    case "serving-tray":
+      ell(prop,wood,[.03,.025,.02],[.20,.035,.13],null,CYL(24));
+      for(let i=-1;i<=1;i++)sphere(prop,mat("Bread","#d1a66b"),.03+i*.10,.075,.02,.063,.05,.075);break;
+    case "fabric-bolt":
+      rod(prop,mat("PurpleCloth","#8063a3"),.03,.07,0,.10,.33).rotation.z=-.38;
+      rod(prop,linen,.03,.07,.0,.034,.37).rotation.z=-.38;break;
+    case "fishing-net":
+      add(prop,new T.TorusGeometry(.14,.018,7,24),wood,[.03,.09,0]);
+      for(let i=-1;i<=1;i++)for(const side of [-1,1])add(prop,BOX(),linen,[.03+i*.045,.09,.014],[.009,.20,.009],[0,0,side*.6]);break;
+    case "coin-pouch":
+      sphere(prop,leather,.03,-.015,0,.13,.14,.095);
+      band(prop,trim,.10,.075,.064,.04);sphere(prop,metal,.09,.03,.09,.042,.042,.018);break;
+    case "scope":
+      rod(prop,metal,.04,.12,0,.066,.36).rotation.z=-.62;
+      sphere(prop,metal,.15,.27,.02,.085,.07,.085);
+      sphere(prop,mat("Glass","#90c9cf"),.18,.30,.035,.064,.056,.064);break;
+    case "seashell":
+      sphere(prop,linen,.02,.03,0,.15,.105,.09);
+      for(let i=-2;i<=2;i++)sphere(prop,trim,.02+i*.047,.09-i*i*.009,.025,.029,.10,.05,i*.22);break;
+    case "herb-pouch":
+      sphere(prop,leather,.02,-.02,0,.145,.16,.09);
+      band(prop,trim,.10,.1,.065,.035);
+      for(let i=-1;i<=1;i++)sphere(prop,mat("Leaf","#69934b"),.02+i*.065,.18,.04,.048,.13,.025,i*.45);break;
+    case "map":
+      add(prop,BOX(),linen,[.04,.08,.02],[.3,.28,.035],[0,0,.24]);
+      for(let i=0;i<4;i++)add(prop,BOX(),trim,[.015+i*.028,.03+i*.045,.048],[.12,.009,.009],[0,0,(i%2?-.5:.6)]);break;
+    case "lantern":
+      add(prop,BOX(),leather,[.02,-.07,.02],[.23,.045,.19]);
+      add(prop,BOX(),metal,[.02,.17,.02],[.23,.055,.19]);
+      sphere(prop,mat("LanternGlow","#f8d48a"),.02,.05,.02,.085,.10,.065);
+      for(const x of [-.08,.12])for(const z of [-.06,.1])rod(prop,wood,x,.05,z,.018,.21);
+      add(prop,new T.TorusGeometry(.085,.016,7,24,Math.PI),metal,[.02,.22,0]);break;
+    case "spindle":
+      rod(prop,wood,.025,.07,0,.022,.37).rotation.z=-.20;
+      band(prop,trim,.03,.95*.105,.10,.045);sphere(prop,linen,.02,.10,.01,.085,.12,.075);break;
+    case "stone":
+      add(prop,new T.DodecahedronGeometry(1),mat("Slate","#a5b1b5"),[.03,.045,.03],[.13,.105,.085],[.4,.2,.2]);break;
+    case "star-chart":
+      add(prop,BOX(),mat("Chart","#53627f"),[.04,.07,.02],[.3,.30,.035],[0,0,-.13]);
+      for(const [x,y] of [[-.04,-.02],[.07,.06],[-.02,.16],[.12,.18]])sphere(prop,metal,x,y,.047,.017,.017,.012);break;
+    case "watering-jug":
+      sphere(prop,mat("Clay","#c78c6e"),.02,-.015,0,.14,.17,.12);
+      rod(prop,trim,.02,.14,0,.065,.10);
+      add(prop,new T.TorusGeometry(.09,.022,7,24,Math.PI*1.4),wood,[.14,0,0],null,[0,0,-Math.PI/2]);break;
+    case "rope":
+      for(let i=0;i<4;i++)add(prop,new T.TorusGeometry(.115,.021,7,24),trim,[.03,-.055+i*.045,.02],null,[.23,0,.16]);break;
+    case "satchel":
+      add(prop,BOX(),leather,[.02,.01,.02],[.25,.25,.13]);
+      sphere(prop,trim,.02,.10,.09,.13,.06,.025);
+      add(prop,BOX(),metal,[.02,.035,.113],[.045,.045,.019]);break;
+    case "wooden-plane":
+      add(prop,BOX(),wood,[.04,.01,.03],[.28,.105,.14],[0,0,.10]);
+      add(prop,new T.TorusGeometry(.072,.017,7,20,Math.PI),leather,[.05,.07,.03]);break;
   }
   return {root,torso,head};
 }
