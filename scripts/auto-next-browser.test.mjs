@@ -31,6 +31,8 @@ for(const width of [375,1440]){
   await page.getByRole("button",{name:"Off · Enable auto next"}).click();
   await page.getByRole("button",{name:"On · Switch to manual"}).waitFor();
   const settings=page.locator(".auto-next-settings");await settings.locator(".auto-next-field select").waitFor();
+  // Measure the resting layout, not the intentionally lifted :hover button.
+  await page.mouse.move(0,0);await page.waitForFunction(()=>{const b=document.querySelector(".auto-next-field > button");return b&&!b.matches(":hover")&&["none","0px","0px 0px","0px 0px 0px"].includes(getComputedStyle(b).translate);});
   const geometry=await settings.evaluate(el=>{const box=node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,b:r.bottom}};const fields=[...el.querySelectorAll(".auto-next-field")];return fields.map(f=>({label:box(f.firstElementChild),control:box(f.lastElementChild)}));});
   console.log("Auto Next alignment geometry",width,JSON.stringify(geometry));
   await settings.screenshot({path:`auto-next-preview/${width}-aligned-controls.png`});
