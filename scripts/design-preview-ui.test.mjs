@@ -50,10 +50,12 @@ try{
   await page.screenshot({path:`covenant-quest-${width}.png`,fullPage:true});
   await page.getByRole("button",{name:"Back to arena"}).click();
   await page.getByRole("button",{name:/Verse Mastery/}).click();
-  await page.getByRole("button",{name:"New Testament",exact:true}).click();
-  await page.getByText("What is the meaning of Luke 10:30–37?").waitFor();
-  await page.getByRole("button",{name:/C The Samaritan acted with mercy/}).click();
-  await page.getByRole("button",{name:"Review meaning"}).click();
+  await page.getByRole("group",{name:"Seminary courses"}).getByRole("button",{name:/^New Testament/}).click();
+  await page.getByRole("heading",{name:"Matthew 5:14–16",exact:true}).waitFor();
+  await page.getByRole("button",{name:"Mark studied",exact:true}).click();
+  await page.getByRole("group",{name:"Study modes"}).getByRole("button",{name:/^Recall meaning/}).click();
+  await page.getByRole("group",{name:"Recall options"}).getByText("Let good actions reflect faith and lead others toward God.",{exact:true}).click();
+  await page.getByText("Correct!",{exact:true}).waitFor();
   await fits();
   await page.screenshot({path:`covenant-verse-${width}.png`,fullPage:true});
   await page.getByRole("button",{name:"Back to arena"}).click();
