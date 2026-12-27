@@ -132,10 +132,21 @@ async function browserProof(mode,code,title,seat,n){
     playersAccessible=new Set(names).size;assert.equal(playersAccessible,n);
     assert.equal(await track.getByRole("button",{name:"Next racers",exact:true}).isDisabled(),true);
    }else if(role==="teacher"){
-    const everyone=page.getByRole("button",{name:"Everyone",exact:true}).first();
+    // The current host automatically opens the mode-specific focus. It must
+    // return to confirmed results before the ordinary leaderboard can be used.
+    // Older review branches opt out using the legacy preference.
+    await page.waitForFunction(()=>document.querySelector(".rank-ceremony[open]")||(!document.querySelector(".rank-ceremony")&&document.querySelector(".rank-standings")),null,{timeout:25000});
+    const focus=page.locator(".rank-ceremony[open]");
+    if(await focus.count()){
+     await focus.getByRole("button",{name:"Return to results",exact:true}).click();
+     await focus.waitFor({state:"hidden"});
+    }
+    const standings=page.locator(".rank-standings").first();
+    const everyone=standings.getByRole("button",{name:"Everyone",exact:true});
     await everyone.waitFor({timeout:25000});await everyone.click();
-    await page.waitForFunction(n=>document.querySelectorAll(".rank-row").length===n,n);
-    playersAccessible=n;
+    await page.waitForFunction(n=>document.querySelector(".rank-standings")?.querySelectorAll(".rank-row").length===n,n);
+    const names=await standings.locator(".rank-name > b").allTextContents();
+    playersAccessible=new Set(names).size;assert.equal(playersAccessible,n,"exactly 100 unique actual leaderboard players");
    }
    const initial=Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(x=>[x.name,x.value]));
    const view=await page.evaluate(async()=>{const begin=performance.now();let frames=0;await new Promise(resolve=>{function tick(now){frames++;if(now-begin>=1500)resolve();else requestAnimationFrame(tick)}requestAnimationFrame(tick)});return {frames,elapsedMs:performance.now()-begin,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth,rankRows:document.querySelectorAll(".rank-row").length,raceLanes:document.querySelectorAll(".circuit .lane").length}});
