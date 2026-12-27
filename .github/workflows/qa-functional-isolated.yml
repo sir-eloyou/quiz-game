@@ -1,0 +1,58 @@
+name: Full functional isolated QA
+on:
+  push:
+    branches: ['qa/full-functional-covenant-quest']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '26'}
+      - name: Verify exact design candidate product files untouched
+        run: git diff --exit-code 46555f65ca904439efb3c85379b0ac876ec81c4a -- src supabase public package.json package-lock.json
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Existing classroom, creator/import, AI mock, latest migration and local scoring tests
+        run: |
+          mkdir -p qa-results
+          set -o pipefail
+          node scripts/classroom-test.mjs 2>&1 | tee qa-results/classroom.log
+          node scripts/creator-test.mjs 2>&1 | tee qa-results/creator.log
+          node scripts/gemini-test.mjs 2>&1 | tee qa-results/gemini-mock.log
+          node scripts/bible-heroes-migration.test.mjs 2>&1 | tee qa-results/latest-hero-migration.log
+          node --test scripts/local-play.test.mjs 2>&1 | tee qa-results/local-scoring.log
+      - name: Test four 50-seat synthetic rooms in a new isolated PGlite database
+        run: node scripts/qa-fifty-seats.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: isolated-functional-reports, path: qa-results/}
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '26'}
+      - name: Verify exact design candidate product files untouched
+        run: git diff --exit-code 46555f65ca904439efb3c85379b0ac876ec81c4a -- src supabase public package.json package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/qa-server.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          node scripts/qa-functional-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: functional-browser-screenshots, path: qa-results/}
