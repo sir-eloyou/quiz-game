@@ -21,7 +21,7 @@ try{
   const page=await ctx.newPage();page.setDefaultTimeout(22000);
   await page.goto(base+"/demo?mode=classic");
   await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();
-  await page.getByRole("button",{name:"Cinematic ranks on"}).click();await page.getByRole("button",{name:/Start game/}).click();
+  await page.getByRole("button",{name:"Automatic round focus on"}).click();await page.getByRole("button",{name:/Start game/}).click();
   for(let i=0;i<5;i++){
     const reveal=page.getByRole("button",{name:/Reveal answers/});await reveal.waitFor();await page.waitForTimeout(i===0?5500:2500);await reveal.click();
     if(i<4)await page.getByRole("button",{name:/Next question/}).click();
@@ -95,7 +95,7 @@ try{
  const reduced=await browser.newContext({viewport:{width:375,height:900},reducedMotion:"reduce"});
  await reduced.addInitScript(()=>localStorage.setItem("quiz-sound","off"));
  await reduced.route("**/*",r=>r.request().url().startsWith(base)||/^(data:|blob:)/.test(r.request().url())?r.continue():r.abort());
- const p=await reduced.newPage();await p.goto(base+"/demo?mode=classic");await p.getByRole("button",{name:"Cinematic ranks on"}).click();await p.getByRole("button",{name:/Start game/}).click();
+ const p=await reduced.newPage();await p.goto(base+"/demo?mode=classic");await p.getByRole("button",{name:"Automatic round focus on"}).click();await p.getByRole("button",{name:/Start game/}).click();
  for(let i=0;i<5;i++){await p.getByRole("button",{name:/Reveal answers/}).click();if(i<4)await p.getByRole("button",{name:/Next question/}).click();}
  await p.getByRole("button",{name:/Show podium/}).click();
  const d=p.locator('.podium-cinema[open][data-stage="complete"]');await d.waitFor();
