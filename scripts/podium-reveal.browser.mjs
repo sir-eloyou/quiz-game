@@ -16,7 +16,8 @@ try{
   const page=await ctx.newPage();page.setDefaultTimeout(22000);
   await page.goto(base+"/demo?mode=classic");
   await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();
-  await page.getByRole("button",{name:/Start game/}).click();
+  await page.getByRole("button",{name:"Cinematic ranks on"}).click();
+   await page.getByRole("button",{name:/Start game/}).click();
   for(let i=0;i<5;i++){
     const reveal=page.getByRole("button",{name:/Reveal answers/});await reveal.waitFor();await page.waitForTimeout(i===0?5500:2500);await reveal.click();
     if(i<4)await page.getByRole("button",{name:/Next question/}).click();

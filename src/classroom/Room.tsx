@@ -24,6 +24,8 @@ import { Response, Picture } from "./Question";
 import { rankGains } from "@/lib/rankMovement";
 import "./rank-movement.css";
 import {PodiumReveal} from "./PodiumReveal";
+import {LeaderboardCeremony} from "./LeaderboardCeremony";
+import {ceremonyKey,nextCeremonyGate,holdAdvance,type CeremonyGate} from "@/lib/leaderboardCeremony";
 function Count({ from, to }: { from: number; to: number }) {
   const [n, set] = useState(from);
   useEffect(() => {
@@ -46,7 +48,7 @@ function Count({ from, to }: { from: number; to: number }) {
 function rank(board: Row[], key: "score" | "previous") {
   return [...board].sort((a, b) => b[key] - a[key]);
 }
-export function Standings({ s }: { s: State }) {
+export function Standings({ s, autoOverview=true }: { s: State; autoOverview?:boolean }) {
   const [limit, setLimit] = useState(5);
   const [overview, setOverview] = useState(false);
   const [highlight, setHighlight] = useState(true);
@@ -65,13 +67,13 @@ export function Standings({ s }: { s: State }) {
     return () => clearTimeout(hide);
   }, []);
   useEffect(() => {
-    if (!s.host || winner || !significant || list.length <= 5 || manual.current || autoPlayed.current) { setOverview(false); return; }
+    if (!autoOverview || !s.host || winner || !significant || list.length <= 5 || manual.current || autoPlayed.current) { setOverview(false); return; }
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     if (media.matches || !matchMedia("(min-width: 760px)").matches) return;
     const show = setTimeout(() => { if (!manual.current && !media.matches) { autoPlayed.current = true; setOverview(true); } }, 1100);
     const restore = setTimeout(() => setOverview(false), 4600);
     return () => { clearTimeout(show); clearTimeout(restore); };
-  }, [s.host, winner, significant, list.length]);
+  }, [autoOverview,s.host,winner,significant,list.length]);
   const displayed = overview ? 9999 : limit;
   const compact = displayed === 9999 && list.length > 5;
   return (
@@ -148,6 +150,31 @@ export default function Room({
     [pending, busy] = useState(false),
     [online, connected] = useState(true);
   const manualInFlight = useRef(false);
+  const autoTickInFlight = useRef(false);
+  const [cinematic,setCinematic]=useState(true);
+  const cinematicRef=useRef(true);
+  const gate=useRef<CeremonyGate|null>(null);
+  const [ceremony,setCeremony]=useState<{key:string;board:Row[];round:number}|null>(null);
+  useEffect(()=>{try{const enabled=localStorage.getItem("quiz-cinematic-ranks")!=="off";cinematicRef.current=enabled;setCinematic(enabled);}catch{}},[]);
+  function stateCeremonyKey(next:State){return ceremonyKey(next.idx,next.phase,next.host&&!student&&!next.q?.skipped,next.board.length);}
+  function acceptState(next:State){
+    const k=stateCeremonyKey(next),prior=gate.current;
+    gate.current=nextCeremonyGate(prior,k,cinematicRef.current);
+    if(k&&prior?.key!==k&&!gate.current?.complete)setCeremony({key:k,board:next.board.slice(),round:next.idx+1});
+    else if(!k&&prior)setCeremony(null);
+    set(next);
+  }
+  function completeCeremony(k:string){
+    if(gate.current?.key!==k||gate.current.complete)return;
+    gate.current={key:k,complete:true};
+    setCeremony(null);
+    refresh.current();
+  }
+  function toggleCinematic(){
+    const enabled=!cinematicRef.current;cinematicRef.current=enabled;setCinematic(enabled);
+    try{localStorage.setItem("quiz-cinematic-ranks",enabled?"on":"off");}catch{}
+    if(!enabled&&gate.current&&!gate.current.complete)completeCeremony(gate.current.key);
+  }
   const [podiumDone,setPodiumDone]=useState(false);
   useEffect(()=>{if(s?.phase!=="finished")setPodiumDone(false);},[s?.phase]);
   const { enabled, toggle, play } = useQuizSounds();
@@ -219,7 +246,7 @@ export default function Room({
     if (demo) {
       const engine = Rehearsal.restore();
       simulation.current = engine;
-      const update = () => set(simulation.current!.read());
+      const update = () => acceptState(simulation.current!.read());
       refresh.current = update;
       update();
       const timer = setInterval(update, 150);
@@ -247,14 +274,15 @@ export default function Room({
         if (state.countdown) delay = Math.min(220, state.countdown + 25);
         else if (state.phase === "finished") delay = 30000;
         if (student) clearStaleDraft(code, state);
-        set(state);
+        acceptState(state);
         connected(true);
         warn("");
         // Only live authenticated hosts drive auto-next. The server repeats all
         // eligibility, time and stale-phase checks under the room row lock.
-        if (!student && state.host && state.autoNext && state.autoReady && !manualInFlight.current) {
-          const advanced = await rpc<boolean>("auto_tick", { ...args(), phase: state.phase, idx: state.idx });
-          if (advanced) requested = true;
+        if (!student && state.host && state.autoNext && state.autoReady && !manualInFlight.current && !autoTickInFlight.current && !holdAdvance(gate.current,stateCeremonyKey(state))) {
+          autoTickInFlight.current=true;
+          try{const advanced = await rpc<boolean>("auto_tick", { ...args(), phase: state.phase, idx: state.idx });
+          if (advanced) requested = true;}finally{autoTickInFlight.current=false;}
         }
         const saved = sessionStorage.getItem(key);
         if (student && saved && !state.paused) {
@@ -306,7 +334,7 @@ export default function Room({
     const engine = new Rehearsal(count, teams, racing, undefined, arena);
     simulation.current = engine;
     engine.save();
-    set(engine.read());
+    gate.current=null;setCeremony(null);acceptState(engine.read());
   }
   async function act(
     answer?: string[],
@@ -321,6 +349,7 @@ export default function Room({
       )
     )
       return;
+    if(s?.host && op==="advance" && (holdAdvance(gate.current,stateCeremonyKey(s))||autoTickInFlight.current))return;
     if (demo) {
       const engine = simulation.current;
       if (!engine || !s) return;
@@ -412,6 +441,7 @@ export default function Room({
         {teamCount > 0 && (
           <b>{mine ? <TeamLabel team={mine.team} /> : teamCount + " teams"}</b>
         )}
+        {s.host&&!student&&!done&&<button type="button" aria-pressed={cinematic} onClick={toggleCinematic}>Cinematic ranks {cinematic?"on":"off"}</button>}
         {s.host && (
           <button onClick={fullscreen}>
             {wide ? "Exit fullscreen" : "Fullscreen"}
@@ -470,7 +500,7 @@ export default function Room({
           <button
             className="primary"
             disabled={
-              pending || !list.length || s.paused || (lobby && needsPlayers)
+              pending || !list.length || s.paused || (lobby && needsPlayers) || holdAdvance(gate.current,stateCeremonyKey(s))
             }
             onClick={() => act()}
           >
@@ -887,8 +917,9 @@ export default function Room({
       {s.host && open && !s.countdown && s.racing && (
         <Circuit key={"grid" + s.idx} s={s} list={list} />
       )}
+      {ceremony&&s.host&&!student&&s.phase==="reveal"&&ceremony.key===stateCeremonyKey(s)&&<LeaderboardCeremony key={ceremony.key} board={ceremony.board} round={ceremony.round} onComplete={()=>completeCeremony(ceremony.key)}/>}
       {!lobby && !open && (!s.racing || done) && (!done || !s.host || podiumDone) && (
-        <Standings key={s.idx + "-" + s.phase} s={s} />
+        <Standings key={s.idx + "-" + s.phase} s={s} autoOverview={!cinematic} />
       )}
     </main>
   );

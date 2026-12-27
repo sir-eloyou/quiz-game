@@ -32,7 +32,8 @@ for(const width of [375,1440]){
   await page.getByRole("button",{name:"On · Switch to manual"}).waitFor();
   await page.getByLabel("Results display").selectOption("12");
   await page.waitForFunction(()=>[...document.querySelectorAll("select")].some(s=>s.value==="12"));
-  await page.getByRole("button",{name:"Start game"}).click();
+  await page.getByRole("button",{name:"Cinematic ranks on"}).click();
+   await page.getByRole("button",{name:"Start game"}).click();
   await page.getByRole("button",{name:"Reveal answers"}).waitFor();
   autoReady=true;
   await page.getByText(/Results reading time/).waitFor();

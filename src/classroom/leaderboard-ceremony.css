@@ -1,0 +1,22 @@
+.rank-ceremony{box-sizing:border-box;position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#10182a;color:#f7f8ff;border:0;padding:clamp(12px,2.5vw,36px);overflow:auto}
+.rank-ceremony[open]{display:flex;flex-direction:column;gap:12px;animation:ceremony-enter .25s ease-out both}
+.rank-ceremony::backdrop{background:#09101fe8}
+.rank-ceremony header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;position:sticky;top:0;background:#10182a;z-index:3;padding-bottom:8px}
+.rank-ceremony header>div{flex:1 1 300px}
+.rank-ceremony header small{color:#b6fbdc;font:800 .75rem system-ui;letter-spacing:.12em}
+.rank-ceremony header h2{font-size:clamp(1.4rem,4vw,3.2rem);margin:4px 0}
+.rank-ceremony header button{min-height:44px;border:1px solid #6c819d;border-radius:12px;background:#293750;color:#fff;padding:10px 14px;font-weight:800}
+.rank-ceremony header button:focus-visible,.rank-ceremony .ceremony-scroll:focus-visible{outline:3px solid #72ffc0;outline-offset:3px}
+.rank-ceremony>p{color:#b6fbdc;font-weight:700;margin:0}
+.rank-ceremony .ceremony-scroll{flex:1;min-height:0;overflow:auto;padding:5px}
+.rank-ceremony .ceremony-grid{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:7px}
+.rank-ceremony .ceremony-row{position:relative;isolation:isolate;display:flex;align-items:center;min-width:0;gap:6px;height:48px;padding:5px 8px;overflow:hidden;border-radius:10px;background:#202d46;border:1px solid #394760}
+.rank-ceremony .ceremony-row[data-rise=true]{border:2px solid #72ffc0;background:#163f38;z-index:1}
+.rank-ceremony .ceremony-meter{position:absolute;inset:0 auto 0 0;background:#587c9077;z-index:-1}
+.rank-ceremony .ceremony-rank,.rank-ceremony .ceremony-score{white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+.rank-ceremony .ceremony-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+.rank-ceremony .ceremony-name small{margin-inline-start:4px;color:#c0f4dc;font-size:.78em}
+.rank-ceremony .ceremony-row>[role=button]{flex:none}
+@keyframes ceremony-enter{from{transform:scale(.96);opacity:.4}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.rank-ceremony[open]{animation:none}}
+.rank-ceremony .ceremony-avatar{width:32px;height:32px;flex:none;display:grid;place-items:center}
