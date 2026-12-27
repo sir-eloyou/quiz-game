@@ -38,7 +38,7 @@ export function PodiumReveal({players,animate,onChampion,onStart,onComplete,effe
     try{if(!d.open)d.showModal();}catch{setRevealed(count);setModal(false);ended.current=true;callbacks.current.onComplete();return;}
     callbacks.current.onStart();setModal(true);setRevealed(0);setActive(null);setLighting(null);
     const media=matchMedia("(prefers-reduced-motion: reduce)");
-    const resize=()=>{const trophy=innerHeight<580?Math.min(58,Math.max(42,innerWidth*.075)):Math.min(98,Math.max(48,innerWidth*.09));setTrophySize(trophy);const height=innerHeight<580?Math.max(72,innerHeight*.28):innerHeight*.44;setSize(Math.floor(Math.max(72,Math.min(510,(innerWidth-42)/3,height))));};
+    const resize=()=>{const trophy=innerHeight<580?Math.min(58,Math.max(42,innerWidth*.075)):Math.min(98,Math.max(48,innerWidth*.09));setTrophySize(trophy);const height=innerHeight<580?Math.max(72,innerHeight*.36):innerHeight*.48;setSize(Math.floor(Math.max(72,Math.min(510,(innerWidth-36)/3,height))));};
     resize();window.addEventListener("resize",resize);
     const reduced=()=>{if(media.matches)finishNow();};
     if(media.matches)finishNow();else setStill(false);
@@ -69,13 +69,13 @@ export function PodiumReveal({players,animate,onChampion,onStart,onComplete,effe
   function seatsView(inModal:boolean){
     return <div className={"podium reveal-podium"+(inModal?" modal-podium direct-podium":"")}>
       {[1,0,2].filter(i=>players[i]).map(i=>{
-        const p=players[i],shown=inModal?visible.has(i):true,heroSize=Math.round(size*(i===0 ? 1 : i===1 ? 1 : .90));
+        const p=players[i],shown=inModal?visible.has(i):true,heroSize=size;
         return <div key={p.id} className="reveal-podium-seat" data-visible={shown} data-rank={i+1}>
           <div className="podium-hero-space" style={inModal?{height:heroSize+(i===0?trophySize+14:0)}:undefined}>
             {shown?(inModal?<div className="direct-podium-pop" data-still={still}>{i===0&&<Trophy/>}<CharacterAvatar {...p.look} size={heroSize} podiumFrame={i+1} clip={i===0?"Win":i===1?"Cheer":"Dance"} loop={false} className="direct-podium-character"/></div>:<>{i===0&&<Trophy/>}<RaceHero look={p.look} rank={i} podium size={i?86:108} celebrate={i===0?"Win":i===1?"Cheer":"Dance"}/></>):null}
           </div>
-          <b className="podium-player-name">{shown?p.name:""}</b>
-          <div className="podium-pedestal" style={{height:inModal?undefined:122-i*25}}>#{i+1}{shown&&<><br/>{p.score.toLocaleString()}{hasEqualScore(players,i)&&<small>Equal score</small>}</>}</div>
+          {!inModal&&<b className="podium-player-name">{shown?p.name:""}</b>}
+          <div className="podium-pedestal" style={{height:inModal?undefined:122-i*25}}>{inModal?<><b className="podium-player-name">{shown?p.name:""}</b><span>#{i+1}</span>{shown&&<><span className="podium-player-score">{p.score.toLocaleString()}</span>{hasEqualScore(players,i)&&<small>Equal score</small>}</>}</>:<>#{i+1}{shown&&<><br/>{p.score.toLocaleString()}{hasEqualScore(players,i)&&<small>Equal score</small>}</>}</>}</div>
         </div>
       })}
     </div>;
