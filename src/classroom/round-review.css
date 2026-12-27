@@ -36,3 +36,5 @@
 .race-presentation-controls{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:8px 0 12px;padding:10px 12px;border:1px solid var(--quest-line);border-radius:12px;background:#14243a}
 .race-presentation-controls p{margin:0;flex:1 1 240px;color:var(--quest-muted);font-size:14px}
 .race-presentation-controls button{min-height:44px}
+
+.race-focus-pending .race-presentation-controls{position:sticky;top:0;z-index:5;box-shadow:0 4px 12px #10142688}

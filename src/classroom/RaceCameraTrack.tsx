@@ -14,36 +14,66 @@ export function useRaceCameraView(){
  return [view,change] as const;
 }
 
-// Reveal has the actual from/to scores; no perpetual simulated travel.
-export function useRaceMotion(key:string,onComplete?:()=>void,active=true){
- const [readyKey,setReadyKey]=useState<string|null>(null);
- const [movingKey,setMovingKey]=useState<string|null>(null);
+// Focus the actual road, not only the stage header. On narrow/short screens
+// the header and camera options can otherwise consume the entire viewport.
+export function revealRaceRoad(root:HTMLElement|null){
+ if(!root)return;
+ const road=root.querySelector<HTMLElement>(".race-window");
+ if(!road)return;
+ const r=road.getBoundingClientRect(),h=window.innerHeight;
+ if(r.top<0||r.bottom>h)road.scrollIntoView({block:"center",behavior:"instant"});
+}
+// Only visible, painted hero lanes qualify. The SVG is the real local
+// fallback when a 3D model has not loaded; no indefinite asset wait.
+export function raceRoadVisible(root:HTMLElement|null){
+ if(!root)return false;
+ const roads=[...root.querySelectorAll<HTMLElement>(".race-window")];
+ if(!roads.length)return true; // empty board cannot block results
+ return roads.some(road=>{
+  const r=road.getBoundingClientRect(),height=Math.min(r.bottom,innerHeight)-Math.max(r.top,0),width=Math.min(r.right,innerWidth)-Math.max(r.left,0);
+  if(height<Math.min(60,r.height*.65)||width<Math.min(80,r.width*.5))return false;
+  const hero=road.querySelector<HTMLElement>(".runner:not([data-outside=true]) .race-hero");
+  if(!hero)return false;
+  const b=hero.getBoundingClientRect(),overlap=Math.min(b.right,r.right,innerWidth)-Math.max(b.left,r.left,0);
+  return overlap>Math.min(28,b.width*.4)&&!!hero.querySelector("canvas[data-ready],svg");
+ });
+}
+// Reveal uses actual from/to scores. Wait for visible road paint before
+// moving, restart the visual lap if it leaves view mid-run, and count hold
+// time only while on-screen. Explicit skip remains available at all times.
+export function useRaceMotion(key:string,onComplete?:()=>void,active=true,visible?:()=>boolean,hasMovement=true){
+ const [state,setState]=useState<{key:string;phase:"waiting"|"moving"|"hold"|"settled"}>({key,phase:"waiting"});
  const callback=useRef(onComplete);callback.current=onComplete;
+ const visibleRef=useRef(visible);visibleRef.current=visible;
  useEffect(()=>{
-  // Explicit return-to-results settles the track immediately. No callback
-  // from an obsolete phase/replay may advance or dismiss a newer lap.
-  if(!active){setReadyKey(key);setMovingKey(null);return}
-  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let raf=0,previous:number|null=null,elapsed=0,cancelled=false,frames=0,stopped=false;
+  if(!active){setState({key,phase:"settled"});return}
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches||!hasMovement;
+  let raf=0,previous:number|null=null,elapsed=0,cancelled=false,frames=0,moved=false;
+  setState({key,phase:"waiting"});
   const frame=(now:number)=>{
    if(cancelled)return;
-   if(document.visibilityState!=="visible"){previous=null;raf=requestAnimationFrame(frame);return}
-   // Wait for two visible animation frames so the old position/track is
-   // painted before setting the destination. Delayed mount cannot eat the lap.
-   if(frames<2){frames++;if(frames===2){setReadyKey(key);setMovingKey(reduced?null:key);previous=now;}raf=requestAnimationFrame(frame);return}
-   elapsed=raceFrameElapsed(elapsed,previous,now,true);previous=now;
-   if(!reduced&&!stopped&&elapsed>=RACE_MOVE_MS){stopped=true;setMovingKey(null)}
-   if(elapsed>=(reduced?RACE_REDUCED_MS:RACE_MOVE_MS+RACE_READING_MS)){
-    setMovingKey(null);callback.current?.();return
+   if(document.visibilityState!=="visible"||(visibleRef.current&&!visibleRef.current())){
+    previous=null;
+    // If motion was interrupted, replay from its real previous score when
+    // the road becomes visible again. Once settled, pause only the hold.
+    if(!moved&&frames!==0){frames=0;elapsed=0;setState({key,phase:"waiting"});}
+    raf=requestAnimationFrame(frame);return;
    }
-   raf=requestAnimationFrame(frame)
+   if(frames<2){frames++;if(frames===2){setState({key,phase:reduced?"hold":"moving"});previous=now;}raf=requestAnimationFrame(frame);return}
+   elapsed=raceFrameElapsed(elapsed,previous,now,true);previous=now;
+   if(!reduced&&!moved&&elapsed>=RACE_MOVE_MS){moved=true;setState({key,phase:"hold"});}
+   if(elapsed>=(reduced?RACE_REDUCED_MS:RACE_MOVE_MS+RACE_READING_MS)){
+    setState({key,phase:"settled"});callback.current?.();return;
+   }
+   raf=requestAnimationFrame(frame);
   };
   const visibility=()=>{previous=null};
   document.addEventListener("visibilitychange",visibility);
   raf=requestAnimationFrame(frame);
   return()=>{cancelled=true;cancelAnimationFrame(raf);document.removeEventListener("visibilitychange",visibility)}
- },[key,active]);
- return {ready:readyKey===key,moving:movingKey===key};
+ },[key,active,hasMovement]);
+ const phase=state.key===key?state.phase:"waiting";
+ return {ready:phase!=="waiting",moving:phase==="moving",phase};
 }
 export function RaceCameraControls({view,change,focusName,focusPosition,leaderPosition,children}:{
  view:TrackView;change:(v:TrackView)=>void;focusName:string;focusPosition:number;leaderPosition:number;children?:React.ReactNode;

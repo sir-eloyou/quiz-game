@@ -29,7 +29,7 @@ import {LeaderboardCeremony} from "./LeaderboardCeremony";
 import {ceremonyKey,nextCeremonyGate,holdAdvance,type CeremonyGate} from "@/lib/leaderboardCeremony";
 import {nextRoundReview,reviewWait,type RoundReviewGate} from "@/lib/roundReview";
 import "./round-review.css";
-import {nextRacePresentation,finishRacePresentation,replayRacePresentation,type RacePresentation} from "@/lib/racePresentation";
+import {nextRacePresentation,finishRacePresentation,replayRacePresentation,settleRacePresentation,shouldAutoReturnRace,type RacePresentation} from "@/lib/racePresentation";
 import {RankRows} from "./RankRows";
 import {TugSceneFocus} from "./TugSceneFocus";
 import {HostAutoNextNav} from "./HostAutoNextNav";
@@ -161,6 +161,15 @@ export default function Room({
     // must not consume the separate Auto Next reading interval.
     racePresentationUpdate(n=>n+1);
   }
+  function settleRace(key:string,cycle:number){
+    const previous=racePresentationGate.current,next=settleRacePresentation(previous,key,cycle);
+    if(next===previous)return;
+    racePresentationGate.current=next;racePresentationUpdate(n=>n+1);
+  }
+  useEffect(()=>{
+    const active=racePresentationGate.current;
+    if(s&&active?.key===racePresentationKey(s)&&shouldAutoReturnRace(active,!!s.autoNext,!!s.paused))completeRacePresentation(active.key,active.cycle);
+  },[s?.idx,s?.phase,s?.autoNext,s?.paused,racePresentationTick]);
   function replayRace(){
     if(!s||!racePresentationKey(s)||pending||manualInFlight.current||autoTickInFlight.current)return;
     const previous=racePresentationGate.current,next=replayRacePresentation(previous);
@@ -583,7 +592,7 @@ export default function Room({
       {reviewRound&&<div className="round-review-banner"><div><small>ROUND {s.idx+1} · REVIEW RESULTS</small><h2>Review before continuing</h2><p>See the question, answer breakdown and updated leaderboard below.</p></div><strong>{s.autoNext?(Number.isFinite(waitForReview)?"Auto Next in "+Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"Auto Next waits for the review"):"Manual · Next when ready"}</strong>{racePlayback?.complete&&racePresentationKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayRace}>Replay race</button>}{!ceremony&&stateCeremonyKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayCeremony}>{s.arena==="tug"?"Show Tug of War":s.arena==="boss"?"Show Boss Battle standings":"Show leaderboard focus"}</button>}</div>}
       {!reviewRound&&stageTools}
       {!reviewRound&&modeResults}
-      {s.racing&&s.phase==="reveal"&&<div className="race-reveal-track"><Circuit key={s.idx+":"+(racePlayback?.cycle??0)} s={s} list={list} presentationActive={racePlayback?racePending:undefined} onPresentationComplete={racePlayback?()=>completeRacePresentation(racePlayback.key,racePlayback.cycle):undefined} onReturn={racePlayback?()=>completeRacePresentation(racePlayback.key,racePlayback.cycle):undefined}/></div>}
+      {s.racing&&s.phase==="reveal"&&<div className="race-reveal-track"><Circuit key={s.idx+":"+(racePlayback?.cycle??0)} s={s} list={list} presentationActive={racePlayback?racePending:undefined} presentationSettled={racePlayback?.settled} onPresentationComplete={racePlayback?()=>settleRace(racePlayback.key,racePlayback.cycle):undefined} onReturn={racePlayback?()=>completeRacePresentation(racePlayback.key,racePlayback.cycle):undefined}/></div>}
       {s.countdown ? (
         s.presentation ? <Intro s={s}/> : <div className="count-in center sheet" role="status"><p>Get ready</p><strong key={Math.ceil(s.countdown / 1000)}>{Math.ceil(s.countdown / 1000)}</strong></div>
       ) : lobby ? (

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect,useRef,useState } from "react";
-import { RaceCameraControls,RaceRoad,useRaceCameraView,useRaceMotion } from "./RaceCameraTrack";
+import { RaceCameraControls,RaceRoad,useRaceCameraView,useRaceMotion,revealRaceRoad,raceRoadVisible } from "./RaceCameraTrack";
 import {scorePosition} from "@/lib/race-camera";
 import type { Power, State, Row } from "./model";
 import "./circuit.css";
@@ -62,18 +62,21 @@ export function PowerBar({
 }
 // Remembers the selected racer between the open/reveal presentation mounts in this tab.
 let lastFocus:string|null=null;
-export function Circuit({ s, list, presentationActive, onPresentationComplete, onReturn }: { s: State; list: Row[]; presentationActive?:boolean; onPresentationComplete?:()=>void; onReturn?:()=>void }) {
+export function Circuit({ s, list, presentationActive, presentationSettled, onPresentationComplete, onReturn }: { s: State; list: Row[]; presentationActive?:boolean; presentationSettled?:boolean; onPresentationComplete?:()=>void; onReturn?:()=>void }) {
  const [selected,select]=useState<string|null>(lastFocus);
  const track=useRef<HTMLElement>(null);
  useEffect(()=>{if(s.host&&s.phase==="reveal")track.current?.scrollIntoView({block:"start",behavior:"instant"})},[s.host,s.phase,s.idx]);
  const [view,changeView]=useRaceCameraView();
  const live=s.phase==="open",final=s.idx===s.total-1,finish=!live&&final;
- const {ready,moving}=useRaceMotion(String(s.idx)+":"+s.phase,onPresentationComplete,presentationActive!==false);
+
  const old=[...s.board].sort((a,b)=>b.previous-a.previous);
  const former=new Map(old.map((p,i)=>[p.id,i]));
  const max=Math.max(1,s.distance||s.total*1000),peak=Math.max(1,list[0]?.score||0);
  function from(p:Row){return scorePosition(p.previous,max)}
  function to(p:Row){return live?from(p):final?scorePosition(p.score,max)/scorePosition(peak,max):scorePosition(p.score,max)}
+ const hasMovement=!live&&list.some(p=>to(p)>from(p));
+ const {ready,moving,phase}=useRaceMotion(String(s.idx)+":"+s.phase,onPresentationComplete,presentationActive!==false, presentationActive?()=>raceRoadVisible(track.current):undefined, hasMovement);
+ useEffect(()=>{if(presentationActive)revealRaceRoad(track.current)},[presentationActive,s.idx]);
  function position(p:Row){return ready?to(p):from(p)}
  const focused=list.find(p=>p.id===selected)??list.find(p=>p.id===s.mine)??list[0];
  const focusRank=Math.max(0,list.findIndex(p=>p.id===focused?.id)),page=Math.floor(focusRank/5),start=page*5,pages=Math.ceil(list.length/5);
@@ -81,9 +84,9 @@ export function Circuit({ s, list, presentationActive, onPresentationComplete, o
  const mover=list.reduce((best,p,i)=>Math.max(best,(former.get(p.id)??i)-i),0);
  function follow(id:string){select(id);lastFocus=id}
  function changePage(next:number){const first=list[next*5];if(first)follow(first.id)}
- return <section ref={track} className="circuit race-camera-stage" data-reveal={!live} data-moving={moving} aria-label="Race track">
+ return <section ref={track} className="circuit race-camera-stage" data-reveal={!live} data-moving={moving} data-playback-state={phase} aria-label="Race track">
    <header><div><small>QUIZ GRAND PRIX · RACE LEADERBOARD</small><h2>{live?"Live grid":final?"Finish line":"Race track"}</h2></div><b>{final?"Final lap":"Lap "+(s.idx+1)+" / "+s.total}</b></header>
-   {presentationActive&&onReturn&&<div className="race-presentation-controls"><p role="status">Race playback · Watch the runners move, then review results.</p><button type="button" onClick={onReturn}>Return to results now</button></div>}
+   {presentationActive&&onReturn&&<div className="race-presentation-controls"><p role="status">{presentationSettled?(s.autoNext&&!s.paused?"Race complete · Returning to review.":"Race complete · Stay here until you are ready.") :hasMovement?"Race playback · Watch the runners move.":"No position changes this round."}</p><button type="button" onClick={onReturn}>{presentationSettled?"Return to results":"Return to results now"}</button></div>}
    {finish&&<div className="race-finish-banner"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor"><path d="M4 3h2v18H4zM7 4h14v11H7z"/><path fill="#25364d" d="M7 4h3.5v3.5H7zM14 4h3.5v3.5H14zM10.5 7.5H14V11h-3.5zM17.5 7.5H21V11h-3.5zM7 11h3.5v4H7zM14 11h3.5v4H14z"/></svg><div><strong>Final lap · Finish line</strong><small>Finish-line positions reflect earned scores; tied leaders may cross together.</small></div></div>}
    <RaceCameraControls view={view} change={changeView} focusName={focused?.name??"leader"} focusPosition={focusPosition} leaderPosition={leaderPosition}>
     <label className="race-focus">Follow racer<select aria-label="Follow racer" value={focused?.id??""} onChange={e=>follow(e.target.value)}>{list.map((p,i)=><option key={p.id} value={p.id}>#{i+1} · {p.name}{p.id===s.mine?" (you)":""}</option>)}</select></label>

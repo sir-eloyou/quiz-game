@@ -4,6 +4,9 @@ on:
     paths:
       - 'src/lib/heroLines.ts'
       - 'src/components/useHeroVoice.ts'
+      - 'src/components/CharacterPicker.tsx'
+      - 'src/classroom/Studio.tsx'
+      - 'scripts/studio-tap-voice.test.mjs'
       - 'src/components/HeroVoiceCaption.tsx'
       - 'src/app/hero-voice.css'
       - 'scripts/hero-voice.test.mjs'
@@ -26,6 +29,7 @@ jobs:
           npm run start -- --hostname 127.0.0.1 > /tmp/hero-voice.log 2>&1 &
           for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
           node scripts/hero-voice.test.mjs
+          node scripts/studio-tap-voice.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
