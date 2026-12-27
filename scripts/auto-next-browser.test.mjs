@@ -12,6 +12,7 @@ for(const width of [375,1440]){
  await context.route("**/*",async route=>{
   const r=route.request(),url=r.url();
   if(url.startsWith(mock)&&url.includes("/rest/v1/rpc/classroom")){
+    if(r.method()==="OPTIONS"){await route.fulfill({status:204,headers:{"Access-Control-Allow-Origin":base,"Access-Control-Allow-Headers":"*","Access-Control-Allow-Methods":"POST, OPTIONS"}});return;}
     const {op,args}=r.postDataJSON();
     let data=true;
     if(op==="state")data={host:!student,mine:student?"p1":null,phase,idx,title:"Synthetic Auto Next",total:2,left:30000,q:phase==="lobby"?null:question,board,paused,countdown:0,autoNext:student?null:autoNext,autoDelay:student?null:autoDelay,autoReady:!student&&autoReady,autoWait:phase==="reveal"?autoWait:null};
@@ -30,7 +31,7 @@ for(const width of [375,1440]){
   await page.getByRole("button",{name:"Off · Enable auto next"}).click();
   await page.getByRole("button",{name:"On · Switch to manual"}).waitFor();
   await page.getByLabel("Results display").selectOption("12");
-  await page.waitForFunction(()=>document.querySelector('select')?.value==="12");
+  await page.waitForFunction(()=>[...document.querySelectorAll("select")].some(s=>s.value==="12"));
   await page.getByRole("button",{name:"Start game"}).click();
   await page.getByRole("button",{name:"Reveal answers"}).waitFor();
   autoReady=true;
