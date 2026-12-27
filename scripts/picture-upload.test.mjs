@@ -89,7 +89,7 @@ try {
   assert(noisy.buffer.length>1_500_000);
   if(baseline){
     await page.locator('.upload input[type=file]').first().setInputFiles(noisy);
-    await page.getByText("The object exceeded the maximum allowed size",{exact:true}).waitFor();
+    await page.locator(".upload").first().filter({hasText:"The object exceeded the maximum allowed size"}).waitFor();
     assert(attempts[0].bytes>1_500_000);
     await page.screenshot({path:`picture-upload-evidence/before-${name}.png`,fullPage:true});
     results.push({name,baseline:true,attempt:attempts[0]});
