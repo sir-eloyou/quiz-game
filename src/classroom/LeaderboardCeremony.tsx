@@ -6,7 +6,7 @@ import type {Row} from "./model";
 import {REVEAL_TIMING} from "@/lib/leaderboardCeremony";
 import "./leaderboard-ceremony.css";
 
-export function LeaderboardCeremony({board,round,highlightOnly=false,autoReturn,onComplete}:{board:Row[];round:number;highlightOnly?:boolean;autoReturn:boolean;onComplete:()=>void}){
+export function LeaderboardCeremony({board,round,onRise,highlightOnly=false,autoReturn,onComplete}:{board:Row[];round:number;onRise:()=>void;highlightOnly?:boolean;autoReturn:boolean;onComplete:()=>void}){
   const [rows]=useState(()=>board.slice());
   const before=rows.slice().sort((a,b)=>b.previous-a.previous);
   const final=rows.slice().sort((a,b)=>b.score-a.score);
@@ -62,6 +62,13 @@ export function LeaderboardCeremony({board,round,highlightOnly=false,autoReturn,
   function chooseView(n:number){setLimit(n);if(stage==="before"||stage==="moving")skip();}
   const leader=final.reduce<Row|undefined>((best,p)=>((prior.get(p.id)??0)-final.indexOf(p)>(best?(prior.get(best.id)??0)-final.indexOf(best):0)?p:best),undefined);
   const gains=rankGains(final,before,p=>p.previous);
+  const sounded=useRef(false);
+  useEffect(()=>{
+    if(stage==="moving"&&gains.size&&!sounded.current){
+      sounded.current=true;
+      onRise();
+    }
+  },[stage,gains.size,onRise]);
   return <dialog ref={dialog} className="desk rank-ceremony rank-focus-only" data-stage={stage} aria-labelledby="ceremony-heading" onCancel={e=>{e.preventDefault();if(stage==="final")fade();else if(stage!=="fading")skip();}}>
     <header><small>ROUND {round}</small>
       <button className={stage==="final"||stage==="fading"?"ceremony-next":undefined} type="button" disabled={stage==="fading"} onClick={stage==="before"||stage==="moving"?skip:fade}>{stage==="before"||stage==="moving"?"Skip animation":"Return to results"}</button>

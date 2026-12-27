@@ -52,7 +52,8 @@ try{
   const actions=page.locator(".arena .actions");
   assert.equal(await actions.getByRole("link",{name:/Join a game/}).count(),1);
   assert.equal(await actions.getByRole("link",{name:/Host a quiz|Teacher desk/}).count(),1);
-  assert.equal(await page.locator(".arena").getByRole("link",{name:/Practice without a room/}).getAttribute("href"),"/demo/local-play");
+  assert.equal(await page.locator(".arena a[href^=\u0022/demo\u0022],.arena a[href^=\u0022/design-preview\u0022]").count(),0);
+  assert.equal(await page.getByRole("navigation",{name:"Explore",exact:true}).getByRole("link",{name:"Demos",exact:true}).getAttribute("href"),"/demos");
   assert.equal(await page.locator(".arena").getByRole("link",{name:/Explore Heroes/}).getAttribute("href"),"/heroes");
   const initial=await getId(page);
   const seen=new Set([initial]);

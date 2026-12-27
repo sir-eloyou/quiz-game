@@ -96,14 +96,6 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
           </Link>
         </div>
         <div className="quest-home-links">
-          <Link href="/design-preview">Explore scripture study preview →</Link>
-          <Link href="/demo/local-play">Practice without a room →</Link>
-          <Link
-            href="/demo"
-            className="font-bold"
-          >
-            Try a classroom demo →
-          </Link>
           <Link
             className="font-bold"
             href="/heroes"
