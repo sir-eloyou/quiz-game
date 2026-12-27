@@ -46,6 +46,7 @@ try{
   if(mode==="tug")await page.getByRole("region",{name:"Tug of War"}).waitFor();
   await page.evaluate(()=>document.fonts.ready);
   await page.screenshot({path:`round-review-preview/${mode}-${width}.png`,fullPage:true});
+  await page.getByRole("button",{name:"Show cinematic leaderboard",exact:true}).click();await dialog.waitFor();await dialog.getByRole("button",{name:"Return to results",exact:true}).click();await dialog.waitFor({state:"hidden"});
   assert.deepEqual(counts(),{ticks:0,manual:0});await page.getByRole("button",{name:/Next question/}).click();await page.getByRole("button",{name:/Reveal answers/}).waitFor();assert.deepEqual(counts(),{ticks:0,manual:1});
   assert.deepEqual(errors,[]);
   await ctx.close();console.log("Round review "+mode+" "+width+" passed");
