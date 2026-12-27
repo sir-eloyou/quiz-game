@@ -5,7 +5,7 @@ const report=[], browser=await chromium.launch({args:["--no-sandbox"]});
 const widths=[320,375,768,1024,1440], sizes=new Set([375,1440]);
 await fs.mkdir("ui-audit",{recursive:true});
 const pages=[
- ["home","/"],["join","/join?hero=ot-david"],["heroes","/heroes"],["login","/login"],
+ ["home","/"],["compare","/compare"],["join","/join?hero=ot-david"],["heroes","/heroes"],["login","/login"],
  ["student-signin","/student"],["student-progress-demo","/student?demo=1"],
  ["classroom-demo-lobby","/demo"],["quiz-creator-demo","/demo/creator"],
  ["class-cards-demo","/demo/classes"],["analytics-demo","/demo/analytics"],["local-mode-selection","/demo/local-play"],
@@ -32,6 +32,7 @@ for(const width of widths){
   errors=[];
   await safe(page,width,name,errors,async()=>{
    await page.goto(root+path,{waitUntil:"domcontentloaded"});
+   if(name==="compare"){await page.getByRole("heading",{name:/Current design.*new design/}).waitFor();if(await page.getByRole("link",{name:"Current ↗"}).count()!==9)throw Error("Expected nine current/new route pairs");await page.getByRole("link",{name:/Try the study demo/}).waitFor()}
    if(name==="classroom-demo-lobby") await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor({timeout:12000});
    else if(name==="student-progress-demo") await page.locator("main").waitFor();
    else await page.locator("main").waitFor({timeout:12000});
