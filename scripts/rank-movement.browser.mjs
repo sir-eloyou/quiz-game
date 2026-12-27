@@ -14,17 +14,26 @@ try{
   await page.getByRole("button",{name:/Start game/}).click();
   let climbed=false;
   for(let round=0;round<5;round++){
-   const reveal=page.getByRole("button",{name:/Reveal answers/}); await reveal.waitFor();await reveal.click();
+   const reveal=page.getByRole("button",{name:/Reveal answers/}); await reveal.waitFor();
+   // Demo players answer on a timed synthetic schedule. Do not reveal before their responses arrive.
+   await page.waitForTimeout(round===0?15100:11000);await reveal.click();
    const board=page.locator(".rank-standings");await board.waitFor();
    const signal=board.locator(".rank-signal");
-   if(await signal.count()){
+   const moveText=await signal.count()?await signal.innerText():"";
+   const gain=Number(moveText.match(/climbed (\d+)/)?.[1]||0);
+   if(gain>0&&(width!==1440||gain>=3)){
     climbed=true;
     await board.screenshot({path:"rank-audit/"+width+"-rank-rise.png"});
     if(width===1440){
-      await page.waitForTimeout(1400);
+      await board.locator(".rank-overview-label").waitFor({timeout:4000});
+      assert.equal(await board.locator(".rank-row").count(),30);
       await board.screenshot({path:"rank-audit/"+width+"-frame-1400ms.png"});
-      await page.waitForTimeout(3500);
+      await board.locator(".rank-overview-label").waitFor({state:"hidden",timeout:7000});
       await board.screenshot({path:"rank-audit/"+width+"-frame-restored.png"});
+      assert.equal(await board.locator(".rank-overview-label").count(),0);
+      assert.equal(await board.locator(".rank-row").count(),5);
+    }else{
+      await page.waitForTimeout(1600);
       assert.equal(await board.locator(".rank-overview-label").count(),0);
     }
     await board.getByRole("button",{name:"Everyone",exact:true}).click();
