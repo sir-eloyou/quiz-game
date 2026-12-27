@@ -27,7 +27,7 @@ async function safe(page,width,name,errors,action){try{await action();await shot
 for(const width of widths){
  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
  await context.route("**/*",route=>route.request().url().startsWith(root)||route.request().url().startsWith("data:")||route.request().url().startsWith("blob:")?route.continue():route.abort());
- const page=await context.newPage();let errors=[];page.on("pageerror",e=>errors.push(e.message));
+ const page=await context.newPage();page.setDefaultTimeout(8000);let errors=[];page.on("pageerror",e=>errors.push(e.message));
  for(const [name,path] of pages){
   errors=[];
   await safe(page,width,name,errors,async()=>{
@@ -45,7 +45,7 @@ for(const width of widths){
   await safe(page,width,"local-"+slug+"-reveal",errors,async()=>{await page.getByRole("button",{name:"Mercury",exact:true}).click(); if(mode==="Tug of War"){await page.getByRole("button",{name:"Pass to Tide →"}).click();await page.getByRole("button",{name:"Ready",exact:true}).click();await page.getByRole("button",{name:"Venus",exact:true}).click()} await page.getByRole("button",{name:"Next question →"}).waitFor()});
   await safe(page,width,"local-"+slug+"-results",errors,async()=>{await page.getByRole("button",{name:"Next question →"}).click();if(mode==="Tug of War"){await page.getByRole("button",{name:"Ready",exact:true}).click();await page.getByRole("button",{name:"4",exact:true}).click();await page.getByRole("button",{name:"Pass to Tide →"}).click();await page.getByRole("button",{name:"Ready",exact:true}).click();}await page.getByRole("button",{name:"5",exact:true}).click();await page.getByRole("button",{name:"Finish →"}).click();await page.getByText("Local practice only; no grades submitted.").waitFor()});
   if(sizes.has(width)){
-   await safe(page,width,"classroom-"+slug+"-lobby",errors,async()=>{await page.goto(root+"/demo");await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();await page.getByRole("button",{name:mode,exact:true}).click()});
+   await safe(page,width,"classroom-"+slug+"-lobby",errors,async()=>{await page.goto(root+"/demo?mode="+({Classic:"classic","Racing Mode":"racing","Boss Battle":"boss","Tug of War":"tug"}[mode]));await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();await page.getByRole("button",{name:mode,exact:true}).waitFor()});
    await safe(page,width,"classroom-"+slug+"-question",errors,async()=>{await page.getByRole("button",{name:/Start game/}).click();await page.getByRole("button",{name:/Reveal answers/}).waitFor({timeout:18000})});
    await safe(page,width,"classroom-"+slug+"-reveal",errors,async()=>{await page.getByRole("button",{name:/Reveal answers/}).click();await page.getByRole("button",{name:/Next question/}).waitFor()});
    await safe(page,width,"classroom-"+slug+"-podium",errors,async()=>{for(let i=0;i<4;i++){await page.getByRole("button",{name:/Next question/}).click();await page.getByRole("button",{name:/Reveal answers/}).waitFor({timeout:18000});await page.getByRole("button",{name:/Reveal answers/}).click()}await page.getByRole("button",{name:/Show podium/}).click();await page.getByRole("button",{name:"Play demo again"}).waitFor()});
