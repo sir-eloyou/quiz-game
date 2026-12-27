@@ -1,0 +1,21 @@
+/* Compact, host-only settings in the room navigation. The popover is anchored
+   to the header (not the button), so wrapped headers stay inside narrow screens. */
+body .desk .room-header{position:relative;overflow:visible}
+.host-auto-next{display:inline-flex;min-width:0;max-width:100%}
+.desk .host-auto-next-trigger{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:0;white-space:nowrap;padding:9px 12px}
+.host-auto-next-trigger>svg{flex:none}
+.host-auto-next-badge{display:inline-flex;align-items:center;min-height:23px;border-radius:999px;background:#2b324e;color:#e5e9f4;padding:2px 8px;font-weight:800;font-size:.82em;line-height:1.3}
+.host-auto-next-badge[data-enabled=true]{background:#d7f7ad;color:#263724}
+.host-auto-next-panel{position:absolute;z-index:35;right:0;top:calc(100% + 8px);box-sizing:border-box;width:min(340px,100%);max-height:min(64dvh,450px);overflow:auto;display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid #8c78b6;border-radius:14px;background:#201940;color:#faf7ff;box-shadow:0 16px 36px #090519c9;text-align:left}
+.host-auto-next-panel[hidden]{display:none!important}
+.host-auto-next-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.desk .host-auto-next-close{width:44px;height:44px;min-height:44px;padding:0;flex:none;font-size:24px;line-height:1;margin:0}
+.desk .host-auto-next-panel .auto-next-fields{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+.desk .host-auto-next-panel .auto-next-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.desk .host-auto-next-panel .auto-next-field>span{font-size:13px;line-height:1.4}
+.desk .host-auto-next-panel .auto-next-fields .auto-next-field>:is(button,select){width:100%;height:46px;min-height:46px;margin:0}
+.host-auto-next-panel small{display:block;color:#d9d3e7;font-size:12px;line-height:1.5}
+.host-auto-next-panel .host-auto-next-note{color:#bfb3d9}
+.desk .host-auto-next :is(button,select):focus-visible{outline:3px solid #d7f7ad;outline-offset:3px}
+.room-header .fullscreen-note{flex-basis:100%;font-size:12px;line-height:1.4;color:#f4daa3}
+@media(max-width:360px){.desk .host-auto-next-trigger{gap:6px;padding:8px 10px}.host-auto-next-panel{padding:12px}}
