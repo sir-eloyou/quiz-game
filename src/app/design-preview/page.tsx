@@ -6,6 +6,7 @@ import { useState } from "react";
 import { CHARACTERS, DEFAULT_LOOK, characterCategory, heroesForCategory, type CharacterLook } from "@/lib/characters";
 import { HERO_CATEGORIES, scriptureHero, type HeroCategory } from "@/lib/scriptureHeroes";
 import styles from "./preview.module.css";
+import { StudyTrial } from "./StudyTrial";
 
 const HeroModel = dynamic(() => import("@/components/CharacterPicker").then(m => m.HeroModel), {
   ssr: false, loading: () => <div className={styles.modelLoading}>Loading your hero…</div>,
@@ -39,7 +40,7 @@ const questions = [
   {prompt:"What is Earth’s natural satellite?",answers:["The Moon","The Sun","Mars","A comet"],correct:0,explain:"The Moon is Earth’s natural satellite."},
 ];
 const categories = HERO_CATEGORIES;
-type Screen = "arena"|"heroes"|"practice";
+type Screen = "arena"|"heroes"|"practice"|"quests"|"verse"|"ponder";
 export default function DesignPreview() {
   const [screen,setScreen] = useState<Screen>("arena");
   const [mode,setMode] = useState<Mode>("classic");
@@ -84,7 +85,7 @@ export default function DesignPreview() {
             </div>
           </section>
           <section className={styles.section}><div className={styles.heading}><div><p className={styles.eyebrow}>01 · Game mode</p><h2>Pick your play style</h2></div><span className={styles.muted}>No room code needed</span></div><div className={styles.modeGrid}>{modes.map(m=><button key={m.id} aria-pressed={mode===m.id} className={styles.modeCard} onClick={()=>setMode(m.id)} style={{"--mode":m.accent} as React.CSSProperties}><div className={styles.cardTop}><span className={styles.modeIcon}><Icon name={m.id}/></span><span className={styles.cardNum}>{mode===m.id?<Icon name="check"/>:m.number}</span></div><strong>{m.name}</strong><p>{m.desc}</p><span className={styles.choose}>{mode===m.id?"Selected":"Select mode"} <Icon name="chevron"/></span></button>)}</div></section>
-          <section className={styles.footerCard}><div><strong>Bring the quest to your classroom.</strong><p>All your original Quiz Game features are still available.</p></div><Link href="/demo">Classroom demo <Icon name="arrow"/></Link></section>
+          <section className={styles.section}><div className={styles.heading}><div><p className={styles.eyebrow}>02 · Deepen your study</p><h2>Grow through scripture</h2></div><span className={styles.muted}>New interactive trial features</span></div><div className={styles.modeGrid}>{([{id:"quests",name:"Scripture Quests",desc:"Unlock story stages, one correct answer at a time.",icon:"spark",color:"#b8a6ff"},{id:"verse",name:"Verse Mastery",desc:"Match scripture references to their meaning and review.",icon:"classic",color:"#68e2c4"},{id:"ponder",name:"Ponder & Apply",desc:"Reflect privately and connect scripture to your life.",icon:"trophy",color:"#ffd37b"}] as const).map(s=><button key={s.id} className={styles.modeCard} style={{"--mode":s.color} as React.CSSProperties} onClick={()=>setScreen(s.id)}><span className={styles.modeIcon}><Icon name={s.icon}/></span><strong>{s.name}</strong><p>{s.desc}</p><span className={styles.choose}>Explore <Icon name="chevron"/></span></button>)}</div></section><section className={styles.footerCard}><div><strong>Bring the quest to your classroom.</strong><p>All your original Quiz Game features are still available.</p></div><Link href="/demo">Classroom demo <Icon name="arrow"/></Link></section>
         </>}
         {screen==="heroes" && <section className={styles.section}><div className={styles.heading}><div><p className={styles.eyebrow}>02 · Hero collection</p><h1 className={styles.pageTitle}>Choose your hero</h1><p className={styles.muted}>52 familiar characters. Four collections. Trial selection only.</p></div><button className={styles.secondary} onClick={()=>setScreen("arena")}><Icon name="back"/> Arena</button></div>
           <div className={styles.heroPicker}><div className={styles.pickerStage}><div className={styles.orbit} aria-hidden/><div className={styles.plinth} aria-hidden/><div className={styles.model}><HeroModel value={look}/></div><div className={styles.heroLabel}><strong>{hero.name}</strong><small>{scriptureHero(hero.id)?.trait??"Classic hero"}</small></div></div>
@@ -97,6 +98,7 @@ export default function DesignPreview() {
           {mode!=="classic"&&<div className={styles.simulation}><Icon name={mode}/><div><strong>{mode==="racing"?"Race distance":mode==="boss"?"Boss challenge":"Team pull"}</strong><div className={styles.track}><span style={{width:(score/3*100)+"%",background:active.accent}}/></div></div><b>{score}/3</b></div>}
           {done?<div className={styles.question}><Icon name="trophy"/><h2>Practice complete!</h2><p>You answered {score} of 3 questions correctly. No scores were saved.</p><button className={styles.primary} onClick={start}>Play again <Icon name="arrow"/></button></div>:<><div className={styles.question}><p className={styles.eyebrow}>Science · Sample quiz</p><h2>{q.prompt}</h2></div><div className={styles.answers}>{q.answers.map((a,i)=><button key={a} disabled={answer!==null} data-state={answer===null?"":i===q.correct?"correct":answer===i?"incorrect":"other"} onClick={()=>choose(i)}><span>{String.fromCharCode(65+i)}</span>{a}{answer!==null&&i===q.correct&&<Icon name="check"/>}</button>)}</div>{answer!==null&&<div className={styles.feedback} role="status"><div><strong>{answer===q.correct?"Correct!":"Good try!"}</strong><p>{q.explain}</p></div><button className={styles.primary} onClick={next}>{index===2?"See results":"Next question"} <Icon name="arrow"/></button></div>}</>}
         </section>}
+        {(screen==="quests"||screen==="verse"||screen==="ponder")&&<StudyTrial track={screen} key={screen} onBack={()=>setScreen("arena")}/>}
         <footer className={styles.footer}><strong>Vibecoded by Angelo Caringal</strong><span>Have an issue, problem, or suggestion? <a href="mailto:angelobcaringal@gmail.com">Email us.</a></span><div><a href="https://github.com/sir-eloyou/quiz-game">GitHub repository (owner access)</a><Link href="/">Return to the current Quiz Game</Link></div><span>Covenant Quest · Proposed brand and design trial only</span></footer>
       </main>
     </div>
