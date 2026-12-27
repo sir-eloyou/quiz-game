@@ -44,7 +44,7 @@ export function Monster({ down, hit }: { down: boolean; hit: boolean }) {
   );
 }
 const hits = (rows: Row[]) => rows.reduce((n, p) => n + (p.hits ?? 0), 0);
-export function ArenaStage({ s }: { s: State }) {
+export function ArenaStage({ s,settled=false }: { s: State;settled?:boolean }) {
   const { board, phase } = s,
     total = s.gradedTotal ?? 0,
     done = phase === "finished",
@@ -58,7 +58,7 @@ export function ArenaStage({ s }: { s: State }) {
       down = hp > 0 && !left;
     return (
       <section className="arena-pane titan" aria-label="Boss Battle">
-        <Monster down={down} hit={round > 0} />
+        <Monster down={down} hit={!settled&&round > 0} />
         <div>
           <small>BOSS BATTLE · CRYSTAL TITAN</small>
           <h2 aria-live="polite">
@@ -127,7 +127,7 @@ export function ArenaStage({ s }: { s: State }) {
               celebrate={
                 done && diff !== 0 && lead === i
                   ? "Win"
-                  : reveal && side.some((p) => p.last?.correct)
+                  : reveal && !settled && side.some((p) => p.last?.correct)
                     ? "Cheer"
                     : "Idle"
               }
