@@ -26,6 +26,8 @@ async function verify(d,mode,width,height){
   return {overflow:el.scrollWidth>el.clientWidth+1,scene:{x:a.left,y:a.top,r:a.right,b:a.bottom},board:{x:b.left,y:b.top,r:b.right,b:b.bottom},row:{x:first.left,y:first.top,r:first.right,b:first.bottom},width:box.width,height:box.height};
  });
  assert.equal(layout.overflow,false,"no horizontal dialog overflow");
+ const contained=await scene.evaluate(el=>{const p=el.getBoundingClientRect();return [...el.querySelectorAll("small,h2,strong,p,.hp-meter,.crystal,.pull-field")].every(n=>{const b=n.getBoundingClientRect();return b.left>=p.left-1&&b.right<=p.right+1&&b.top>=p.top-1&&b.bottom<=p.bottom+1})&&el.scrollWidth<=el.clientWidth+1});
+ assert.ok(contained,"arena labels, model, hits, and health bar stay inside scene");
  if(width>=660){assert.ok(layout.scene.r<=layout.board.x+1,"scene and ranks side by side");assert.ok(layout.scene.b<=height+1,"scene visible");}
  else assert.ok(layout.scene.b<=layout.board.y+1,"phone stacks scene above ranks");
  assert.ok(layout.row.y<height,"at least one leaderboard row visible without scrolling");

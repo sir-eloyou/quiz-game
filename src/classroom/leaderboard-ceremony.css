@@ -37,7 +37,7 @@ dialog.desk.rank-ceremony{box-sizing:border-box;position:fixed;inset:0;margin:0;
 .rank-ceremony.paired-arena-ceremony>header{grid-column:1/-1;min-width:0}
 .rank-ceremony .paired-arena-scene{min-width:0;display:grid;align-content:start}
 .rank-ceremony .paired-arena-scene>.arena-pane{width:100%;min-width:0;box-sizing:border-box;padding:clamp(12px,2vw,26px)}
-.rank-ceremony .paired-arena-scene .titan{grid-template-columns:1fr;gap:10px;text-align:center}
+.rank-ceremony .paired-arena-scene .titan{grid-template-columns:minmax(0,1fr);gap:10px;text-align:center}
 .rank-ceremony .paired-arena-scene .crystal{height:clamp(92px,18vw,210px)}
 .rank-ceremony .paired-arena-scene .arena-pane h2{font-size:clamp(1.3rem,2.7vw,2.2rem);margin:7px 0}
 .rank-ceremony .paired-arena-scene .rope-stage .pull-field{margin:12px 0}
@@ -71,3 +71,8 @@ dialog.desk.rank-ceremony{box-sizing:border-box;position:fixed;inset:0;margin:0;
   .rank-ceremony.paired-arena-ceremony .focus-normal-board{flex:none;overflow:visible}
   .rank-ceremony.paired-arena-ceremony .ceremony-scroll{flex:none;overflow:visible;max-height:none}
 }
+
+/* Intrinsic canvas/text sizes must never widen a narrow enemy panel. */
+.rank-ceremony .paired-arena-scene .titan>div{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.rank-ceremony .paired-arena-scene .titan small{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.rank-ceremony .paired-arena-scene .titan .hp-meter{box-sizing:border-box;max-width:100%;min-width:0}
