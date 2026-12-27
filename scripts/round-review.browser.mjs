@@ -11,7 +11,8 @@ const board=[
 ];
 const question={kind:"Multiple choice",text:"Which planet is closest to the Sun?",key:["a"],options:[{id:"a",text:"Mercury"},{id:"b",text:"Venus"}],seconds:30,points:1000,note:"Mercury travels closest to the Sun."};
 async function makeFixture(width,mode,automatic=false){
- const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
+ const recording=width===1440&&!automatic;
+ const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:recording?"no-preference":"reduce",...(recording?{recordVideo:{dir:"round-review-preview",size:{width,height:900}}}:{})});
  let phase="reveal",idx=0,ticks=0,manual=0;const team=mode==="tug"?2:0;const modeBoard=board.map(p=>({...p,team:team?p.team:null}));
  await ctx.route("**/*",async route=>{
   const req=route.request(),url=req.url();
@@ -31,11 +32,15 @@ try{
   const {ctx,page,counts}=await makeFixture(width,mode);
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(base+"/room/1000001");
-  const dialog=page.locator(".rank-ceremony[open]");await dialog.waitFor();
-  await dialog.getByRole("button",{name:"Return to results",exact:true}).waitFor();
-  assert.equal(await dialog.getByRole("button",{name:/Next question/}).count(),0);
-  await dialog.getByRole("button",{name:"Return to results",exact:true}).click();
-  await dialog.waitFor({state:"hidden"});
+  const dialog=page.locator(".rank-ceremony[open]");
+  if(mode!=="racing"){
+   await dialog.waitFor();
+   if(width===1440&&mode!=="boss"){await page.locator(".rank-ceremony[data-stage=moving][open]").waitFor();await page.screenshot({path:`round-review-preview/${mode}-focus-motion-1440.png`});}
+   await dialog.getByRole("button",{name:"Return to results",exact:true}).waitFor();
+   assert.equal(await dialog.getByRole("button",{name:/Next question/}).count(),0);
+   if(width===1440){await page.waitForTimeout(1000);await page.screenshot({path:`round-review-preview/${mode}-focus-1440.png`});}
+   await dialog.getByRole("button",{name:"Return to results",exact:true}).click();await dialog.waitFor({state:"hidden"});
+  }else assert.equal(await dialog.count(),0,"Racing uses its actual circuit, not a rank overlay");
   await page.locator(".round-review .round-question").waitFor();
   await page.getByRole("heading",{name:"Leaderboard",exact:true}).waitFor();
   const fit=await page.evaluate(()=>{const q=document.querySelector(".round-question").getBoundingClientRect(),r=document.querySelector(".rank-standings").getBoundingClientRect();return {horizontal:document.documentElement.scrollWidth<=innerWidth+1,stacked:r.top>=q.bottom-1,centered:Math.abs(r.left-q.left)<2&&Math.abs(r.width-q.width)<2}});
@@ -46,12 +51,15 @@ try{
   if(mode==="tug")await page.getByRole("region",{name:"Tug of War"}).waitFor();
   await page.evaluate(()=>document.fonts.ready);
   await page.screenshot({path:`round-review-preview/${mode}-${width}.png`,fullPage:true});
-  await page.getByRole("button",{name:"Show cinematic leaderboard",exact:true}).click();await dialog.waitFor();await dialog.getByRole("button",{name:"Return to results",exact:true}).click();await dialog.waitFor({state:"hidden"});
+  if(width===1440){await page.locator(".round-question").scrollIntoViewIfNeeded();await page.waitForTimeout(1500);await page.locator(".rank-standings").scrollIntoViewIfNeeded();await page.waitForTimeout(1800);if(mode==="boss"||mode==="tug"){await page.locator(".arena-pane").scrollIntoViewIfNeeded();await page.waitForTimeout(1000);}}
+  if(mode!=="racing"&&width!==1440){const label=mode==="tug"?"Show Tug of War":mode==="boss"?"Show Boss Battle standings":"Show cinematic leaderboard";await page.getByRole("button",{name:label,exact:true}).click();await dialog.waitFor();await dialog.getByRole("button",{name:"Return to results",exact:true}).click();await dialog.waitFor({state:"hidden"});}
   assert.deepEqual(counts(),{ticks:0,manual:0});await page.getByRole("button",{name:/Next question/}).click();await page.getByRole("button",{name:/Reveal answers/}).waitFor();assert.deepEqual(counts(),{ticks:0,manual:1});
   assert.deepEqual(errors,[]);
-  await ctx.close();console.log("Round review "+mode+" "+width+" passed");
+  if(width===1440)await page.waitForTimeout(900);
+  const video=page.video();await ctx.close();if(video){const path=await video.path();await fs.rename(path,`round-review-preview/${mode}-round-review.webm`);}
+  console.log("Round review "+mode+" "+width+" passed");
  }
- const {ctx,page,counts}=await makeFixture(1440,"racing",true);await page.goto(base+"/room/1000001");
+ const {ctx,page,counts}=await makeFixture(1440,"classic",true);await page.goto(base+"/room/1000001");
  const dialog=page.locator(".rank-ceremony[open]");await dialog.waitFor();await dialog.waitFor({state:"hidden"});
  await page.locator(".round-review .round-question").waitFor();
  await page.waitForTimeout(3000);assert.deepEqual(counts(),{ticks:0,manual:0},"server ready cannot skip the fresh review hold");
