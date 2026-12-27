@@ -26,8 +26,16 @@ try{
  for(const width of [390,768,1440]){
   const context=await b.newContext({viewport:{width,height:1000},reducedMotion:"reduce"});
   await context.addCookies([{name:"sb-127-auth-token",url:base,value:cookieValue}]);
+  const timed={started:0,answers:[]};
   await context.route("**/*",async route=>{
    const req=route.request(),url=new URL(req.url());
+   if(req.url().startsWith(mock)&&url.pathname==="/rest/v1/rpc/classroom"&&req.method()==="POST"&&timed.started){
+    const body=req.postDataJSON(),op=body.op;
+    if(op==="answer")timed.answers.push(body.args.answer);
+    else if(op!=="state")throw Error("Unexpected timed action "+op);
+    const state={mine:"fake-seat",host:false,title:"Synthetic timed session",idx:0,total:1,left:Math.max(0,30000-(Date.now()-timed.started)),phase:"open",paused:false,countdown:0,q:{...questions[0],key:[]},board:[{id:"fake-seat",name:"Fake learner",score:timed.answers.length?1000:0,previous:0,streak:0,answered:!!timed.answers.length,look:{characterId:"ot-deborah",color:"blue",item:"none"}}]};
+    return route.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":base},body:JSON.stringify(op==="state"?state:{ok:true})});
+   }
    if(req.url()===img)return route.fulfill({status:200,contentType:"image/svg+xml",body:svg});
    if(req.url().startsWith(mock)&&url.pathname==="/rest/v1/desk_docs"&&req.method()==="GET")return route.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":base,"Content-Range":"0-0/1"},body:JSON.stringify([{kind:"quiz",data:quiz}])});
    if(req.url().startsWith(base)||req.url().startsWith(mock)||req.url().startsWith("blob:")||req.url().startsWith("data:"))return route.continue();
@@ -91,6 +99,30 @@ try{
    await modal.getByRole("button",{name:"Close preview"}).click();
    results.push({width,kind:q.kind,pass:true});
    console.log("PASS",width,q.kind);
+  }
+  if(!baseline&&width===390){
+    timed.started=Date.now();
+    await context.addInitScript(()=>sessionStorage.setItem("seat:1234567","fake-only-seat-token"));
+    await page.goto(base+"/room/1234567?student=1");
+    const guide=page.getByRole("region",{name:"How to play Multiple choice"});
+    await guide.waitFor();
+    assert.equal(await guide.getByRole("button",{name:"Try a practice example"}).getAttribute("aria-expanded"),"false");
+    const progress=page.locator("progress").first();
+    const initial=await progress.evaluate(el=>el.value);
+    await guide.getByRole("button",{name:"Try a practice example"}).click();
+    await guide.getByText("The live timer continues while you practise.").waitFor();
+    await guide.getByRole("button",{name:"Bird",exact:true}).click();
+    await guide.getByRole("button",{name:"Check practice"}).click();
+    await page.waitForTimeout(1300);
+    assert((await progress.evaluate(el=>el.value))<initial,"live timer did not continue");
+    assert.equal(timed.answers.length,0,"practice sent a live answer");
+    await guide.getByRole("button",{name:"Close practice example"}).click();
+    await page.getByRole("group",{name:"Answer choices"}).getByRole("button",{name:"Mercury",exact:true}).click();
+    await page.getByRole("button",{name:"Submit answer",exact:true}).click();
+    await page.getByText("✓ Answer saved",{exact:false}).waitFor();
+    assert.deepEqual(timed.answers,[["o0"]]);
+    console.log("PASS optional practice leaves live timer running and sends no answer; real submit sends exactly one");
+    results.push({width,kind:"Timed synthetic student",pass:true});
   }
   await context.close();
  }
