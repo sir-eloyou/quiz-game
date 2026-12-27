@@ -15,6 +15,9 @@ try{
   await p.getByRole("button",{name:/Show podium/}).click();
   const d=p.locator(".podium-cinema[open]");await d.waitFor();
   for(const rank of [3,2,1]){
+    const lit=p.locator(`.podium-cinema[open][data-lighting="${rank}"]`);await lit.waitFor();
+    assert.equal(await lit.locator(`.reveal-podium-seat[data-rank="${rank}"][data-visible=true]`).count(),0);
+    await p.screenshot({path:`podium-audit/${mode}-${width}-light-${rank}.png`});
     const stage=p.locator(`.podium-cinema[open][data-stage="rank-${rank}"]`);await stage.waitFor();await p.waitForTimeout(850);
     assert.equal(await d.locator(`.stadium-rank-spotlight[data-rank="${rank}"][data-active=true]`).count(),1);
     await p.screenshot({path:`podium-audit/${mode}-${width}-rank-${rank}.png`});

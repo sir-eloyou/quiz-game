@@ -31,6 +31,12 @@ try{
   const panel=page.locator(".podium-reveal"),cinema=page.locator(".podium-cinema[open]");await cinema.waitFor();
   let previousSize=0, settled=new Map();
   for(const [rank,n] of [[3,1],[2,2],[1,3]]){
+    const lit=page.locator('.podium-cinema[open][data-lighting="'+rank+'"]');
+    await lit.waitFor();
+    assert.equal(await lit.locator('.reveal-podium-seat[data-rank="'+rank+'"][data-visible=true]').count(),0,"spotlight precedes its hero");
+    assert.equal(await lit.locator('.stadium-rank-spotlight[data-rank="'+rank+'"][data-active=true]').count(),1);
+    if(rank===1)assert.equal(await lit.locator('.champion-beam').count(),2);
+    await page.screenshot({path:"podium-audit/"+width+"-spotlight-before-"+rank+".png"});
     const stage=page.locator('.podium-cinema[open][data-stage="rank-'+rank+'"]');
     await stage.waitFor();
     await page.waitForTimeout(1000);

@@ -63,10 +63,10 @@
 @media(max-width:620px){.podium-cinema-header{flex-wrap:wrap}.podium-header-actions{max-width:100%;justify-content:flex-start}.podium-audio-controls{justify-content:flex-start}.podium-stadium-svg{opacity:.72}}
 @media(prefers-reduced-motion:reduce){.stage-winner-glow{transition:none}.stadium-cheer-arm{animation:none!important}}
 
-.stadium-rank-spotlight{opacity:0;transition:opacity .65s ease}
+.stadium-rank-spotlight{opacity:0;transition:opacity .28s ease}
 .stadium-rank-spotlight[data-revealed=true]{opacity:.5}
 .stadium-rank-spotlight[data-active=true]{opacity:1}
-.podium-stadium[data-champion=true] .stadium-rank-spotlight[data-revealed=true]{opacity:.85}
+.podium-stadium[data-champion=true] .stadium-rank-spotlight[data-revealed=true]{opacity:.9}
 .podium-stadium[data-champion=true] .stadium-rank-spotlight[data-rank="1"]{opacity:1}
 @media(prefers-reduced-motion:reduce){.stadium-rank-spotlight{transition:none}}
 
