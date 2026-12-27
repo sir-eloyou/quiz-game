@@ -121,7 +121,7 @@
    Names and scores belong inside the step rather than floating between it and
    the character. The reveal is an opacity transition, never a zoom. */
 .desk .podium-cinema.direct-cinema .direct-podium .reveal-podium-seat{gap:0}
-.podium-cinema.direct-cinema .direct-podium .podium-pedestal{align-content:center;justify-items:center;gap:2px;padding:4px;box-sizing:border-box}
+.podium-cinema.direct-cinema .direct-podium .podium-pedestal{align-content:center;justify-items:center;gap:2px;padding:4px;box-sizing:border-box;margin-top:0}
 .podium-cinema.direct-cinema .direct-podium .podium-pedestal .podium-player-name{height:auto;font-size:clamp(.73rem,2vw,1.25rem);line-height:1.1;color:inherit;text-shadow:none;margin:0;max-width:100%;overflow-wrap:anywhere}
 .podium-cinema.direct-cinema .direct-podium .podium-player-score{font-size:.9em;line-height:1}
 .podium-cinema.direct-cinema .direct-podium-pop{gap:0;transform:none}
