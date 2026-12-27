@@ -11,10 +11,9 @@ export default function Heroes() {
           Join a game →
         </Link>
       </div>
-      <h1>Hero studio</h1>
+      <h1>Heroes</h1>
       <p>
-        Try every look and save it on this device. Equip a look in a classroom lobby to save it to your student profile and
-        unlock heroes with quiz coins.
+        Explore Old Testament, New Testament, Book of Mormon, and Classic heroes. Choose an illustrated character and save it on this device or equip it in the classroom lobby.
       </p>
       <Studio />
     </main>

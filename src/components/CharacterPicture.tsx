@@ -40,7 +40,7 @@ export function CharacterPicture({
   title?: string;
 }) {
   const scripture = scriptureHero(characterId);
-  if (scripture) return <ScripturePicture hero={scripture} className={className} title={title} />;
+  if (scripture) return <ScripturePicture hero={scripture} className={className} title={title} color={color} face={face} hairStyle={style} outfit={outfit} item={item} />;
   const has = (sku: string) => rewards?.split(",").includes(sku);
   const [shape, eye, pupil, brow, nose, mouth] = faceCode(characterId, face)
     .split("")

@@ -1,5 +1,5 @@
 // Preserve original identifiers and first eight starter heroes.
-import { SCRIPTURE_HEROES } from "./scriptureHeroes";
+import { SCRIPTURE_HEROES, scriptureHero, type HeroCategory } from "./scriptureHeroes";
 
 export const CHARACTER_IDS = [
   "fox",
@@ -30,6 +30,30 @@ export const CHARACTER_IDS = [
   "scripture-helaman",
   "scripture-captain-moroni",
   "scripture-moroni",
+  "ot-deborah",
+  "ot-ruth",
+  "ot-esther",
+  "ot-hannah",
+  "ot-abigail",
+  "ot-miriam",
+  "ot-moses",
+  "ot-joshua",
+  "ot-samuel",
+  "ot-david",
+  "ot-joseph",
+  "ot-daniel",
+  "nt-mary-magdalene",
+  "nt-martha",
+  "nt-lydia",
+  "nt-priscilla",
+  "nt-phoebe",
+  "nt-tabitha",
+  "nt-peter",
+  "nt-paul",
+  "nt-john",
+  "nt-matthew",
+  "nt-timothy",
+  "nt-barnabas",
 ] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 
@@ -83,9 +107,15 @@ export const CHARACTERS: {
   ...SCRIPTURE_HEROES.map(({ id, name, defaultColor }) => ({ id, name, defaultColor })),
 ];
 export const scriptureHeroes = CHARACTERS.filter((hero) => SCRIPTURE_HEROES.some((s) => s.id === hero.id));
+// Preserve the original Classic starter/collectible entitlement rules alongside Scripture heroes.
 export const starters = CHARACTERS.slice(0, 8);
 export const freeHeroes = [...starters, ...scriptureHeroes];
+export function characterCategory(id: CharacterId): HeroCategory { return scriptureHero(id)?.category??"Classic"; }
+export function heroesForCategory(category: HeroCategory, freeOnly=false) { return (freeOnly ? freeHeroes : CHARACTERS).filter(c=>characterCategory(c.id)===category); }
 export const heroCost = 30;
+export const scriptureItems = [{id:"none",label:"None"},{id:"hat",label:"Woven headband"},{id:"glasses",label:"Shoulder brooch"},{id:"crown",label:"Belt charm"}] as const;
+export const scriptureHairLabels={short:"Short",tails:"Braided",buns:"Buns",spikes:"Wavy"} as const;
+export const scriptureOutfitLabels={hoodie:"Signature",armor:"Layered vest",scarf:"Woven wrap",suit:"Travel cape"} as const;
 export const hairstyles = ["short", "tails", "buns", "spikes"] as const;
 export const outfits = ["hoodie", "armor", "scarf", "suit"] as const;
 export type CharacterLook = {
@@ -99,9 +129,8 @@ export type CharacterLook = {
 };
 
 export const DEFAULT_LOOK: CharacterLook = {
-  hair: "tails",
-  characterId: "fox",
-  color: "orange",
+  characterId: "ot-deborah",
+  color: "blue",
   item: "none",
 };
 
@@ -145,6 +174,6 @@ export function characterDefaultColor(id: CharacterId): CharacterColorId {
 }
 
 export function characterModelUrl(id: CharacterId): string {
-  return `/characters/${id}.glb?v=7`;
+  return `/characters/${id}.glb?v=${scriptureHeroes.some(hero => hero.id === id) ? 9 : 7}`;
 }
 

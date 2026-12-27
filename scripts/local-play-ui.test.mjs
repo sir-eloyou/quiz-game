@@ -9,7 +9,7 @@ try{
   await page.goto('http://127.0.0.1:3000/demo/local-play');
   await page.getByRole('button',{name:new RegExp('^'+mode+'\\b')}).first().click();
   await page.getByRole('button',{name:'Start '+mode,exact:true}).click();
-  if(mode==='Racing Mode'){await page.getByRole('button',{name:'Random move with panda',exact:true}).waitFor();await page.getByRole('button',{name:'Double points',exact:true}).click()}
+  if(mode==='Racing Mode'){await page.getByRole('button',{name:'Random move with Panda',exact:true}).waitFor();await page.getByRole('button',{name:'Double points',exact:true}).click()}
   await page.getByRole('button',{name:'Mercury',exact:true}).click();
   if(mode==='Tug of War'){
    await page.getByText('Answer recorded. No answer or score is revealed until Tide has answered.').waitFor();

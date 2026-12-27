@@ -1,7 +1,8 @@
 "use client";
 
 import { rpc } from "@/classroom/model";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { readLocalLook } from "@/lib/localLook";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
@@ -38,6 +39,7 @@ export function JoinForm({
       ? { characterId: hero, color: characterDefaultColor(hero), item: "none" }
       : DEFAULT_LOOK,
   );
+  useEffect(()=>{const saved=readLocalLook();if(hero&&saved?.characterId===hero&&freeHeroes.some(c=>c.id===hero))setLook(saved)},[hero]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

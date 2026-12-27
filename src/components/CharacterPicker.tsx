@@ -9,20 +9,20 @@ import {
   type ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
-import { scriptureHero } from "@/lib/scriptureHeroes";
+import { scriptureHero, type HeroCategory } from "@/lib/scriptureHeroes";
+import { HeroCategoryTabs } from "./HeroCategoryTabs";
 import { CharacterPicture } from "@/components/CharacterPicture";
 import {
-  starters,
-  scriptureHeroes,
-  CHARACTER_COLORS,
+  heroesForCategory,
+  characterCategory,
   CHARACTER_ITEMS,
+  CHARACTER_COLORS,
+  scriptureItems,
   characterDefaultColor,
   characterName,
   colorLabel,
   itemLabel,
-  type CharacterColorId,
   type CharacterId,
-  type CharacterItemId,
   type CharacterLook,
 } from "@/lib/characters";
 
@@ -133,6 +133,8 @@ export function CharacterPicker({
   value: CharacterLook;
   onChange: (next: CharacterLook) => void;
 }) {
+  const [category,setCategory]=useState<HeroCategory>(characterCategory(value.characterId));
+  useEffect(()=>{setCategory(characterCategory(value.characterId))},[value.characterId]);
   function setCharacter(characterId: CharacterId) {
     onChange({
       ...value,
@@ -141,16 +143,11 @@ export function CharacterPicker({
       color: characterDefaultColor(characterId),
     });
   }
-  function setColor(color: CharacterColorId) {
-    onChange({ ...value, color });
-  }
-  function setItem(item: CharacterItemId) {
-    onChange({ ...value, item });
-  }
   function reset() {
     onChange({
       ...value,
       color: characterDefaultColor(value.characterId),
+      ...(scriptureHero(value.characterId)?{hair:undefined,outfit:undefined,face:undefined}:{}),
       item: "none",
     });
   }
@@ -181,19 +178,20 @@ export function CharacterPicker({
           {characterName(value.characterId)}
         </p>
         <p className="mt-0.5 text-center text-xs text-white/50">
-          {colorLabel(value.color)} · {itemLabel(value.item)} · Tap for a move
+          {colorLabel(value.color)} · {isScripture ? scriptureItems.find(i=>i.id===value.item)?.label??"None" : itemLabel(value.item)} · Tap for a move
         </p>
       </div>
 
-      {/* Two collections; original starter IDs remain unchanged. */}
-      {([{name: "Classic heroes", items: starters}, {name: "Book of Mormon heroes", items: scriptureHeroes}]).map((collection) => <div key={collection.name} className="mt-4">
-      <p className="text-sm font-bold text-white/80">{collection.name}</p>
+      {/* Four categories; Classic guest choices retain their existing starter entitlement. */}
+      <div className="mt-4">
+      <h3 className="font-display text-lg font-bold text-white">Heroes</h3>
+      <HeroCategoryTabs category={category} onChange={setCategory}/>
       <div
         className="mt-3 grid grid-cols-4 gap-2"
         role="group"
-        aria-label={collection.name}
+        aria-label={category}
       >
-        {collection.items.map((c) => {
+        {heroesForCategory(category,true).map((c) => {
           const selected = c.id === value.characterId;
           return (
             <button
@@ -223,73 +221,8 @@ export function CharacterPicker({
         })}
       </div>
 
-      </div>)}
-      {isScripture ? <p className="mt-3 text-sm text-white/70">Book of Mormon collection · Original artistic interpretation. Inspired by {scriptureHero(value.characterId)?.reference}. Signature clothing and props are fixed.</p> : <>
-      {/* Outfit color row. */}
-      <div className="colors mt-4">
-        <p className="text-sm font-bold text-white/80">Outfit color</p>
-        <div
-          className="mt-2 flex items-center gap-1"
-          role="group"
-          aria-label="Outfit color"
-        >
-          {CHARACTER_COLORS.map((c) => {
-            const selected = c.id === value.color;
-            return (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setColor(c.id)}
-                aria-pressed={selected}
-                aria-label={`Outfit color ${c.label}`}
-                className={`grid h-11 min-w-0 flex-1 touch-manipulation place-items-center rounded-full border-2 transition active:scale-90 ${
-                  selected ? "border-white" : "border-white/15"
-                }`}
-              >
-                <span
-                  className="block h-7 w-7 rounded-full"
-                  style={{
-                    backgroundColor: c.hex,
-                    boxShadow: selected
-                      ? "0 0 0 2px rgba(255,255,255,0.35)"
-                      : undefined,
-                  }}
-                />
-              </button>
-            );
-          })}
-        </div>
       </div>
-
-      {/* One item. */}
-      <div className="mt-3">
-        <p className="text-sm font-bold text-white/80">Item</p>
-        <div
-          className="mt-2 grid grid-cols-4 gap-2"
-          role="group"
-          aria-label="Item"
-        >
-          {CHARACTER_ITEMS.slice(0, 4).map((it) => {
-            const selected = it.id === value.item;
-            return (
-              <button
-                key={it.id}
-                type="button"
-                onClick={() => setItem(it.id)}
-                aria-pressed={selected}
-                className={`min-h-11 touch-manipulation rounded-2xl border-2 px-2 py-2 font-display text-sm font-bold transition active:scale-95 ${
-                  selected
-                    ? "border-sun-400 bg-sun-400/15 text-sun-400"
-                    : "border-white/10 bg-white/5 text-white/75 hover:border-white/25 hover:bg-white/10"
-                }`}
-              >
-                {it.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      </>}
+      {isScripture ? <div className="mt-3 space-y-3"><p className="text-sm text-white/70">{scriptureHero(value.characterId)?.category} · {scriptureHero(value.characterId)?.trait}. Signature prop stays with the hero.</p><div role="group" aria-label="Outfit color" className="flex flex-wrap gap-1">{CHARACTER_COLORS.map(c=><button key={c.id} type="button" aria-label={"Outfit color "+c.label} aria-pressed={value.color===c.id} className="grid h-10 w-10 place-items-center rounded-full border border-white/20" onClick={()=>onChange({...value,color:c.id})}><span className="h-6 w-6 rounded-full" style={{background:c.hex}}/></button>)}</div><div role="group" aria-label="Accessories" className="flex flex-wrap gap-2">{scriptureItems.map(it=><button key={it.id} type="button" aria-pressed={value.item===it.id} className="rounded-lg border border-white/20 px-3 py-2" onClick={()=>onChange({...value,item:it.id})}>{it.label}</button>)}</div><a href="/heroes" className="text-sm text-sun-400 underline">Customize face, hair and layers in Heroes</a></div> : <div className="mt-3 space-y-3"><div role="group" aria-label="Outfit color" className="flex flex-wrap gap-1">{CHARACTER_COLORS.map(c=><button key={c.id} type="button" aria-label={"Outfit color "+c.label} aria-pressed={value.color===c.id} className="grid h-10 w-10 place-items-center rounded-full border border-white/20" onClick={()=>onChange({...value,color:c.id})}><span className="h-6 w-6 rounded-full" style={{background:c.hex}}/></button>)}</div><div role="group" aria-label="Item" className="flex flex-wrap gap-2">{CHARACTER_ITEMS.slice(0,4).map(it=><button key={it.id} type="button" aria-pressed={value.item===it.id} className="rounded-lg border border-white/20 px-3 py-2" onClick={()=>onChange({...value,item:it.id})}>{it.label}</button>)}</div></div>}
     </section>
   );
 }

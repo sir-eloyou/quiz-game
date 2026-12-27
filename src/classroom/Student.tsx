@@ -2,9 +2,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
+import { HeroCategoryTabs } from "@/components/HeroCategoryTabs";
+import { scriptureHero, type HeroCategory } from "@/lib/scriptureHeroes";
 import { CharacterPicture } from "@/components/CharacterPicture";
 import {
   CHARACTERS,
+  heroesForCategory,
   DEFAULT_LOOK,
   freeHeroes,
   heroCost,
@@ -95,6 +98,7 @@ function Dashboard({
   identity?: { code: string; student: string };
 }) {
   const [card, update] = useState(initial);
+  const [heroCategory,setHeroCategory]=useState<HeroCategory>("Old Testament");
   const [subject, filter] = useState(""),
     [count, show] = useState(6),
     [selected, choose] = useState<Attempt | null>(null);
@@ -339,8 +343,9 @@ function Dashboard({
             {freeHeroes.length + unlocked.length} / {CHARACTERS.length} owned
           </span>
         </div>
+        <HeroCategoryTabs category={heroCategory} onChange={setHeroCategory}/>
         <div className="collection">
-          {CHARACTERS.map((c) => {
+          {heroesForCategory(heroCategory).map((c) => {
             const own = freeHeroes.includes(c) || unlocked.includes(c.id);
             return (
               <div key={c.id} data-owned={own}>

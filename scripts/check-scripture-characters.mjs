@@ -5,8 +5,10 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { SCRIPTURE_HEROES } from "../src/lib/scriptureHeroes.ts";
 import { faceCode } from "../src/lib/faces.ts";
 const ids=SCRIPTURE_HEROES.map(s=>s.id);
-assert.equal(ids.length,8); assert.equal(new Set(ids).size,8);
-assert.equal(new Set(ids.map(id=>faceCode(id))).size,8);
+assert.equal(ids.length,32); assert.equal(new Set(ids).size,32);
+assert.equal(new Set(ids.map(id=>faceCode(id))).size,32);
+for(const category of ["Old Testament","New Testament"]){const collection=SCRIPTURE_HEROES.filter(h=>h.category===category);assert.equal(collection.length,12);assert.equal(collection.filter(h=>h.gender==="female").length,6);assert.equal(collection.filter(h=>h.gender==="male").length,6);assert.equal(new Set(collection.map(h=>h.prop)).size,11);}
+assert.equal(SCRIPTURE_HEROES.filter(h=>h.category==="Book of Mormon").length,8);
 const loader=new GLTFLoader();
 for(const hero of SCRIPTURE_HEROES){
  const url=new URL("../public/characters/"+hero.id+".glb",import.meta.url);
@@ -29,5 +31,5 @@ for(const hero of SCRIPTURE_HEROES){
  assert.ok(gltf.scene.getObjectByName("ScriptureProp").children.length>0);
  console.log(hero.id,meshCount,"meshes",Math.round(tris),"triangles",Math.round(data.length/1024),"KiB");
 }
-console.log("Scripture collection: all eight models and animation aliases passed.");
+console.log("Scripture collection: all 32 models and animation aliases passed.");
 
