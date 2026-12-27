@@ -17,7 +17,7 @@ body {
 }
 body :focus-visible {outline:3px solid var(--quest-teal);outline-offset:3px;}
 body main :is(button,a)[class*="rounded"]{min-height:44px}
-body main :is(input:not([type=checkbox],[type=radio]),select,textarea){font-size:max(16px,1em)}
+@media(max-width:600px){body main :is(input:not([type=checkbox],[type=radio]),select,textarea){font-size:16px}body main .join-fields input[pattern]{font-size:24px}}
 body main :is(button,a){text-underline-offset:4px}
 body main :is(button,a):not(.hero-model):active{translate:0 1px}
 body main :is(section,article,div)[class*="bg-stage-800"]{background-image:linear-gradient(135deg,#647da30b,transparent);border-color:var(--quest-line)}
@@ -30,7 +30,8 @@ body main :is(section,article,div)[class*="bg-stage-800"]{background-image:linea
 .quest-header .quest-primary{background:var(--quest-accent);color:var(--quest-bg);box-shadow:0 3px #779847}
 @media(max-width:600px){
  .quest-header{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:12px 14px}
- .quest-header nav{justify-content:flex-start;gap:6px}
+ .quest-header nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-content:flex-start;gap:6px}
+ .quest-header nav form,.quest-header nav form button{width:100%}
  .quest-header nav a,.quest-header nav button{flex:1 1 auto;padding:9px 11px;font-size:13px}
  .quest-header .quest-brand{width:max-content}
 }
@@ -67,10 +68,10 @@ body .desk a{color:var(--quest-teal);text-underline-offset:4px}
 body .desk .gold{color:var(--quest-gold)}
 body .desk [role=status]{color:var(--quest-teal)}
 body .desk :is(button:not(.hero-model,.answer),.upload label):not(.choices button,.trend button,.insight-chart button){min-height:44px;background:#303b56;border:1px solid #52617c;border-radius:11px;color:var(--quest-ink);font-weight:600;padding:10px 13px}
-body .desk button.primary{background:var(--quest-accent);color:#17251b;border-color:#d6f787;box-shadow:0 3px #8da651}
+body .desk button.primary:not(.hero-model,.answer,.choices button,.trend button,.insight-chart button){background:var(--quest-accent);color:#17251b;border-color:#d6f787;box-shadow:0 3px #8da651}
 body .desk button[aria-pressed=true]:not(.hero-model,.answer,.choices button,.trend button,.insight-chart button){background:#455578;border-color:var(--quest-teal);box-shadow:inset 0 0 0 1px var(--quest-teal);color:#f6f8fb}
-body .desk button[class*="danger"],body .desk button[class*="delete"],body .desk button[class*="answer-red"]{background:#422a40;border-color:#b9627b;color:#ffb8c5}
-body .desk :is(input:not([type=checkbox],[type=radio]),textarea,select){background:#11192b;color:var(--quest-ink);border-color:#62708b;border-radius:10px;min-height:44px;font-size:16px;}
+body .desk button.delete-trigger:not(.hero-model,.answer,.choices button,.trend button,.insight-chart button),body .desk button[class*="danger"]:not(.hero-model,.answer,.choices button,.trend button,.insight-chart button),body .desk button[class*="answer-red"]:not(.hero-model,.answer,.choices button,.trend button,.insight-chart button){background:#422a40;border-color:#b9627b;color:#ffb8c5}
+body .desk :is(input:not([type=checkbox],[type=radio]),textarea,select){background-color:#11192b;color:var(--quest-ink);border-color:#62708b;border-radius:10px;min-height:44px;font-size:16px;}
 body .desk :is(.stats div,.option,.student-counts>div,.badges>div,.collection>div){background:#122035;border:1px solid #41516b;border-radius:13px}
 body .desk .stats b{color:var(--quest-teal);font-variant-numeric:tabular-nums;white-space:nowrap}
 body .desk .quiz-toolbar{gap:12px}
@@ -125,7 +126,7 @@ body .desk .trend>button:last-child>div{background:linear-gradient(#a8f2dd,#369a
  body .desk nav.line.noPrint a{grid-column:1/-1;min-height:44px;display:flex;align-items:center}
  body .desk .analysis-row summary .question-text{min-width:0;overflow-wrap:break-word}
  body .desk .scroll :is(td,th){padding:9px 10px}
- body .desk .scroll tbody td:first-child,body .desk .scroll thead th:first-child{max-width:155px;white-space:normal}
+ body .desk .scroll tbody td:first-child,body .desk .scroll thead th:first-child{min-width:120px;max-width:155px;white-space:normal}
  body .desk .scroll tbody td:first-child button{max-width:140px;white-space:normal;font-size:12px}
  body .desk .hero-studio .studio-stage{position:static;top:auto}
  body .desk .hero-studio :is(select,button){scroll-margin-top:16px}
@@ -158,3 +159,4 @@ body .quest-credits a{color:var(--quest-teal);text-decoration:underline;text-und
 body:has(.show-room) .quest-credits{display:none}
 @media(prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{body .quest-header,body .quest-credits,body .desk .scroll-hint{display:none!important}body .desk .scroll{border:0;overflow:visible}body .desk .scroll :is(td,th){position:static;background:none;color:inherit}}
+\nbody main :is(a,button).bg-sun-400{box-shadow:0 3px #88a254;color:#17251b}\n
