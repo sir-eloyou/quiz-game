@@ -85,7 +85,7 @@ for(const [i,qid] of questionIds.entries()){
 }
 const call=async (sql,args)=>(await db.query(sql,args)).rows[0].data;
 await as(outsider);await assert.rejects(call("select create_game($1) data",[classicQuiz]));
-await as(teacher);const game=await call("select create_game($1) data",[classicQuiz]);assert.ok(/^\\d{6}$/.test(game.join_code));
+await as(teacher);const game=await call("select create_game($1) data",[classicQuiz]);assert.ok(/^[0-9]{6}$/.test(game.join_code));
 await as("");await assert.rejects(call("select join_game($1,$2,$3,$4,$5) data",["bad","A","fox","orange","none"]));
 const guests=await Promise.all(["QA Guest One","QA Guest Two"].map(n=>call("select join_game($1,$2,$3,$4,$5) data",[game.join_code,n,"nt-matthew","blue","none"])));
 assert.notEqual(guests[0].player_id,guests[1].player_id);
