@@ -52,10 +52,29 @@ try {
   const page=await context.newPage();page.setDefaultTimeout(15000);
   await page.goto(base+"/classroom?create=1");
   await page.getByPlaceholder("Name your quiz").fill("Synthetic picture QA");
-  await page.getByPlaceholder("Ask your question…").fill("Arrange these items in order");
+  await page.getByPlaceholder("Ask your question…").fill("Put these events from Noah’s story in the correct order.");
   await page.getByLabel("Question type").selectOption("Puzzle");
-  await page.getByPlaceholder("Choice 1").fill("First");
-  await page.getByPlaceholder("Choice 2").fill("Second");
+  await page.getByPlaceholder("Choice 1").fill("Noah builds the ark");
+  await page.getByPlaceholder("Choice 2").fill("Noah and his family enter the ark");
+  await page.getByRole("button",{name:"＋ Add choice",exact:true}).click();
+  await page.getByPlaceholder("Choice 3").fill("The flood waters come");
+  await page.getByRole("button",{name:"＋ Add choice",exact:true}).click();
+  await page.getByPlaceholder("Choice 4").fill("The rainbow appears");
+  if(!baseline){
+    await page.screenshot({path:`picture-upload-evidence/puzzle-teacher-${name}.png`,fullPage:true});
+    await page.evaluate(()=>{window.__qaRandom=Math.random;Math.random=()=>0;});
+    await page.getByRole("button",{name:"Student preview",exact:true}).click();
+    const preview=page.locator(".overlay .sheet");
+    await preview.getByRole("heading",{name:"Put these events from Noah’s story in the correct order."}).waitFor();
+    const actual=await preview.locator(".choices button").allTextContents();
+    assert.notDeepEqual(actual,["Noah builds the ark","Noah and his family enter the ark","The flood waters come","The rainbow appears"]);
+    await page.screenshot({path:`picture-upload-evidence/puzzle-student-${name}.png`,fullPage:true});
+    for(const option of ["Noah builds the ark","Noah and his family enter the ark","The flood waters come","The rainbow appears"]) await preview.getByRole("button",{name:option,exact:true}).click();
+    await preview.getByRole("button",{name:"Submit answer"}).click();
+    await preview.getByText(/Key ·/).waitFor();
+    await preview.getByRole("button",{name:"Close preview"}).click();
+    await page.evaluate(()=>{Math.random=window.__qaRandom;delete window.__qaRandom;});
+  }
   const files=await page.evaluate(async()=>{
    async function make(w,h,noise){
     const c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d"),d=ctx.createImageData(w,h);let seed=131;
@@ -86,7 +105,9 @@ try {
   await choice.getByLabel("Square crop").check();
   await choice.locator("input[type=file]").setInputFiles(small);
   await choice.getByText("Picture uploaded.").waitFor();
-  const square=await choice.getByRole("img",{name:"Attachment"}).evaluate(async el=>{await el.decode();const c=document.createElement("canvas");c.width=el.naturalWidth;c.height=el.naturalHeight;const x=c.getContext("2d");x.drawImage(el,0,0);return {w:c.width,h:c.height,alpha:[...x.getImageData(0,0,c.width,c.height).data].some((v,i)=>i%4===3&&v<255)};});
+  const imageObject=uploads.get(attempts[1].key);
+  assert(imageObject);await choice.getByRole("img",{name:"Attachment"}).evaluate(el=>el.decode());
+  const square=await page.evaluate(async data=>{const el=new Image();el.src=data;await el.decode();const c=document.createElement("canvas");c.width=el.naturalWidth;c.height=el.naturalHeight;const x=c.getContext("2d");x.drawImage(el,0,0);return {w:c.width,h:c.height,alpha:[...x.getImageData(0,0,c.width,c.height).data].some((v,i)=>i%4===3&&v<255)};},`data:${imageObject.mime};base64,${imageObject.bytes.toString("base64")}`);
   assert.equal(square.w,square.h);assert(square.alpha);
   async function transfer(target,type){
     await target.evaluate((el,{bytes,type})=>{const f=new File([Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))],"drop.png",{type:"image/png"}),d=new DataTransfer();d.items.add(f);el.dispatchEvent(type==="drop"?new DragEvent("drop",{dataTransfer:d,bubbles:true,cancelable:true}):new ClipboardEvent("paste",{clipboardData:d,bubbles:true,cancelable:true}));},{bytes:files.small,type});
@@ -109,12 +130,12 @@ try {
   const beforeCancel=attempts.length;
   await q.locator("input[type=file]").setInputFiles(small);await page.getByRole("button",{name:"Cancel preparation"}).click();
   await q.getByText(/Upload cancelled/).waitFor();assert.equal(attempts.length,beforeCancel);
-  assert.equal(await page.getByPlaceholder("Ask your question…").inputValue(),"Arrange these items in order");
-  assert.equal(await page.getByPlaceholder("Choice 1").inputValue(),"First");
+  assert.equal(await page.getByPlaceholder("Ask your question…").inputValue(),"Put these events from Noah’s story in the correct order.");
+  assert.equal(await page.getByPlaceholder("Choice 1").inputValue(),"Noah builds the ark");
   await page.getByRole("button",{name:"Save & close"}).click();
   await page.getByRole("heading",{name:"Synthetic picture QA"}).waitFor();
   const latest=docs.at(-1).data;
-  assert(latest.questions[0].image&&latest.questions[0].options.every(x=>x.image));assert.equal(latest.questions[0].kind,"Puzzle");
+  assert(latest.questions[0].image&&latest.questions[0].options.slice(0,2).every(x=>x.image));assert.equal(latest.questions[0].kind,"Puzzle");
   results.push({name,width,pass:true,attempts,square,rect,saved:true});
   console.log("PASS",name,JSON.stringify(results.at(-1)));
   }finally{await browser.close();}
