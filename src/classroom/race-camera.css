@@ -43,3 +43,5 @@ body .road.race-window{height:80px;position:relative;overflow:hidden;isolation:i
 .road.race-window[data-crossed=true] .runner.race-follow-runner{left:calc(var(--to) + 12px)}
 .race-window[data-crossed=true] .race-finish-mark{box-shadow:0 0 14px #dbfca566}
 .driver .race-finish-status{color:#dffa9b;font-weight:800;font-size:11px}
+
+.race-camera-stage{scroll-margin-top:12px}

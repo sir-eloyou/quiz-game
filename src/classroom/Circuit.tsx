@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect,useRef,useState } from "react";
 import { RaceCameraControls,RaceRoad,useRaceCameraView,useRaceMotion } from "./RaceCameraTrack";
 import {scorePosition} from "@/lib/race-camera";
 import type { Power, State, Row } from "./model";
@@ -64,6 +64,8 @@ export function PowerBar({
 let lastFocus:string|null=null;
 export function Circuit({ s, list }: { s: State; list: Row[] }) {
  const [selected,select]=useState<string|null>(lastFocus);
+ const track=useRef<HTMLElement>(null);
+ useEffect(()=>{if(s.host&&s.phase==="reveal")track.current?.scrollIntoView({block:"start",behavior:"instant"})},[s.host,s.phase,s.idx]);
  const [view,changeView]=useRaceCameraView();
  const live=s.phase==="open",final=s.idx===s.total-1,finish=!live&&final;
  const {ready,moving}=useRaceMotion(String(s.idx)+":"+s.phase);
@@ -79,7 +81,7 @@ export function Circuit({ s, list }: { s: State; list: Row[] }) {
  const mover=list.reduce((best,p,i)=>Math.max(best,(former.get(p.id)??i)-i),0);
  function follow(id:string){select(id);lastFocus=id}
  function changePage(next:number){const first=list[next*5];if(first)follow(first.id)}
- return <section className="circuit" aria-label="Race track">
+ return <section ref={track} className="circuit race-camera-stage" aria-label="Race track">
    <header><div><small>QUIZ GRAND PRIX</small><h2>{live?"Live grid":final?"Finish line":"Race track"}</h2></div><b>{final?"Final lap":"Lap "+(s.idx+1)+" / "+s.total}</b></header>
    {finish&&<div className="race-finish-banner"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor"><path d="M4 3h2v18H4zM7 4h14v11H7z"/><path fill="#25364d" d="M7 4h3.5v3.5H7zM14 4h3.5v3.5H14zM10.5 7.5H14V11h-3.5zM17.5 7.5H21V11h-3.5zM7 11h3.5v4H7zM14 11h3.5v4H14z"/></svg><div><strong>Final lap · Finish line</strong><small>Finish-line positions reflect earned scores; tied leaders may cross together.</small></div></div>}
    <RaceCameraControls view={view} change={changeView} focusName={focused?.name??"leader"} focusPosition={focusPosition} leaderPosition={leaderPosition}>

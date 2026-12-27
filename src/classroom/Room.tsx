@@ -154,10 +154,23 @@ export default function Room({
   const [cinematic,setCinematic]=useState(true);
   const cinematicRef=useRef(true);
   const gate=useRef<CeremonyGate|null>(null);
+  const racePresentationGate=useRef<{key:string;until:number}|null>(null);
+  const [,racePresentationUpdate]=useState(0);
   const [ceremony,setCeremony]=useState<{key:string;board:Row[];round:number}|null>(null);
   useEffect(()=>{try{const enabled=localStorage.getItem("quiz-cinematic-ranks")!=="off";cinematicRef.current=enabled;setCinematic(enabled);}catch{}},[]);
   function stateCeremonyKey(next:State){return ceremonyKey(next.idx,next.phase,next.host&&!student&&!next.q?.skipped,next.board.length);}
+  function racePresentationKey(next:State){return next.racing&&next.host&&!student&&next.phase==="reveal"&&!next.q?.skipped?String(next.idx):null;}
+  function racePresentationPending(next:State){const key=racePresentationKey(next),gate=racePresentationGate.current;return key!==null&&gate?.key===key&&Date.now()<gate.until;}
+  useEffect(()=>{
+    const gate=racePresentationGate.current;if(!gate)return;
+    const timer=setTimeout(()=>racePresentationUpdate(n=>n+1),Math.max(0,gate.until-Date.now())+30);
+    return()=>clearTimeout(timer);
+  },[s?.idx,s?.phase,s?.racing,s?.host]);
   function acceptState(next:State){
+    // Let the actual score-driven track reveal finish before the existing rank dialog opens.
+    const raceKey=racePresentationKey(next);
+    if(raceKey===null)racePresentationGate.current=null;
+    else if(racePresentationGate.current?.key!==raceKey)racePresentationGate.current={key:raceKey,until:Date.now()+(matchMedia("(prefers-reduced-motion: reduce)").matches?0:1900)};
     const k=stateCeremonyKey(next),prior=gate.current;
     gate.current=nextCeremonyGate(prior,k,cinematicRef.current);
     if(k&&prior?.key!==k&&!gate.current?.complete)setCeremony({key:k,board:next.board.slice(),round:next.idx+1});
@@ -285,7 +298,7 @@ export default function Room({
         warn("");
         // Only live authenticated hosts drive auto-next. The server repeats all
         // eligibility, time and stale-phase checks under the room row lock.
-        if (!student && state.host && state.autoNext && state.autoReady && !manualInFlight.current && !autoTickInFlight.current && !holdAdvance(gate.current,stateCeremonyKey(state))) {
+        if (!student && state.host && state.autoNext && state.autoReady && !manualInFlight.current && !autoTickInFlight.current && !racePresentationPending(state) && !holdAdvance(gate.current,stateCeremonyKey(state))) {
           autoTickInFlight.current=true;
           try{const advanced = await rpc<boolean>("auto_tick", { ...args(), phase: state.phase, idx: state.idx });
           if (advanced) requested = true;}finally{autoTickInFlight.current=false;}
@@ -355,7 +368,7 @@ export default function Room({
       )
     )
       return;
-    if(s?.host && op==="advance" && (holdAdvance(gate.current,stateCeremonyKey(s))||autoTickInFlight.current))return;
+    if(s?.host && op==="advance" && (racePresentationPending(s)||holdAdvance(gate.current,stateCeremonyKey(s))||autoTickInFlight.current))return;
     if (demo) {
       const engine = simulation.current;
       if (!engine || !s) return;
@@ -506,7 +519,7 @@ export default function Room({
           <button
             className="primary"
             disabled={
-              pending || !list.length || s.paused || (lobby && needsPlayers) || holdAdvance(gate.current,stateCeremonyKey(s))
+              pending || !list.length || s.paused || (lobby && needsPlayers) || racePresentationPending(s) || holdAdvance(gate.current,stateCeremonyKey(s))
             }
             onClick={() => act()}
           >
@@ -923,7 +936,7 @@ export default function Room({
       {s.host && open && !s.countdown && s.racing && (
         <Circuit key={"grid" + s.idx} s={s} list={list} />
       )}
-      {ceremony&&s.host&&!student&&s.phase==="reveal"&&ceremony.key===stateCeremonyKey(s)&&<LeaderboardCeremony key={ceremony.key} board={ceremony.board} round={ceremony.round} autoReady={!!s.autoNext&&!!s.autoReady&&!s.paused} autoWait={s.autoNext&&!s.paused?s.autoWait??0:null} nextLabel={s.idx===s.total-1?"Show podium":"Next question"} onComplete={action=>completeCeremony(ceremony.key,action)}/>}
+      {ceremony&&s.host&&!student&&s.phase==="reveal"&&!racePresentationPending(s)&&ceremony.key===stateCeremonyKey(s)&&<LeaderboardCeremony key={ceremony.key} board={ceremony.board} round={ceremony.round} autoReady={!!s.autoNext&&!!s.autoReady&&!s.paused} autoWait={s.autoNext&&!s.paused?s.autoWait??0:null} nextLabel={s.idx===s.total-1?"Show podium":"Next question"} onComplete={action=>completeCeremony(ceremony.key,action)}/>}
       {!lobby && !open && (!s.racing || done) && (!done || !s.host || podiumDone) && (
         <Standings key={s.idx + "-" + s.phase} s={s} autoOverview={!cinematic} />
       )}

@@ -15,6 +15,14 @@ async function safeContext(width,height,record=false,reduced="no-preference"){
 async function newPage(context){const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message));return page}
 async function fitting(page){assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"horizontal overflow")}
 async function actualHero(page,track){const hero=track.locator(".runner .race-hero").first();await hero.waitFor();await hero.scrollIntoViewIfNeeded();await hero.locator("canvas[data-ready]").waitFor({timeout:20000});const pixels=await hero.locator("canvas").evaluate(c=>{const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;return {corners:[d[3],d[(c.width-1)*4+3],d[(c.height-1)*c.width*4+3],d[d.length-1]],drawn:d.some((x,i)=>i%4===3&&x>150)}});assert.deepEqual(pixels.corners,[0,0,0,0]);assert(pixels.drawn);}
+async function dismissCeremony(page){
+ const dialog=page.getByRole("dialog",{name:/Before this round|Ranks are changing|Updated standings/});
+ await dialog.waitFor({timeout:13000});
+ const skip=dialog.getByRole("button",{name:"Skip animation"});
+ if(await skip.isVisible())await skip.click();
+ await dialog.getByRole("button",{name:"Return to results"}).click();
+ await dialog.waitFor({state:"hidden",timeout:10000});
+}
 async function closeRecord(context,page,name){const video=page.video();await context.close();if(video){const f=await video.path();await fs.rename(f,path.join(out,`${label}-${name}.webm`));}}
 try{
  // Actual browser practice flow, same saved hero and question on both versions.
@@ -69,7 +77,8 @@ try{
  await track.scrollIntoViewIfNeeded();
  if(!baseline){
    await page.waitForFunction(()=>[...document.querySelectorAll(".race-window")].some(el=>Number(el.getAttribute("data-camera"))>0));
-   await page.waitForTimeout(1800);
+   await page.waitForTimeout(1500);
+   await dismissCeremony(page);
    const rows=track.locator(".lane");
    assert.equal(await rows.count(),5);
    assert.deepEqual(await rows.evaluateAll(nodes=>nodes.map(e=>Number(e.getAttribute("data-rank")))),[1,2,3,4,5]);
@@ -85,7 +94,7 @@ try{
    await track.getByRole("button",{name:"Follow track",exact:true}).click();
    await track.getByText("Ranks 1–5 of 30",{exact:true}).waitFor();
    await page.waitForTimeout(1800);
- }else await page.waitForTimeout(1800);
+ }else {await dismissCeremony(page);await page.waitForTimeout(1800);}
  await fitting(page);
  await page.screenshot({path:`${out}/${label}-classroom-1280.png`,fullPage:false});
  // Traverse all five real rehearsal laps; the final normalized score state drives the finish.
@@ -95,6 +104,7 @@ try{
   await page.waitForFunction(()=>[...document.querySelectorAll(".driver em")].filter(e=>e.textContent.includes("In")).length>=3,null,{timeout:16000});
   await page.getByRole("button",{name:/Reveal answers/}).click();
   await page.getByRole("heading",{name:round===4?"Finish line":"Race track",exact:true}).waitFor({timeout:20000});
+  await dismissCeremony(page);
  }
  if(!baseline){
   await page.waitForFunction(()=>document.querySelector('.lane[data-rank="1"] .race-window')?.getAttribute("data-crossed")==="true");
