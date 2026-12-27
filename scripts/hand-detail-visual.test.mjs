@@ -24,7 +24,7 @@ try{
   }
   return route.continue();
  });
- for(const id of ["ot-david","ot-ruth","scripture-nephi","nt-peter","ot-miriam","scripture-lehi"]){
+ for(const id of ["ot-david","ot-ruth","scripture-nephi","nt-peter","ot-miriam","scripture-lehi","scripture-sariah","ot-abigail","ot-hannah","nt-mary-magdalene","nt-martha","nt-phoebe"]){
   for(const phase of ["before","after"]){
    await page.goto(origin+"/__hand/index.html");await page.waitForFunction(()=>typeof window.show==="function");
    for(const angle of [1,-1]){
@@ -33,5 +33,5 @@ try{
    }
   }
  }
- console.log("Actual WebGL hand detail comparison: six models, both phases, two angles; grip contacts preserved.");
+ console.log("Actual WebGL hand detail comparison: twelve models, both phases, two angles; grip contacts preserved.");
 }finally{await browser.close()}

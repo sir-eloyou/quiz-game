@@ -5,9 +5,9 @@ export const SCRIPTURE_HERO_MOTION = {
     "Build with mallet",
     "mallet",
     [
-      -0.04,
-      0.18,
-      0.08
+      0.07,
+      -0.12,
+      0
     ],
     [
       -0.15,
@@ -19,9 +19,9 @@ export const SCRIPTURE_HERO_MOTION = {
     "Consult Liahona",
     "present",
     [
-      0.01,
-      0.08,
-      0.02
+      0.03,
+      -0.055,
+      0.025
     ],
     [
       0.05,
@@ -33,8 +33,8 @@ export const SCRIPTURE_HERO_MOTION = {
     "Carry basket",
     "carry",
     [
-      0.03,
-      0.04,
+      0,
+      0.25,
       0
     ],
     [
@@ -47,9 +47,9 @@ export const SCRIPTURE_HERO_MOTION = {
     "Read and teach",
     "read",
     [
-      -0.04,
-      0.04,
-      0.01
+      0.09,
+      -0.116,
+      0.03
     ],
     [
       -0.1,
@@ -75,9 +75,9 @@ export const SCRIPTURE_HERO_MOTION = {
     "Read encouraging letter",
     "read",
     [
-      0,
-      0.06,
-      0.02
+      0.09,
+      -0.116,
+      0.03
     ],
     [
       -0.15,
@@ -103,7 +103,7 @@ export const SCRIPTURE_HERO_MOTION = {
     "Protect record plates",
     "carry",
     [
-      0,
+      0.145,
       -0.08,
       0
     ],
@@ -159,9 +159,9 @@ export const SCRIPTURE_HERO_MOTION = {
     "Present folded cloth",
     "present",
     [
-      0.035,
-      -0.08,
-      0.03
+      0.17,
+      -0.063,
+      0.031
     ],
     [
       0.03,
@@ -174,7 +174,7 @@ export const SCRIPTURE_HERO_MOTION = {
     "carry",
     [
       0,
-      0.18,
+      0.25,
       0
     ],
     [
@@ -188,7 +188,7 @@ export const SCRIPTURE_HERO_MOTION = {
     "rhythm",
     [
       0.03,
-      0.1,
+      -0.03,
       0.03
     ],
     [
@@ -215,8 +215,8 @@ export const SCRIPTURE_HERO_MOTION = {
     "Study scroll",
     "read",
     [
-      0,
-      -0.1,
+      0.09,
+      -0.116,
       0.03
     ],
     [
@@ -230,7 +230,7 @@ export const SCRIPTURE_HERO_MOTION = {
     "present",
     [
       0.02,
-      -0.12,
+      0.14,
       0
     ],
     [
@@ -243,8 +243,8 @@ export const SCRIPTURE_HERO_MOTION = {
     "Play harp",
     "harp",
     [
-      0.13,
-      0.02,
+      0.08,
+      -0.08,
       0
     ],
     [
@@ -271,8 +271,8 @@ export const SCRIPTURE_HERO_MOTION = {
     "Study tablet",
     "read",
     [
-      0.03,
-      -0.08,
+      0.15,
+      -0.045,
       0.02
     ],
     [
@@ -286,7 +286,7 @@ export const SCRIPTURE_HERO_MOTION = {
     "present",
     [
       0.02,
-      -0.12,
+      0.14,
       0
     ],
     [
@@ -299,8 +299,8 @@ export const SCRIPTURE_HERO_MOTION = {
     "Offer serving tray",
     "carry",
     [
-      0.03,
-      -0.01,
+      0.21,
+      0.025,
       0.02
     ],
     [
@@ -313,8 +313,8 @@ export const SCRIPTURE_HERO_MOTION = {
     "Present fabric bolt",
     "present",
     [
-      0.03,
-      0.07,
+      -0.02,
+      -0.08,
       0
     ],
     [
@@ -341,8 +341,8 @@ export const SCRIPTURE_HERO_MOTION = {
     "Offer letter",
     "read",
     [
-      0,
-      -0.1,
+      0.09,
+      -0.116,
       0.03
     ],
     [
@@ -355,8 +355,8 @@ export const SCRIPTURE_HERO_MOTION = {
     "Fold cloth",
     "present",
     [
-      0.035,
-      -0.07,
+      0.17,
+      -0.063,
       0.031
     ],
     [
@@ -383,8 +383,8 @@ export const SCRIPTURE_HERO_MOTION = {
     "Read letter",
     "read",
     [
-      0,
-      -0.1,
+      0.09,
+      -0.116,
       0.03
     ],
     [
@@ -398,7 +398,7 @@ export const SCRIPTURE_HERO_MOTION = {
     "carry",
     [
       0,
-      0.18,
+      0.25,
       0
     ],
     [
@@ -425,8 +425,8 @@ export const SCRIPTURE_HERO_MOTION = {
     "Study scripture scroll",
     "read",
     [
-      0,
-      -0.1,
+      0.09,
+      -0.116,
       0.03
     ],
     [
@@ -441,7 +441,7 @@ export const SCRIPTURE_HERO_MOTION = {
     [
       0.02,
       0.12,
-      0.02
+      0.095
     ],
     [
       -0.09,

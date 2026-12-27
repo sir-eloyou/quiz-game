@@ -23,11 +23,14 @@ jobs:
       - name: Generate exact previous preview model assets
         run: |
           cp scripts/scripture-hero-rigs.mjs /tmp/refined-rigs.mjs
+          cp src/lib/scriptureHeroMotion.ts /tmp/refined-motion.ts
           git show 39067121820730146e584c3ec9df292e0a865685:scripts/scripture-hero-rigs.mjs > scripts/scripture-hero-rigs.mjs
+          git show 39067121820730146e584c3ec9df292e0a865685:src/lib/scriptureHeroMotion.ts > src/lib/scriptureHeroMotion.ts
           npm run characters
           mkdir -p /tmp/hand-before
           cp public/characters/*.glb /tmp/hand-before/
           cp /tmp/refined-rigs.mjs scripts/scripture-hero-rigs.mjs
+          cp /tmp/refined-motion.ts src/lib/scriptureHeroMotion.ts
       - run: npm run characters
       - run: node scripts/check-scripture-characters.mjs
       - run: node scripts/check-custom-hero-appearance.mjs
