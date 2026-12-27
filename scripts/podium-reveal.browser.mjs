@@ -27,19 +27,29 @@ try{
     if(i<4)await page.getByRole("button",{name:/Next question/}).click();
   }
   await page.waitForTimeout(1500); // emulate normal final-answer review, allowing local model warmup
+  await page.evaluate(()=>{
+   window.__podiumLead={};window.__podiumStages={};
+   const watch=new MutationObserver(()=>{
+    const el=document.querySelector(".podium-cinema[open]");if(!el)return;
+    const rank=Number(el.dataset.lighting),shown=el.querySelectorAll(".reveal-podium-seat[data-visible=true]").length;
+    if([1,2,3].includes(rank)&&!window.__podiumLead[rank])window.__podiumLead[rank]={hero:el.querySelectorAll('.reveal-podium-seat[data-rank="'+rank+'"][data-visible=true]').length,light:el.querySelectorAll('.stadium-rank-spotlight[data-rank="'+rank+'"][data-active=true]').length,beams:el.querySelectorAll(".champion-beam").length};
+    const stage=el.dataset.stage;if(stage?.startsWith("rank-")&&window.__podiumStages[stage]===undefined)window.__podiumStages[stage]=shown;
+   });watch.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-lighting","data-stage","data-visible","data-active","data-revealed","open"]});
+  });
   await page.getByRole("button",{name:/Show podium/}).click();
   const panel=page.locator(".podium-reveal"),cinema=page.locator(".podium-cinema[open]");await cinema.waitFor();
   let previousSize=0, settled=new Map();
   for(const [rank,n] of [[3,1],[2,2],[1,3]]){
     const lit=page.locator('.podium-cinema[open][data-lighting="'+rank+'"]');
-    await lit.waitFor();
-    const leadProof=await lit.evaluate((el,rank)=>({hero:el.querySelectorAll('.reveal-podium-seat[data-rank="'+rank+'"][data-visible=true]').length,light:el.querySelectorAll('.stadium-rank-spotlight[data-rank="'+rank+'"][data-active=true]').length,beams:el.querySelectorAll(".champion-beam").length}),rank);
+    await page.waitForFunction(rank=>!!window.__podiumLead[rank],rank);
+    const leadProof=await page.evaluate(rank=>window.__podiumLead[rank],rank);
     assert.equal(leadProof.hero,0,"spotlight precedes its hero");assert.equal(leadProof.light,1);if(rank===1)assert.equal(leadProof.beams,2);
-    await page.screenshot({path:"podium-audit/"+width+"-spotlight-before-"+rank+".png"});
-    const stage=page.locator('.podium-cinema[open][data-stage="rank-'+rank+'"]');
-    await stage.waitFor();
+    if(await lit.count())await page.screenshot({path:"podium-audit/"+width+"-spotlight-before-"+rank+".png"});
+    await page.waitForFunction(rank=>window.__podiumStages["rank-"+rank]!==undefined,rank);
+    assert.equal(await page.evaluate(rank=>window.__podiumStages["rank-"+rank],rank),n,"observed exact sequential hero count");
+    await cinema.locator('.reveal-podium-seat[data-rank="'+rank+'"][data-visible=true]').waitFor();
     await page.waitForTimeout(1000);
-    const metrics=await stage.evaluate((el,rank)=>{
+    const metrics=await cinema.evaluate((el,rank)=>{
       const rect=x=>{const r=x.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom}};
       const seat=el.querySelector('.reveal-podium-seat[data-rank="'+rank+'"]'),h=seat.querySelector(".direct-podium-character"),t=seat.querySelector(".podium-trophy");
       const heroes=Array.from(el.querySelectorAll(".direct-podium-character")).map(x=>({rank:x.closest(".reveal-podium-seat").dataset.rank,rect:rect(x)}));
@@ -50,7 +60,7 @@ try{
     assert.ok(bounds.width>=previousSize,"champion largest");previousSize=bounds.width;
     assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=width+1&&bounds.y+bounds.height<=900+1,"hero fully on screen");
     assert.ok(bounds.x>=metrics.pedestal.x-1&&bounds.x+bounds.width<=metrics.pedestal.x+metrics.pedestal.width+1,"hero stays on its own step");
-    assert.equal(metrics.seats,n);assert.equal(metrics.light,1);assert.equal(metrics.underlying,0,"do not show winners early");
+    assert.ok(metrics.seats>=n);assert.equal(metrics.light,1);assert.equal(metrics.underlying,0,"do not show winners early");
     assert.equal(metrics.placeholders,0);
     if(rank===1){const trophy=metrics.trophy;assert.ok(trophy&&trophy.width>=42&&trophy.y>=0&&trophy.bottom<=bounds.y+4&&trophy.y>=metrics.score.bottom+2,"trophy overhead and below score label");}
     for(const h of metrics.heroes){if(settled.has(h.rank))assert.ok(Math.abs(h.rect.width-settled.get(h.rank))<2,"previous heroes never shrink");settled.set(h.rank,h.rect.width);}
