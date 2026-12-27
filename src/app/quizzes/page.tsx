@@ -43,7 +43,7 @@ export default async function QuizzesPage() {
           <div>
             <p className="font-display text-sm font-semibold tracking-[0.2em] text-sun-400 uppercase">Host desk</p>
             <h1 className="mt-1 font-display text-3xl font-bold text-white sm:text-4xl">My quizzes</h1>
-            <p className="mt-1 text-white/65">Pick a quiz to edit it, or start a fresh one.</p>
+            <p className="mt-1 text-white/65">Choose a saved quiz for any play style, or create a new one. New live rooms appear in Teacher Desk history.</p>
           </div>
           <Link
             href="/quizzes/new"

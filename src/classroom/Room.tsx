@@ -596,6 +596,7 @@ export default function Room({
           )}
           <p>
             {list.length} ready · {s.total} questions
+            {s.guest&&<><br/>Guest room · no student ID, class PIN, or gradebook credit.</>}
           </p>
           {s.host && (
             <div className="team-options">

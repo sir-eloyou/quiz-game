@@ -65,7 +65,7 @@ export default function Desk({
       for (let i = 0; ; i += 100) {
         const page = await client
           .from("desk_games")
-          .select("code,created,phase,players,quiz,roster,archived")
+          .select("code,created,phase,players,quiz,roster,archived,guest_room")
           .order("created", { ascending: false })
           .range(i, i + 99);
         if (page.error) throw page.error;
@@ -145,7 +145,7 @@ export default function Desk({
     warn(n + " classic quizzes copied.");
   }
   const archived = tab === "Archive",
-    active = games.filter((g) => !g.archived && g.phase === "finished");
+    active = games.filter((g) => !g.archived && !g.guest_room && g.phase === "finished");
   function changeTab(next: string) {
     go(next);
     if (next === "Archive" || archived)
@@ -478,7 +478,7 @@ export default function Desk({
           ))}
       {tab === "Analytics" && (
         <Insights
-          games={games}
+          games={games.filter(g=>!g.guest_room)}
           groups={groups}
           initial={selected}
           edit={(q, classId) => {
@@ -496,7 +496,7 @@ export default function Desk({
       {tab === "Gradebook" && (
         <Book
           groups={groups}
-          all={games}
+          all={games.filter(g=>!g.guest_room)}
           defaultGroup={selected}
           policy={policy}
           change={(policy) =>

@@ -1,0 +1,49 @@
+name: Unified host setup (isolated browser and SQL)
+on:
+  pull_request:
+    paths:
+      - 'src/components/UnifiedHostSetup.tsx'
+      - 'src/components/HostQuizButton.tsx'
+      - 'src/components/JoinForm.tsx'
+      - 'src/app/quizzes/**'
+      - 'supabase/migrations/*_quiz_unified_host.sql'
+      - 'scripts/unified-host.test.mjs'
+      - '.github/workflows/unified-host.yml'
+  workflow_dispatch:
+jobs:
+  unified:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      pg:
+        image: postgres:16
+        env:
+          POSTGRES_USER: capacity_fixture
+          POSTGRES_PASSWORD: synthetic-local-fixture-only
+          POSTGRES_DB: capacity_fixture
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U capacity_fixture -d capacity_fixture" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      CAPACITY_DATABASE_URL: postgresql://capacity_fixture:synthetic-local-fixture-only@127.0.0.1:5432/capacity_fixture
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund pg@8.16.3 playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/unified-host-next.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          node scripts/unified-host.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-host-proof
+          path: unified-host-proof
