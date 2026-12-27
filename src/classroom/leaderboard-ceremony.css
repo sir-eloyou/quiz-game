@@ -10,8 +10,6 @@ dialog.desk.rank-ceremony{box-sizing:border-box;position:fixed;inset:0;margin:0;
 .rank-ceremony header button:focus-visible,.rank-ceremony .ceremony-scroll:focus-visible{outline:3px solid #72ffc0;outline-offset:3px}
 .rank-ceremony>p{color:#b6fbdc;font-weight:700;margin:0}
 .rank-ceremony .focus-normal-board{flex:1;min-height:0;width:min(100%,1480px);margin:0 auto;overflow:hidden;gap:12px}
-.rank-ceremony .focus-normal-board .rank-heading{justify-content:center}
-.rank-ceremony .focus-normal-board .rank-heading h2{flex-basis:100%;text-align:center;margin:0}
 .rank-ceremony .ceremony-scroll{flex:1;min-height:0;overflow:auto;padding:5px}
 .rank-ceremony .rank-grid{position:relative}
 .rank-ceremony .rank-row{transform:none}
@@ -26,3 +24,6 @@ dialog.desk.rank-ceremony{box-sizing:border-box;position:fixed;inset:0;margin:0;
 .rank-ceremony .ceremony-next{background:#d7f78d!important;color:#17251b!important;border-color:#d7f78d!important}
 @keyframes ceremony-dissolve{from{opacity:1;transform:none}to{opacity:0;transform:scale(.985)}}
 @media(prefers-reduced-motion:reduce){.rank-ceremony[data-stage=fading]{animation:none}}
+
+.rank-ceremony.rank-focus-only header{padding-bottom:0;min-height:44px}
+.rank-ceremony.rank-focus-only header small{flex:1 1 auto}
