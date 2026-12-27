@@ -74,4 +74,30 @@ for(const mode of ["classic","racing","boss","tug"]){
  report.push({mode,students:50,uniqueTokens:50,submitted:200,uniqueAnswers:100,correct:hits,profile:"xp/coins persisted; duplicate finish rejected",result:"pass"});
  console.log("PASS 50-seat "+mode,JSON.stringify(report.at(-1)));
 }
+
+// Legacy six-digit Classic guest flow: SQL functions with two new nicknamed guests.
+await as(teacher);
+const classicQuiz=crypto.randomUUID(), questionIds=[crypto.randomUUID(),crypto.randomUUID()];
+await db.query("insert into quizzes(id,title) values($1,'Private guest QA')",[classicQuiz]);
+for(const [i,qid] of questionIds.entries()){
+ await db.query("insert into questions(id,quiz_id,text,time_limit,position) values($1,$2,$3,20,$4)",[qid,classicQuiz,"Guest QA "+i,i+1]);
+ await db.query("insert into options(question_id,text,is_correct,position) values($1,'Right',true,1),($1,'Wrong',false,2)",[qid]);
+}
+const call=async (sql,args)=>(await db.query(sql,args)).rows[0].data;
+await as(outsider);await assert.rejects(call("select create_game($1) data",[classicQuiz]));
+await as(teacher);const game=await call("select create_game($1) data",[classicQuiz]);assert.ok(/^\\d{6}$/.test(game.join_code));
+await as("");await assert.rejects(call("select join_game($1,$2,$3,$4,$5) data",["bad","A","fox","orange","none"]));
+const guests=await Promise.all(["QA Guest One","QA Guest Two"].map(n=>call("select join_game($1,$2,$3,$4,$5) data",[game.join_code,n,"nt-matthew","blue","none"])));
+assert.notEqual(guests[0].player_id,guests[1].player_id);
+await assert.rejects(call("select start_game($1) data",[game.game_id]));
+await as(teacher);await call("select start_game($1) data",[game.game_id]);
+await as("");await assert.rejects(call("select join_game($1,$2,$3,$4,$5) data",[game.join_code,"Late QA","fox","orange","none"]));
+let open=await call("select get_current_question($1,$2) data",[game.game_id,guests[0].player_id]);assert.equal(open.correct_index,null);assert.equal(open.scoreboard,null);
+const answer=async(guest,qid,choice)=>call("select submit_answer($1,$2,$3) data",[guest.player_id,qid,choice]);
+const scored=await answer(guests[0],questionIds[0],0);assert.ok(scored.points>=1000&&scored.points<=1500);assert.equal((await answer(guests[1],questionIds[0],1)).points,0);await assert.rejects(answer(guests[0],questionIds[0],0));
+open=await call("select get_current_question($1,$2) data",[game.game_id,guests[0].player_id]);assert.equal(open.you.answered,true);assert.equal(open.correct_index,null);
+await as(teacher);await call("select advance_question($1) data",[game.game_id]);
+await as("");await assert.rejects(answer(guests[0],questionIds[0],0));await answer(guests[0],questionIds[1],0);await answer(guests[1],questionIds[1],0);
+await as(teacher);await call("select advance_question($1) data",[game.game_id]);const guestFinal=await call("select get_current_question($1,$2) data",[game.game_id,guests[0].player_id]);assert.equal(guestFinal.status,"finished");assert.equal(guestFinal.scoreboard.length,2);assert.equal(guestFinal.scoreboard[0].id,guests[0].player_id);
+report.push({mode:"legacy guest classic",students:2,uniqueAnswers:4,result:"pass"});console.log("PASS legacy Classic host creation, guest join, score, duplicate/stale rejection and podium");
 } finally{await db.close();mkdirSync("qa-results",{recursive:true});writeFileSync("qa-results/fifty-seat-report.json",JSON.stringify(report,null,2));}
