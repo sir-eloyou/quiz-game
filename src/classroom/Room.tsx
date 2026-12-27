@@ -23,6 +23,7 @@ import {
 import { Response, Picture } from "./Question";
 import { rankGains } from "@/lib/rankMovement";
 import "./rank-movement.css";
+import {PodiumReveal} from "./PodiumReveal";
 function Count({ from, to }: { from: number; to: number }) {
   const [n, set] = useState(from);
   useEffect(() => {
@@ -147,6 +148,8 @@ export default function Room({
     [pending, busy] = useState(false),
     [online, connected] = useState(true);
   const manualInFlight = useRef(false);
+  const [podiumDone,setPodiumDone]=useState(false);
+  useEffect(()=>{if(s?.phase!=="finished")setPodiumDone(false);},[s?.phase]);
   const { enabled, toggle, play } = useQuizSounds();
   const heard = useRef("");
   useEffect(() => {
@@ -157,7 +160,7 @@ export default function Room({
     const initial = !heard.current;
     heard.current = cue;
     if (initial) return;
-    if (s.phase === "finished") void play("finish");
+    if (s.phase === "finished" && !s.host) void play("finish");
     if (s.phase === "open") void play("start");
     if (s.phase === "reveal" && !s.q.skipped) {
       if (s.arena && s.board.some((p) => p.last?.correct)) {
@@ -667,20 +670,6 @@ export default function Room({
         <section
           className={"sheet center stack" + (s.racing ? " victory" : "")}
         >
-          <div className="confetti" aria-hidden>
-            {Array.from({ length: 42 }, (_, i) => (
-              <i
-                key={i}
-                style={{
-                  left: ((i * 41) % 100) + "%",
-                  animationDelay: (i % 8) * 0.22 + "s",
-                  background: ["#63fada", "#facb47", "#fc6bb7", "#a498ff"][
-                    i % 4
-                  ],
-                }}
-              />
-            ))}
-          </div>
           <h1>
             {s.racing
               ? "Grand Prix podium"
@@ -688,41 +677,9 @@ export default function Room({
                 ? "Individual podium"
                 : "Class champions"}
           </h1>
-          {s.racing && list[0] && (
-            <div className="winner-title">
-              {list[0].name} wins · {list[0].score.toLocaleString()} pts
-            </div>
-          )}
           {mine && <a href={"/student?code=" + code}>View my quiz history →</a>}
           {s.profile && <Progress profile={s.profile} />}
-          <div className="podium">
-            {[1, 0, 2].map(
-              (i) =>
-                list[i] && (
-                  <div
-                    key={i}
-                    style={{
-                      animationDelay:
-                        (Math.min(3, list.length) - 1 - i) * 1.25 + "s",
-                    }}
-                  >
-                    <RaceHero
-                      look={list[i].look}
-                      rank={i}
-                      podium
-                      size={i ? 86 : 108}
-                      celebrate={i === 0 ? "Win" : i === 1 ? "Cheer" : "Dance"}
-                    />
-                    <b>{list[i].name}</b>
-                    <div style={{ height: 130 - i * 32 }}>
-                      #{i + 1}
-                      <br />
-                      {list[i].score}
-                    </div>
-                  </div>
-                ),
-            )}
-          </div>
+          <PodiumReveal players={list} animate={s.host&&!student} onChampion={()=>void play("applause")} onStart={()=>setPodiumDone(false)} onComplete={()=>setPodiumDone(true)}/>
           {mine && (
             <h2>
               You finished #{index + 1} · {mine.score} points
@@ -930,7 +887,7 @@ export default function Room({
       {s.host && open && !s.countdown && s.racing && (
         <Circuit key={"grid" + s.idx} s={s} list={list} />
       )}
-      {!lobby && !open && (!s.racing || done) && (
+      {!lobby && !open && (!s.racing || done) && (!done || !s.host || podiumDone) && (
         <Standings key={s.idx + "-" + s.phase} s={s} />
       )}
     </main>
