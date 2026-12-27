@@ -72,7 +72,7 @@ try{
  await host.locator(".rank-ceremony[open]").waitFor({state:"hidden"});
  await host.locator(".round-review .round-question").waitFor();
  await host.waitForTimeout(2600);assert.equal(ticks,1,"results remain visible after ceremony for configured hold");
- await host.waitForFunction(()=>document.body.textContent.includes("2 / 2"));
- assert.equal(ticks,2,"exactly one advance after the ceremony");await fixture.close();
+ await host.getByRole("button",{name:/Reveal answers/}).waitFor({timeout:15000});
+ assert.equal(ticks,2,"exactly one advance after the ceremony and review hold");await fixture.close();
 }finally{await browser.close();}
 
