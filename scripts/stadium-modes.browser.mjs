@@ -10,6 +10,14 @@ try{
   if(mode!=="racing")await p.getByRole("button",{name:"Automatic round focus on"}).click();else assert.equal(await p.getByRole("button",{name:"Automatic round focus on"}).count(),0);await p.getByRole("button",{name:/Start game/}).click();
   for(let i=0;i<5;i++){
     const reveal=p.getByRole("button",{name:/Reveal answers/});await reveal.waitFor();await p.waitForTimeout(i===0?4500:1500);await reveal.click();
+    if(mode==="racing"){
+      // Manual Racing now deliberately holds the confirmed track after movement.
+      // Exercise that real stage control before trying to advance the game.
+      const back=p.getByRole("button",{name:"Return to results",exact:true});
+      await back.waitFor();
+      assert.equal(await p.locator(".stage-tools .primary").isDisabled(),true,"race hold blocks advancing");
+      await back.click();await p.locator(".round-review .round-question").waitFor();
+    }
     if(i<4)await p.getByRole("button",{name:/Next question/}).click();
   }
   await p.evaluate(()=>{window.__leadProof=[];new MutationObserver(()=>{const el=document.querySelector(".podium-cinema[open]");const rank=Number(el?.dataset.lighting);if(!el||!rank||window.__leadProof.some(x=>x.rank===rank))return;window.__leadProof.push({rank,hero:el.querySelectorAll('.reveal-podium-seat[data-rank="'+rank+'"][data-visible=true]').length,light:el.querySelectorAll('.stadium-rank-spotlight[data-rank="'+rank+'"][data-active=true]').length,beams:el.querySelectorAll(".champion-beam").length})}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-lighting","data-stage","data-visible","data-active","data-revealed"]})});
