@@ -41,11 +41,12 @@ function LocalRaceTrack({game,total,look}:{game:LocalGame;total:number;look:Char
  const {ready,moving}=useRaceMotion(String(game.turn)+":"+game.phase);
  const hits=game.stats[0].hits,correct=game.phase==="reveal"&&game.submissions.at(-1)?.correct===true;
  const from=(correct?Math.max(0,hits-1):hits)/Math.max(1,total),to=hits/Math.max(1,total);
- const position=ready?to:from;
+ const position=ready?to:from,finish=game.turn===total-1&&game.phase!=="question",reached=finish&&hits===total;
  return <section className="rounded-2xl bg-stage-800/70 border border-white/15 p-4" aria-label="Hero race">
   <div className="flex items-center justify-between gap-3"><b>Hero race</b><span>{hits}/{total} checkpoints</span></div>
+  {finish&&<div className="race-finish-banner"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor"><path d="M4 3h2v18H4zM7 4h14v11H7z"/><path fill="#25364d" d="M7 4h3.5v3.5H7zM14 4h3.5v3.5H14zM10.5 7.5H14V11h-3.5zM17.5 7.5H21V11h-3.5zM7 11h3.5v4H7zM14 11h3.5v4H14z"/></svg><div><strong>{reached&&ready&&!moving?"Finish reached":"Final lap"}</strong><small>{reached?"All checkpoints completed.":"Complete every checkpoint to cross the flag."}</small></div></div>}
   <RaceCameraControls view={view} change={change} focusName="your hero" focusPosition={position} leaderPosition={position}/>
-  <RaceRoad name="Your hero" look={look} rank={0} local position={position} focusPosition={position} view={view} run={moving&&correct}/>
+  <RaceRoad name="Your hero" look={look} rank={0} local position={position} focusPosition={position} view={view} run={moving&&correct} finish={finish} reached={reached}/>
  </section>
 }
 export function LocalQuizPlayer({title,questions,onBack}:{title:string;questions:LocalQuestion[];onBack:()=>void}){

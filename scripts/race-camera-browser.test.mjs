@@ -38,6 +38,19 @@ try{
   }else await page.waitForTimeout(1800);
   await track.scrollIntoViewIfNeeded();await actualHero(page,track);await fitting(page);
   await page.screenshot({path:`${out}/${label}-local-${width}.png`,fullPage:false});
+  if(record){
+   await page.getByRole("button",{name:/Next question/}).click();
+   await page.getByRole("button",{name:"5",exact:true}).click();
+   if(!baseline){
+    await page.waitForFunction(()=>document.querySelector(".local-race-road")?.getAttribute("data-crossed")==="true");
+    await page.waitForTimeout(1750);
+    const cross=await track.evaluate(e=>{const h=e.querySelector(".runner").getBoundingClientRect(),f=e.querySelector(".race-finish-mark").getBoundingClientRect(),road=e.getBoundingClientRect();return {past:h.x+h.width/2>f.x+f.width/2,visible:h.right<=road.right&&h.left>=road.left}});
+    assert(cross.past&&cross.visible,"actual final runner crossed visible flag");
+    await page.getByText("Finish reached",{exact:true}).waitFor();
+   }else await page.waitForTimeout(1900);
+   await track.scrollIntoViewIfNeeded();
+   await page.screenshot({path:`${out}/${label}-local-finish.png`,fullPage:false});
+  }
   await closeRecord(context,page,`local-${width}`);
  }
  // Actual 30-player classroom rehearsal, no real room or student rows.
@@ -75,6 +88,23 @@ try{
  }else await page.waitForTimeout(1800);
  await fitting(page);
  await page.screenshot({path:`${out}/${label}-classroom-1280.png`,fullPage:false});
+ // Traverse all five real rehearsal laps; the final normalized score state drives the finish.
+ for(let round=1;round<5;round++){
+  await page.getByRole("button",{name:/Next question/}).click();
+  await page.getByRole("heading",{name:"Live grid",exact:true}).waitFor({timeout:20000});
+  await page.waitForFunction(()=>[...document.querySelectorAll(".driver em")].filter(e=>e.textContent.includes("In")).length>=3,null,{timeout:16000});
+  await page.getByRole("button",{name:/Reveal answers/}).click();
+  await page.getByRole("heading",{name:round===4?"Finish line":"Race track",exact:true}).waitFor({timeout:20000});
+ }
+ if(!baseline){
+  await page.waitForFunction(()=>document.querySelector('.lane[data-rank="1"] .race-window')?.getAttribute("data-crossed")==="true");
+  await page.waitForTimeout(1750);
+  const crossed=await track.locator('.lane:has(.race-window[data-crossed="true"])').evaluateAll(rows=>rows.map(row=>({rank:Number(row.getAttribute("data-rank")),score:row.querySelector(".driver b:last-child")?.textContent})));
+  assert(crossed.length>=1&&crossed[0].rank===1&&crossed.every(r=>r.score===crossed[0].score));
+  const flag=await track.locator('.lane[data-rank="1"] .race-window').evaluate(e=>{const road=e.getBoundingClientRect(),f=e.querySelector(".race-finish-mark").getBoundingClientRect(),h=e.querySelector(".runner").getBoundingClientRect();return f.left>=road.left&&f.right<=road.right&&h.x+h.width/2>f.x+f.width/2&&h.right<=road.right});
+  assert(flag,"leader actually crosses the visible finish flag");
+ }else await page.waitForTimeout(1800);
+ await track.scrollIntoViewIfNeeded();await page.screenshot({path:`${out}/${label}-classroom-finish.png`,fullPage:false});
  await closeRecord(context,page,"classroom-1280");
  assert.deepEqual(errors,[]);
  console.log(label,"actual transparent 3D race practice at five widths, 30-player classroom demo, responsive and video.");

@@ -32,3 +32,14 @@ body .road.race-window{height:80px;position:relative;overflow:hidden;isolation:i
 @media(prefers-reduced-motion:no-preference){.race-world{transition:transform 1.6s cubic-bezier(.25,.75,.2,1)}.race-scenery{transition:background-position-x 1.6s cubic-bezier(.25,.75,.2,1)}.road.race-window .runner.race-follow-runner{transition:left 1.6s cubic-bezier(.25,.75,.2,1)}.race-trail{transition:width 1.6s cubic-bezier(.25,.75,.2,1)}.race-map-window,.race-map-focus,.race-map-leader{transition:left 1.6s cubic-bezier(.25,.75,.2,1)}}
 @media(prefers-reduced-motion:reduce){.race-world,.race-scenery,.road.race-window .runner.race-follow-runner,.race-trail,.race-map-window,.race-map-focus,.race-map-leader{transition:none!important;animation:none!important}}
 @media(max-width:520px){.race-view-buttons{flex:1 1 100%}.race-focus{flex:1 1 100%}.race-map-label small{font-size:10px}.race-camera-controls{padding-top:5px}}
+
+/* The checkered flag remains physically at the course end. Only a real
+   maximum result crosses the stripe; other score positions remain unchanged. */
+.race-finish-banner{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #a2d7cb;border-radius:12px;background:linear-gradient(100deg,#254756,#24334e);color:#ecffff;margin:8px 0;font-size:14px}
+.race-finish-banner svg{flex:none;color:#e0fa9a}.race-finish-banner strong,.race-finish-banner small{display:block}.race-finish-banner small{font-size:12px;color:#c4e0ea;line-height:1.4;margin-top:3px}
+.race-window[data-finish=true] .race-course{inset:0 48px}
+.race-window[data-finish=true] .race-finish-mark{width:16px;top:22px;bottom:0;background-size:16px 16px}
+.race-finish-sign{position:absolute;top:3px;left:100%;transform:translateX(-50%);z-index:1;padding:2px 5px;background:#152b3e;border:1px solid #a1e6d3;border-radius:4px;color:#e7f8f1;font-weight:850;letter-spacing:.06em;font-size:9px;white-space:nowrap}
+.road.race-window[data-crossed=true] .runner.race-follow-runner{left:calc(var(--to) + 12px)}
+.race-window[data-crossed=true] .race-finish-mark{box-shadow:0 0 14px #dbfca566}
+.driver .race-finish-status{color:#dffa9b;font-weight:800;font-size:11px}
