@@ -1,5 +1,6 @@
 // New original low-poly educational models, separate from the existing fantasy rigs.
 import * as T from "three";
+import { applyRestPose, gripPoint, RIGHT_GRIP, riggedScriptureClips } from "./scripture-motion-rig.mjs";
 
 export function buildScriptureHero(s, H) {
   const {mat,ell,add,loft,sculptFace,BOX,CYL,CONE}=H;
@@ -14,9 +15,12 @@ export function buildScriptureHero(s, H) {
   const band=(p,m,y,w,d,h)=>ell(p,m,[0,y,0],[w,h,d],null,CYL(24));
   // Each original design has a distinct costume silhouette and separate layered geometry.
   const garment=s.outfitStyle;
+  const feminine=s.gender==="female";
+  const softFace=feminine?.78+(s.id.length%5)*.055:0;
   const short=["work-tunic","field-tunic","travel-vest","courier-vest","work-apron","harbor-apron"].includes(garment);
   const wide=["mentor-robe","woven-wrap","sky-cloak","garden-apron","sand-wrap"].includes(garment);
-  const hem=short?.77:wide?.43:.55, width=short?.30:wide?.44:.37;
+  // Layered modest drape, broader hem on the existing garment, not a body-shape exaggeration.
+  const hem=feminine?(wide?.43:short?.57:.50):(short?.77:wide?.43:.55), width=feminine?(wide?.44:short?.36:.39):(short?.30:wide?.44:.37);
   band(torso,skin,1.56,.106,.106,.25);
   loft(torso,cloth,[[hem,0,0,width,.22],[hem+.065,0,0,width,.225],[.98,0,0,.25,.18],[1.11,0,0,.205,.155],[1.4,0,0,.28,.2],[1.48,0,0,.27,.15],[1.55,0,0,.11,.11]],.055);
   loft(torso,trim,[[hem-.01,0,0,width+.002,.227],[hem+.05,0,0,width+.002,.227]],.055);
@@ -31,6 +35,11 @@ export function buildScriptureHero(s, H) {
   for(let k=-2;k<=2;k++)add(sash,BOX(),trim,[0,k*.105,.057],[.145,.016,.014]);
   }
   const costume=group(torso,"AdventureOutfit");
+  if(feminine){
+    const drape=group(costume,"LayeredWovenHem");
+    loft(drape,cloth,[[hem+.075,0,.015,width+.012,.239],[hem+.15,0,.015,width-.015,.236],[.95,0,.025,.269,.21]],.035);
+    for(const side of [-1,1])ell(drape,trim,[side*.13,hem+.18,.231],[.018,.13,.015],[0,0,side*.10]);
+  }
   if(garment==="patterned-coat"){
     const colors=["#ad6253","#ddb969","#658b83","#72678f"];
     for(let i=0;i<4;i++)loft(costume,mat("CoatStripe"+i,colors[i]),[[.57+i*.19,0,0,.35-i*.025,.235],[.73+i*.19,0,0,.35-i*.025,.235]],.045);
@@ -72,16 +81,27 @@ export function buildScriptureHero(s, H) {
     const longSleeves=garment.includes("cloak")||garment.includes("coat")||garment==="mentor-robe";
     ell(arm,cloth,[0,longSleeves?-.16:-.10,0],[.113,longSleeves?.28:.19,.122]);
     band(arm,trim,-.24,.092,.095,.035);
-    ell(arm,skin,[0,-.35,.018],[.07,.18,.074]);
-    ell(arm,skin,[0,-.53,.057],[.073,.093,.07]);
-    ell(arm,skin,[-side*.052,-.51,.095],[.032,.047,.032]);
+    const forearm=group(arm,"Forearm"+suffix,0,-.245,0);
+    ell(forearm,skin,[0,-.128,0],[.068,.148,.073]);
+    const hand=group(forearm,"Hand"+suffix,0,-.280,0);
+    // Palm, curled fingers, knuckles and opposing thumb form a real grip.
+    ell(hand,skin,[0,-.018,.010],[.073,.080,.047]);
+    const fingers=group(hand,"Fingers"+suffix);
+    for(let i=0;i<4;i++){
+      const y=-.075+i*.029;
+      ell(fingers,skin,[side*.048,y,.048],[.035,.015,.042],[0,0,-side*.12]);
+      ell(fingers,skin,[side*.025,y-.002,.093],[.042,.014,.025],[0,0,side*.10]);
+    }
+    ell(hand,skin,[-side*.045,-.003,.055],[.032,.048,.028],[0,0,side*.45]);
+    ell(hand,skin,[-side*.030,-.029,.093],[.024,.035,.025],[0,0,-side*.30]);
+    if(side===1)group(hand,"GripSocketR",...RIGHT_GRIP);
   }
   // Shared detailed face, then unique anchored sculpted hair.
   sphere(head,hair,0,.25,-.04,.60,.55,.48);
   sphere(head,hair,0,.24,.10,.57,.51,.49);
-  sculptFace(head,skin,iris,ink,shine,blush);
+  sculptFace(head,skin,iris,ink,shine,blush,softFace);
   const Hair=group(head,"ScriptureHair");
-  const long=["long-gray","shoulder","shawl","side-braid","double-braids","half-up"].includes(s.hairStyle);
+  const long=["long-gray","shoulder","shawl","side-braid","double-braids","half-up"].includes(s.hairStyle)||(feminine&&s.hairStyle==="headband");
   for(const side of [-1,1]){
     sphere(head,skin,side*.49,.08,.25,.078,.10,.075);
     sphere(Hair,hair,side*.46,.23,.37,.103,.20,.12,side*.17);
@@ -91,23 +111,39 @@ export function buildScriptureHero(s, H) {
   for(let i=0;i<layers;i++){
     const x=(i-(layers-1)/2)*.12,z=.58-x*x*.9;
     const y=.47+(.07*Math.cos(i*1.55));
-    if(["wavy","curly-bob","short-curls"].includes(s.hairStyle))sphere(Hair,hair,x,.61,z-.06,.13,.13,.13);
+    if(feminine){
+      // Smooth, softly swept locks instead of the shared angular fringe. The placement varies by style/identity.
+      const part=s.id==="ot-ruth"||s.id==="nt-tabitha"||s.id==="nt-mary-magdalene"?-1:1;
+      const curl=s.hairStyle==="short-curls"||s.hairStyle==="half-up";
+      const sweep=.085*Math.cos((i+.5)*.65)+part*x*.13;
+      sphere(Hair,hair,x,.57+sweep,z-.055,curl?.125:.105,curl?.124:.136,.100,-part*.47+x*.38);
+      if(!curl)sphere(Hair,hair,x-part*.03,.47+sweep,z-.03,.085,.100,.070,-part*.56);
+    }else if(["wavy","curly-bob","short-curls"].includes(s.hairStyle))sphere(Hair,hair,x,.61,z-.06,.13,.13,.13);
     else if(s.hairStyle==="short-gray"||s.hairStyle==="cropped")sphere(Hair,hair,x,.59,z-.065,.13,.085,.12,-x);
     else loft(Hair,hair,[[y,x+.04,z,0,0],[y+.04,x+.025,z,.067,.033],[.63,x-.02,z-.08,.09,.06],[.76,x*.63,z-.29,.08,.07],[.78,x*.63,z-.33,0,0]]);
   }
   if(["high-bun","low-bun","half-up"].includes(s.hairStyle)){
-    const y=s.hairStyle==="high-bun"?.73:s.hairStyle==="low-bun"?.03:.43;
-    sphere(Hair,hair,0,y,-.42,.25,.21,.22);
-    sphere(Hair,trim,0,y-.14,-.46,.22,.035,.20);
+    const y=s.hairStyle==="high-bun"?(feminine?.86:.73):s.hairStyle==="low-bun"?.03:.43;
+    const offset=feminine?(s.id==="nt-phoebe"?-.13:s.id==="ot-deborah"?.09:0):0;
+    sphere(Hair,hair,offset,y,feminine?-.23:-.42,.25,.21,.22);
+    sphere(Hair,trim,offset,y-.14,feminine?-.28:-.46,.22,.035,.20);
+    if(feminine&&s.hairStyle==="low-bun"){sphere(Hair,hair,-.46,.04,.02,.18,.19,.15);sphere(Hair,trim,-.47,.09,.05,.16,.028,.13);}
+    if(feminine&&s.hairStyle==="half-up")for(const side of [-1,1])for(let j=0;j<4;j++)sphere(Hair,hair,side*(.47+.025*Math.sin(j)),.12-j*.095,.22,.10,.12,.10,side*.30);
   }
   if(["side-braid","double-braids","braided-crown"].includes(s.hairStyle)){
-    const sides=s.hairStyle==="side-braid"?[1]:[-1,1];
+    const sides=s.hairStyle==="side-braid"?[s.id==="nt-tabitha"?-1:1]:[-1,1];
     for(const side of sides)for(let i=0;i<8;i++){
       const crown=s.hairStyle==="braided-crown";
       const y=crown?.57+.16*Math.sin(i*Math.PI/7):.33-i*.092;
       const x=crown?(side*(.49-i*.06)):side*(.49+.025*Math.sin(i*1.5));
-      sphere(Hair,hair,x,y,crown?.07:.31,.09,.075,.085,side*(i%2?.6:-.6));
+      sphere(Hair,hair,x,y,crown?(feminine?.40-x*x*.25:.07):.34,.09,.075,.085,side*(i%2?.6:-.6));
       if(i===7&&!crown)sphere(Hair,trim,x,y-.04,.31,.085,.035,.08);
+    }
+  }
+  if(feminine&&["high-bun","low-bun","short-curls","headband","braided-crown","half-up"].includes(s.hairStyle)){
+    for(const side of [-1,1]){
+      const count=s.hairStyle==="short-curls"?4:s.hairStyle==="headband"?5:s.hairStyle==="half-up"?4:3;
+      for(let j=0;j<count;j++)sphere(Hair,hair,side*(.44+.02*Math.cos(j)),.29-j*.11,.32,.092,.105,.105,side*.22);
     }
   }
   if(["headband","hood"].includes(s.hairStyle)){
@@ -130,6 +166,8 @@ export function buildScriptureHero(s, H) {
     sphere(veil,trim,0,.56,-.05,.64,.29,.53);
     for(const side of [-1,1])sphere(veil,trim,side*.53,-.05,.02,.13,.56,.21,side*.13);
     for(const side of [-1,1])sphere(veil,cloth,side*.51,.13,.27,.085,.30,.075,side*.12);
+    if(feminine){const side=s.id==="nt-mary-magdalene"?-1:1;loft(veil,cloth,[[-.60,side*.53,.12,.10,.07],[-.28,side*.53,.15,.13,.08],[.30,side*.50,.17,.11,.08]],.055);}
+
   }
   // Optional signature-compatible wardrobe variants share the existing controlled rig naming.
   const customHair={};for(const id of ["short","tails","buns","spikes"])customHair[id]=group(head,"Hair_"+id);
@@ -172,7 +210,10 @@ export function buildScriptureHero(s, H) {
   const charm=group(torso,"Item_crown");
   add(charm,new T.TorusGeometry(.04,.012,7,16),metal,[.17,.99,.225]);
   add(charm,new T.OctahedronGeometry(1),trim,[.17,.91,.23],[.039,.075,.028]);
-  const prop=group(torso,"ScriptureProp",.37,.85,.30);
+  const socket=root.getObjectByName("GripSocketR");
+  const grip=gripPoint(s);
+  const prop=group(socket,"ScriptureProp",-grip.x,-grip.y,-grip.z);
+  group(prop,"PropGripPoint",grip.x,grip.y,grip.z);
   const rod=(p,m,x,y,z,r,h)=>ell(p,m,[x,y,z],[r,h,r],null,CYL(12));
   switch(s.prop){
     case "mallet":
@@ -294,16 +335,8 @@ export function buildScriptureHero(s, H) {
       add(prop,BOX(),wood,[.04,.01,.03],[.28,.105,.14],[0,0,.10]);
       add(prop,new T.TorusGeometry(.072,.017,7,20,Math.PI),leather,[.05,.07,.03]);break;
   }
+  applyRestPose(root,s);
   return {root,torso,head};
 }
 
-export function scriptureClips(clips){
-  // Keep expected shared clip names but use gentle salutes/nods, not theatrical flips.
-  const aliases={"Top move":"Bow","Dance":"Wave","Backflip":"Bow","Cheer":"Wave","Win":"Wave"};
-  return clips.map((clip)=>{
-    const source=clips.find(c=>c.name===aliases[clip.name])||clip;
-    const tracks=source.tracks.filter(t=>!t.name.startsWith("Reward_")&&!t.name.startsWith("Ribbon"));
-    return new T.AnimationClip(clip.name,source.duration,tracks.map(t=>t.clone()));
-  });
-}
-
+export function scriptureClips(clips,spec){return riggedScriptureClips(clips,spec);}

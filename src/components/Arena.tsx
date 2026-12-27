@@ -7,6 +7,8 @@ import { heroesForCategory, characterCategory, freeHeroes, DEFAULT_LOOK, type Ch
 import { scriptureHero, type HeroCategory } from "@/lib/scriptureHeroes";
 import { HeroCategoryTabs } from "./HeroCategoryTabs";
 import { HeroModel } from "./CharacterPicker";
+import { useHeroVoice } from "./useHeroVoice";
+import { HeroVoiceCaption } from "./HeroVoiceCaption";
 
 export function Arena({ signedIn }: { signedIn: boolean }) {
   const [index, select] = useState(0);
@@ -28,6 +30,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
     return () => window.removeEventListener("pageshow", restore);
   }, []);
   const hero = categoryHeroes[index]??categoryHeroes[0];
+  const voice=useHeroVoice(hero.id);
   const cycle = (n: number) => {setChosen(true);select((i) => (i + n + categoryHeroes.length) % categoryHeroes.length)};
   return (
     <section className="arena">
@@ -88,6 +91,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
         <div className="platform" />
         <div className="figure">
           <HeroModel
+            onTap={voice.play}
             value={
               saved?.characterId === hero.id
                 ? saved
@@ -107,7 +111,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
           <div aria-live="polite">
             <b>{hero.name}</b>
             <small>
-              {category} · {freeHeroes.some(c=>c.id===hero.id)?"Tap for a move":"Class unlock"}
+              {category} · {freeHeroes.some(c=>c.id===hero.id)?"Tap for a move & message":"Class unlock"}
             </small>
           </div>
           <button aria-label="Next hero" onClick={() => cycle(1)}>
@@ -115,6 +119,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
           </button>
         </div>
       </div>
+      <div className="arena-voice-panel"><HeroVoiceCaption voice={voice}/></div>
     </section>
   );
 }

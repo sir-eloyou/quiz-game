@@ -6,8 +6,9 @@ export function ScripturePicture({hero:s,className,title,color,face,hairStyle,ou
   const clothColor=color&&color!==s.defaultColor?colorHex(color):s.cloth;
   const code=faceCode(s.id,face);const shape=Number(code[0]),eye=Number(code[1]),mouth=Number(code[5]);
   const effectiveHair=({short:"cropped",tails:"double-braids",buns:"high-bun",spikes:"wavy"} as Record<string,string>)[hairStyle??""]??s.hairStyle;
+  const feminine=s.gender==="female";
   const older=["scripture-lehi","scripture-king-benjamin","scripture-moroni","ot-moses","ot-samuel","nt-paul"].includes(s.id);
-  const long=["long-gray","shoulder","shawl","tied-back","side-braid","double-braids","half-up"].includes(effectiveHair);
+  const long=["long-gray","shoulder","shawl","tied-back","side-braid","double-braids","half-up"].includes(effectiveHair)||(feminine&&effectiveHair==="headband");
   return <svg className={className} viewBox="0 0 120 120" role="img" aria-label={title??s.name}>
     <title>{title??s.name}</title>
     <path fill={clothColor} d="M18 120Q20 91 38 88H82Q100 92 102 120Z"/>
@@ -16,14 +17,15 @@ export function ScripturePicture({hero:s,className,title,color,face,hairStyle,ou
     <ellipse cx="60" cy="46" rx="34" ry="37" fill={s.hair}/>
     {long&&<path fill={s.hair} d="M27 39Q17 64 27 90L40 91V35ZM93 39Q103 64 93 90L80 91V35Z"/>}
     <ellipse cx="29" cy="60" rx="7" ry="10" fill={s.skin}/><ellipse cx="91" cy="60" rx="7" ry="10" fill={s.skin}/>
-    <ellipse cx="60" cy="56" rx={29+(shape===1?3:shape===2?-3:0)} ry={32+(shape===3?3:0)} fill={s.skin}/>
-    <path fill={s.hair} d={effectiveHair==="cropped"||effectiveHair==="short-gray"?"M31 47Q22 14 60 12Q99 15 89 47L78 31Q60 21 43 32Z":"M31 45Q20 12 61 12Q100 14 89 43L79 30Q62 35 52 29L35 49Z"}/>
-    {(["high-bun","low-bun","half-up"].includes(effectiveHair))&&<ellipse cx="60" cy={effectiveHair==="high-bun"?12:31} rx="17" ry="14" fill={s.hair}/>}
-    {(["side-braid","double-braids","braided-crown"].includes(effectiveHair))&&<g>{Array.from({length:6},(_,i)=><ellipse key={i} cx={effectiveHair==="side-braid"?89:31+i*2} cy={effectiveHair==="braided-crown"?23+i:-2+i*13+42} rx="7" ry="6" fill={s.hair}/>)}</g>}
+    {feminine?<path fill={s.skin} d={shape===1?"M31 53Q31 24 60 21Q89 24 89 53Q88 74 72 86Q60 95 48 86Q32 74 31 53Z":shape===3?"M33 52Q33 20 60 20Q87 20 87 52Q88 75 70 89Q60 97 50 89Q32 75 33 52Z":"M34 53Q32 22 60 21Q88 22 86 53Q88 73 71 86Q60 93 49 86Q32 73 34 53Z"}/>:<ellipse cx="60" cy="56" rx={29+(shape===1?3:shape===2?-3:0)} ry={32+(shape===3?3:0)} fill={s.skin}/>}
+    <path fill={s.hair} d={feminine?"M31 46Q24 17 54 16Q71 7 87 26Q94 34 89 47Q78 32 61 31Q46 25 31 46Z":effectiveHair==="cropped"||effectiveHair==="short-gray"?"M31 47Q22 14 60 12Q99 15 89 47L78 31Q60 21 43 32Z":"M31 45Q20 12 61 12Q100 14 89 43L79 30Q62 35 52 29L35 49Z"}/>
+    {(["high-bun","low-bun","half-up"].includes(effectiveHair))&&<ellipse cx={feminine&&effectiveHair==="low-bun"?31:s.id==="nt-phoebe"?49:60} cy={effectiveHair==="high-bun"?12:effectiveHair==="low-bun"?68:31} rx="17" ry="14" fill={s.hair}/>}
+    {feminine&&["short-curls","high-bun","low-bun","headband"].includes(effectiveHair)&&<g>{[31,89].map(x=><g key={x}>{Array.from({length:effectiveHair==="headband"?4:effectiveHair==="short-curls"?3:2},(_,i)=><ellipse key={i} cx={x} cy={37+i*10} rx="7" ry="8" fill={s.hair}/>)}</g>)}</g>}
+    {(["side-braid","double-braids","braided-crown"].includes(effectiveHair))&&<g>{effectiveHair==="braided-crown"?Array.from({length:7},(_,i)=><ellipse key={i} cx={35+i*8.3} cy={23-6*Math.sin(i*Math.PI/6)} rx="6" ry="4.5" fill={s.hair} stroke="#906d4f" strokeOpacity=".34"/>):(effectiveHair==="double-braids"?[30,90]:[s.id==="nt-tabitha"?30:90]).map(x=><g key={x}>{Array.from({length:5},(_,i)=><ellipse key={i} cx={x+(i%2?1:-1)} cy={43+i*10} rx="6" ry="7" fill={s.hair} stroke="#906d4f" strokeOpacity=".34"/>)}</g>)}</g>}
     {effectiveHair==="headband"&&<path d="M29 37Q60 23 91 37L90 42Q60 30 30 42Z" fill={s.trim}/>}
     {effectiveHair==="shawl"&&<path fill={s.trim} d="M23 91Q10 34 33 17Q60 0 87 17Q110 35 98 91L86 89Q94 38 79 26Q59 13 42 26Q28 43 35 89Z"/>}
     {older&&<path fill={s.hair} d="M34 69Q31 90 60 106Q90 89 86 69L74 77Q60 89 46 77Z"/>}
-    <path stroke="#3f2c23" strokeWidth="3" strokeLinecap="round" d="M41 46l12-1M67 45l12 1"/>
+    <path stroke="#3f2c23" strokeWidth={feminine?2:3} strokeLinecap="round" fill="none" d={feminine?"M40 46q6-4 13-1M67 45q7-3 13 1":"M41 46l12-1M67 45l12 1"}/>
     {[47,73].map(x=><g key={x}><ellipse cx={x} cy="54" rx={eye===1?9:eye===2?7:8} ry={eye===1?9:eye===3?5:7} fill="#fff8ee"/><circle cx={x} cy="55" r="4.5" fill={s.iris}/><circle cx={x} cy="54" r="2" fill="#2e2018"/><circle cx={x-1} cy="53" r="1" fill="white"/></g>)}
     <path stroke="#754e37" strokeWidth="2" fill="none" strokeLinecap="round" d={mouth===4?"M59 58l-2 8 4 1M52 73h16":mouth===1?"M59 58l-2 8 4 1M50 72q10 12 20 0":"M59 58l-2 8 4 1M52 73q8 7 16 0"}/>
     {outfit==="armor"&&<path d="M33 91L44 87 60 104 76 87 87 91 92 120H28Z" fill="#5d4632" stroke={s.trim} strokeWidth="2"/>}

@@ -1,0 +1,36 @@
+name: Scripture grip and motion preview
+on:
+  pull_request:
+    paths:
+      - 'src/lib/scriptureHeroMotion.ts'
+      - 'scripts/scripture-motion-rig.mjs'
+      - 'scripts/scripture-hero-rigs.mjs'
+      - 'scripts/scripture-motion-visual.test.mjs'
+      - '.github/workflows/scripture-motion.yml'
+jobs:
+  motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: npm run characters
+      - run: node scripts/check-scripture-characters.mjs
+      - run: node scripts/check-custom-hero-appearance.mjs
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Capture actual WebGL grip and signature motions
+        run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/motion-preview.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          node scripts/scripture-motion-visual.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scripture-motion-visual
+          path: motion-*.png
