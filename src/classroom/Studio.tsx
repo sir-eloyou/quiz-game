@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 import { scriptureHeroMotion } from "@/lib/scriptureHeroMotion";
 import { scriptureHero, type HeroCategory } from "@/lib/scriptureHeroes";
 import { HeroCategoryTabs } from "@/components/HeroCategoryTabs";
@@ -82,6 +82,8 @@ export function Studio({
   const name = characterName(look.characterId);
   const scripture = scriptureHero(look.characterId);
   const voice=useHeroVoice(look.characterId);
+  const tapHintId = useId();
+  const motion = scriptureHeroMotion(look.characterId);
   async function equip() {
     if (!save || pending) return;
     busy(true);
@@ -101,12 +103,24 @@ export function Studio({
     <section className="hero-studio sheet">
       <div className="studio-stage">
         <div className="picker-stage">
-          <HeroModel voice={voice.mouth} value={look} close={tab === "Face"} />
+          <HeroModel voice={voice.mouth} value={look} close={tab === "Face"} onTap={voice.play} describedBy={tapHintId} />
         </div>
         <h2>{name}</h2>
-        <p>{scriptureHeroMotion(look.characterId) ? `Tap to ${scriptureHeroMotion(look.characterId)![0].toLowerCase()}` : "Tap for a random move"}</p>
-        <HeroVoiceCaption voice={voice}/>
-        {scripture && <div><strong>{scripture.trait}</strong><p>Original artistic interpretation · <a href={scripture.source} target="_blank" rel="noreferrer">{scripture.reference}</a></p><p>Signature prop stays with this hero.</p><button onClick={()=>set({...look,color:scripture.defaultColor,item:"none",hair:undefined,outfit:undefined,face:undefined})}>Reset signature look</button></div>}
+        <p id={tapHintId} className="studio-tap-hint">{motion ? `Tap to ${motion[0].toLowerCase()} & hear voice` : "Tap to move & hear voice"}</p>
+        <HeroVoiceCaption voice={voice} controls={false} compact/>
+        <details className="studio-hero-details" key={look.characterId}>
+          <summary>Details</summary>
+          <div className="studio-hero-detail-content">
+            {scripture && <strong>{scripture.trait}</strong>}
+            <p>{voice.line.kind === "Inspired reflection" || voice.line.kind === "Original hero encouragement" ? voice.line.text : <q>{voice.line.text}</q>}</p>
+            <small>{voice.line.kind}{voice.line.reference && <> · <a href={voice.line.source} target="_blank" rel="noreferrer">{voice.line.reference}</a></>}</small>
+            {scripture && <>
+              <p>Original artistic interpretation · <a href={scripture.source} target="_blank" rel="noreferrer">{scripture.reference}</a></p>
+              <p>Signature prop stays with this hero.</p>
+              <button type="button" onClick={()=>set({...look,color:scripture.defaultColor,item:"none",hair:undefined,outfit:undefined,face:undefined})}>Reset signature look</button>
+            </>}
+          </div>
+        </details>
         {!profile && !save && (
           <button
             className="primary"

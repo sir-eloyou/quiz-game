@@ -1,12 +1,12 @@
 "use client";
 import type { HeroVoice } from "./useHeroVoice";
-export function HeroVoiceCaption({ voice, controls = true }: { voice: HeroVoice; controls?: boolean }) {
+export function HeroVoiceCaption({ voice, controls = true, compact = false }: { voice: HeroVoice; controls?: boolean; compact?: boolean }) {
   const { line, revealed, status } = voice;
   const quote =
     line.kind !== "Inspired reflection" &&
     line.kind !== "Original hero encouragement";
   return (
-    <div className="hero-voice-control" role="region" aria-label="Hero voice">
+    <div className={compact ? "hero-voice-control hero-voice-compact" : "hero-voice-control"} role="region" aria-label="Hero voice">
       {controls && <button
         type="button"
         className="hero-voice-icon"
@@ -49,7 +49,9 @@ export function HeroVoiceCaption({ voice, controls = true }: { voice: HeroVoice;
         </button>
       )}
       <div aria-live="polite" className="hero-voice-inline">
-        {revealed && (
+        {compact ? revealed && (status === "speaking" ? (
+          <span className="hero-voice-line">{voice.greeting ?? (quote ? <q>{line.text}</q> : line.text)}</span>
+        ) : status === "muted" || !voice.effects ? <small>Effects muted</small> : status === "unavailable" ? <small>Voice unavailable · Read message in Details</small> : null) : revealed && (
           <>
             {voice.greeting && <b className="block">{voice.greeting}</b>}
             <span className="hero-voice-line">
