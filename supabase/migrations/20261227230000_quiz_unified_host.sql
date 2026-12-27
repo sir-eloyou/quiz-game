@@ -59,7 +59,7 @@ begin
    select * into g from public.desk_games where code=args->>'code';$old$,$new$
  if op='room_kind' then
    -- A room code discloses only the admission method, never learner details.
-   select * into g from public.desk_games where code=args->>'code' and phase='lobby' and not archived;
+   select * into g from public.desk_games where code=args->>'code' and not archived;
    if not found then raise exception 'Room unavailable'; end if;
    return to_jsonb(case when g.guest_room then 'guest' else 'class' end);
  end if;

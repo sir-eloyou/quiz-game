@@ -69,9 +69,9 @@ try{
   for(const mode of Object.keys(expectedMode))for(const audience of ["guest","class"]){
    await page.goto(base+"/quizzes");
    await page.getByRole("link",{name:"Host game",exact:true}).click();
-   await page.getByRole("heading",{name:"Play your way."}).waitFor();
+   await page.getByRole("heading",{name:"Host setup"}).waitFor();
    await page.getByRole("button",{name:new RegExp("^"+modeNames[mode])}).click();
-   if(audience==="class")await page.getByLabel("Class roster").selectOption(classId);
+   if(audience==="class")await page.getByLabel("Class roster").selectOption(classId);else await page.getByRole("radio",{name:/Guest \/ no class/}).check();
    if(mode==="classic")await page.getByRole("button",{name:"3 teams",exact:true}).click();
    if(mode==="racing")await page.getByRole("button",{name:"Individual",exact:true}).click();
    if(mode==="boss"||mode==="tug")assert.equal(await page.getByRole("group",{name:"Grouping"}).count(),0);
@@ -87,7 +87,7 @@ try{
    // create class membership, cannot spoof student IDs, and use seat token.
    const seat=await rpc(null,"join",{code,student:"0001",pin:audience==="class"?"123456":undefined,name:"Fixture learner",look});
    assert.equal(typeof seat,"string");const student=await rpc(null,"state",{code,token:seat});assert.equal(student.host,false);assert(student.mine);assert.equal(student.profile===null,audience==="guest");
-   assert.equal((await db.query("select quiz,roster,guest_room,players from desk_games where code=$1",[code])).rows[0].quiz.questions[0].key[0],keys[0]);
+   const saved=(await db.query("select quiz,roster,guest_room,players from desk_games where code=$1",[code])).rows[0];assert.deepEqual(saved.quiz.questions.map(q=>q.key[0]),keys);assert.deepEqual(saved.quiz.questions.map(q=>q.text),questions.map(q=>q.text));
    if(audience==="guest")assert.notEqual((await db.query("select players from desk_games where code=$1",[code])).rows[0].players[0].student,"0001");
    await page.getByRole("group",{name:"Play style"}).waitFor();
    assert.equal(await page.getByRole("button",{name:modeNames[mode],exact:true}).getAttribute("aria-pressed"),"true");
@@ -111,6 +111,11 @@ try{
  await rpc(null,"answer",{code:guestCode,token:row.token,idx:0,answer:[keys[0]]});
  await rpc(userId,"advance",{code:guestCode,idx:0,phase:"open"});
  s=await rpc(userId,"state",{code:guestCode});assert.equal(s.board[0].last.correct,true);
+ const beforeRewards=(await db.query("select student,xp,coins from desk_pins order by student")).rows;
+ for(let i=1;i<10;i++){await rpc(userId,"advance",{code:guestCode,idx:i-1,phase:"reveal",countdown:false});await rpc(null,"answer",{code:guestCode,token:row.token,idx:i,answer:[keys[i]]});await rpc(userId,"advance",{code:guestCode,idx:i,phase:"open"});}
+ await rpc(userId,"advance",{code:guestCode,idx:9,phase:"reveal"});
+ const finished=await rpc(null,"state",{code:guestCode,token:row.token});assert.equal(finished.phase,"finished");assert.equal(finished.profile,null);assert.deepEqual((await db.query("select student,xp,coins from desk_pins order by student")).rows,beforeRewards);
+ const anonProfile=await rpc(null,"progress",{code:guestCode,student:"0001",pin:"123456"});assert(anonProfile.error);
  assert.equal((await db.query("select count(*)::int n from quizzes where id=$1",[quizId])).rows[0].n,1);
  assert.equal((await db.query("select count(*)::int n from desk_docs where kind='quiz' and id=$1",[quizId])).rows[0].n,0,"No duplicate canonical quiz");
  assert.equal((await db.query("select count(*)::int n from desk_pins")).rows[0].n,2,"No guest credentials were created");
