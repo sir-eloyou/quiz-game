@@ -145,8 +145,7 @@ export function Response({
       : !!v[0]?.trim();
   return (
     <fieldset disabled={locked} className="stack question-response">
-      <h2>{q.text}</h2>
-      <QuestionGuide key={q.kind} kind={q.kind} timed={!!draft}/>
+      <QuestionGuide key={q.kind} kind={q.kind} timed={!!draft}><h2>{q.text}</h2></QuestionGuide>
       {q.image && (
         <Picture
           src={q.image}

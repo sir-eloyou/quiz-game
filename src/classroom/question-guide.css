@@ -88,3 +88,16 @@ body .desk .qguide-order{margin:0;line-height:1.5}
  body .desk .question-response .question-choices[data-kind="True / false"] .question-number{left:4px;width:21px;min-width:21px;height:21px}
 }
 @media(max-width:340px){body .desk .qguide-actions{grid-template-columns:minmax(0,1fr)}}
+
+/* Single help icon with a non-modal, static disclosure. No practice controls. */
+body .desk .qguide{padding:0;border:0;background:none;gap:8px;text-align:left;min-width:0}
+body .desk .qguide-header{display:flex;align-items:flex-start;justify-content:flex-end;gap:12px;min-width:0}
+body .desk .qguide-header h2{flex:1;min-width:0;margin:0;align-self:center}
+body .desk .qguide .qguide-icon{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;display:grid;place-items:center;border-radius:12px;color:#9cefd7;border:1px solid #729e9d;background:#173b40;box-shadow:none}
+body .desk .qguide .qguide-icon[aria-expanded=true]{background:#284c4b;border-color:#9cefd7}
+body .desk .qguide .qguide-icon:focus-visible{outline:3px solid #d6f783;outline-offset:2px}
+body .desk .qguide-panel{padding:12px 14px;border:1px solid #92ecd04d;border-radius:12px;background:#101b2a;color:#dfe9f4;min-width:0;overflow-wrap:anywhere}
+body .desk .qguide-panel[hidden]{display:none!important}
+body .desk .qguide-panel strong{font-size:15px;line-height:1.35}
+body .desk .qguide-panel p{margin:5px 0 0;font-size:14px;line-height:1.5}
+body .desk .qguide-panel small{display:block;margin-top:6px;font-size:12px;line-height:1.4}
