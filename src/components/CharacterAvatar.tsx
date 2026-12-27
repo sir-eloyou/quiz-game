@@ -69,7 +69,7 @@ export function CharacterAvatar({
   loop?: boolean;
   turn?: boolean;
   forcePicture?: boolean;
-  podiumFrame?: boolean;
+  podiumFrame?: boolean|number;
   className?: string;
 }) {
   const cid = (isCharacterId(characterId) ? characterId : "fox") as CharacterId;

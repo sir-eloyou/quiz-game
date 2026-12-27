@@ -34,7 +34,7 @@ function CharacterRig({
   loop: boolean;
   turn: boolean;
   onReady?: (id: CharacterId) => void;
-  podiumFrame?:boolean;
+  podiumFrame?:boolean|number;
 }) {
   const gltf = useGLTF(characterModelUrl(characterId as CharacterId));
   const pivot = useRef<THREE.Group>(null);
@@ -78,8 +78,9 @@ function CharacterRig({
       }});
       if(!bounds.isEmpty()){
         const span=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-        const scale=Math.min(2.18/Math.max(.01,span.y),2.2/Math.max(.01,span.x),1.8);
-        holder.scale.setScalar(scale);holder.position.set(-center.x*scale,1.31-center.y*scale,-center.z*scale);
+        const second=podiumFrame===2;
+        const scale=Math.min((second?2.3:2.18)/Math.max(.01,span.y),(second?2.12:2.2)/Math.max(.01,span.x),2.1);
+        holder.scale.setScalar(scale);holder.position.set(-center.x*scale,.12-bounds.min.y*scale,-center.z*scale);
         framed.current=true;
       }
     }
@@ -146,7 +147,7 @@ function CameraSetup({
 }: {
   distance: number;
   close: boolean;
-  podiumFrame:boolean;
+  podiumFrame:boolean|number;
 }) {
   const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
   const aspect = useThree(
@@ -205,7 +206,7 @@ export default function Character3D({
   size?: number;
   close?: boolean;
   fill?: boolean;
-  podiumFrame?: boolean;
+  podiumFrame?: boolean|number;
   onReady?: (id: CharacterId) => void;
 }) {
   const containerStyle: React.CSSProperties = fill
@@ -232,7 +233,7 @@ export default function Character3D({
         <CameraSetup
           close={close && clip === "Idle"}
           podiumFrame={podiumFrame}
-          distance={podiumFrame && clip!=="Backflip" ? 4.95 : clip === "Idle" ? 4.95 : clip === "Backflip" ? 6.5 : 5.95}
+          distance={podiumFrame && clip!=="Backflip" ? (podiumFrame===2?4.48:4.95) : clip === "Idle" ? 4.95 : clip === "Backflip" ? 6.5 : 5.95}
         />
         <hemisphereLight args={["#fff5ef", "#af9fd4", 1.55]} />
         <directionalLight position={[-3, 4, 5]} intensity={1.85} />
