@@ -190,3 +190,11 @@ body:has(.show-room) .quest-credits{display:none}
 @media print{body .quest-header,body .quest-credits,body .desk .scroll-hint{display:none!important}body .desk .scroll{border:0;overflow:visible}body .desk .scroll :is(td,th){position:static;background:none;color:inherit}}
 
 body main :is(a,button).bg-sun-400{box-shadow:0 3px #88a254;color:#17251b}
+
+/* Keep the global footer at the viewport bottom on short pages without covering content. */
+@media screen {
+  body:not(:has(.show-room)){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+  /* Desk pages used block auto width and auto margins; avoid flex shrink-to-fit and vertical centering. */
+  body:not(:has(.show-room))>.desk{width:100%;margin-block:0}
+  body:not(:has(.show-room))>.quest-credits{flex-shrink:0;margin-top:auto;margin-bottom:max(30px,env(safe-area-inset-bottom,0px))}
+}
