@@ -1,24 +1,117 @@
+// Homepage category controls were intentionally removed. Exercise every existing
+// hero exactly once per shuffled bag, plus real recordings and device fallback.
 import {chromium} from "playwright";
 import assert from "node:assert/strict";
-const browser=await chromium.launch({args:["--no-sandbox"]});
+import {existsSync,statSync} from "node:fs";
+import {voices} from "../src/lib/heroVoices.ts";
+import {HERO_LINES} from "../src/lib/heroLines.ts";
+import {SCRIPTURE_HEROES} from "../src/lib/scriptureHeroes.ts";
+const root="http://127.0.0.1:3000";
+const classic=["fox","panda","dino","robot","cat","penguin","frog","astronaut","bunny","bear","bee","mouse","dragon","deer","shark","owl","lotus","comet","frost","sun"];
+const roster=[...classic,...SCRIPTURE_HEROES.map(h=>h.id)],free=new Set([...classic.slice(0,8),...SCRIPTURE_HEROES.map(h=>h.id)]);
+const recordings=roster.filter(id=>voices[id]);
+const fallbacks=roster.filter(id=>!voices[id]);
+assert.equal(roster.length,52);assert.equal(recordings.length,41);assert.equal(fallbacks.length,11);
+for(const id of recordings){const path="public/audio/voices/"+id+".mp3";assert(existsSync(path));assert(statSync(path).size>0)}
+for(const id of fallbacks)assert(HERO_LINES[id]?.text);
+const browser=await chromium.launch({args:["--no-sandbox","--disable-webgl"]});
+const getId=page=>page.locator("[data-home-hero]").getAttribute("data-home-hero");
+const next=page=>page.getByRole("button",{name:"Next hero",exact:true});
+const prev=page=>page.getByRole("button",{name:"Previous hero",exact:true});
+const hero=page=>page.locator(".arena .hero-model");
+const stats=page=>page.evaluate(()=>({recordings:window.__homeVoice.recordings.length,speech:window.__homeVoice.speech.length}));
+const sequences=[];
 try{
- for(const width of [320,360,390,768,1024,1440]){
-  const page=await browser.newPage({viewport:{width,height:900},reducedMotion:"reduce"});
+ for(const width of [320,390,689,768,1024,1440]){
+  const context=await browser.newContext({viewport:{width,height:width===689?541:900},reducedMotion:"reduce",hasTouch:width===390});
+  await context.route("**/*",r=>r.request().url().startsWith(root)||r.request().url().startsWith("data:")||r.request().url().startsWith("blob:")?r.continue():r.abort());
+  await context.addInitScript(()=>{
+   window.__homeVoice={recordings:[],speech:[],synthActive:false,cancels:0};
+   const RealAudio=window.Audio;
+   window.Audio=function(url){
+    const audio=new RealAudio(url);
+    if(String(url).includes("/audio/voices/"))audio.addEventListener("playing",()=>window.__homeVoice.recordings.push({url,audio}));
+    return audio;
+   };
+   Object.defineProperty(window,"SpeechSynthesisUtterance",{configurable:true,value:class{constructor(text){this.text=text}}});
+   Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{
+    getVoices:()=>[{name:"Local English",lang:"en-US",localService:true}],
+    speak(u){window.__homeVoice.speech.push({text:u.text,voice:u.voice?.name});window.__homeVoice.synthActive=true;u.onstart?.()},
+    cancel(){window.__homeVoice.cancels++;window.__homeVoice.synthActive=false},resume(){}
+   }});
+  });
+  const page=await context.newPage();page.setDefaultTimeout(12000);
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
-  await page.goto("http://127.0.0.1:3000/");
-  const group=page.locator('.arena .pitch [aria-label="Hero categories"]');
-  await group.waitFor();await page.evaluate(()=>document.fonts.ready);
-  const rects=await group.locator("button").evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}));
-  assert.equal(rects.length,4);const rows=[...new Set(rects.map(r=>Math.round(r.y)))];
-  assert.equal(rows.length,width>=1180?1:2,"balanced rows at "+width);
-  for(const r of rects){assert.ok(Math.abs(r.w-rects[0].w)<2,"unequal widths at "+width);assert.ok(Math.abs(r.h-rects[0].h)<2,"unequal heights at "+width);assert.ok(r.h>=44,"touch target at "+width)}
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"page overflow at "+width);
-  await page.screenshot({path:`home-category-after-${width}.png`,fullPage:true});
-  for(const [cat,hero] of [["Old Testament","Deborah"],["New Testament","Mary Magdalene"],["Book of Mormon","Nephi"],["Classic","Fox"]]){
-   await group.getByRole("button",{name:cat,exact:true}).click();
-   assert.equal(await group.getByRole("button",{name:cat,exact:true}).getAttribute("aria-pressed"),"true");
-   await page.getByRole("button",{name:"Random move with "+hero,exact:true}).waitFor();
+  await page.goto(root);await hero(page).waitFor();await page.evaluate(()=>document.fonts.ready);
+  const panel=page.getByRole("region",{name:"Hero voice"});
+  assert.equal(await page.locator('.arena [aria-label="Hero categories"]').count(),0);
+  assert.equal(await panel.locator("button").count(),0);
+  assert.equal(await panel.locator(".hero-voice-line").count(),0);
+  assert.deepEqual(await stats(page),{recordings:0,speech:0},"No autoplay");
+  assert(await prev(page).isDisabled());
+  const actions=page.locator(".arena .actions");
+  assert.equal(await actions.getByRole("link",{name:/Join a game/}).count(),1);
+  assert.equal(await actions.getByRole("link",{name:/Host a quiz|Teacher desk/}).count(),1);
+  assert.equal(await page.locator(".arena").getByRole("link",{name:/Practice without a room/}).getAttribute("href"),"/demo/local-play");
+  assert.equal(await page.locator(".arena").getByRole("link",{name:/Explore Heroes/}).getAttribute("href"),"/heroes");
+  const initial=await getId(page);
+  const seen=new Set([initial]);
+  const order=[initial];
+  const count=width===390?52:5;
+  for(let i=0;i<count;i++){
+   const id=await getId(page);
+   const before=await stats(page);
+   assert.equal(await hero(page).count(),1);
+   assert.match(await hero(page).getAttribute("aria-label"),/^Hear .+ and see a random move$/);
+   if(width===390&&i===0)await hero(page).tap(); // native touch
+   else if(i===1){await hero(page).focus();await page.keyboard.press("Enter");}
+   else if(i===2){await hero(page).focus();await page.keyboard.press("Space");}
+   else await hero(page).click();
+   await panel.locator(".hero-voice-line").waitFor();
+   assert.equal(await panel.locator(".hero-voice-line").innerText(),HERO_LINES[id].text);
+   if(voices[id]){
+    await page.waitForFunction(({n,id})=>window.__homeVoice.recordings.length===n+1&&window.__homeVoice.recordings.at(-1)?.url.endsWith("/"+id+".mp3")&&window.__homeVoice.recordings.at(-1)?.audio.currentTime>0,{n:before.recordings,id});
+    assert.equal((await stats(page)).speech,before.speech);
+   }else{
+    await page.waitForFunction(n=>window.__homeVoice.speech.length===n+1,before.speech);
+    assert.deepEqual(await page.evaluate(()=>window.__homeVoice.speech.at(-1)),{text:HERO_LINES[id].text,voice:"Local English"});
+    assert.equal((await stats(page)).recordings,before.recordings);
+   }
+   assert.equal(await panel.locator("button").count(),0);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Horizontal overflow at "+width+" / "+id);
+   const rect=await hero(page).boundingBox();assert(rect&&rect.width>=44&&rect.height>=44);
+   if(i===0&&[390,689,1440].includes(width)){await page.locator(".arena").screenshot({path:"home-category-removed-voice-"+width+".png"});}
+   // Repeated clicks stop previous playback (both MP3 and simulated local speech),
+   // then replay the same hero rather than starting another voice concurrently.
+   if(i===0){
+    const prevStats=await stats(page);await hero(page).click();
+    if(voices[id]){await page.waitForFunction(n=>window.__homeVoice.recordings.length===n+1,prevStats.recordings);assert(await page.evaluate(()=>window.__homeVoice.recordings.at(-2).audio.paused))}
+    else{await page.waitForFunction(n=>window.__homeVoice.speech.length===n+1,prevStats.speech);assert(await page.evaluate(()=>window.__homeVoice.cancels>0))}
+   }
+   const beforeNext=await stats(page);
+   await next(page).click();
+   const newId=await getId(page);assert.notEqual(newId,id,"Immediate repeat");
+   assert.deepEqual(await stats(page),beforeNext,"Next is silent");
+   assert(await page.evaluate(()=>window.__homeVoice.recordings.every(r=>r.audio.paused)&&!window.__homeVoice.synthActive),"Previous voice stopped on navigation");
+   assert.equal(await panel.locator(".hero-voice-line").count(),0);
+   if(i<count-1){assert(!seen.has(newId),"Repeated before bag exhausted");seen.add(newId);order.push(newId)}
+   const href=await actions.getByRole("link",{name:/Join a game/}).getAttribute("href");assert.equal(href,free.has(newId)?"/join?hero="+newId:"/join");
+   if(i===0&&[390,689,1440].includes(width))await page.locator(".arena").screenshot({path:"home-category-removed-"+width+".png"});
   }
-  assert.deepEqual(errors,[]);await page.close();console.log("PASS equal category cells at",width)
+  if(width===390){assert.deepEqual([...seen].sort(),[...roster].sort());console.log("PASS every hero: 41 actual MP3 voice paths, 11 simulated device fallback paths, no repeat until all 52 shown")}
+  await prev(page).click();assert.notEqual(await getId(page),null);assert.equal(await panel.locator(".hero-voice-line").count(),0);
+  await page.evaluate(()=>{localStorage.setItem("quiz-sound","off");window.dispatchEvent(new CustomEvent("quiz-audio-settings",{detail:{effects:false}}))});
+  const beforeMute=await stats(page);await hero(page).click();await panel.getByText(/Effects muted/).waitFor();assert.deepEqual(await stats(page),beforeMute);
+  assert.deepEqual(errors,[]);sequences.push(order.slice(0,5).join(","));
+  await context.close();console.log("PASS homepage no category/sound controls, tap, keyboard, mute, silent Next, previous history at",width);
  }
+ assert(new Set(sequences).size>1,"Independent visits produce different shuffled orders");
+ // Actual browser device service availability varies; no mocked engine here.
+ const real=await browser.newPage({viewport:{width:390,height:844}});
+ await real.addInitScript(()=>localStorage.setItem("quiz.studio.look.v1",JSON.stringify({characterId:"ot-ruth",color:"blue",item:"none"})));
+ await real.goto(root);await real.getByRole("button",{name:"Hear Ruth and see a random move",exact:true}).click();
+ await real.getByRole("region",{name:"Hero voice"}).getByRole("link",{name:"Ruth 1:16",exact:true}).waitFor();
+ console.log("Actual headless browser local English voices:",await real.evaluate(()=>window.speechSynthesis?.getVoices().filter(v=>v.localService&&v.lang.toLowerCase().startsWith("en")).length??0));
+ await real.locator(".arena").screenshot({path:"home-category-removed-fallback-390.png"});
+ await real.close();
 }finally{await browser.close()}

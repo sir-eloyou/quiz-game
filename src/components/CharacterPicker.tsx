@@ -55,11 +55,13 @@ export function HeroModel({
   value,
   close = false,
   onTap,
+  tapLabel,
   voice,
 }: {
   value: CharacterLook;
   close?: boolean;
   onTap?: () => void;
+  tapLabel?: string;
   voice?: React.RefObject<(() => number) | null>;
 }) {
   const [canRender3D, setCanRender3D] = useState(false);
@@ -97,7 +99,7 @@ export function HeroModel({
       className="hero-model"
       data-move={move}
       data-renderer={showPicture ? "illustration" : "3d"}
-      aria-label={`Random move with ${characterName(value.characterId)}`}
+      aria-label={tapLabel ?? `Random move with ${characterName(value.characterId)}`}
       onClick={()=>{perform();onTap?.()}}
     >
       {showPicture ? (
