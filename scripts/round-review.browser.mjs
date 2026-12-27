@@ -95,9 +95,9 @@ try{
  const d6=hp.locator(".rank-ceremony[open]");
  for(let i=0;i<6;i++){
   await hp.getByRole("button",{name:/Reveal answers/}).click();await hp.locator(".rank-ceremony[data-stage=before][open]").waitFor();
-  assert.deepEqual(await d6.locator(".ceremony-name").allTextContents(),rankNames(old6),"actual previous rank order round "+i);
+  assert.deepEqual(await d6.locator(".ceremony-name > b").allTextContents(),rankNames(old6),"actual previous rank order round "+i);
   await hp.locator(".rank-ceremony[data-stage=moving][open]").waitFor();
-  assert.deepEqual(await d6.locator(".ceremony-name").allTextContents(),rankNames(score6),"actual changed rank order round "+i);
+  assert.deepEqual(await d6.locator(".ceremony-name > b").allTextContents(),rankNames(score6),"actual changed rank order round "+i);
   assert.ok(await d6.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"real motion round "+i);
   if(i%2===0)await d6.getByRole("button",{name:"Skip animation",exact:true}).click();
   await hp.locator(".rank-ceremony[data-stage=final][open]").waitFor();
