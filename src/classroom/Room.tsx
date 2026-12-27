@@ -178,6 +178,7 @@ export default function Room({
     [error, warn] = useState(""),
     [pending, busy] = useState(false),
     [online, connected] = useState(true);
+  const manualInFlight = useRef(false);
   const { enabled, toggle, play } = useQuizSounds();
   const heard = useRef("");
   useEffect(() => {
@@ -278,6 +279,12 @@ export default function Room({
         set(state);
         connected(true);
         warn("");
+        // Only live authenticated hosts drive auto-next. The server repeats all
+        // eligibility, time and stale-phase checks under the room row lock.
+        if (!student && state.host && state.autoNext && state.autoReady && !manualInFlight.current) {
+          const advanced = await rpc<boolean>("auto_tick", { ...args(), phase: state.phase, idx: state.idx });
+          if (advanced) requested = true;
+        }
         const saved = sessionStorage.getItem(key);
         if (student && saved && !state.paused) {
           const data = JSON.parse(saved);
@@ -364,7 +371,8 @@ export default function Room({
       refresh.current();
       return;
     }
-    if (!s || pending || (answer && (s.paused || queued))) return;
+    if (!s || manualInFlight.current || pending || (answer && (s.paused || queued))) return;
+    manualInFlight.current = true;
     busy(true);
     warn("");
     const data = {
@@ -386,6 +394,7 @@ export default function Room({
     } catch (e) {
       warn((e as Error).message);
     } finally {
+      manualInFlight.current = false;
       busy(false);
     }
   }
@@ -456,6 +465,22 @@ export default function Room({
       </div>
       {!online && <p>Reconnecting…</p>}
       {error && <p role="alert">{error}</p>}
+      {s.host && !student && !demo && !done && typeof s.autoNext === "boolean" && (
+        <div className="sheet stack" aria-label="Auto Next Questions">
+          <div className="line">
+            <strong>Auto Next Questions</strong>
+            <button type="button" aria-pressed={s.autoNext} disabled={pending || !online}
+              onClick={() => act(undefined, "auto_settings", s.autoNext ? 0 : (s.autoDelay ?? 8))}>
+              {s.autoNext ? "On · Switch to manual" : "Off · Enable auto next"}
+            </button>
+            {s.autoNext && <label>Results display <select value={s.autoDelay ?? 8} disabled={pending || !online}
+              onChange={e => act(undefined, "auto_settings", Number(e.target.value))}>
+              {[5,8,12].map(n => <option key={n} value={n}>{n} seconds</option>)}
+            </select></label>}
+          </div>
+          <small>{!s.autoNext ? "Manual host controls remain the default." : s.paused ? "Auto Next paused with the timer." : lobby ? "Start game manually. Auto Next works once questions begin." : s.countdown ? "Waiting for countdown." : open ? "Reveal after all joined players answer or time expires." : "Results reading time: " + Math.max(0, s.autoWait ?? 0) + "s. You can switch to manual or advance now."} Keep this host room open; guests cannot advance.</small>
+        </div>
+      )}
       {s.host && !done && !s.countdown && (
         <div className="line stage-tools">
           {open && (
