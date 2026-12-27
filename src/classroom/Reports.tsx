@@ -307,6 +307,99 @@ export function Report({ g }: { g: Game }) {
     </div>
   );
 }
+
+type ScoreItem = { id: string; label: string; value: string };
+const scoreValue = (value: string) => {
+  const clean = /^(\d+(?:\.\d+)?)%$/.exec(value);
+  return clean ? Math.min(100, Math.max(0, Number(clean[1]))) : null;
+};
+function ClassInsights({
+  monthly,
+  sections,
+  below,
+  improved,
+}: {
+  monthly: ScoreItem[];
+  sections: ScoreItem[];
+  below: ScoreItem[];
+  improved?: { name: string; diff: number };
+}) {
+  return (
+    <section className="gradebook-insights" aria-labelledby="gradebook-insights-title">
+      <h2 id="gradebook-insights-title">Class insights</h2>
+      <div className="gradebook-chart-grid">
+        <section className="gradebook-chart-card gradebook-below" aria-labelledby="gradebook-below-title">
+          <div className="gradebook-chart-heading">
+            <h3 id="gradebook-below-title">Below 75%</h3>
+            <strong className="gradebook-count">{below.length} {below.length === 1 ? "student" : "students"}</strong>
+          </div>
+          <p>Students below the current gradebook threshold.</p>
+          {!below.length ? <p className="gradebook-empty">None</p> : (
+            <ul className="gradebook-score-list">
+              {below.map(({ id, label, value }) => (
+                <li key={id}>
+                  <div className="gradebook-score-label"><span>{label}</span><strong>{value}</strong></div>
+                  <div className="gradebook-score-track" aria-hidden="true"><span style={{ width: (scoreValue(value) ?? 0) + "%" }} /></div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {improved && improved.diff > 0 && <p className="gradebook-improved">Most improved · {improved.name} (+{Math.round(improved.diff * 100)} percentage points)</p>}
+        </section>
+        <section className="gradebook-chart-card gradebook-monthly" aria-labelledby="gradebook-monthly-title">
+          <div className="gradebook-chart-heading">
+            <h3 id="gradebook-monthly-title">Monthly score trend</h3>
+            <small>Selected class · All attempts</small>
+          </div>
+          <p>Correct graded items as a percentage, oldest month first.</p>
+          {!monthly.length || monthly.every(m => scoreValue(m.value) === null) ? (
+            <p className="gradebook-empty">No graded attempts for these filters.</p>
+          ) : (
+            <div className="gradebook-month-chart">
+              <div className="gradebook-month-scale" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
+              <div className="gradebook-month-scroll" tabIndex={0} role="group" aria-label="Monthly scores, scroll to view more months">
+                <ul className="gradebook-month-bars">
+                  {monthly.map(({ id, label, value }) => {
+                    const n = scoreValue(value);
+                    return <li key={id}>
+                      <strong>{n === null ? "—" : value}</strong>
+                      <div className="gradebook-month-track" aria-hidden="true">
+                        {n === null ? <span className="gradebook-no-bar" /> : <span className="gradebook-month-fill" data-chart-value={value} style={{ height: n + "%" }} />}
+                      </div>
+                      <span>{label}</span>
+                      {n === null && <small>No graded attempts</small>}
+                    </li>;
+                  })}
+                </ul>
+              </div>
+            </div>
+          )}
+        </section>
+        <section className="gradebook-chart-card gradebook-sections" aria-labelledby="gradebook-sections-title">
+          <div className="gradebook-chart-heading">
+            <h3 id="gradebook-sections-title">All attempts by section</h3>
+            <small>All classes · Includes retakes</small>
+          </div>
+          <p>Compare sections on the same 0–100% scale.</p>
+          {!sections.length ? <p className="gradebook-empty">No classes available.</p> : (
+            <ul className="gradebook-score-list">
+              {sections.map(({ id, label, value }) => {
+                const n = scoreValue(value);
+                return <li key={id}>
+                  <div className="gradebook-score-label"><span>{label}</span><strong>{n === null ? "No graded attempts" : value}</strong></div>
+                  <div className={"gradebook-score-track" + (n === null ? " gradebook-score-no-data" : "")} aria-hidden="true">
+                    {n !== null && <span style={{ width: n + "%" }} />}
+                  </div>
+                </li>;
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
+    </section>
+  );
+}
+
 export function Book({
   all,
   groups,
@@ -513,33 +606,14 @@ export function Book({
           })}
         </article>
       )}
-      <h2>Class insights</h2>
-      <p>
-        Below 75% ·{" "}
-        {roster
-          .filter((r) => r.ratio < 0.75)
-          .map((r) => r.st.name)
-          .join(", ") || "None"}
-      </p>
-      {progress?.diff > 0 && (
-        <p>
-          Most improved · {progress.name} (+{Math.round(progress.diff * 100)}{" "}
-          percentage points)
-        </p>
-      )}
-      <div className="line">
-        {[...new Set(sessions.map(month))].reverse().map((m) => (
-          <b key={m}>
-            {m} · {average(sessions.filter((g) => month(g) === m))}
-          </b>
-        ))}
-      </div>
-      <h3>All attempts by section</h3>
-      {groups.map((c) => (
-        <p key={c.id}>
-          {c.name} · {average(games.filter((g) => g.roster.id === c.id))}
-        </p>
-      ))}
+      <ClassInsights
+        below={roster.filter(r => r.ratio < 0.75).map(r => ({ id: r.st.id, label: r.st.name, value: r.grade }))}
+        improved={progress}
+        monthly={[...new Set([...sessions].sort((a, b) => +new Date(a.created) - +new Date(b.created)).map(month))].map(m => ({
+          id: m, label: m, value: average(sessions.filter(g => month(g) === m)),
+        }))}
+        sections={groups.map(c => ({ id: c.id, label: c.name, value: average(games.filter(g => g.roster.id === c.id)) }))}
+      />
     </section>
   );
 }
