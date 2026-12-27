@@ -209,14 +209,16 @@ export default function Room({
     if(!enabled&&gate.current&&!gate.current.complete)completeCeremony(gate.current.key);
   }
   const [podiumDone,setPodiumDone]=useState(false);
+  const audio = useQuizSounds();
+  const { play, stopEffects, preparePodium } = audio;
   const warmedPodium=useRef("");
   useEffect(()=>{
     if(!s?.host||s.phase!=="reveal"||s.idx!==s.total-1)return;
+    preparePodium();
     const top=rank(s.board,"score").slice(0,3);const signature=top.map(p=>p.look.characterId).join("|");
     if(signature!==warmedPodium.current){warmedPodium.current=signature;prewarmPodium(top);}
-  },[s]);
+  },[s,preparePodium]);
   useEffect(()=>{if(s?.phase!=="finished")setPodiumDone(false);},[s?.phase]);
-  const { enabled, toggle, play } = useQuizSounds();
   const heard = useRef("");
   useEffect(() => {
     if (!s) return;
@@ -236,14 +238,16 @@ export default function Room({
       const before = rank(s.board, "previous"),
         now = rank(s.board, "score");
       const rose = now.some(
-        (p, i) => (s.host || p.id === s.mine) && i < before.indexOf(p),
+        (p, i) => (s.host || p.id === s.mine) && p.score > p.previous && i < before.indexOf(p),
       );
       const mine = now.find((p) => p.id === s.mine);
-      void play(
-        rose ? "rise" : mine?.last?.correct === false ? "wrong" : "reveal",
-      );
+      // The cinematic leaderboard owns the climb cue when it actually moves.
+      const movingLater = s.host && ceremony?.key === stateCeremonyKey(s);
+      if (rose && !movingLater) void play("rise");
+      else if (mine?.last) void play(mine.last.correct ? "correct" : "wrong");
+      else void play("reveal");
     }
-  }, [s, play]);
+  }, [s, play, ceremony]);
   useEffect(() => {
     if (s?.phase !== "open") return;
     if (s.paused || s.countdown) {
@@ -548,15 +552,13 @@ export default function Room({
           </button>
         )}
         <SoundToggle
-          enabled={enabled}
-          onToggle={toggle}
-          quiet={open}
+          audio={audio}
+          phase={done || s.paused ? "off" : lobby || s.countdown ? "lobby" : open ? "question" : "board"}
           urgency={
             open && !s.countdown && !s.paused
               ? Math.max(0, 1 - left / 10000)
               : 0
           }
-          finished={done}
         />
         {demo && !lobby && !done && (
           <button onClick={() => resetDemo(list.length, teamCount, !!s.racing)}>
@@ -751,7 +753,8 @@ export default function Room({
           </h1>
           {mine && <a href={"/student?code=" + code}>View my quiz history →</a>}
           {s.profile && <Progress profile={s.profile} />}
-          <PodiumReveal players={list} animate={s.host&&!student} onChampion={()=>play("applause")} effectsEnabled={enabled} onToggleEffects={toggle} onStart={()=>setPodiumDone(false)} onComplete={()=>setPodiumDone(true)}/>
+          <PodiumReveal players={list} animate={s.host&&!student} audio={audio}
+            onStart={()=>setPodiumDone(false)} onComplete={()=>{stopEffects();setPodiumDone(true);}}/>
           {mine && (
             <h2>
               You finished #{index + 1} · {mine.score} points
@@ -959,7 +962,7 @@ export default function Room({
       {s.host && open && !s.countdown && s.racing && (
         <Circuit key={"grid" + s.idx} s={s} list={list} />
       )}
-      {ceremony&&s.host&&!student&&s.phase==="reveal"&&ceremony.key===stateCeremonyKey(s)&&(s.arena==="tug"?<TugSceneFocus key={ceremony.key} s={{...s,board:ceremony.board}} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>:<LeaderboardCeremony key={ceremony.key} board={ceremony.board} round={ceremony.round} highlightOnly={s.arena==="boss"} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>)}
+      {ceremony&&s.host&&!student&&s.phase==="reveal"&&ceremony.key===stateCeremonyKey(s)&&(s.arena==="tug"?<TugSceneFocus key={ceremony.key} s={{...s,board:ceremony.board}} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>:<LeaderboardCeremony key={ceremony.key} board={ceremony.board} round={ceremony.round} onRise={()=>void play("rise")} highlightOnly={s.arena==="boss"} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>)}
       {!lobby && !open && (!s.racing || done || reviewRound) && (!done || !s.host || podiumDone) && (
         <Standings key={s.idx + "-" + s.phase} s={s} autoOverview={!cinematic} settled={reviewRound&&cinematic} />
       )}

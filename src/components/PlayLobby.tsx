@@ -66,7 +66,8 @@ type CurrentQuestion = {
 };
 
 export function PlayLobby({ code }: { code: string }) {
-  const { enabled: soundOn, toggle: toggleSound, play } = useQuizSounds();
+  const audio = useQuizSounds();
+  const { play } = audio;
   const [stored, setStored] = useState<StoredPlayer | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [players, setPlayers] = useState<LobbyPlayer[]>([]);
@@ -399,7 +400,10 @@ export function PlayLobby({ code }: { code: string }) {
             <span className="tracking-[0.15em] text-white/85">{code}</span>
           </p>
         </div>
-        <SoundToggle quiet={playing && !revealed} finished={finished} enabled={soundOn} onToggle={toggleSound} />
+        <SoundToggle audio={audio}
+          phase={finished ? "off" : !playing ? "lobby" : revealed ? "board" : "question"}
+          urgency={1 - remaining / 10}
+        />
       </div>
 
       {reconnecting ? (

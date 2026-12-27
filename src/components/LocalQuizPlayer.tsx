@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useQuizSounds } from "@/lib/sounds";
+import { SoundToggle } from "./SoundToggle";
 import { AnswerShape } from "./AnswerShape";
 import { RaceHero } from "./RaceHero";
 import {RaceCameraControls,RaceRoad,useRaceCameraView,useRaceMotion} from "@/classroom/RaceCameraTrack";
@@ -86,9 +88,23 @@ export function LocalQuizPlayer({title,questions,onBack}:{title:string;questions
  const tug=game&&tugStatus(game);
  const race=game?.mode==="racing";
  const elapsed=game?Math.max(0,Math.ceil((game.deadline-now)/1000)):0;
+ const audio=useQuizSounds();
+ const {play}=audio;
+ const phase=game?.phase;
+ useEffect(()=>{
+   if(handoff||waitingForSecond)return;
+   if(phase==="question")void play("start");
+   if(phase==="reveal")void play(last?.correct?"correct":"wrong");
+   if(phase==="finished")void play("finish");
+ },[phase,game?.turn,handoff,waitingForSecond,last?.correct,play]);
+ useEffect(()=>{
+   if(phase==="question"&&!handoff&&elapsed>0&&elapsed<=5)void play("tick");
+ },[phase,handoff,elapsed,play]);
  return <section className="quest-local mx-auto w-full max-w-4xl space-y-5 pb-16 text-white" aria-label="Classic Quiz on this device">
    <div className="flex flex-wrap items-center justify-between gap-3">
      <div><p className="text-xs font-bold uppercase tracking-widest text-sun-400">Play on this device · No room required</p><h1 className="font-display text-3xl font-bold">{title.trim()||"Untitled quiz"}</h1></div>
+     <SoundToggle audio={audio} urgency={1-elapsed/10}
+       phase={!game||handoff||waitingForSecond||phase==="finished"?"off":phase==="question"?"question":"board"}/>
      <button type="button" className={secondary} onClick={()=>{if(!game||game.phase==="finished"||window.confirm("Leave this local game? Its current scores will be lost."))onBack()}}>← Back to editing</button>
    </div>
    {!game?<div className="rounded-3xl border border-white/10 bg-stage-800/70 p-5 sm:p-6">
