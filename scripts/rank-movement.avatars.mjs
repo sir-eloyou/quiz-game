@@ -12,7 +12,7 @@ try{
    const page=await ctx.newPage();page.setDefaultTimeout(22000);
    await page.goto(base+"/demo?mode="+mode);
    await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();
-   await page.getByRole("button",{name:"Cinematic ranks on"}).click();await page.getByRole("button",{name:/Start game/}).click();
+   if(mode!=="racing")await page.getByRole("button",{name:"Automatic round focus on"}).click();else assert.equal(await page.getByRole("button",{name:"Automatic round focus on"}).count(),0,"Racing uses the actual track leaderboard");await page.getByRole("button",{name:/Start game/}).click();
    if(mode!=="racing"){await page.getByRole("button",{name:/Reveal answers/}).click();}
    const hero=page.locator("button.race-hero").first();await hero.waitFor();
    await hero.scrollIntoViewIfNeeded();

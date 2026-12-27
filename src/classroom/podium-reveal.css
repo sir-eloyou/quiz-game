@@ -44,3 +44,75 @@
 @media(prefers-reduced-motion:reduce){.podium-cinema .podium-confetti{display:none}.direct-podium-pop{animation:none!important}}
 .podium-reveal .reveal-podium:not(.modal-podium) [data-rank="1"] .podium-hero-space{height:165px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}
 .podium-reveal .reveal-podium:not(.modal-podium) .podium-trophy{width:48px;height:48px;filter:drop-shadow(0 0 10px #ffd86688)}
+
+.podium-cinema.direct-cinema{background:radial-gradient(ellipse at 50% 36%,#35486b 0,#15233e 47%,#081025 100%);isolation:isolate}
+.podium-stadium{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.podium-stadium-svg{width:100%;height:100%;display:block;opacity:.88}
+.stage-winner-glow{opacity:.4;transition:opacity .8s ease}
+.podium-stadium[data-champion=true] .stage-winner-glow{opacity:1}
+.podium-stadium[data-champion=true] .stadium-cheer-arm{animation:stadium-wave .72s ease-in-out 3 alternate both;transform-box:fill-box;transform-origin:bottom center}
+@keyframes stadium-wave{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+.podium-header-actions{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:flex-end;gap:5px;max-width:55%}
+.podium-audio-controls{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px}
+.podium-audio-controls span{max-width:240px;color:#f8edc4;font-size:.8rem}
+.podium-cinema .direct-stage-banner,.podium-cinema .podium-player-name{text-shadow:0 2px 12px #041126}
+.direct-podium .podium-player-name{height:2.1em}
+.direct-podium .podium-pedestal{height:clamp(75px,12vh,120px)}
+.direct-podium [data-rank="1"] .podium-pedestal{height:clamp(100px,15vh,150px)}
+.direct-podium [data-rank="3"] .podium-pedestal{height:clamp(58px,9vh,95px)}
+@media(max-width:620px){.podium-cinema-header{flex-wrap:wrap}.podium-header-actions{max-width:100%;justify-content:flex-start}.podium-audio-controls{justify-content:flex-start}.podium-stadium-svg{opacity:.72}}
+@media(prefers-reduced-motion:reduce){.stage-winner-glow{transition:none}.stadium-cheer-arm{animation:none!important}}
+
+.stadium-rank-spotlight{opacity:0;transition:opacity .28s ease}
+.stadium-rank-spotlight[data-revealed=true]{opacity:.5}
+.stadium-rank-spotlight[data-active=true]{opacity:1}
+.podium-stadium[data-champion=true] .stadium-rank-spotlight[data-revealed=true]{opacity:.9}
+.podium-stadium[data-champion=true] .stadium-rank-spotlight[data-rank="1"]{opacity:1}
+@media(prefers-reduced-motion:reduce){.stadium-rank-spotlight{transition:none}}
+
+/* Fixed label area and exact trophy reservation prevent overlaps on low-height
+   projectors, landscape phones and narrow tablet views. */
+.podium-cinema.direct-cinema .podium-cinema-header{flex:0 0 auto}
+.podium-cinema.direct-cinema .direct-stage-banner{min-height:72px;padding:4px 10px 12px;flex:1 0 auto;box-sizing:border-box}
+.podium-cinema.direct-cinema .direct-stage-banner[data-champion=true]{min-height:88px}
+.podium-cinema.direct-cinema .direct-stage-banner h2{line-height:1.08}
+.podium-cinema.direct-cinema .direct-stage-banner p{line-height:1.35;white-space:normal}
+@media(max-height:580px){
+ .podium-cinema.direct-cinema .direct-stage-banner{min-height:46px;flex:0 0 auto;padding-bottom:8px}
+ .podium-cinema.direct-cinema .direct-stage-banner[data-champion=true]{min-height:70px}
+ .podium-cinema.direct-cinema .direct-stage-banner h2{font-size:clamp(1.35rem,4vw,2rem)}
+ .desk .podium-cinema .direct-podium{margin-top:auto;margin-bottom:0}
+ .direct-podium .podium-player-name{font-size:clamp(.75rem,2vw,1.05rem);height:1.6em}
+ .direct-podium .podium-pedestal{height:58px}
+ .direct-podium [data-rank="1"] .podium-pedestal{height:72px}
+ .direct-podium [data-rank="3"] .podium-pedestal{height:46px}
+}
+
+.podium-cinema.direct-cinema .podium-cinema-header h2{font-size:clamp(1.1rem,2.4vw,2rem)}
+.podium-cinema.direct-cinema .direct-podium .podium-trophy{width:var(--stadium-trophy-size,64px);height:var(--stadium-trophy-size,64px)}
+.direct-podium .podium-player-name{height:1.8em}
+.direct-podium .podium-pedestal{height:clamp(70px,10vh,105px)}
+.direct-podium [data-rank="1"] .podium-pedestal{height:clamp(95px,13vh,128px)}
+.direct-podium [data-rank="3"] .podium-pedestal{height:clamp(52px,8vh,84px)}
+@media(max-height:580px){
+ .podium-cinema.direct-cinema{padding:8px;gap:4px}
+ .podium-cinema.direct-cinema .podium-cinema-header h2{font-size:1.1rem;margin:2px 0}
+ .podium-cinema.direct-cinema .direct-stage-banner[data-champion=true]{min-height:52px;padding:2px 4px 6px}
+ .podium-cinema.direct-cinema .direct-stage-banner p{margin:2px 0;font-size:.86rem}
+ .podium-header-actions{max-width:100%;gap:4px}
+ .podium-cinema-header button{padding:5px 8px!important;font-size:.73rem;min-height:36px}
+ .direct-podium .podium-player-name{height:1.55em}
+ .direct-podium .podium-pedestal{height:54px}
+ .direct-podium [data-rank="1"] .podium-pedestal{height:64px}
+ .direct-podium [data-rank="3"] .podium-pedestal{height:44px}
+}
+
+@media(max-height:580px){
+ .desk .podium-cinema.direct-cinema .podium-cinema-header{display:grid!important;grid-template-columns:minmax(115px,1fr) auto;align-items:center;justify-content:space-between;gap:4px;text-align:left}
+ .desk .podium-cinema.direct-cinema .podium-cinema-header[data-champion=true]>div:first-child h2{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .podium-cinema.direct-cinema .podium-cinema-header small{font-size:.63rem}
+ .podium-header-actions,.podium-audio-controls{display:flex!important;flex-wrap:nowrap;align-items:center;justify-content:flex-end}
+ .podium-audio-controls span{position:absolute;top:45px;right:8px;max-width:220px;background:#12213d;padding:3px;border-radius:5px}
+ .podium-audio-controls span:empty{display:none}
+ .podium-cinema.direct-cinema .direct-stage-banner[data-champion=true]{min-height:50px}
+}

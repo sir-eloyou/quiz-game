@@ -1,0 +1,9 @@
+Stadium applause / real people clapping and cheering
+
+Original: "Clapping hurray" — starlite (metadata: Zack and friends), 2 April 2007.
+Source: https://commons.wikimedia.org/wiki/File:Clapping_hurray.ogg
+Original download: https://upload.wikimedia.org/wikipedia/commons/a/a8/Clapping_hurray.ogg
+Original SHA-1: f215f4bb86e104d19c1d04f26cb2b09cf876bb64
+License: Released into the public domain worldwide by the author, as documented on the Commons source page.
+Game asset converted to MP3 with -3 dB headroom; no other added audio, music, or effects.
+Asset SHA-256: 3751545d8b3e4194ef8afb108cc496a49b307042e3cd066c2ac53e4e9a509522

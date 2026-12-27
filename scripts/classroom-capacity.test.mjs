@@ -1,0 +1,238 @@
+// Isolated capacity rehearsal. Never points at a production or Supabase host.
+// Run with a fresh local PostgreSQL capacity_fixture database and local Next build.
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import fs from "node:fs/promises";
+import http from "node:http";
+import {performance} from "node:perf_hooks";
+import {Pool} from "pg";
+import {chromium} from "playwright";
+
+const out="capacity-audit", base="http://127.0.0.1:3000", api="http://127.0.0.1:54321";
+const dsn=process.env.CAPACITY_DATABASE_URL;
+assert(dsn,"CAPACITY_DATABASE_URL is required");
+const u=new URL(dsn);
+assert.equal(u.hostname,"127.0.0.1","only loopback PostgreSQL allowed");
+assert.equal(u.pathname,"/capacity_fixture","non-fixture database refused");
+const pool=new Pool({connectionString:dsn,max:24,connectionTimeoutMillis:10000,statement_timeout:60000});
+const teacher=randomUUID(), other=randomUUID(),classId=randomUUID(),quizId=randomUUID();
+const pin="246810",sizes=[10,30,50,100],modes=["classic","racing","boss","tug"], measurements=[],browserMetrics=[],browserFailures=[],errors=[];
+let server,browser,unexpected=0,expectedRejects=0;
+await fs.mkdir(out,{recursive:true});
+const quantile=(xs,p)=>Number(xs.slice().sort((a,b)=>a-b)[Math.max(0,Math.ceil(xs.length*p)-1)].toFixed(1));
+const stats=xs=>({count:xs.length,p50Ms:quantile(xs,.5),p95Ms:quantile(xs,.95),maxMs:quantile(xs,1)});
+const mbytes=b=>Number((b/1048576).toFixed(1));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const timeout=()=>AbortSignal.timeout(90000);
+
+async function withRole(role,fn){
+ const c=await pool.connect();
+ try{
+  await c.query("begin");
+  await c.query(role==="student"?"set local role anon":"set local role authenticated");
+  await c.query("select set_config('test.uid',$1,true)",[role==="teacher"?teacher:role==="other"?other:""]);
+  const val=await fn(c);
+  await c.query("commit");
+  return val;
+ }catch(e){await c.query("rollback").catch(()=>{});throw e}
+ finally{c.release();}
+}
+async function setup(){
+ const {rows:[r]}=await pool.query("select current_database() as db,version() as version");
+ assert.equal(r.db,"capacity_fixture"); 
+ assert.equal((await pool.query("select to_regclass('public.desk_games') as existing")).rows[0].existing,null,"fixture must be empty");
+ await pool.query("create schema auth; create schema extensions; create role anon; create role authenticated; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.uid',true),'')::uuid$$; grant usage on schema auth to anon,authenticated; create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit int,allowed_mime_types text[]); create table storage.objects(bucket_id text,name text); create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$; create publication supabase_realtime;");
+ await pool.query("insert into auth.users values($1),($2)",[teacher,other]);
+ const files=(await fs.readdir("supabase/migrations")).filter(x=>x.endsWith(".sql")).sort();
+ for(const f of files){await pool.query(await fs.readFile("supabase/migrations/"+f,"utf8"))}
+ return {database:r.version,migrations:files};
+}
+async function adapter(){
+ server=http.createServer(async(req,res)=>{
+  res.setHeader("content-type","application/json");
+  if(req.method!=="POST"||req.url!=="/rest/v1/rpc/classroom"){res.writeHead(404);res.end('{"error":"not found"}');return}
+  const role=req.headers["x-capacity-role"];
+  if(!["student","teacher","other"].includes(role)){res.writeHead(403);res.end('{"error":"fixture role required"}');return}
+  try{
+   const chunks=[];for await(const chunk of req)chunks.push(chunk);
+   const {op,args}=JSON.parse(Buffer.concat(chunks).toString("utf8"));
+   const data=await withRole(role,async c=>(await c.query("select public.classroom($1::text,$2::jsonb) as data",[op,JSON.stringify(args)])).rows[0].data);
+   res.end(JSON.stringify(data));
+  }catch(e){res.writeHead(400);res.end(JSON.stringify({message:e.message}));}
+ });
+ await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(54321,"127.0.0.1",resolve)});
+}
+async function rpc(role,op,args,allowError=false){
+ const start=performance.now();let status=0,bytes=0,data;
+ try{
+  const res=await fetch(api+"/rest/v1/rpc/classroom",{method:"POST",headers:{"content-type":"application/json","x-capacity-role":role},body:JSON.stringify({op,args}),signal:timeout()});
+  status=res.status;const body=await res.text();bytes=Buffer.byteLength(body);data=JSON.parse(body);
+  if(!res.ok){if(allowError){expectedRejects++;return {data,status,ms:performance.now()-start,bytes}}throw Error(op+" "+status+" "+data.message)}
+  if(allowError)throw Error(op+" unexpectedly accepted");
+  if(data?.error)throw Error(op+" "+data.error);
+  return {data,status,ms:performance.now()-start,bytes};
+ }catch(e){unexpected++;errors.push(String(e.message));throw e}
+}
+async function call(role,op,args,allowError=false){return (await rpc(role,op,args,allowError)).data}
+async function batch(n,mode,label,requests){
+ const start=performance.now(),cpu=process.cpuUsage(),rss0=process.memoryUsage().rss;let peakRSS=rss0,peakPool=pool.totalCount,peakQueued=pool.waitingCount;
+ const sampler=setInterval(()=>{peakRSS=Math.max(peakRSS,process.memoryUsage().rss);peakPool=Math.max(peakPool,pool.totalCount);peakQueued=Math.max(peakQueued,pool.waitingCount)},25);
+ let result;try{result=await Promise.all(requests.map(fn=>fn()))}finally{clearInterval(sampler)}
+ const wall=performance.now()-start,used=process.cpuUsage(cpu);
+ const metrics={players:n,mode,stage:label,...stats(result.map(x=>x.ms)),wallMs:Number(wall.toFixed(1)),requestsPerSecond:Number((result.length*1000/wall).toFixed(1)),responseBytesMax:Math.max(...result.map(x=>x.bytes)),responseBytesTotal:result.reduce((s,x)=>s+x.bytes,0),peakPool,peakQueued,adapterPeakRSSMiB:mbytes(Math.max(peakRSS,process.memoryUsage().rss)),adapterCPUCoreSeconds:Number(((used.user+used.system)/1e6).toFixed(3))};
+ measurements.push(metrics);console.log(JSON.stringify(metrics));return result.map(x=>x.data);
+}
+const questions=[0,1].map(i=>({kind:"Multiple choice",text:"Synthetic capacity question "+(i+1),seconds:120,points:1000,options:[{id:"a",text:"Correct response"},{id:"b",text:"Other response"},{id:"c",text:"Alternative"},{id:"d",text:"Different alternative"}],key:["a"],note:"Synthetic capacity exercise."}));
+const quiz={id:quizId,title:"Synthetic capacity audit",speed:false,bonus:false,questions};
+const students=Array.from({length:100},(_,i)=>({id:String(i+1).padStart(4,"0"),name:"Fixture "+String(i+1).padStart(3,"0")}));
+const look={characterId:"scripture-nephi",color:"blue",item:"none"};
+function payload(code,s){return {code,student:s.id,name:s.name,pin,look}}
+function scores(state,expected,n,mode){
+ assert.equal(state.board.length,n);
+ for(const row of state.board){assert.equal(row.score,expected.get(row.name),"Score mismatch in "+mode+" / "+row.name);}
+ assert.equal(new Set(state.board.map(x=>x.id)).size,n);
+}
+async function browserProof(mode,code,title,seat,n){
+ // Browser requests go only to the actual local RPC fixture or local Next app.
+ // No synthetic database credentials, tokens or role choice are exposed publicly.
+ for(const role of ["teacher","student"]){
+  const width=role==="teacher"?1440:390,context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
+  await context.addInitScript(({code,token})=>{localStorage.setItem("quiz-cinematic-ranks","off");if(token)sessionStorage.setItem("seat:"+code,token);},{code,token:role==="student"?seat.token:""});
+  await context.route("**/*",async route=>{
+   const req=route.request(),url=req.url();
+   if(url.startsWith(api+"/rest/v1/rpc/classroom")){
+    if(req.method()==="OPTIONS"){await route.fulfill({status:204,headers:{"Access-Control-Allow-Origin":base,"Access-Control-Allow-Headers":"*","Access-Control-Allow-Methods":"POST, OPTIONS"}});return;}
+    const response=await fetch(api+"/rest/v1/rpc/classroom",{method:"POST",headers:{"content-type":"application/json","x-capacity-role":role},body:req.postData(),signal:timeout()});
+    await route.fulfill({status:response.status,body:await response.text(),headers:{"Content-Type":"application/json","Access-Control-Allow-Origin":base,"Access-Control-Allow-Headers":"*"}});return;
+   }
+   if(url.startsWith(base)||url.startsWith("data:")||url.startsWith("blob:"))await route.continue();else await route.abort();
+  });
+  const page=await context.newPage(),pageErrors=[];
+  page.on("pageerror",e=>pageErrors.push(e.message));
+  const cdp=await context.newCDPSession(page);await cdp.send("Performance.enable");
+  try{
+   const start=performance.now();await page.goto(base+"/room/"+code+(role==="student"?"?student=1":""));
+   await page.getByText(title,{exact:true}).first().waitFor({timeout:25000});
+   const loadMs=performance.now()-start;
+   let playersAccessible=0;
+   if(role==="teacher"&&mode==="racing"){
+    // Racing is deliberately five lanes/page, not an unbounded 3D list.
+    // Test every actual page and all unique names; this works both in the
+    // current design and in the pending follow-camera revision.
+    const track=page.getByRole("region",{name:"Race track",exact:true});
+    await track.waitFor({timeout:25000});
+    const names=[];
+    for(let start=0;start<n;start+=5){
+     await track.getByText("Ranks "+(start+1)+"–"+Math.min(start+5,n)+" of "+n,{exact:true}).waitFor();
+     const laneNames=await track.locator(".driver strong").allTextContents();
+     assert.equal(laneNames.length,Math.min(5,n-start));names.push(...laneNames);
+     if(start===0)await page.screenshot({path:out+"/racing-teacher-first-page-100.png",fullPage:false});
+     if(start+5<n)await track.getByRole("button",{name:"Next racers",exact:true}).click();
+    }
+    playersAccessible=new Set(names).size;assert.equal(playersAccessible,n);
+    assert.equal(await track.getByRole("button",{name:"Next racers",exact:true}).isDisabled(),true);
+   }else if(role==="teacher"){
+    // The current host automatically opens the mode-specific focus. It must
+    // return to confirmed results before the ordinary leaderboard can be used.
+    // Older review branches opt out using the legacy preference.
+    await page.waitForFunction(()=>document.querySelector(".rank-ceremony[open]")||(!document.querySelector(".rank-ceremony")&&document.querySelector(".rank-standings")),null,{timeout:25000});
+    const focus=page.locator(".rank-ceremony[open]");
+    if(await focus.count()){
+     await focus.getByRole("button",{name:"Return to results",exact:true}).click();
+     await focus.waitFor({state:"hidden"});
+    }
+    const standings=page.locator(".rank-standings").first();
+    const everyone=standings.getByRole("button",{name:"Everyone",exact:true});
+    await everyone.waitFor({timeout:25000});await everyone.click();
+    await page.waitForFunction(n=>document.querySelector(".rank-standings")?.querySelectorAll(".rank-row").length===n,n);
+    const names=await standings.locator(".rank-name > b").allTextContents();
+    playersAccessible=new Set(names).size;assert.equal(playersAccessible,n,"exactly 100 unique actual leaderboard players");
+   }
+   const initial=Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(x=>[x.name,x.value]));
+   const view=await page.evaluate(async()=>{const begin=performance.now();let frames=0;await new Promise(resolve=>{function tick(now){frames++;if(now-begin>=1500)resolve();else requestAnimationFrame(tick)}requestAnimationFrame(tick)});return {frames,elapsedMs:performance.now()-begin,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth,rankRows:document.querySelectorAll(".rank-row").length,raceLanes:document.querySelectorAll(".circuit .lane").length}});
+   const end=Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(x=>[x.name,x.value]));
+   assert(view.scrollWidth<=view.viewport+1,"horizontal overflow "+mode+" "+role);assert.deepEqual(pageErrors,[]);
+   if(role==="teacher"){if(mode==="racing")assert.equal(view.raceLanes,5);else assert.equal(view.rankRows,n);}
+   const result={mode,role,players:n,width,loadMs:Number(loadMs.toFixed(1)),rankRows:view.rankRows,raceLanes:view.raceLanes,playersAccessible,approxRafPerSecond:Number((view.frames*1000/view.elapsedMs).toFixed(1)),jsHeapMiB:mbytes(end.JSHeapUsedSize||0),domNodes:end.Nodes,rendererTaskSeconds:Number(((end.TaskDuration||0)-(initial.TaskDuration||0)).toFixed(3)),windowSeconds:Number((view.elapsedMs/1000).toFixed(2)),pageErrors:pageErrors.length};
+   browserMetrics.push(result);console.log("BROWSER "+JSON.stringify(result));
+   await page.screenshot({path:out+"/"+mode+"-"+role+"-100.png",fullPage:false});
+  }catch(e){await page.screenshot({path:out+"/"+mode+"-"+role+"-FAILED.png",fullPage:false}).catch(()=>{});throw e;}finally{await context.close()}
+ }
+}
+async function scenario(n,mode){
+ const title="Capacity "+mode+" "+n;
+ const code=await call("teacher","host",{classId,quiz:{...quiz,title}});
+ const room={code},group=students.slice(0,n);
+ if(mode==="racing")await call("teacher","racing",{...room,count:1});
+ if(mode==="boss"||mode==="tug")await call("teacher","arena",{...room,count:mode==="boss"?2:3});
+ const tokens=await batch(n,mode,"simultaneous PIN join",group.map(s=>()=>rpc("student","join",payload(code,s))));
+ assert.equal(new Set(tokens).size,n);assert(tokens.every(t=>typeof t==="string"&&t.length>10));
+ const seats=tokens.map(token=>({...room,token}));
+ await call("teacher","auto_settings",{...room,count:5});
+ assert.equal(await call("teacher","advance",{...room,phase:"lobby",idx:-1}),true);
+ let expected=new Map(group.map(s=>[s.name,0]));
+ const authError=await rpc("student","auto_tick",{...seats[0],phase:"open",idx:0},true);assert.equal(authError.status,400);
+ for(let idx=0;idx<2;idx++){
+  assert.equal(await call("teacher","auto_tick",{...room,phase:"open",idx}),false);
+  const answers=group.map((s,i)=>(idx===0?i%4!==3:i%3!==2)?["a"]:["b"]);
+  if(mode==="racing"&&idx===0){assert.equal(await call("student","power",{...seats[0],idx,power:"double"}),true)}
+  const requests=seats.flatMap((seat,i)=>[()=>rpc("student","answer",{...seat,idx,answer:answers[i]}),()=>rpc("student","state",seat)]);
+  const submitted=await batch(n,mode,"round "+(idx+1)+" concurrent answer + poll",requests);
+  for(let i=0;i<n;i++){assert.equal(submitted[2*i],true);assert.equal(submitted[2*i+1].phase,"open");assert(!submitted[2*i+1].q?.key,"answer key leaked before reveal")}
+  const retry=await batch(n,mode,"round "+(idx+1)+" duplicate conflicting answer retry",seats.map(seat=>()=>rpc("student","answer",{...seat,idx,answer:["c"]})));
+  assert(retry.every(x=>x===true),"duplicate retry not acknowledged");
+  assert.equal((await call("teacher","state",room)).autoReady,true);
+  const reveal=await batch(n,mode,"round "+(idx+1)+" simultaneous Auto Next reveal",Array.from({length:8},()=>()=>rpc("teacher","auto_tick",{...room,phase:"open",idx})));
+  assert.equal(reveal.filter(Boolean).length,1,"exactly one reveal");
+  let state=await call("teacher","state",room);assert.equal(state.phase,"reveal");
+  for(let i=0;i<n;i++)if(answers[i][0]==="a")expected.set(group[i].name,expected.get(group[i].name)+((mode==="racing"&&idx===0&&i===0)?2000:1000));
+  scores(state,expected,n,mode);
+  assert.equal(await call("teacher","auto_tick",{...room,phase:"reveal",idx}),false,"server reveal delay must hold");
+  if(idx===0){
+   const restored=await batch(n,mode,"concurrent PIN reconnect",group.map(s=>()=>rpc("student","join",payload(code,s))));
+   assert.deepEqual(restored,tokens,"each real seat token was restored");
+   const states=await batch(n,mode,"reconnect state polling",seats.map(seat=>()=>rpc("student","state",seat)));
+   assert(states.every((s,i)=>s.phase==="reveal"&&s.board.length===n&&s.mine===state.board.find(p=>p.name===group[i].name).id));
+   if(n===100){
+    await call("teacher","auto_settings",{...room,count:0});
+    try{await browserProof(mode,code,title,seats[0],n)}catch(e){browserFailures.push({mode,error:e.message});console.error("Browser proof failure: "+mode+" "+e.message)}
+    await call("teacher","auto_settings",{...room,count:5});
+   }
+  }
+  // Advance the isolated fixture clock rather than waiting out 5 real seconds
+  // for every scenario. The immediate server gate was already checked above.
+  const xpBefore=(await pool.query("select student,xp,coins from desk_pins where owner=$1 and class_id=$2 order by student",[teacher,classId])).rows;
+  await pool.query("update desk_games set auto_revealed_at=clock_timestamp()-interval '10 seconds' where code=$1",[code]);
+  const transition=await batch(n,mode,"round "+(idx+1)+" concurrent next / finish",Array.from({length:8},()=>()=>rpc("teacher","auto_tick",{...room,phase:"reveal",idx})));
+  assert.equal(transition.filter(Boolean).length,1);
+  state=await call("teacher","state",room);assert.equal(state.phase,idx===0?"open":"finished");
+  if(idx===1){
+   scores(state,expected,n,mode);
+   const xpAfter=(await pool.query("select student,xp,coins from desk_pins where owner=$1 and class_id=$2 order by student",[teacher,classId])).rows;
+   assert(xpAfter.some((x,i)=>x.xp>xpBefore[i].xp),"actual rewards were saved");
+   const stale=await batch(n,mode,"stale final retries",Array.from({length:8},()=>()=>rpc("teacher","auto_tick",{...room,phase:"reveal",idx})));
+   assert(stale.every(x=>x===false));
+   assert.deepEqual((await pool.query("select student,xp,coins from desk_pins where owner=$1 and class_id=$2 order by student",[teacher,classId])).rows,xpAfter,"rewards did not duplicate");
+  }
+ }
+ console.log("VERIFIED "+mode+" "+n+" students: 2 rounds, "+n+" unique seats, exact points, reconnect, guarded auto transitions and final rewards");
+}
+let setupInfo,success=false;
+try{
+ setupInfo=await setup();await adapter();
+ await call("teacher","roster",{id:classId,name:"Synthetic 100 capacity class",students,pins:students.map(s=>({id:s.id,pin}))});
+ await withRole("teacher",c=>c.query("insert into desk_docs(id,kind,data) values($1,'quiz',$2)",[quizId,JSON.stringify(quiz)]));
+ browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+ for(const n of sizes)await scenario(n,"classic");
+ for(const mode of modes.slice(1))await scenario(100,mode);
+ assert.equal(unexpected,0);
+ assert.deepEqual(browserFailures,[],"all browser mode proofs must pass");
+ success=true;
+}finally{
+ const state=await pool.query("select datname,xact_commit,xact_rollback,blks_read,blks_hit,temp_files,temp_bytes,deadlocks from pg_stat_database where datname=current_database()").catch(()=>({rows:[]}));
+ const report={success,scope:"Loopback HTTP adapter, actual repository SQL migrations on an isolated PostgreSQL service; synthetic 10/30/50/100 classic and 100 Racing/Boss/Tug. 24 database connections. Not Supabase production or a maximum capacity claim.",setupInfo,unexpectedErrors:unexpected,expectedAuthorizationRejections:expectedRejects,errors,measurements,browserMetrics,browserFailures,postgresStats:state.rows,processMaxRSSMiB:Number((process.resourceUsage().maxRSS/1024).toFixed(1))};
+ await fs.writeFile(out+"/capacity-results.json",JSON.stringify(report,null,2));
+ if(browser)await browser.close();
+ if(server){server.closeAllConnections();await new Promise(r=>server.close(r))}
+ await pool.end();
+}

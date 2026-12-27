@@ -54,6 +54,7 @@ export function CharacterAvatar({
   loop = true,
   turn = false,
   forcePicture = false,
+  podiumFrame = false,
   className,
 }: {
   characterId?: string | null;
@@ -68,6 +69,7 @@ export function CharacterAvatar({
   loop?: boolean;
   turn?: boolean;
   forcePicture?: boolean;
+  podiumFrame?: boolean|number;
   className?: string;
 }) {
   const cid = (isCharacterId(characterId) ? characterId : "fox") as CharacterId;
@@ -152,6 +154,7 @@ export function CharacterAvatar({
           loop={move === "Idle" && loop}
           turn={turn}
           size={size}
+          podiumFrame={podiumFrame}
           onReady={onReady}
         />
       </AvatarErrorBoundary>

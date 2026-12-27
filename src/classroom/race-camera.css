@@ -1,0 +1,53 @@
+/* Display-only synchronized track world; no game state or scoring changes. */
+.race-camera-controls{display:grid;gap:7px;padding:10px 0 5px;min-width:0}
+.race-view-row{display:flex;gap:10px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.race-view-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;min-width:0;flex:0 1 250px}
+body .race-view-buttons button{min-height:44px;padding:7px 10px;border:1px solid #798ca8;border-radius:10px;color:#ebf3fb;background:#17243a;font-size:13px;font-weight:800;box-shadow:none;text-align:center;white-space:normal}
+body .race-view-buttons button[aria-pressed=true]{background:#d9fa94;color:#1b2d32;border-color:#d9fa94}
+.race-focus{display:grid;gap:4px;flex:1 1 150px;min-width:0;font-size:12px;color:#d2dcee}
+body .race-focus select{min-height:44px;max-width:100%;min-width:0;font-size:13px;padding:6px 10px;border:1px solid #6d83a0;border-radius:9px;background:#16233a;color:white}
+.race-map-label{display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:#ecf8ff;font-weight:700}
+.race-map-label small{color:#bacce0;font-size:11px}
+.race-map{height:16px;background:#15233a;border:1px solid #8396ad;border-radius:8px;position:relative;overflow:hidden}
+.race-map-window{position:absolute;top:1px;bottom:1px;left:var(--window);width:var(--span);background:#52b3cb4d;border:1px solid #9afff7;border-radius:6px}
+.race-map-leader,.race-map-focus{position:absolute;top:0;bottom:0;width:4px;left:var(--leader);background:#ffdf71;transform:translateX(-50%);z-index:1}
+.race-map-focus{left:var(--focus);background:#bdfb8c;width:6px;z-index:2;border:solid 1px #173831;border-radius:4px}
+.race-map-finish{position:absolute;right:0;top:0;bottom:0;width:9px;background:repeating-conic-gradient(#fff 0 25%,#0d1d34 0 50%) 0 0/8px 8px;z-index:0}
+body .road.race-window{height:94px;position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,#152a45 0 24%,#243a55 25%,#31425c 34%,#374a66 35%,#24354d 100%)}
+.road.race-window::after{display:none}
+.race-scenery{position:absolute;inset:0 0 auto;height:24px;background:repeating-linear-gradient(106deg,transparent 0 24px,#93c9e629 25px 48px,transparent 49px 66px),repeating-linear-gradient(90deg,#91a8d523 0 2px,transparent 2px 81px);background-position-x:var(--scenery-shift);opacity:.85;z-index:0}
+.race-world{position:absolute;inset:0 auto 0 0;width:var(--world-width);transform:translate3d(var(--camera-shift),0,0);z-index:1;background:repeating-linear-gradient(108deg,transparent 0 42px,#d5e7f50c 43px 59px,transparent 60px 100px);border-bottom:3px solid #15263e}
+.race-course{position:absolute;inset:0 44px}
+.race-course::before{content:"";position:absolute;bottom:10px;left:0;right:0;border-bottom:2px dashed #afc3dc94}
+.race-start-mark,.race-finish-mark,.race-checkpoint{position:absolute;top:24px;bottom:3px;width:5px;background:#addecf8c;left:0;transform:translateX(-50%)}
+.race-checkpoint{width:2px;background:#b7d0eb46;top:28px;bottom:10px}
+.race-finish-mark{left:100%;width:12px;background:repeating-conic-gradient(#fafafa 0 25%,#15233b 0 50%) 0 0/12px 12px;z-index:0}
+.race-trail{position:absolute;bottom:10px;width:var(--to);height:4px;border-radius:12px;background:var(--accent,#9febad);box-shadow:0 0 8px var(--accent,#9febad)}
+.road.race-window .runner.race-follow-runner{animation:none;bottom:4px;left:var(--to);transform:translateX(-50%);width:80px;z-index:2}
+.road.race-window .runner[data-outside=true]{visibility:hidden;pointer-events:none}
+.road.race-window .runner .race-hero{background:transparent;box-shadow:none;border:0}
+.race-edge{position:absolute;top:27px;z-index:3;max-width:calc(100% - 18px);padding:7px 9px;background:#15233bdc;color:#f2f7fb;border:1px solid #7487a3;border-radius:8px;font-size:12px;line-height:1.3}
+.race-edge.behind{left:8px}.race-edge.ahead{right:8px}
+.race-camera-controls button:focus-visible,.race-camera-controls select:focus-visible{outline:2px solid #d8fb95;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.race-world{transition:transform 1.6s cubic-bezier(.25,.75,.2,1)}.race-scenery{transition:background-position-x 1.6s cubic-bezier(.25,.75,.2,1)}.road.race-window .runner.race-follow-runner{transition:left 1.6s cubic-bezier(.25,.75,.2,1)}.race-trail{transition:width 1.6s cubic-bezier(.25,.75,.2,1)}.race-map-window,.race-map-focus,.race-map-leader{transition:left 1.6s cubic-bezier(.25,.75,.2,1)}}
+@media(prefers-reduced-motion:reduce){.race-world,.race-scenery,.road.race-window .runner.race-follow-runner,.race-trail,.race-map-window,.race-map-focus,.race-map-leader{transition:none!important;animation:none!important}}
+@media(max-width:520px){.race-view-buttons{flex:1 1 100%}.race-focus{flex:1 1 100%}.race-map-label small{font-size:10px}.race-camera-controls{padding-top:5px}}
+
+/* The checkered flag remains physically at the course end. Only a real
+   maximum result crosses the stripe; other score positions remain unchanged. */
+.race-finish-banner{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #a2d7cb;border-radius:12px;background:linear-gradient(100deg,#254756,#24334e);color:#ecffff;margin:8px 0;font-size:14px}
+.race-finish-banner svg{flex:none;color:#e0fa9a}.race-finish-banner strong,.race-finish-banner small{display:block}.race-finish-banner small{font-size:12px;color:#c4e0ea;line-height:1.4;margin-top:3px}
+.race-window[data-finish=true] .race-course{inset:0 56px}
+.race-window[data-finish=true] .race-finish-mark{width:16px;top:22px;bottom:0;background-size:16px 16px}
+.race-finish-sign{position:absolute;top:3px;left:100%;transform:translateX(-50%);z-index:1;padding:2px 5px;background:#152b3e;border:1px solid #a1e6d3;border-radius:4px;color:#e7f8f1;font-weight:850;letter-spacing:.06em;font-size:9px;white-space:nowrap}
+.road.race-window[data-crossed=true] .runner.race-follow-runner{left:calc(var(--to) + 12px)}
+.race-window[data-crossed=true] .race-finish-mark{box-shadow:0 0 14px #dbfca566}
+.driver .race-finish-status{color:#dffa9b;font-weight:800;font-size:11px}
+
+.race-camera-stage{scroll-margin-top:12px}
+
+body .circuit.race-camera-stage[data-reveal=true]{border-color:#c5f98d;box-shadow:0 0 0 1px #c5f98d44,0 12px 38px #0b172b70}
+
+/* The real racing leaderboard gets projector-width space during reveal; the
+   actual answer/result panel remains separately available below the track. */
+body .desk.results-stage>.race-camera-stage[data-reveal=true]{grid-column:1/-1!important;width:100%;align-self:start}
