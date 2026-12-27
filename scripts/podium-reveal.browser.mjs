@@ -32,7 +32,7 @@ try{
     const metrics=await stage.evaluate((el,rank)=>{
       const rect=x=>{const r=x.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom}};
       const seat=el.querySelector('[data-rank="'+rank+'"]'),h=seat.querySelector(".direct-podium-character"),t=seat.querySelector(".podium-trophy");
-      const heroes=Array.from(el.querySelectorAll(".direct-podium-character")).map(x=>({rank:x.closest(".reveal-podium-seat").dataset.rank,rect:rect(x)}));
+      const heroes=Array.from(el.querySelectorAll(".direct-podium-pop[data-shown=true] .direct-podium-character")).map(x=>({rank:x.closest(".reveal-podium-seat").dataset.rank,rect:rect(x)}));
       return {hero:rect(h),trophy:t?rect(t):null,pedestal:rect(seat.querySelector(".podium-pedestal")),heroes,seats:el.querySelectorAll(".reveal-podium-seat[data-visible=true]").length,underlying:document.querySelectorAll(".rank-standings").length};
     },rank);
     const bounds=metrics.hero;
