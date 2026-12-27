@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnswerShape } from "./AnswerShape";
 import { RaceHero } from "./RaceHero";
 import {RaceCameraControls,RaceRoad,useRaceCameraView,useRaceMotion} from "@/classroom/RaceCameraTrack";
@@ -36,13 +36,15 @@ const primary="rounded-2xl bg-sun-400 px-5 py-3 font-display font-bold text-stag
 const secondary="rounded-2xl border border-white/25 px-4 py-3 font-bold text-white hover:bg-white/10 disabled:opacity-40";
 const percent=(v:number)=>Math.round(v*100);
 
-function LocalRaceTrack({game,total,look}:{game:LocalGame;total:number;look:CharacterLook}){
+function LocalRaceTrack({game,total,look,onComplete,active}:{game:LocalGame;total:number;look:CharacterLook;onComplete:()=>void;active:boolean}){
+ const track=useRef<HTMLElement>(null);
+ useEffect(()=>{if(game.phase==="reveal")track.current?.scrollIntoView({block:"start",behavior:"instant"})},[game.phase,game.turn]);
  const [view,change]=useRaceCameraView();
- const {ready,moving}=useRaceMotion(String(game.turn)+":"+game.phase);
+ const {ready,moving}=useRaceMotion(String(game.turn)+":"+game.phase,game.phase==="reveal"?onComplete:undefined,active);
  const hits=game.stats[0].hits,correct=game.phase==="reveal"&&game.submissions.at(-1)?.correct===true;
  const from=(correct?Math.max(0,hits-1):hits)/Math.max(1,total),to=hits/Math.max(1,total);
  const position=ready?to:from,finish=game.turn===total-1&&game.phase!=="question",reached=finish&&hits===total;
- return <section className="rounded-2xl bg-stage-800/70 border border-white/15 p-4" aria-label="Hero race">
+ return <section ref={track} className="rounded-2xl bg-stage-800/70 border border-white/15 p-4" data-moving={moving} aria-label="Hero race">
   <div className="flex items-center justify-between gap-3"><b>Hero race</b><span>{hits}/{total} checkpoints</span></div>
   {finish&&<div className="race-finish-banner"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor"><path d="M4 3h2v18H4zM7 4h14v11H7z"/><path fill="#25364d" d="M7 4h3.5v3.5H7zM14 4h3.5v3.5H14zM10.5 7.5H14V11h-3.5zM17.5 7.5H21V11h-3.5zM7 11h3.5v4H7zM14 11h3.5v4H14z"/></svg><div><strong>{reached&&ready&&!moving?"Finish reached":"Final lap"}</strong><small>{reached?"All checkpoints completed.":"Complete every checkpoint to cross the flag."}</small></div></div>}
   <RaceCameraControls view={view} change={change} focusName="your hero" focusPosition={position} leaderPosition={position}/>
@@ -56,8 +58,10 @@ export function LocalQuizPlayer({title,questions,onBack}:{title:string;questions
  const [game,setGame]=useState<LocalGame|null>(null);
  const [now,setNow]=useState(0);
  const [handoff,setHandoff]=useState(false);
+ const [raceSettled,setRaceSettled]=useState<number|null>(null);
+ const racePending=game?.mode==="racing"&&game.phase==="reveal"&&raceSettled!==game.turn;
  function begin(){
-   const t=Date.now();setNow(t);setHandoff(false);setGame(start(mode,questions,t));
+   const t=Date.now();setNow(t);setHandoff(false);setRaceSettled(null);setGame(start(mode,questions,t));
  }
  useEffect(()=>{
    if(!game||game.phase!=="question"||handoff)return;
@@ -66,7 +70,7 @@ export function LocalQuizPlayer({title,questions,onBack}:{title:string;questions
  },[game?.phase,game?.turn,game?.deadline,handoff,questions]);
  function answer(i:number){setGame(g=>g?submit(g,questions,i,Date.now()):g)}
  function next(){
-   if(!game||game.phase!=="reveal")return;
+   if(!game||game.phase!=="reveal"||racePending)return;
    const t=Date.now();const nextGame=advance(game,questions,t);
    setNow(t);setHandoff(nextGame.mode==="tug"&&nextGame.phase==="question");setGame(nextGame);
  }
@@ -97,7 +101,7 @@ export function LocalQuizPlayer({title,questions,onBack}:{title:string;questions
      <button type="button" disabled={!validQuestions(questions)} onClick={begin} className={primary+" mt-5 w-full"}>Start {labels[mode]}</button>
    </div>:<div className="space-y-4">
      <div className="quest-score flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/15 bg-stage-800/70 p-4"><strong>{labels[game.mode]}</strong><span>Question {questionIndex(game)+1} / {questions.length}</span>{game.mode!=="tug"&&<span>{game.stats[0].score} points · {game.stats[0].streak} streak</span>}</div>
-     {race&&<LocalRaceTrack game={game} total={questions.length} look={look}/>}
+     {race&&<LocalRaceTrack game={game} total={questions.length} look={look} active={!!racePending} onComplete={()=>setRaceSettled(game.turn)}/>}
      {game.mode==="boss"&&boss&&<div className="rounded-2xl border border-purple-300/40 bg-stage-800/70 p-4"><div className="flex items-center gap-4"><div className="w-28 shrink-0"><Monster down={boss.won} hit={!!last?.correct&&game.phase==="reveal"}/></div><div className="min-w-0 flex-1"><b className="text-xl">{boss.won?"Titan defeated!":"Crystal Titan"}</b><p>{boss.left} / {boss.hp} HP · One correct answer = one hit</p><div role="meter" aria-label="Titan health" aria-valuemin={0} aria-valuemax={boss.hp} aria-valuenow={boss.left} className="mt-2 h-4 rounded-full bg-black/30"><div className="h-full rounded-full bg-purple-400 transition-all motion-reduce:transition-none" style={{width:`${100*boss.left/boss.hp}%`}}/></div></div></div></div>}
      {game.mode==="tug"&&tug&&<section className="arena-pane rope-stage local-tug-stage" aria-label="Tug of War"><small>TUG OF WAR · BLAZE VS TIDE</small><div className="pull-field"><div className="pull-side text-red-300"><RaceHero look={look} rank={0} size={84} celebrate="Idle"/><b>Blaze</b><span>{percent(tug.rates[0])}%</span></div><div className="pull-side text-cyan-300"><RaceHero look={{...DEFAULT_LOOK,color:"teal"}} rank={1} size={84} celebrate="Idle"/><b>Tide</b><span>{percent(tug.rates[1])}%</span></div><div className="hemp" aria-hidden><div style={{left:`${50-35*(tug.rates[0]-tug.rates[1])}%`}}><i/></div></div></div><p className="text-sm text-white/70">Both teams answer each question before results are revealed.</p></section>}
      {game.phase==="finished"?<div className="quest-result rounded-3xl border border-white/20 bg-stage-800/70 p-6 text-center"><h2 className="font-display text-3xl font-bold">{game.mode==="boss"?(boss?.won?"Titan defeated!":"Time to practice again"):game.mode==="tug"?(tug?.winner==null?"It’s a draw!":teamNames[tug.winner]+" wins!"):"Quiz complete!"}</h2>{game.mode==="tug"?<p>{teamNames[0]} {game.stats[0].hits}/{game.stats[0].attempts} · {teamNames[1]} {game.stats[1].hits}/{game.stats[1].attempts}</p>:<p>Accuracy: {game.stats[0].hits}/{game.stats[0].attempts} · {percent(accuracy(game.stats[0]))}% · {game.stats[0].score} points</p>}<p className="mt-2 text-white/70">Local practice only; no grades submitted.</p><button type="button" onClick={()=>setGame(null)} className={primary+" mt-4"}>Play again / choose style</button></div>
@@ -107,7 +111,7 @@ export function LocalQuizPlayer({title,questions,onBack}:{title:string;questions
        <h2 className="my-5 text-center font-display text-2xl font-bold break-words">{q.text}</h2>
        {race&&game.phase==="question"&&<div role="group" aria-label="Power-ups" className="mb-4 flex flex-wrap gap-2">{(["double","shield","hint"] as LocalPower[]).map(p=><button type="button" className={secondary} disabled={!!game.active||game.used.includes(p)||(p==="hint"&&q.options.length<3)} key={p} onClick={()=>setGame(g=>g?usePower(g,questions,p,Date.now()):g)}>{powerNames[p]}</button>)}</div>}
        {waitingForSecond?<p className="rounded-xl bg-white/10 p-4 text-center">Answer recorded. No answer or score is revealed until Tide has answered.</p>:<div className="grid gap-3 sm:grid-cols-2">{q.options.map((o,i)=>{const st=answerStyle(i);return <button type="button" key={i} disabled={game.phase!=="question"||game.eliminated.includes(i)} className={"relative flex min-h-16 items-center gap-3 rounded-2xl p-4 text-left font-bold break-words disabled:opacity-60 "+st.solid+" "+st.text+(game.phase==="reveal"&&o.isCorrect?" ring-4 ring-white":"")} onClick={()=>answer(i)}><AnswerShape shape={st.shape} className="h-7 w-7 shrink-0"/><span className="min-w-0 flex-1">{o.text}</span>{game.phase==="reveal"&&o.isCorrect&&<span>✓</span>}</button>})}</div>}
-       {game.phase==="reveal"&&<div className="mt-5 text-center" role="status">{!waitingForSecond&&<p>{last?.selected==null?"Time’s up.":last.correct?"Correct!":"Not quite."} {game.mode==="tug"?"Both answers are recorded.":last?.points?"+ "+last.points+" points":""}</p>}<button type="button" className={primary+" mt-3"} onClick={next}>{waitingForSecond?"Pass to Tide":questionIndex(game)===questions.length-1?"Finish":"Next question"} →</button></div>}
+       {game.phase==="reveal"&&<div className="mt-5 text-center" role="status">{!waitingForSecond&&<p>{last?.selected==null?"Time’s up.":last.correct?"Correct!":"Not quite."} {game.mode==="tug"?"Both answers are recorded.":last?.points?"+ "+last.points+" points":""}</p>}{racePending&&<button className={secondary+" mt-3 mr-2"} type="button" onClick={()=>setRaceSettled(game.turn)}>Skip race animation</button>}<button type="button" className={primary+" mt-3"} disabled={racePending} onClick={next}>{waitingForSecond?"Pass to Tide":questionIndex(game)===questions.length-1?"Finish":"Next question"} →</button></div>}
      </div>}
      <button type="button" className={secondary+" w-full"} onClick={()=>{if(game.phase==="finished"||window.confirm("Restart and clear only this local game?"))setGame(null)}}>Restart / choose style</button>
    </div>}

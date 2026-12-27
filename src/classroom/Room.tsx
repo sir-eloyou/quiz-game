@@ -28,6 +28,7 @@ import {LeaderboardCeremony} from "./LeaderboardCeremony";
 import {ceremonyKey,nextCeremonyGate,holdAdvance,type CeremonyGate} from "@/lib/leaderboardCeremony";
 import {nextRoundReview,reviewWait,type RoundReviewGate} from "@/lib/roundReview";
 import "./round-review.css";
+import {nextRacePresentation,finishRacePresentation,replayRacePresentation,type RacePresentation} from "@/lib/racePresentation";
 import {RankRows} from "./RankRows";
 import {TugSceneFocus} from "./TugSceneFocus";
 import {HostAutoNextNav} from "./HostAutoNextNav";
@@ -142,7 +143,7 @@ export default function Room({
   const [cinematic,setCinematic]=useState(true);
   const cinematicRef=useRef(true);
   const gate=useRef<CeremonyGate|null>(null);
-  const racePresentationGate=useRef<{key:string;until:number}|null>(null);
+  const racePresentationGate=useRef<RacePresentation|null>(null);
   const [racePresentationTick,racePresentationUpdate]=useState(0);
   const raceReviewShown=useRef<string|null>(null);
   const review=useRef<RoundReviewGate|null>(null);
@@ -150,31 +151,38 @@ export default function Room({
   useEffect(()=>{try{const enabled=localStorage.getItem("quiz-round-focus")!=="off";cinematicRef.current=enabled;setCinematic(enabled);}catch{}},[]);
   function stateCeremonyKey(next:State){return ceremonyKey(next.idx,next.phase,next.host&&!student&&!next.racing&&!next.q?.skipped,next.board.length);}
   function racePresentationKey(next:State){return next.racing&&next.host&&!student&&next.phase==="reveal"&&!next.q?.skipped?String(next.idx):null;}
-  function racePresentationPending(next:State){const key=racePresentationKey(next),active=racePresentationGate.current;return key!==null&&active?.key===key&&Date.now()<active.until;}
-  useEffect(()=>{
-    const active=racePresentationGate.current;if(!active)return;
-    const timer=setTimeout(()=>{
-      // Start the review clock at the end of the actual track presentation.
-      if(s&&!racePresentationPending(s))review.current=nextRoundReview(review.current,stateReviewKey(s),!holdAdvance(gate.current,stateCeremonyKey(s)),performance.now());
-      racePresentationUpdate(n=>n+1);
-    },Math.max(0,active.until-Date.now())+30);
-    return()=>clearTimeout(timer);
-  },[s?.idx,s?.phase,s?.racing,s?.host]);
+  function racePresentationPending(next:State){const key=racePresentationKey(next),active=racePresentationGate.current;return key!==null&&active?.key===key&&!active.complete;}
+  function completeRacePresentation(key:string,cycle:number){
+    const prior=racePresentationGate.current,next=finishRacePresentation(prior,key,cycle);
+    if(next===prior)return;
+    racePresentationGate.current=next;
+    // Review time starts only when its banner has committed; a delayed render
+    // must not consume the separate Auto Next reading interval.
+    racePresentationUpdate(n=>n+1);
+  }
+  function replayRace(){
+    if(!s||!racePresentationKey(s)||pending||manualInFlight.current||autoTickInFlight.current)return;
+    const previous=racePresentationGate.current,next=replayRacePresentation(previous);
+    if(previous===next||!next)return;
+    racePresentationGate.current=next;raceReviewShown.current=null;
+    review.current=nextRoundReview(null,stateReviewKey(s),false,performance.now());
+    racePresentationUpdate(n=>n+1);
+  }
   useEffect(()=>{
     if(!s||!racePresentationKey(s)){raceReviewShown.current=null;return;}
     const key=racePresentationKey(s);
     if(racePresentationPending(s)||raceReviewShown.current===key)return;
     raceReviewShown.current=key;
-    document.querySelector(".round-review-banner")?.scrollIntoView({block:"start",behavior:"instant"});
+    const banner=document.querySelector(".round-review-banner");
+    if(banner){banner.scrollIntoView({block:"start",behavior:"instant"});review.current=nextRoundReview(review.current,stateReviewKey(s),true,performance.now());racePresentationUpdate(n=>n+1);}
   },[s?.idx,s?.phase,s?.racing,s?.host,racePresentationTick]);
   function stateReviewKey(next:State){return next.host&&!student&&next.phase==="reveal"?"review:"+next.idx:null;}
   function acceptState(next:State){
     const raceKey=racePresentationKey(next);
-    if(raceKey===null)racePresentationGate.current=null;
-    else if(racePresentationGate.current?.key!==raceKey)racePresentationGate.current={key:raceKey,until:Date.now()+(matchMedia("(prefers-reduced-motion: reduce)").matches?0:1900)};
+    racePresentationGate.current=nextRacePresentation(racePresentationGate.current,raceKey);
     const k=stateCeremonyKey(next),prior=gate.current;
     gate.current=nextCeremonyGate(prior,k,cinematicRef.current);
-    review.current=nextRoundReview(review.current,stateReviewKey(next),!racePresentationPending(next)&&!holdAdvance(gate.current,k),performance.now());
+    review.current=nextRoundReview(review.current,stateReviewKey(next),!racePresentationPending(next)&&!holdAdvance(gate.current,k)&&(!raceKey||raceReviewShown.current===raceKey),performance.now());
     if(k&&prior?.key!==k&&!gate.current?.complete)setCeremony({key:k,board:next.board.slice(),round:next.idx+1});
     else if(!k&&prior)setCeremony(null);
     set(next);
@@ -443,6 +451,7 @@ export default function Room({
     open = s.phase === "open",
     lobby = s.phase === "lobby";
   const racePending=racePresentationPending(s);
+  const racePlayback=racePresentationGate.current;
   const reviewRound=s.host&&!student&&s.phase==="reveal"&&!racePending;
   const waitForReview=reviewRound&&s.autoNext?reviewWait(review.current,stateReviewKey(s),s.autoDelay,performance.now()):0;
   const teamCount = s.teamCount ?? 0;
@@ -558,10 +567,10 @@ export default function Room({
       </div>
       {!online && <p>Reconnecting…</p>}
       {error && <p role="alert">{error}</p>}
-      {reviewRound&&<div className="round-review-banner"><div><small>ROUND {s.idx+1} · REVIEW RESULTS</small><h2>Review before continuing</h2><p>See the question, answer breakdown and updated leaderboard below.</p></div><strong>{s.autoNext?(Number.isFinite(waitForReview)?"Auto Next in "+Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"Auto Next waits for the review"):"Manual · Next when ready"}</strong>{!ceremony&&stateCeremonyKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayCeremony}>{s.arena==="tug"?"Show Tug of War":s.arena==="boss"?"Show Boss Battle standings":"Show leaderboard focus"}</button>}</div>}
+      {reviewRound&&<div className="round-review-banner"><div><small>ROUND {s.idx+1} · REVIEW RESULTS</small><h2>Review before continuing</h2><p>See the question, answer breakdown and updated leaderboard below.</p></div><strong>{s.autoNext?(Number.isFinite(waitForReview)?"Auto Next in "+Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"Auto Next waits for the review"):"Manual · Next when ready"}</strong>{racePlayback?.complete&&racePresentationKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayRace}>Replay race</button>}{!ceremony&&stateCeremonyKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayCeremony}>{s.arena==="tug"?"Show Tug of War":s.arena==="boss"?"Show Boss Battle standings":"Show leaderboard focus"}</button>}</div>}
       {!reviewRound&&stageTools}
       {!reviewRound&&modeResults}
-      {s.racing&&s.phase==="reveal"&&<div className="race-reveal-track"><Circuit key={s.idx} s={s} list={list}/></div>}
+      {s.racing&&s.phase==="reveal"&&<div className="race-reveal-track"><Circuit key={s.idx+":"+(racePlayback?.cycle??0)} s={s} list={list} presentationActive={racePlayback?racePending:undefined} onPresentationComplete={racePlayback?()=>completeRacePresentation(racePlayback.key,racePlayback.cycle):undefined} onReturn={racePlayback?()=>completeRacePresentation(racePlayback.key,racePlayback.cycle):undefined}/></div>}
       {s.countdown ? (
         <div className="count-in center sheet" role="status">
           <p>Get ready</p>
