@@ -174,6 +174,6 @@ export function characterDefaultColor(id: CharacterId): CharacterColorId {
 }
 
 export function characterModelUrl(id: CharacterId): string {
-  return `/characters/${id}.glb?v=${scriptureHeroes.some(hero => hero.id === id) ? 10 : 7}`;
+  return `/characters/${id}.glb?v=${scriptureHeroes.some(hero => hero.id === id) ? 11 : 7}`;
 }
 
