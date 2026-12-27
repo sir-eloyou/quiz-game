@@ -32,6 +32,23 @@ for(const width of widths){
   errors=[];
   await safe(page,width,name,errors,async()=>{
    await page.goto(root+path,{waitUntil:"domcontentloaded"});
+   if(name==="home"){
+     const footer=page.getByRole("contentinfo",{name:"Covenant Quest site footer"});
+     await footer.waitFor();
+     if(await footer.getByRole("link").count()!==7) throw Error("Expected 7 footer links");
+     const links=await footer.getByRole("link").evaluateAll(nodes=>nodes.map(n=>({height:n.getBoundingClientRect().height,href:n.getAttribute("href"),width:n.getBoundingClientRect().width})));
+     if(links.some(n=>n.height<44||n.width<44)) throw Error("Footer link touch target smaller than 44 px");
+     if(!links.some(n=>n.href==="mailto:angelobcaringal@gmail.com")||!links.some(n=>n.href==="https://github.com/sir-eloyou/quiz-game")) throw Error("Footer contact links missing");
+     if(await footer.getByText("Angelo Caringal",{exact:true}).count()!==1) throw Error("Footer credit missing");
+     await page.evaluate(()=>document.fonts.ready);
+     await footer.scrollIntoViewIfNeeded();
+     await footer.screenshot({path:`ui-audit/footer-${width}.png`});
+     console.log("FOOTER",width,JSON.stringify(links));
+     if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error("Footer creates horizontal overflow");
+     await footer.getByRole("link",{name:"Hero Studio"}).focus();
+     if(!await footer.getByRole("link",{name:"Hero Studio"}).evaluate(e=>e===document.activeElement))throw Error("Footer focus not available");
+     await page.evaluate(()=>window.scrollTo(0,0)); 
+   }
    if(name==="compare"){await page.getByRole("heading",{name:/Current design.*new design/}).waitFor();if(await page.getByRole("link",{name:"Current ↗"}).count()!==9)throw Error("Expected nine current/new route pairs");await page.getByRole("link",{name:/Try the study demo/}).waitFor()}
    if(name==="classroom-demo-lobby") await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor({timeout:12000});
    else if(name==="student-progress-demo") await page.locator("main").waitFor();

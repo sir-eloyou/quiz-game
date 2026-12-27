@@ -155,8 +155,36 @@ body .desk .trend>button:last-child>div{background:linear-gradient(#a8f2dd,#369a
 .quest-local .quest-result{background:linear-gradient(130deg,#293d50,#234a44);border-color:#668d85}
 .quest-local button[disabled]{cursor:default}
 .quest-local :is([aria-label="Power-ups"] button,.quest-question button){min-height:48px}
-body .quest-credits{max-width:1140px;padding:18px 18px;margin:0 auto 30px;color:var(--quest-muted);border-top:1px solid var(--quest-line);font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}
-body .quest-credits a{color:var(--quest-teal);text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px}
+body .quest-credits{max-width:1140px;margin:0 auto 30px;width:calc(100% - 32px);color:var(--quest-muted);border:1px solid var(--quest-line);border-radius:22px;background:linear-gradient(130deg,#1c2940,#17223a 55%,#203c43);font-size:14px;line-height:1.55;overflow-wrap:break-word}
+.quest-footer-inner{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.65fr) minmax(0,1.15fr);gap:clamp(20px,3vw,44px);padding:clamp(20px,3vw,36px)}
+.quest-footer-inner>*{min-width:0}
+.quest-footer-brand{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--quest-ink);font-family:var(--font-display);font-size:24px;font-weight:650;line-height:1.2}
+.quest-footer-brand small{display:block;font:800 12px/1.5 var(--font-sans);color:var(--quest-teal);margin-top:3px}
+.quest-footer-mark{display:grid;grid-template-columns:repeat(2,12px);gap:4px;flex:none;background:#101628;border:1px solid #526486;border-radius:12px;padding:9px}
+.quest-footer-mark i{width:12px;height:12px;border-radius:3px;background:var(--color-answer-red)}
+.quest-footer-mark i:nth-child(2){background:var(--color-answer-blue);rotate:45deg}
+.quest-footer-mark i:nth-child(3){background:var(--color-answer-yellow);border-radius:50%}
+.quest-footer-mark i:nth-child(4){background:var(--color-answer-green)}
+.quest-footer-identity>p{margin:13px 0;color:var(--quest-muted);max-width:32ch}
+.quest-footer-credit{font-size:14px}
+.quest-footer-credit strong{color:var(--quest-accent)}
+.quest-footer-nav h2,.quest-footer-contact h2{font-size:16px;font-weight:850;color:var(--quest-ink);margin:0 0 6px}
+.quest-footer-nav a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:6px 0;color:var(--quest-muted)}
+.quest-footer-nav a span{color:var(--quest-teal)}
+.quest-footer-contact>p{margin:0 0 14px}
+.quest-footer-contact>a{display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:48px;color:var(--quest-ink);border:1px solid #668877;border-radius:12px;background:#182d39}
+.quest-footer-contact>a svg{flex:none;color:var(--quest-teal)}
+.quest-footer-contact>a>span{min-width:0;overflow-wrap:anywhere}
+.quest-footer-email{font-weight:850}
+.quest-footer-contact .quest-footer-repo{margin-top:8px;border-color:#536782;background:#18243b}
+.quest-footer-repo small{display:block;color:var(--quest-muted);font-size:12px}
+.quest-footer-repo>span:last-child{margin-left:auto;color:var(--quest-teal)}
+.quest-credits a:hover{color:var(--quest-accent);text-decoration:underline;text-underline-offset:4px}
+.quest-footer-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px 18px;border-top:1px solid #43506b;padding:12px clamp(20px,3vw,36px);font-size:12px;line-height:1.5}
+.quest-footer-bottom>span:last-child{display:inline-flex;gap:7px;align-items:center}
+.quest-footer-bottom i{width:7px;height:7px;flex:none;border-radius:50%;background:var(--quest-accent)}
+@media(max-width:800px){.quest-footer-inner{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.quest-footer-identity{grid-column:1/-1}.quest-footer-identity>p{max-width:none}}
+@media(max-width:540px){.quest-footer-inner{grid-template-columns:minmax(0,1fr);gap:20px}.quest-footer-identity{grid-column:auto}.quest-footer-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}.quest-footer-nav h2{grid-column:1/-1}.quest-footer-nav a{padding:4px 8px 4px 0}.quest-footer-contact,.quest-footer-nav{border-top:1px solid var(--quest-line);padding-top:16px}.quest-footer-bottom{flex-wrap:wrap}.quest-footer-brand{font-size:23px}}
 body:has(.show-room) .quest-credits{display:none}
 @media(prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{body .quest-header,body .quest-credits,body .desk .scroll-hint{display:none!important}body .desk .scroll{border:0;overflow:visible}body .desk .scroll :is(td,th){position:static;background:none;color:inherit}}
