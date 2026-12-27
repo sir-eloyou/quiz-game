@@ -32,8 +32,11 @@ jobs:
           for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/heroes >/dev/null && break; sleep 2; done
           node scripts/scripture-heroes-ui.test.mjs
           node scripts/local-play-ui.test.mjs
+          node scripts/design-preview-ui.test.mjs
       - uses: actions/upload-artifact@v4
         if: success()
         with:
           name: Heroes-category-UI
-          path: hero-*.png
+          path: |
+            hero-*.png
+            covenant-*.png
