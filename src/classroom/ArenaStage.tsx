@@ -7,7 +7,7 @@ import type { State, Row } from "./model";
 import { teams } from "./teams";
 import "./arena.css";
 const CrystalBoss = dynamic(() => import("./CrystalBoss"), { ssr: false });
-function Monster({ down, hit }: { down: boolean; hit: boolean }) {
+export function Monster({ down, hit }: { down: boolean; hit: boolean }) {
   const [webgl, enable] = useState(false),
     [still, reduce] = useState(true);
   useEffect(() => {

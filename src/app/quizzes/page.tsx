@@ -94,6 +94,7 @@ export default async function QuizzesPage() {
                    </Link>
                    <div className="flex flex-wrap justify-end gap-2">
                      <DeleteQuizButton quizId={quiz.id} title={quiz.title} />
+                     <Link href={`/quizzes/${quiz.id}?play=local`} className="rounded-2xl border border-white/25 px-4 py-2.5 font-bold text-white hover:bg-white/10">Play on this device</Link>
                      <HostQuizButton quizId={quiz.id} />
                    </div>
                  </li>
