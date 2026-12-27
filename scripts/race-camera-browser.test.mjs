@@ -79,7 +79,7 @@ try{
    await page.waitForFunction(()=>[...document.querySelectorAll(".race-window")].some(el=>Number(el.getAttribute("data-camera"))>0));
    await page.waitForTimeout(1900);
    assert.equal(await page.locator("dialog.rank-ceremony").count(),0,"racing uses its actual ranked track, not a duplicate modal");
-   const rows=track.locator(".lane");
+   const rows=track.locator(".lane");assert(await track.evaluate(e=>e.getBoundingClientRect().width>innerWidth*.7),"actual racing leaderboard fills the projector view");
    assert.equal(await rows.count(),5);
    assert.deepEqual(await rows.evaluateAll(nodes=>nodes.map(e=>Number(e.getAttribute("data-rank")))),[1,2,3,4,5]);
    const cameras=await track.locator(".race-window").evaluateAll(nodes=>nodes.map(e=>e.getAttribute("data-camera")));assert.equal(new Set(cameras).size,1);

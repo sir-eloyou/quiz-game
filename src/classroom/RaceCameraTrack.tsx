@@ -49,7 +49,7 @@ export function RaceRoad({look,rank,name,position,focusPosition,view,run,local=f
     <div className="race-course">
      <span className="race-start-mark" aria-hidden="true"/><span className="race-checkpoint" style={{left:"25%"}}/><span className="race-checkpoint" style={{left:"50%"}}/><span className="race-checkpoint" style={{left:"75%"}}/><span className="race-finish-mark" aria-hidden="true"/>{finish&&<span className="race-finish-sign" aria-hidden="true">FINISH</span>}
      <div className="race-trail" aria-hidden="true"/>
-     <div className="runner race-follow-runner" data-outside={edge!==""}><RaceHero size={64} rank={rank} look={look} celebrate={run?"Run":"Idle"}/></div>
+     <div className="runner race-follow-runner" data-outside={edge!==""}><RaceHero size={80} rank={rank} look={look} celebrate={run?"Run":"Idle"}/></div>
     </div>
    </div>
    {edge&&<span className={"race-edge "+edge}>{edge==="behind"?"← Behind camera":"Ahead of camera →"}</span>}
