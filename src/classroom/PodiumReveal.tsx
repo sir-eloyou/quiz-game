@@ -3,12 +3,18 @@ import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import {RaceHero} from "@/components/RaceHero";
 import {CharacterAvatar} from "@/components/CharacterAvatar";
 import type {Row} from "./model";
+import {characterModelUrl} from "@/lib/characters";
 import {podiumOrder,hasEqualScore} from "@/lib/podiumReveal";
 import "./podium-reveal.css";
 
 function Trophy(){return <svg className="podium-trophy" viewBox="0 0 64 64" role="img" aria-label="Champion trophy"><path fill="#ffba38" d="M13 8H4v13c0 10 7 17 19 18v-7C15 31 11 27 11 21v-6h4zm38 0h9v13c0 10-7 17-19 18v-7c8-1 12-5 12-11v-6h-4z"/><path fill="#ffe27a" d="M13 4h38v19c0 11-8 20-15 22v8h12v7H16v-7h12v-8C21 43 13 34 13 23z"/><path fill="#b4751e" d="m32 12 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z"/></svg>}
 function Confetti(){return <div className="podium-confetti" aria-hidden>{Array.from({length:36},(_,i)=><i key={i} style={{left:((i*41)%100)+"%",animationDelay:(i%9)*.09+"s",background:["#63fada","#facb47","#fc6bb7","#a498ff"][i%4]}}/>)}</div>}
-const SPOT_STEP=2050, SPOT_DOCK=1500, SPOT_SETTLE=1940;
+const SPOT_STEP=2350, SPOT_DOCK=1800, SPOT_SETTLE=2240;
+// Warm only the three final podium assets during the final answer review.
+export function prewarmPodium(players:Row[]){
+  void import("@/components/Character3D").catch(()=>{});
+  void import("@react-three/drei").then(({useGLTF})=>{players.slice(0,3).forEach(p=>useGLTF.preload(characterModelUrl(p.look.characterId)));}).catch(()=>{});
+}
 export function PodiumReveal({players,animate,onChampion,onStart,onComplete}:{players:Row[];animate:boolean;onChampion:()=>void;onStart:()=>void;onComplete:()=>void}){
   const order=podiumOrder(players.length),count=order.length;
   const [modal,setModal]=useState(animate&&count>0),[revealed,setRevealed]=useState(animate?0:count),[spot,setSpot]=useState<number|null>(null);
@@ -31,7 +37,7 @@ export function PodiumReveal({players,animate,onChampion,onStart,onComplete}:{pl
     try{if(!d.open)d.showModal();}catch{setRevealed(count);setModal(false);ended.current=true;callbacks.current.onComplete();return;}
     callbacks.current.onStart();setModal(true);setRevealed(0);setSpot(null);setDock(false);
     const media=matchMedia("(prefers-reduced-motion: reduce)");
-    const resize=()=>setSize(Math.round(Math.max(150,Math.min(450,innerWidth*.76,innerHeight*.43))));
+    const resize=()=>setSize(Math.round(Math.max(150,Math.min(465,innerWidth*.84,innerHeight*.46))));
     resize();window.addEventListener("resize",resize);
     const reduced=()=>{if(media.matches)finishNow();};
     if(media.matches)finishNow();else{

@@ -23,7 +23,7 @@ import {
 import { Response, Picture } from "./Question";
 import { rankGains } from "@/lib/rankMovement";
 import "./rank-movement.css";
-import {PodiumReveal} from "./PodiumReveal";
+import {PodiumReveal,prewarmPodium} from "./PodiumReveal";
 function Count({ from, to }: { from: number; to: number }) {
   const [n, set] = useState(from);
   useEffect(() => {
@@ -149,6 +149,12 @@ export default function Room({
     [online, connected] = useState(true);
   const manualInFlight = useRef(false);
   const [podiumDone,setPodiumDone]=useState(false);
+  const warmedPodium=useRef("");
+  useEffect(()=>{
+    if(!s?.host||s.phase!=="reveal"||s.idx!==s.total-1)return;
+    const top=rank(s.board,"score").slice(0,3);const signature=top.map(p=>p.look.characterId).join("|");
+    if(signature!==warmedPodium.current){warmedPodium.current=signature;prewarmPodium(top);}
+  },[s]);
   useEffect(()=>{if(s?.phase!=="finished")setPodiumDone(false);},[s?.phase]);
   const { enabled, toggle, play } = useQuizSounds();
   const heard = useRef("");

@@ -21,24 +21,26 @@ try{
     const reveal=page.getByRole("button",{name:/Reveal answers/});await reveal.waitFor();await page.waitForTimeout(i===0?5500:2500);await reveal.click();
     if(i<4)await page.getByRole("button",{name:/Next question/}).click();
   }
+  await page.waitForTimeout(1500); // emulate normal final-answer review, allowing local model warmup
   await page.getByRole("button",{name:/Show podium/}).click();
   const panel=page.locator(".podium-reveal"),cinema=page.locator(".podium-cinema[open]");await cinema.waitFor();
   let previousSize=0;
   for(const [rank,n] of [[3,0],[2,1],[1,2]]){
     const stage=page.locator('.podium-cinema[open][data-stage="rank-'+rank+'"][data-docking="false"]');
     await stage.waitFor();
-    const hero=stage.locator(".spotlight-character");await hero.waitFor();
-    await page.waitForTimeout(500);
-    const bounds=await hero.boundingBox();
+    await page.waitForTimeout(450);
+    const metrics=await stage.evaluate(el=>{
+      const rect=x=>{const r=x.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom}};
+      const h=el.querySelector(".spotlight-character"),t=el.querySelector(".spotlight-trophy .podium-trophy");
+      return {hero:rect(h),trophy:t?rect(t):null,seats:el.querySelectorAll(".reveal-podium-seat[data-visible=true]").length,underlying:document.querySelectorAll(".rank-standings").length};
+    });
+    const bounds=metrics.hero;
     assert.ok(bounds.width>=160,"spotlight character must be visibly larger than pedestal");
     assert.ok(bounds.width>=previousSize,"champion largest");previousSize=bounds.width;
     assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=width+1&&bounds.y+bounds.height<=900+1,"hero fully on screen");
-    assert.equal(await cinema.locator(".reveal-podium-seat[data-visible=true]").count(),n);
-    assert.equal(await page.locator(".rank-standings").count(),0,"do not show winners early");
-    if(rank===1){
-      const trophy=await stage.getByRole("img",{name:"Champion trophy"}).boundingBox();
-      assert.ok(trophy.width>=47&&trophy.y>=0&&trophy.y+trophy.height<=bounds.y+4,"large trophy must be clearly overhead");
-    }
+    assert.equal(metrics.seats,n);assert.equal(metrics.underlying,0,"do not show winners early");
+    if(rank===1){const trophy=metrics.trophy;assert.ok(trophy&&trophy.width>=60&&trophy.y>=0&&trophy.bottom<=bounds.y+4,"large trophy must be clearly overhead");}
+    console.log("SPOTLIGHT",width,rank,JSON.stringify(metrics));
     await page.screenshot({path:"podium-audit/"+width+"-spotlight-rank-"+rank+".png"});
   }
   await page.locator('.podium-cinema[open][data-stage="complete"]').waitFor();
