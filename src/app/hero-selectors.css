@@ -1,0 +1,29 @@
+/* Uniform full-tile selection surface. No sliced overlay, gradient or nested fill. */
+body .hero-category-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;min-width:0;align-items:stretch;container-type:inline-size}
+body .hero-category-tab,
+body .desk .hero-studio .hero-category-tabs > button.hero-category-tab {
+ display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:48px;padding:8px 6px;text-align:center;line-height:1.25;font:800 14px/1.25 var(--font-sans);overflow-wrap:normal;
+}
+@media(min-width:820px){body .join-fields .hero-category-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1180px){body .desk .hero-studio .hero-category-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+body .join-fields .hero-roster,body .desk .hero-studio .studio-grid{align-items:stretch;min-width:0;grid-auto-rows:1fr}
+body .join-fields .hero-roster > button.hero-tile,body .desk .hero-studio .studio-grid > button.hero-tile{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;min-width:0;min-height:82px;padding:8px 3px;text-align:center;overflow-wrap:anywhere;gap:4px;
+}
+body .hero-category-tabs > button.hero-category-tab[aria-pressed],
+body .join-fields .hero-roster > button.hero-tile[aria-pressed],
+body .desk .hero-studio .hero-category-tabs > button.hero-category-tab[aria-pressed],
+body .desk .hero-studio .studio-grid > button.hero-tile[aria-pressed] {
+ background:var(--color-stage-900);background-image:none;background-clip:border-box;border:2px solid color-mix(in srgb,var(--color-stage-700) 65%,#c9bce8);border-radius:14px;box-shadow:none;color:#f6f5ff;outline-offset:3px;translate:none;scale:1;box-sizing:border-box;
+}
+body .hero-category-tabs > button.hero-category-tab[aria-pressed=true],
+body .join-fields .hero-roster > button.hero-tile[aria-pressed=true],
+body .desk .hero-studio .hero-category-tabs > button.hero-category-tab[aria-pressed=true],
+body .desk .hero-studio .studio-grid > button.hero-tile[aria-pressed=true] {
+ background:color-mix(in srgb,var(--color-sun-400) 23%,var(--color-stage-900));background-image:none;background-clip:border-box;border-color:var(--color-sun-400);box-shadow:inset 0 0 0 1px var(--color-sun-400);color:var(--color-sun-400);
+}
+body :is(.hero-category-tabs,.hero-roster,.studio-grid) > :is(.hero-tile,.hero-category-tab)[aria-pressed]:hover{translate:none;filter:brightness(1.1)}
+body :is(.hero-category-tabs,.hero-roster,.studio-grid) > :is(.hero-tile,.hero-category-tab)[aria-pressed]:active{translate:none;scale:1}
+body :is(.hero-category-tabs,.hero-roster,.studio-grid) > :is(.hero-tile,.hero-category-tab)[aria-pressed]:focus-visible{outline:3px solid #70f9eb;outline-offset:3px}
+body .desk .hero-studio .studio-grid > button.hero-tile small{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+@media(max-width:420px){body .desk .hero-studio .studio-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

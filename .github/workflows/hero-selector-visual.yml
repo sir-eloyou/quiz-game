@@ -1,0 +1,36 @@
+name: Hero selector visual regression
+on:
+  pull_request:
+    paths:
+      - 'src/components/CharacterPicker.tsx'
+      - 'src/components/HeroCategoryTabs.tsx'
+      - 'src/classroom/Studio.tsx'
+      - 'src/app/hero-selectors.css'
+      - 'scripts/hero-selector-visual.test.mjs'
+      - '.github/workflows/hero-selector-visual.yml'
+jobs:
+  selectors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise all hero choices and compare live baseline read-only
+        env:
+          TILE_BASELINE: '1'
+        run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/hero-selector-test.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          node scripts/hero-selector-visual.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hero-selector-visual
+          path: tile-*.png
