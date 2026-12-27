@@ -27,7 +27,7 @@
 .desk .podium-cinema .direct-podium{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));width:min(100%,1400px);gap:clamp(4px,1vw,16px);align-items:end;flex:none;z-index:3}
 .desk .podium-cinema .direct-podium .reveal-podium-seat{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:100%;min-width:0;opacity:1!important;animation:none!important;gap:6px}
 .podium-cinema .direct-podium .podium-hero-space{width:100%;display:flex;justify-content:center;align-items:flex-end;overflow:visible}
-.direct-podium-pop{display:flex;flex-direction:column;align-items:center;animation:direct-hero-in .65s cubic-bezier(.16,.85,.2,1) both;transform-origin:bottom center}
+.direct-podium-pop{display:flex;flex-direction:column;align-items:center;animation:direct-hero-in .82s cubic-bezier(.16,.85,.2,1) both;transform-origin:bottom center}
 .direct-podium-pop[data-still=true]{animation:none!important}
 .direct-podium-character{flex:none;background:transparent!important;border:0!important;box-shadow:none!important}
 .direct-podium-character :is(canvas,svg){background:transparent!important}

@@ -28,7 +28,7 @@ try{
   for(const [rank,n] of [[3,1],[2,2],[1,3]]){
     const stage=page.locator('.podium-cinema[open][data-stage="rank-'+rank+'"]');
     await stage.waitFor();
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(1000);
     const metrics=await stage.evaluate((el,rank)=>{
       const rect=x=>{const r=x.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom}};
       const seat=el.querySelector('[data-rank="'+rank+'"]'),h=seat.querySelector(".direct-podium-character"),t=seat.querySelector(".podium-trophy");
