@@ -1,16 +1,17 @@
 "use client";
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
-import {CharacterPicture} from "@/components/CharacterPicture";
+import {RankRows} from "./RankRows";
+import {rankGains} from "@/lib/rankMovement";
 import type {Row} from "./model";
 import {REVEAL_TIMING} from "@/lib/leaderboardCeremony";
 import "./leaderboard-ceremony.css";
 
-export function LeaderboardCeremony({board,round,autoReturn,onComplete}:{board:Row[];round:number;autoReturn:boolean;onComplete:()=>void}){
+export function LeaderboardCeremony({board,round,highlightOnly=false,autoReturn,onComplete}:{board:Row[];round:number;highlightOnly?:boolean;autoReturn:boolean;onComplete:()=>void}){
   const [rows]=useState(()=>board.slice());
   const before=rows.slice().sort((a,b)=>b.previous-a.previous);
   const final=rows.slice().sort((a,b)=>b.score-a.score);
   const prior=new Map(before.map((p,i)=>[p.id,i]));
-  const [stage,setStage]=useState<"before"|"moving"|"final"|"fading">("before");
+  const [stage,setStage]=useState<"before"|"moving"|"final"|"fading">(highlightOnly?"final":"before");
   const [reduced,setReduced]=useState(false);
   const dialog=useRef<HTMLDialogElement>(null);
   const grid=useRef<HTMLDivElement>(null);
@@ -30,7 +31,7 @@ export function LeaderboardCeremony({board,round,autoReturn,onComplete}:{board:R
     rowRefs.current.forEach((el,id)=>positions.current.set(id,{x:el.offsetLeft,y:el.offsetTop}));
     const media=matchMedia("(prefers-reduced-motion: reduce)");
     const update=()=>{if(media.matches&&!fading.current){clear();animations.current.forEach(a=>a.cancel());setReduced(true);setStage("final");}};
-    if(media.matches)update();else{
+    if(media.matches)update();else if(!highlightOnly){
       timer.current.push(setTimeout(()=>setStage("moving"),REVEAL_TIMING.before));
       timer.current.push(setTimeout(()=>setStage("final"),REVEAL_TIMING.before+REVEAL_TIMING.move));
 
@@ -58,23 +59,18 @@ export function LeaderboardCeremony({board,round,autoReturn,onComplete}:{board:R
   },[stage,reduced]);
   const shown=stage==="before"?before:final;
   const leader=final.reduce<Row|undefined>((best,p)=>((prior.get(p.id)??0)-final.indexOf(p)>(best?(prior.get(best.id)??0)-final.indexOf(best):0)?p:best),undefined);
-  const max=Math.max(1,...shown.map(p=>stage==="before"?p.previous:p.score));
-  return <dialog ref={dialog} className="rank-ceremony" data-stage={stage} aria-labelledby="ceremony-heading" onCancel={e=>{e.preventDefault();if(stage==="final")fade();else if(stage!=="fading")skip();}}>
-    <header><div><small>ROUND {round} · LIVE LEADERBOARD</small><h2 id="ceremony-heading">{stage==="before"?"Before this round":stage==="moving"?"Ranks are changing…":"Updated standings"}</h2></div>
+  const gains=rankGains(final,before,p=>p.previous);
+  return <dialog ref={dialog} className="desk rank-ceremony" data-stage={stage} aria-labelledby="ceremony-heading" onCancel={e=>{e.preventDefault();if(stage==="final")fade();else if(stage!=="fading")skip();}}>
+    <header><div><small>ROUND {round} · {highlightOnly?"BOSS BATTLE STANDINGS":"LIVE LEADERBOARD"}</small><h2 id="ceremony-heading">{stage==="before"?"Before this round":stage==="moving"?"Ranks are changing…":"Updated standings"}</h2></div>
       <button className={stage==="final"||stage==="fading"?"ceremony-next":undefined} type="button" disabled={stage==="fading"} onClick={stage==="before"||stage==="moving"?skip:fade}>{stage==="before"||stage==="moving"?"Skip animation":"Return to results"}</button>
     </header>
     <p role="status">{stage==="before"?"Previous confirmed scores":stage==="moving"?"Showing the new ranks and scores":leader?leader.name+" moved up "+((prior.get(leader.id)??0)-final.indexOf(leader))+" places":"Final round ranking"}{stage==="final"&&autoReturn?" · Returning to review; next question waits for reading time":""}</p>
-    <div className="ceremony-scroll" tabIndex={0} aria-label="All players leaderboard">
-      <div className="ceremony-grid" ref={grid}>
-        {shown.map((p,i)=>{
-          const gain=(prior.get(p.id)??i)-i,score=stage==="before"?p.previous:p.score;
-          return <div className="ceremony-row" data-rise={stage!=="before"&&gain>0} key={p.id} ref={el=>{if(el)rowRefs.current.set(p.id,el);else rowRefs.current.delete(p.id);}}>
-            <div className="ceremony-meter" style={{width:100*score/max+"%"}}/>
-            <strong className="ceremony-rank">#{i+1}</strong><span className="ceremony-avatar" aria-hidden="true"><CharacterPicture {...p.look} className="size-full"/></span>
-            <span className="ceremony-name">{p.name}{stage!=="before"&&gain!==0&&<small aria-label={(gain>0?"Up ":"Down ")+Math.abs(gain)+" places"}>{gain>0?"↑":"↓"} {Math.abs(gain)}</small>}</span><b className="ceremony-score">{score.toLocaleString()}</b>
-          </div>;
-        })}
+    <section className="sheet stack rank-standings focus-normal-board" aria-label="Leaderboard">
+      <div className="line rank-heading"><h2>Leaderboard</h2><span className="rank-overview-label">Everyone · {shown.length} players</span></div>
+      {stage!=="before"&&leader&&<div className="rank-signal"><strong aria-hidden="true">↑</strong><div><small>Top climber</small><b>{leader.name} climbed {(prior.get(leader.id)??0)-final.indexOf(leader)} places!</b></div></div>}
+      <div className="ceremony-scroll" tabIndex={0} aria-label="All players leaderboard">
+        <RankRows rows={shown} previous={prior} gains={gains} compact={shown.length>5} settled focus before={stage==="before"} highlight={stage!=="before"} gridRef={grid} onRowRef={(id,el)=>{if(el)rowRefs.current.set(id,el);else rowRefs.current.delete(id);}}/>
       </div>
-    </div>
+    </section>
   </dialog>;
 }
