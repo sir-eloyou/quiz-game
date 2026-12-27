@@ -227,3 +227,8 @@ details[open] .question-text:before {
  .gradebook-month-bars{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
  .gradebook-score-track,.gradebook-month-track{print-color-adjust:exact}
 }
+
+/* Review-only Teacher Desk shortcut: keep Classic within the teacher's primary actions. */
+body .desk .banner .quest-classic-quick-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;gap:6px;padding:10px 14px;border:1px solid #80c5b8;border-radius:12px;background:#172b41;color:#a8f2df;font-weight:800;text-align:center;text-decoration:none}
+body .desk .banner .quest-classic-quick-link:hover{background:#27434b;color:#edfdf8;text-decoration:underline}
+@media(max-width:740px){body .desk .banner .quest-classic-quick-link{flex:1 1 140px}}
