@@ -5,6 +5,8 @@ on:
       - 'src/classroom/Room.tsx'
       - 'src/classroom/rank-movement.css'
       - 'src/components/HostLobby.tsx'
+      - 'src/components/RaceHero.tsx'
+      - 'src/components/race-hero-surface.css'
       - 'src/lib/rankMovement.ts'
       - 'scripts/rank-movement*'
       - '.github/workflows/rank-movement.yml'
@@ -27,6 +29,7 @@ jobs:
       - run: |
           npm run start -- --hostname 127.0.0.1 > /tmp/quiz-rank.log 2>&1 &
           for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          node scripts/rank-movement.avatars.mjs
           node scripts/rank-movement.browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
