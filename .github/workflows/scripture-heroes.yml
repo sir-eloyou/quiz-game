@@ -19,6 +19,7 @@ jobs:
       - run: npm run characters
       - run: node scripts/check-characters.mjs
       - run: node scripts/check-scripture-characters.mjs
+      - run: node scripts/check-custom-hero-appearance.mjs
       - run: npm run typecheck
       - run: node scripts/bible-heroes-migration.test.mjs
       - run: npm run test:classroom

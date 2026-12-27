@@ -1,5 +1,5 @@
 import { readSession, writeSession } from "./recovery";
-import { scriptureHeroes } from "@/lib/characters";
+import { CHARACTERS, CHARACTER_ITEMS } from "@/lib/characters";
 import {
   option,
   question,
@@ -177,7 +177,7 @@ export class Rehearsal {
     }
     this.randomState = seed;
     const board: Row[] = names.slice(0, count).map((name, i) => {
-      const hero = scriptureHeroes[i % scriptureHeroes.length];
+      const hero = CHARACTERS[i % CHARACTERS.length];
       return {
         id: String(i),
         team: teamCount ? i % teamCount : null,
@@ -185,7 +185,7 @@ export class Rehearsal {
         look: {
           characterId: hero.id,
           color: hero.defaultColor,
-          item: "none",
+          item: CHARACTER_ITEMS[Math.floor(i / 4) % 4].id,
         },
         score: 0,
         previous: 0,

@@ -1,5 +1,5 @@
 // Artistic, stylized educational interpretations. All existing internal IDs remain permanent aliases for saved looks.
-export const HERO_CATEGORIES = ["Old Testament", "New Testament", "Book of Mormon"] as const;
+export const HERO_CATEGORIES = ["Old Testament", "New Testament", "Book of Mormon", "Classic"] as const;
 export type HeroCategory = (typeof HERO_CATEGORIES)[number];
 export const SCRIPTURE_HEROES = [
   {

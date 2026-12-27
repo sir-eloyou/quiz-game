@@ -6,7 +6,8 @@ import { HeroCategoryTabs } from "@/components/HeroCategoryTabs";
 import { scriptureHero, type HeroCategory } from "@/lib/scriptureHeroes";
 import { CharacterPicture } from "@/components/CharacterPicture";
 import {
-  scriptureHeroes,
+  CHARACTERS,
+  heroesForCategory,
   DEFAULT_LOOK,
   freeHeroes,
   heroCost,
@@ -339,12 +340,12 @@ function Dashboard({
         <div className="line">
           <h2>My heroes</h2>
           <span className="gold">
-            {scriptureHeroes.length} / {scriptureHeroes.length} available
+            {freeHeroes.length + unlocked.length} / {CHARACTERS.length} owned
           </span>
         </div>
         <HeroCategoryTabs category={heroCategory} onChange={setHeroCategory}/>
         <div className="collection">
-          {scriptureHeroes.filter(c=>scriptureHero(c.id)?.category===heroCategory).map((c) => {
+          {heroesForCategory(heroCategory).map((c) => {
             const own = freeHeroes.includes(c) || unlocked.includes(c.id);
             return (
               <div key={c.id} data-owned={own}>

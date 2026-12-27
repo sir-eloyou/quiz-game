@@ -131,9 +131,21 @@ export function buildScriptureHero(s, H) {
     for(const side of [-1,1])sphere(veil,trim,side*.53,-.05,.02,.13,.56,.21,side*.13);
     for(const side of [-1,1])sphere(veil,cloth,side*.51,.13,.27,.085,.30,.075,side*.12);
   }
-  if(["scripture-lehi","scripture-king-benjamin","scripture-moroni"].includes(s.id)){
+  // Optional signature-compatible wardrobe variants share the existing controlled rig naming.
+  const customHair={};for(const id of ["short","tails","buns","spikes"])customHair[id]=group(head,"Hair_"+id);
+  for(let i=-3;i<=3;i++){
+    sphere(customHair.short,hair,i*.12,.59,.50-i*i*.01,.095,.075,.085,-i*.12);
+    sphere(customHair.spikes,hair,i*.12,.65,.49-i*i*.015,.105,.105,.095,-i*.12);
+  }
+  for(const side of [-1,1]){
+    sphere(customHair.buns,hair,side*.35,.63,-.17,.21,.20,.18,side*.15);
+    for(let i=0;i<6;i++)sphere(customHair.tails,hair,side*.48,.27-i*.103,.28,.092,.085,.085,side*(i%2?.45:-.45));
+    sphere(customHair.tails,trim,side*.48,-.3,.28,.086,.036,.08);
+  }
+  for(let i=-2;i<=2;i++)sphere(customHair.buns,hair,i*.15,.56,.49-i*i*.017,.113,.075,.08,-i*.1);
+  if(["scripture-lehi","scripture-king-benjamin","scripture-moroni","ot-moses","ot-samuel","nt-paul"].includes(s.id)){
     const beard=group(head,"Beard");
-    const length=s.id==="scripture-lehi"?.39:s.id==="scripture-king-benjamin"?.22:.16;
+    const length=["scripture-lehi","ot-moses"].includes(s.id)?.39:["scripture-king-benjamin","ot-samuel"].includes(s.id)?.22:.16;
     loft(beard,hair,[[-.22-length,0,.30,0,0],[-.13-length,0,.38,.14,.09],[-.12,0,.46,.33,.16],[-.02,0,.48,.36,.105]]);
     for(const side of [-1,1])sphere(beard,hair,side*.12,-.043,.63,.115,.033,.045,side*.21);
   }
@@ -142,6 +154,24 @@ export function buildScriptureHero(s, H) {
     for(const side of [-1,1])ell(torso,leather,[side*.29,1.42,.07],[.17,.10,.19],[0,0,side*.35]);
     for(let y=1.12;y<=1.39;y+=.09)for(let column=-1;column<=1;column++)ell(torso,metal,[column*.104,y,.211],[.074,.042,.032]);
   }
+  const overlay=group(torso,"Outfit_armor");
+  loft(overlay,leather,[[1.03,0,.105,.23,.11],[1.19,0,.115,.24,.12],[1.43,0,.05,.26,.13],[1.49,0,.0,.22,.12]],.02);
+  for(let y=1.1;y<=1.4;y+=.09)for(const side of [-1,1])sphere(overlay,trim,side*.103,y,.247,.07,.036,.025);
+  const wrap=group(torso,"Outfit_scarf");
+  sphere(wrap,trim,0,1.485,.01,.245,.083,.155);
+  const drape=group(wrap,"DrapedScarf",-.17,1.27,.23);drape.rotation.z=.23;ell(drape,trim,[0,0,0],[.085,.26,.042]);
+  const cape=group(torso,"Outfit_suit");
+  loft(cape,cloth,[[.42,0,-.30,.38,.10],[.98,0,-.22,.32,.12],[1.41,0,-.13,.31,.14],[1.50,0,-.04,.22,.12]],.07);
+  for(const side of [-1,1])sphere(cape,metal,side*.235,1.43,.18,.04,.04,.023);
+  const headband=group(head,"Item_hat");
+  add(headband,new T.TorusGeometry(.52,.045,8,36),trim,[0,.46,.055],null,[Math.PI/2,0,0]);
+  sphere(headband,metal,0,.45,.57,.071,.045,.028);
+  const brooch=group(torso,"Item_glasses");
+  sphere(brooch,metal,-.20,1.39,.228,.055,.055,.025);
+  sphere(brooch,mat("BroochStone","#6f9b97"),-.20,1.39,.251,.031,.031,.012);
+  const charm=group(torso,"Item_crown");
+  add(charm,new T.TorusGeometry(.04,.012,7,16),metal,[.17,.99,.225]);
+  add(charm,new T.OctahedronGeometry(1),trim,[.17,.91,.23],[.039,.075,.028]);
   const prop=group(torso,"ScriptureProp",.37,.85,.30);
   const rod=(p,m,x,y,z,r,h)=>ell(p,m,[x,y,z],[r,h,r],null,CYL(12));
   switch(s.prop){

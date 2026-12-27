@@ -1,5 +1,5 @@
-# Heroes: three scripture categories
-Original educational 3D designs, not portraits or historical reconstructions. The previous eight Book of Mormon models retain their identifiers, names and rendering compatibility; the 24 new characters are grouped in Old Testament and New Testament, six women and six men each. Classic cartoon avatars are no longer listed to new users, but their assets and saved identifiers remain valid; existing profiles are never rewritten.
+# Heroes: four hero categories
+Original educational 3D designs, not portraits or historical reconstructions. The previous eight Book of Mormon models retain their identifiers, names and rendering compatibility; the 24 new characters are grouped in Old Testament and New Testament, six women and six men each. Classic cartoon avatars stay in a fourth category with their original free starter and collectible ownership rules; existing profiles are never rewritten.
 
 ## Old Testament
 - **Deborah** — Wisdom and courage; high-bun hair, mentor-robe, palm-leaf. [Judges 4:4–5](https://www.churchofjesuschrist.org/study/scriptures/ot/judg/4?lang=eng)
@@ -41,4 +41,6 @@ Original educational 3D designs, not portraits or historical reconstructions. Th
 
 Research distinguishes scriptural items from artistic choices: grain, royal apparel, cloth, provisions, timbrel, staff, harp, oil horn, colorful coat, fishing nets, purple cloth and clothing are described in the referenced texts. Exact hairstyle, fabric colors, garment construction, facial features and prop shape are artistic choices. Palm leaf for Deborah, ceremonial scepter for Esther (the king held it), Daniel’s tablet, Phoebe’s letter, Barnabas’s satchel and symbolic items are design interpretations, not asserted as actual possessions. No new music, copied art or combat mechanics.
 
-Run character generation and both GLB test scripts, typecheck, production Next build, synthetic migration regression, and browser tests across all three Hero categories. Before frontend release, inspect the shared database and apply the additive migration only after approval.
+Run character generation and both GLB test scripts, typecheck, production Next build, synthetic migration regression, and browser tests across all four Hero categories. Before frontend release, inspect the shared database and apply the additive migration only after approval.
+
+Customizing Scripture heroes: standard face features, signature or four alternate hair silhouettes, fixed signature robe plus optional vest/wrap/cape, outfit colors and three timeless decorative accessories (headband, brooch, belt charm). Signature prop is fixed; local and classroom looks save all fields, legacy six-digit Classic join stores color/item as before. Existing Classic customization remains unchanged.

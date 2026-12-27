@@ -31,10 +31,10 @@ await db.query("insert into desk_docs(id,kind,data) values($1,'quiz',$2)",[quizI
 const code=await rpc("host",{classId,quiz:classroomQuiz});
 await as("");
 for(const [i,hero] of roster.entries()){
- const token=await rpc("join",{code,name:"Fixture "+i,student:students[i].id,pin:"123456",look:{characterId:hero.id,color:"orange",item:"none"}});
+ const token=await rpc("join",{code,name:"Fixture "+i,student:students[i].id,pin:"123456",look:{characterId:hero.id,color:"purple",item:"glasses",hair:"buns",outfit:"scarf",face:"111111"}});
  assert.equal(typeof token,"string");
  const state=await rpc("state",{code,token});
- assert.ok(state.board.some(p=>p.look.characterId===hero.id));
+ assert.ok(state.board.some(p=>p.look.characterId===hero.id&&p.look.color==="purple"&&p.look.hair==="buns"&&p.look.outfit==="scarf"&&p.look.item==="glasses"&&p.look.face==="111111"));
 }
 console.log("PASS migration rollback; 32 scripture IDs + legacy Fox accepted in Classic; all 32 free in classroom; invalid ID rejected");
 await db.close();

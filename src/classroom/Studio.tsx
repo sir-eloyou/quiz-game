@@ -7,9 +7,13 @@ import { faceCode, features, presets } from "@/lib/faces";
 import { HeroModel } from "@/components/CharacterPicker";
 import { CharacterPicture } from "@/components/CharacterPicture";
 import {
-  scriptureHeroes,
+  heroesForCategory,
+  characterCategory,
   CHARACTER_COLORS,
   CHARACTER_ITEMS,
+  scriptureItems,
+  scriptureHairLabels,
+  scriptureOutfitLabels,
   DEFAULT_LOOK,
   characterName,
   freeHeroes,
@@ -47,8 +51,8 @@ export function Studio({
     [pending, busy] = useState(false),
     [error, warn] = useState("");
   const [stored, remember] = useState("");
-  const [category,setCategory]=useState<HeroCategory>(scriptureHero(initial.characterId)?.category??"Old Testament");
-  useEffect(()=>{const next=scriptureHero(look.characterId);if(next)setCategory(next.category)},[look.characterId]);
+  const [category,setCategory]=useState<HeroCategory>(characterCategory(initial.characterId));
+  useEffect(()=>{setCategory(characterCategory(look.characterId))},[look.characterId]);
 
   const code = faceCode(look.characterId, look.face);
   useEffect(() => {
@@ -97,8 +101,7 @@ export function Studio({
         </div>
         <h2>{name}</h2>
         <p>Tap for a random move</p>
-        {scripture && <div><strong>{scripture.trait}</strong><p>Original artistic interpretation · <a href={scripture.source} target="_blank" rel="noreferrer">{scripture.reference}</a></p></div>}
-        {!scripture && <p>Your previously saved hero remains compatible. Choose from the three new categories to switch.</p>}
+        {scripture && <div><strong>{scripture.trait}</strong><p>Original artistic interpretation · <a href={scripture.source} target="_blank" rel="noreferrer">{scripture.reference}</a></p><p>Signature prop stays with this hero.</p><button onClick={()=>set({...look,color:scripture.defaultColor,item:"none",hair:undefined,outfit:undefined,face:undefined})}>Reset signature look</button></div>}
         {!profile && !save && (
           <button
             className="primary"
@@ -129,7 +132,7 @@ export function Studio({
       </div>
       <div className="stack">
         <div className="studio-tabs">
-          {(scripture ? ["Heroes"] : ["Heroes", "Face", "Hair", "Outfit", "Gear"]).map((t) => (
+          {["Heroes", "Face", "Hair", "Outfit", "Gear"].map((t) => (
             <button key={t} aria-pressed={t === tab} onClick={() => select(t)}>
               {t}
             </button>
@@ -141,7 +144,7 @@ export function Studio({
           <HeroCategoryTabs category={category} onChange={setCategory} />
           <div className="stack">
           <div className="studio-grid">
-            {scriptureHeroes.filter(c=>scriptureHero(c.id)?.category===category).map((c) => (
+            {heroesForCategory(category).map((c) => (
               <button
                 key={c.id}
                 aria-pressed={look.characterId === c.id}
@@ -157,7 +160,7 @@ export function Studio({
               >
                 <CharacterPicture characterId={c.id} className="w-11 h-11" />
                 {c.name}
-                <small>{scriptureHero(c.id)?.trait}</small>
+                {scriptureHero(c.id) && <small>{scriptureHero(c.id)?.trait}</small>}
                 {!owned(c.id) && <small className="gold">● {heroCost}</small>}
               </button>
             ))}
@@ -226,17 +229,17 @@ export function Studio({
           <>
             <div className="studio-options">
               {tab === "Hair"
-                ? hairstyles.map((hair) => (
+                ? <>{scripture && <button aria-pressed={!look.hair} onClick={()=>set({...look,hair:undefined})}>Signature hair</button>}{hairstyles.map((hair) => (
                     <button
                       key={hair}
-                      aria-pressed={(look.hair ?? "short") === hair}
+                      aria-pressed={scripture ? look.hair === hair : (look.hair ?? "short") === hair}
                       onClick={() => set({ ...look, hair })}
                     >
-                      {hair}
+                      {scripture ? scriptureHairLabels[hair] : hair}
                     </button>
-                  ))
+                  ))}</>
                 : tab === "Gear"
-                  ? CHARACTER_ITEMS.map(({ id: item, label }) => (
+                  ? (scripture ? scriptureItems : CHARACTER_ITEMS).map(({ id: item, label }) => (
                       <button
                         key={item}
                         aria-pressed={look.item === item}
@@ -251,7 +254,7 @@ export function Studio({
                         aria-pressed={(look.outfit ?? "hoodie") === outfit}
                         onClick={() => set({ ...look, outfit })}
                       >
-                        {outfit === "hoodie" ? "Tunic" : outfit}
+                        {scripture ? scriptureOutfitLabels[outfit] : outfit === "hoodie" ? "Tunic" : outfit}
                       </button>
                     ))}
             </div>

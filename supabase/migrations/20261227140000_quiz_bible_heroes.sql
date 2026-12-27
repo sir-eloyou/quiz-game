@@ -6,7 +6,7 @@ do $guard$
 declare
   definition text := pg_get_constraintdef((select oid from pg_constraint where conrelid='public.players'::regclass and conname='players_character_id_check'));
 begin
-  if definition is null or definition not like '%scripture-nephi%' or definition not like '%scripture-moroni%' or definition like '%ot-deborah%' then
+  if definition is distinct from $expected$CHECK ((character_id = ANY (ARRAY['fox'::text, 'panda'::text, 'dino'::text, 'robot'::text, 'cat'::text, 'penguin'::text, 'frog'::text, 'astronaut'::text, 'scripture-nephi'::text, 'scripture-lehi'::text, 'scripture-sariah'::text, 'scripture-king-benjamin'::text, 'scripture-ammon'::text, 'scripture-helaman'::text, 'scripture-captain-moroni'::text, 'scripture-moroni'::text])))$expected$ then
     raise exception 'Unexpected existing classic avatar constraint';
   end if;
 end $guard$;

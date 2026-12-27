@@ -8,7 +8,7 @@ try {
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(origin+'/heroes');
  await page.getByRole('heading',{name:'Heroes',exact:true,level:1}).waitFor();
- for(const category of HERO_CATEGORIES){
+ for(const category of HERO_CATEGORIES.filter(c=>c!=="Classic")){
   await page.getByRole('button',{name:category,exact:true}).click();
   const collection=roster.filter(h=>h.category===category);
   assert.equal(await page.locator('.studio-grid button').count(),collection.length);
@@ -16,7 +16,7 @@ try {
    const tile=page.locator('.studio-grid button').filter({has:page.getByRole('img',{name:hero.name,exact:true})});
    await tile.click();
    await page.getByRole('heading',{name:hero.name,exact:true}).waitFor();
-   const response=await page.request.get(origin+'/characters/'+hero.id+'.glb?v=8');
+   const response=await page.request.get(origin+'/characters/'+hero.id+'.glb?v=9');
    assert.equal(response.status(),200);
    assert.equal((await response.body()).subarray(0,4).toString(),'glTF');
    assert.ok(await page.getByRole('button',{name:'Random move with '+hero.name,exact:true}).isVisible());
@@ -26,10 +26,33 @@ try {
   await page.screenshot({path:'hero-'+category.replaceAll(' ','-')+'.png',fullPage:true});
  }
  // Preserve an existing saved BoM identity; select a new NT hero and confirm save/reload.
+ await page.getByRole('button',{name:'Classic',exact:true}).click();
+ assert.equal(await page.locator('.studio-grid button').count(),20);
+ await page.locator('.studio-grid button').filter({has:page.getByRole('img',{name:'Fox',exact:true})}).click();
+ await page.getByRole('heading',{name:'Fox',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Hair',exact:true}).click();
+ await page.getByRole('button',{name:'buns',exact:true}).click();
+ await page.getByRole('button',{name:'Heroes',exact:true}).click();
+ await page.getByRole('button',{name:'Book of Mormon',exact:true}).click();
  await page.locator('.studio-grid button').filter({has:page.getByRole('img',{name:'Nephi',exact:true})}).click();
+ await page.getByRole('button',{name:'Face',exact:true}).click();
+ await page.getByLabel('Face shape',{exact:true}).selectOption('1');
+ await page.getByRole('button',{name:'Hair',exact:true}).click();
+ await page.getByRole('button',{name:'Buns',exact:true}).click();
+ await page.getByRole('button',{name:'Outfit',exact:true}).click();
+ await page.getByRole('button',{name:'Woven wrap',exact:true}).click();
+ await page.getByRole('button',{name:'Purple',exact:true}).click();
+ await page.getByRole('button',{name:'Gear',exact:true}).click();
+ await page.getByRole('button',{name:'Shoulder brooch',exact:true}).click();
  await page.getByRole('button',{name:'Save to home on this device',exact:true}).click();
+ const savedNephi=await page.evaluate(()=>JSON.parse(localStorage.getItem('quiz.studio.look.v1')));
+ assert.equal(savedNephi.hair,'buns');assert.equal(savedNephi.outfit,'scarf');assert.equal(savedNephi.color,'purple');assert.equal(savedNephi.item,'glasses');assert.equal(savedNephi.face[0],'1');
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('quiz.studio.look.v1')).characterId),'scripture-nephi');
  await page.reload();await page.getByRole('heading',{name:'Nephi',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Hair',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Buns',exact:true}).getAttribute('aria-pressed'),'true');
+ await page.getByRole('button',{name:'Gear',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Shoulder brooch',exact:true}).getAttribute('aria-pressed'),'true');
+ await page.getByRole('button',{name:'Heroes',exact:true}).click();
+ console.log('PASS Nephi face/hair/outfit/color/brooch customized and saved/reloaded');
  await page.getByRole('button',{name:'New Testament',exact:true}).click();
  await page.locator('.studio-grid button').filter({has:page.getByRole('img',{name:'Mary Magdalene',exact:true})}).click();
  await page.getByRole('button',{name:'Save to home on this device',exact:true}).click();
@@ -41,7 +64,7 @@ try {
  await page.getByRole('button',{name:'Random move with Deborah',exact:true}).waitFor();
  await page.goto(origin+'/join?hero=nt-peter');
  await page.getByRole('button',{name:'Character Peter',exact:true}).waitFor();
- assert.equal(await page.getByRole('button',{name:'Character Fox',exact:true}).count(),0);
+ await page.getByRole('button',{name:'Classic',exact:true}).click();await page.getByRole('button',{name:'Character Fox',exact:true}).waitFor();
  await page.getByRole('button',{name:'Book of Mormon',exact:true}).click();
  await page.getByRole('button',{name:'Character Nephi',exact:true}).click();
  await page.getByRole('button',{name:'Random move with Nephi',exact:true}).waitFor();
@@ -62,8 +85,8 @@ try {
  await legacy.addInitScript(()=>localStorage.setItem('quiz.studio.look.v1',JSON.stringify({characterId:'fox',color:'orange',item:'none'})));
  await legacy.goto(origin+'/heroes');
  await legacy.getByRole('heading',{name:'Fox',exact:true}).waitFor();
- await legacy.getByText(/previously saved hero remains compatible/).waitFor();
- assert.equal(await legacy.locator('.studio-grid').getByRole('img',{name:'Fox',exact:true}).count(),0);
- console.log('PASS legacy saved Fox resolves, but is not selectable');
+ assert.equal(await legacy.locator('.studio-grid').getByRole('img',{name:'Fox',exact:true}).count(),1);
+ await legacy.goto(origin);await legacy.getByRole('button',{name:'Random move with Fox',exact:true}).waitFor();
+ console.log('PASS saved Classic Fox is restored and Classic remains selectable');
  await page.close();await legacy.close();
 } finally {await browser.close()}

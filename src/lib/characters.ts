@@ -1,5 +1,5 @@
 // Preserve original identifiers and first eight starter heroes.
-import { SCRIPTURE_HEROES } from "./scriptureHeroes";
+import { SCRIPTURE_HEROES, scriptureHero, type HeroCategory } from "./scriptureHeroes";
 
 export const CHARACTER_IDS = [
   "fox",
@@ -107,11 +107,15 @@ export const CHARACTERS: {
   ...SCRIPTURE_HEROES.map(({ id, name, defaultColor }) => ({ id, name, defaultColor })),
 ];
 export const scriptureHeroes = CHARACTERS.filter((hero) => SCRIPTURE_HEROES.some((s) => s.id === hero.id));
-// Keep legacy free IDs for existing profiles and server compatibility; only scripture heroes are selectable.
-export const starters = scriptureHeroes;
-const legacyStarters = CHARACTERS.slice(0, 8);
-export const freeHeroes = [...legacyStarters, ...scriptureHeroes];
+// Preserve the original Classic starter/collectible entitlement rules alongside Scripture heroes.
+export const starters = CHARACTERS.slice(0, 8);
+export const freeHeroes = [...starters, ...scriptureHeroes];
+export function characterCategory(id: CharacterId): HeroCategory { return scriptureHero(id)?.category??"Classic"; }
+export function heroesForCategory(category: HeroCategory, freeOnly=false) { return (freeOnly ? freeHeroes : CHARACTERS).filter(c=>characterCategory(c.id)===category); }
 export const heroCost = 30;
+export const scriptureItems = [{id:"none",label:"None"},{id:"hat",label:"Woven headband"},{id:"glasses",label:"Shoulder brooch"},{id:"crown",label:"Belt charm"}] as const;
+export const scriptureHairLabels={short:"Short",tails:"Braided",buns:"Buns",spikes:"Wavy"} as const;
+export const scriptureOutfitLabels={hoodie:"Signature",armor:"Layered vest",scarf:"Woven wrap",suit:"Travel cape"} as const;
 export const hairstyles = ["short", "tails", "buns", "spikes"] as const;
 export const outfits = ["hoodie", "armor", "scarf", "suit"] as const;
 export type CharacterLook = {
@@ -170,6 +174,6 @@ export function characterDefaultColor(id: CharacterId): CharacterColorId {
 }
 
 export function characterModelUrl(id: CharacterId): string {
-  return `/characters/${id}.glb?v=${scriptureHeroes.some(hero => hero.id === id) ? 8 : 7}`;
+  return `/characters/${id}.glb?v=${scriptureHeroes.some(hero => hero.id === id) ? 9 : 7}`;
 }
 

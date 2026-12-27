@@ -21,6 +21,7 @@ const contour = new THREE.MeshBasicMaterial({
 type Prepared = {
   root: THREE.Group;
   body: THREE.MeshToonMaterial;
+  fabric?: THREE.MeshToonMaterial;
   items: Record<string, THREE.Object3D>;
 };
 
@@ -28,6 +29,7 @@ export function prepare(gltf: { scene: THREE.Group }): Prepared {
   const root = gltf.scene.clone(true);
   const materials = new Map<string, THREE.MeshToonMaterial>();
   let body: THREE.MeshToonMaterial | null = null;
+  let fabric: THREE.MeshToonMaterial | undefined;
   const items: Record<string, THREE.Object3D> = {};
 
   const outlines: [THREE.Mesh, THREE.Mesh][] = [];
@@ -49,9 +51,11 @@ export function prepare(gltf: { scene: THREE.Group }): Prepared {
         name: key,
         color: src.color,
         gradientMap: bands,
+        side: src.side,
       });
       materials.set(key, copy);
       if (key === "Body") body = copy;
+      if (key === "ScriptureFabric") fabric = copy;
     }
     mesh.material = copy;
     if (["Hair", "Jacket", "Body", "Sash", "Accent", "Skin"].includes(key)) {
@@ -69,7 +73,7 @@ export function prepare(gltf: { scene: THREE.Group }): Prepared {
       gradientMap: bands,
     });
   }
-  return { root, body, items };
+  return { root, body, fabric, items };
 }
 
 export function dress(
@@ -95,7 +99,15 @@ export function dress(
 ) {
   const scripture = scriptureHero(characterId);
   if (!scripture) prepared.body.color.set(colorHex(color as CharacterColorId));
-  if (scripture) { face = undefined; rewards = undefined; hair = undefined; outfit = undefined; item = "none"; }
+  if (scripture) {
+    prepared.fabric?.color.set(color===scripture.defaultColor ? scripture.cloth : colorHex(color as CharacterColorId));
+    rewards=undefined;
+    if(!["short","tails","buns","spikes"].includes(hair??"")) hair=undefined;
+    if(!["armor","scarf","suit"].includes(outfit??"")) outfit=undefined;
+    if(!["hat","glasses","crown"].includes(item)) item="none";
+    const signature=prepared.root.getObjectByName("ScriptureHair");
+    if(signature) signature.visible=!hair;
+  }
   const mood =
     clip === "Sad"
       ? "sad"
