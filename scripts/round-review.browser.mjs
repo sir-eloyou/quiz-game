@@ -35,7 +35,7 @@ try{
   const dialog=page.locator(".rank-ceremony[open]");
   if(mode!=="racing"){
    await dialog.waitFor();
-   if(width===1440&&mode!=="boss"){await page.locator(".rank-ceremony[data-stage=moving][open]").waitFor();await page.screenshot({path:`round-review-preview/${mode}-focus-motion-1440.png`});}
+   if(width===1440&&mode!=="boss"){await page.locator(".rank-ceremony[data-stage=moving][open]").waitFor();if(mode==="tug"){assert.ok(await dialog.locator(".pull-side[data-pull=true]").count()>0);assert.ok(await dialog.locator(".pull-side[data-pull=true] > .race-hero").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"confirmed Tug team avatars visibly pull");}await page.screenshot({path:`round-review-preview/${mode}-focus-motion-1440.png`});}
    await dialog.getByRole("button",{name:"Return to results",exact:true}).waitFor();
    assert.equal(await dialog.getByRole("button",{name:/Next question/}).count(),0);
    if(width===1440){await page.waitForTimeout(1000);await page.screenshot({path:`round-review-preview/${mode}-focus-1440.png`});}
@@ -52,7 +52,7 @@ try{
   await page.evaluate(()=>document.fonts.ready);
   await page.screenshot({path:`round-review-preview/${mode}-${width}.png`,fullPage:true});
   if(width===1440){await page.locator(".round-question").scrollIntoViewIfNeeded();await page.waitForTimeout(1500);await page.locator(".rank-standings").scrollIntoViewIfNeeded();await page.waitForTimeout(1800);if(mode==="boss"||mode==="tug"){await page.locator(".arena-pane").scrollIntoViewIfNeeded();await page.waitForTimeout(1000);}}
-  if(mode!=="racing"&&width!==1440){const label=mode==="tug"?"Show Tug of War":mode==="boss"?"Show Boss Battle standings":"Show cinematic leaderboard";await page.getByRole("button",{name:label,exact:true}).click();await dialog.waitFor();await dialog.getByRole("button",{name:"Return to results",exact:true}).click();await dialog.waitFor({state:"hidden"});}
+  if(mode!=="racing"&&width!==1440){const label=mode==="tug"?"Show Tug of War":mode==="boss"?"Show Boss Battle standings":"Show leaderboard focus";await page.getByRole("button",{name:label,exact:true}).click();await dialog.waitFor();await dialog.getByRole("button",{name:"Return to results",exact:true}).click();await dialog.waitFor({state:"hidden"});}
   assert.deepEqual(counts(),{ticks:0,manual:0});await page.getByRole("button",{name:/Next question/}).click();await page.getByRole("button",{name:/Reveal answers/}).waitFor();assert.deepEqual(counts(),{ticks:0,manual:1});
   assert.deepEqual(errors,[]);
   if(width===1440)await page.waitForTimeout(900);
@@ -66,4 +66,52 @@ try{
  await page.screenshot({path:"round-review-preview/auto-hold-1440.png",fullPage:true});
  await page.getByRole("button",{name:/Reveal answers/}).waitFor();assert.deepEqual(counts(),{ticks:1,manual:0},"only one auto next after review hold");await ctx.close();
  console.log("Auto Next post-ceremony reading hold passed");
+
+ // Six consecutive confirmed score changes through a single host view, with fresh gates,
+ // manual Return/Next, explicit replay, Skip, and final Auto Next.
+ const c=await browser.newContext({viewport:{width:1024,height:800},reducedMotion:"no-preference"});
+ await c.addInitScript(()=>localStorage.setItem("quiz-cinematic-ranks","off"));
+ let idx6=0,phase6="open",advances6=0,ticks6=0,reveals6=0;
+ let score6=[300,200,100,0],old6=score6.slice();
+ const players6=board.map((p,i)=>({...p,team:null,score:score6[i],previous:score6[i]}));
+ const rankNames=(values)=>players6.map((p,i)=>({name:p.name,score:values[i]})).sort((a,b)=>b.score-a.score).map(p=>p.name);
+ await c.route("**/*",async route=>{
+  const req=route.request(),url=req.url();
+  if(url.startsWith(mock)&&url.includes("/rest/v1/rpc/classroom")){
+   const headers={"Access-Control-Allow-Origin":base,"Access-Control-Allow-Headers":"*","Access-Control-Allow-Methods":"POST, OPTIONS"};
+   if(req.method()==="OPTIONS"){await route.fulfill({status:204,headers});return;}
+   const {op,args}=req.postDataJSON();let data=true;
+   if(op==="state")data={host:true,mine:null,phase:phase6,idx:idx6,title:"Six-round rank regression",total:7,left:30000,q:question,board:players6.map((p,i)=>({...p,score:score6[i],previous:old6[i],answered:true,last:phase6==="reveal"?{value:["a"],points:score6[i]-old6[i],ms:100,correct:score6[i]>old6[i],streak:1}:undefined})),paused:false,countdown:0,autoNext:idx6===5,autoDelay:5,autoReady:idx6===5&&phase6==="reveal",autoWait:0,gradedTotal:7};
+   if(op==="advance"||op==="auto_tick"){
+    assert.equal(args.phase,phase6);assert.equal(args.idx,idx6);
+    if(phase6==="open"){assert.equal(op,"advance");old6=score6.slice();score6[score6.indexOf(Math.min(...score6))]+=1000;phase6="reveal";reveals6++;}
+    else{assert.equal(phase6,"reveal");if(op==="auto_tick")ticks6++;else advances6++;phase6="open";idx6++;old6=score6.slice();}
+   }
+   await route.fulfill({status:200,json:data,headers});return;
+  }
+  if(url.startsWith(base)||url.startsWith("data:")||url.startsWith("blob:"))await route.continue();else await route.abort();
+ });
+ const hp=await c.newPage();hp.setDefaultTimeout(18000);await hp.goto(base+"/room/1000001");
+ const d6=hp.locator(".rank-ceremony[open]");
+ for(let i=0;i<6;i++){
+  await hp.getByRole("button",{name:/Reveal answers/}).click();await hp.locator(".rank-ceremony[data-stage=before][open]").waitFor();
+  assert.deepEqual(await d6.locator(".ceremony-name").allTextContents(),rankNames(old6),"actual previous rank order round "+i);
+  await hp.locator(".rank-ceremony[data-stage=moving][open]").waitFor();
+  assert.deepEqual(await d6.locator(".ceremony-name").allTextContents(),rankNames(score6),"actual changed rank order round "+i);
+  assert.ok(await d6.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"real motion round "+i);
+  if(i%2===0)await d6.getByRole("button",{name:"Skip animation",exact:true}).click();
+  await hp.locator(".rank-ceremony[data-stage=final][open]").waitFor();
+  assert.deepEqual((await d6.locator(".ceremony-score").allTextContents()).map(x=>Number(x.replaceAll(",",""))),score6.slice().sort((a,b)=>b-a),"confirmed totals round "+i);
+  assert.equal(await d6.getByRole("button",{name:/Next question/}).count(),0);
+  if(i<5)await d6.getByRole("button",{name:"Return to results",exact:true}).click();
+  await d6.waitFor({state:"hidden"});await hp.locator(".round-review .round-question").waitFor();
+  if(i===1||i===3){await hp.getByRole("button",{name:"Show leaderboard focus",exact:true}).click();await hp.locator(".rank-ceremony[data-stage=moving][open]").waitFor();assert.ok(await d6.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"replay fresh ranks");await d6.getByRole("button",{name:"Skip animation",exact:true}).click();await d6.getByRole("button",{name:"Return to results",exact:true}).click();await d6.waitFor({state:"hidden"});}
+  assert.deepEqual(await hp.locator(".rank-standings .rank-points").evaluateAll(nodes=>nodes.map(n=>Number(n.firstChild.textContent.replaceAll(",","")))),score6.slice().sort((a,b)=>b-a));
+  assert.equal(advances6,i);assert.equal(ticks6,0);
+  if(i<5)await hp.getByRole("button",{name:/Next question/}).click();
+  else{await hp.waitForTimeout(2600);assert.equal(ticks6,0,"fresh final reading hold");}
+  await hp.getByRole("button",{name:/Reveal answers/}).waitFor();
+ }
+ assert.deepEqual({advances6,ticks6,reveals6},{advances6:5,ticks6:1,reveals6:6});await c.close();
+ console.log("6 consecutive score/rank changes verified, 5 manual, 1 auto, 2 replays, 3 skips");
 }finally{await browser.close()}
