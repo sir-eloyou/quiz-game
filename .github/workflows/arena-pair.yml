@@ -1,0 +1,41 @@
+name: Arena scene and leaderboard paired review
+on:
+  pull_request:
+    paths:
+      - 'src/classroom/Room.tsx'
+      - 'src/classroom/LeaderboardCeremony.tsx'
+      - 'src/classroom/TugSceneFocus.tsx'
+      - 'src/classroom/leaderboard-ceremony.css'
+      - 'scripts/arena-pair.browser.mjs'
+      - '.github/workflows/arena-pair.yml'
+  workflow_dispatch:
+jobs:
+  arena-pair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [375, 689, 768, 1440]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/cq-arena-pair.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          ARENA_WIDTH=${{ matrix.width }} node scripts/arena-pair.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arena-pair-${{ matrix.width }}
+          path: arena-pair-evidence/
