@@ -30,6 +30,14 @@ for(const width of [375,1440]){
   await page.screenshot({path:`auto-next-preview/${width}-manual-default.png`,fullPage:true});
   await page.getByRole("button",{name:"Off · Enable auto next"}).click();
   await page.getByRole("button",{name:"On · Switch to manual"}).waitFor();
+  const settings=page.locator(".auto-next-settings");await settings.locator(".auto-next-field select").waitFor();
+  const geometry=await settings.evaluate(el=>{const box=node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,b:r.bottom}};const fields=[...el.querySelectorAll(".auto-next-field")];return fields.map(f=>({label:box(f.firstElementChild),control:box(f.lastElementChild)}));});
+  assert.equal(geometry.length,2);assert.ok(geometry.every(f=>f.label.b<f.control.y),"each label above its own control");
+  assert.ok(Math.abs(geometry[0].control.h-geometry[1].control.h)<1,"equal control heights");
+  if(width===1440){assert.ok(Math.abs(geometry[0].control.y-geometry[1].control.y)<1,"desktop control baselines match");assert.ok(Math.abs(geometry[0].label.y-geometry[1].label.y)<1,"desktop labels align");assert.ok(geometry[1].control.x>geometry[0].control.x+geometry[0].control.w);}
+  else{assert.ok(Math.abs(geometry[0].control.x-geometry[1].control.x)<1);assert.ok(geometry[1].label.y>geometry[0].control.b,"mobile fields are stacked with spacing");}
+  await settings.screenshot({path:`auto-next-preview/${width}-aligned-controls.png`});
+  console.log("Auto Next aligned controls",width,JSON.stringify(geometry));
   await page.getByLabel("Results display").selectOption("12");
   await page.waitForFunction(()=>[...document.querySelectorAll("select")].some(s=>s.value==="12"));
   await page.getByRole("button",{name:"Automatic round focus on"}).click();await page.getByRole("button",{name:"Start game"}).click();
