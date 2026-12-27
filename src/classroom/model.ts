@@ -85,6 +85,7 @@ export type Game = {
   roster: Group;
   players: Player[];
   archived: boolean;
+  guest_room?: boolean;
 };
 export type Row = Omit<Player, "answers" | "student"> & {
   hits?: number;
@@ -94,6 +95,7 @@ export type Row = Omit<Player, "answers" | "student"> & {
 };
 export type State = {
   arena?: "boss" | "tug" | null;
+  guest?: boolean;
   gradedTotal?: number;
   racing?: boolean;
   powers?: Partial<Record<Power, number>>;
