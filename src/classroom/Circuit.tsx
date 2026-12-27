@@ -1,6 +1,7 @@
 "use client";
-import { useState, type CSSProperties } from "react";
-import { RaceHero } from "@/components/RaceHero";
+import { useState } from "react";
+import { RaceCameraControls,RaceRoad,useRaceCameraView,useRaceMotion } from "./RaceCameraTrack";
+import {scorePosition} from "@/lib/race-camera";
 import type { Power, State, Row } from "./model";
 import "./circuit.css";
 
@@ -59,110 +60,38 @@ export function PowerBar({
     </div>
   );
 }
+// Remembers the selected racer between the open/reveal presentation mounts in this tab.
+let lastFocus:string|null=null;
 export function Circuit({ s, list }: { s: State; list: Row[] }) {
-  const mine = list.findIndex((p) => p.id === s.mine);
-  const [page, change] = useState(Math.max(0, Math.floor(mine / 5)));
-  const live = s.phase === "open";
-  const final = s.idx === s.total - 1;
-  const old = [...s.board].sort((a, b) => b.previous - a.previous);
-  const max = Math.max(1, s.distance || s.total * 1000);
-  // A fixed scale between laps keeps runners moving forward. On the
-  // final reveal normalize that same scale to put the leader at the flag.
-  const progress = (n: number) => Math.min(0.94, (n / (0.5 * max + n)) * 1.22);
-  const peak = Math.max(1, list[0]?.score || 0);
-  const start = page * 5;
-  const pages = Math.ceil(list.length / 5);
-  const mover = list.reduce(
-    (best, p, i) => Math.max(best, old.indexOf(p) - i),
-    0,
-  );
-  return (
-    <section className="circuit" aria-label="Race track">
-      <header>
-        <div>
-          <small>QUIZ GRAND PRIX</small>
-          <h2>{live ? "Live grid" : final ? "Finish line" : "Race track"}</h2>
-        </div>
-        <b>{final ? "Final lap" : "Lap " + (s.idx + 1) + " / " + s.total}</b>
-      </header>
-      {list.slice(start, start + 5).map((p, lane) => {
-        const rank = start + lane;
-        const gain = old.indexOf(p) - rank;
-        const from = progress(p.previous);
-        const to = live
-          ? from
-          : final
-            ? progress(p.score) / progress(peak)
-            : progress(p.score);
-        const run = live ? p.answered && !s.paused : to > from;
-        return (
-          <div
-            className={"lane" + (p.id === s.mine ? " my-lane" : "")}
-            key={p.id}
-          >
-            <div className="driver">
-              <b>#{rank + 1}</b>
-              <strong>{p.name}</strong>
-              {live && p.answered && <em>✓ In</em>}
-              {gain > 0 && <em>↑ {gain}</em>}
-              {p.last?.power && (
-                <span>
-                  {powers.find(([key]) => key === p.last?.power)?.[2]}
-                </span>
-              )}
-              <b>{p.score.toLocaleString()}</b>
-            </div>
-            <div className="road">
-              <div
-                className="course"
-                style={
-                  {
-                    "--from": 100 * from + "%",
-                    "--to": 100 * to + "%",
-                  } as CSSProperties
-                }
-              >
-                <i />
-                <div className="runner">
-                  <RaceHero
-                    size={64}
-                    rank={rank}
-                    look={p.look}
-                    celebrate={run ? "Run" : "Idle"}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })}
-      <footer>
-        {pages > 1 && (
-          <button
-            disabled={!page}
-            onClick={() => change(page - 1)}
-            aria-label="Previous racers"
-          >
-            ‹
-          </button>
-        )}
-        <span>
-          {pages > 1
-            ? `Ranks ${start + 1}–${Math.min(start + 5, list.length)} of ${list.length}`
-            : mover > 0
-              ? "Biggest climb ↑ " + mover
-              : "Ranked by game points"}
-        </span>
-        {pages > 1 && (
-          <button
-            disabled={page >= pages - 1}
-            onClick={() => change(page + 1)}
-            aria-label="Next racers"
-          >
-            ›
-          </button>
-        )}
-      </footer>
-    </section>
-  );
+ const [selected,select]=useState<string|null>(lastFocus);
+ const [view,changeView]=useRaceCameraView();
+ const live=s.phase==="open",final=s.idx===s.total-1;
+ const {ready,moving}=useRaceMotion(String(s.idx)+":"+s.phase);
+ const old=[...s.board].sort((a,b)=>b.previous-a.previous);
+ const former=new Map(old.map((p,i)=>[p.id,i]));
+ const max=Math.max(1,s.distance||s.total*1000),peak=Math.max(1,list[0]?.score||0);
+ function from(p:Row){return scorePosition(p.previous,max)}
+ function to(p:Row){return live?from(p):final?scorePosition(p.score,max)/scorePosition(peak,max):scorePosition(p.score,max)}
+ function position(p:Row){return ready?to(p):from(p)}
+ const focused=list.find(p=>p.id===selected)??list.find(p=>p.id===s.mine)??list[0];
+ const focusRank=Math.max(0,list.findIndex(p=>p.id===focused?.id)),page=Math.floor(focusRank/5),start=page*5,pages=Math.ceil(list.length/5);
+ const focusPosition=focused?position(focused):0,leaderPosition=list[0]?position(list[0]):0;
+ const mover=list.reduce((best,p,i)=>Math.max(best,(former.get(p.id)??i)-i),0);
+ function follow(id:string){select(id);lastFocus=id}
+ function changePage(next:number){const first=list[next*5];if(first)follow(first.id)}
+ return <section className="circuit" aria-label="Race track">
+   <header><div><small>QUIZ GRAND PRIX</small><h2>{live?"Live grid":final?"Finish line":"Race track"}</h2></div><b>{final?"Final lap":"Lap "+(s.idx+1)+" / "+s.total}</b></header>
+   <RaceCameraControls view={view} change={changeView} focusName={focused?.name??"leader"} focusPosition={focusPosition} leaderPosition={leaderPosition}>
+    <label className="race-focus">Follow racer<select aria-label="Follow racer" value={focused?.id??""} onChange={e=>follow(e.target.value)}>{list.map((p,i)=><option key={p.id} value={p.id}>#{i+1} · {p.name}{p.id===s.mine?" (you)":""}</option>)}</select></label>
+   </RaceCameraControls>
+   {list.slice(start,start+5).map((p,lane)=>{
+      const rank=start+lane,gain=(former.get(p.id)??rank)-rank;
+      const run=!live&&moving&&to(p)>from(p)&&!s.paused;
+      return <div className={"lane"+(p.id===s.mine?" my-lane":"")} key={p.id} data-racer={p.id} data-rank={rank+1}>
+        <div className="driver"><b>#{rank+1}</b><strong>{p.name}</strong>{live&&p.answered&&<em>✓ In</em>}{gain>0&&<em>↑ {gain}</em>}{p.last?.power&&<span>{powers.find(([key])=>key===p.last?.power)?.[2]}</span>}<b>{p.score.toLocaleString()}</b></div>
+        <RaceRoad name={p.name} look={p.look} rank={rank} position={position(p)} focusPosition={focusPosition} view={view} run={run}/>
+      </div>
+   })}
+   <footer>{pages>1&&<button disabled={!page} onClick={()=>changePage(page-1)} aria-label="Previous racers">‹</button>}<span>{pages>1?`Ranks ${start+1}–${Math.min(start+5,list.length)} of ${list.length}`:mover>0?"Biggest climb ↑ "+mover:"Ranked by game points"}</span>{pages>1&&<button disabled={page>=pages-1} onClick={()=>changePage(page+1)} aria-label="Next racers">›</button>}</footer>
+ </section>;
 }
