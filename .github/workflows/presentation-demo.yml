@@ -1,0 +1,80 @@
+name: Codex presentation styles integrated demo
+on:
+  pull_request:
+    paths:
+      - 'src/classroom/Room.tsx'
+      - 'src/classroom/Show.tsx'
+      - 'src/classroom/demo.ts'
+      - 'src/classroom/show.css'
+      - 'src/app/demos/**'
+      - 'src/lib/classAwards.ts'
+      - 'scripts/presentation-demo.browser.mjs'
+      - 'scripts/class-awards.test.mjs'
+      - 'scripts/classroom-test.mjs'
+      - 'supabase/migrations/20261228110000_quiz_show.sql'
+      - '.github/workflows/presentation-demo.yml'
+  workflow_dispatch:
+jobs:
+  local-classroom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-audit --no-fund
+      - run: node --test scripts/class-awards.test.mjs
+      - run: npm run test:classroom
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        presentation: [quick, show, learn]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/quiz-presentation.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          QUIZ_PRESENTATION=${{ matrix.presentation }} node scripts/presentation-demo.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: presentation-${{ matrix.presentation }}
+          path: presentation-audit/
+  race-and-audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-audit --no-fund
+      - run: node --test scripts/race-presentation.test.mjs
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/quiz-race-audio.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          RACE_VIDEO_DIR=race-audio-evidence node scripts/race-presentation.browser.mjs
+          node scripts/quiz-audio.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: race-and-audio-review
+          path: race-audio-evidence/

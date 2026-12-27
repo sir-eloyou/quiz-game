@@ -5,7 +5,7 @@ import { useQuizSounds } from "@/lib/sounds";
 import { SoundToggle } from "./SoundToggle";
 import { AnswerShape } from "./AnswerShape";
 import { RaceHero } from "./RaceHero";
-import {RaceCameraControls,RaceRoad,useRaceCameraView,useRaceMotion} from "@/classroom/RaceCameraTrack";
+import {RaceCameraControls,RaceRoad,useRaceCameraView,useRaceMotion,revealRaceRoad,raceRoadVisible} from "@/classroom/RaceCameraTrack";
 import type { CharacterLook } from "@/lib/characters";
 import { Monster } from "@/classroom/ArenaStage";
 import "@/classroom/circuit.css";
@@ -42,11 +42,13 @@ function LocalRaceTrack({game,total,look,onComplete,active}:{game:LocalGame;tota
  const track=useRef<HTMLElement>(null);
  useEffect(()=>{if(game.phase==="reveal")track.current?.scrollIntoView({block:"start",behavior:"instant"})},[game.phase,game.turn]);
  const [view,change]=useRaceCameraView();
- const {ready,moving}=useRaceMotion(String(game.turn)+":"+game.phase,game.phase==="reveal"?onComplete:undefined,active);
+
  const hits=game.stats[0].hits,correct=game.phase==="reveal"&&game.submissions.at(-1)?.correct===true;
+ const {ready,moving,phase}=useRaceMotion(String(game.turn)+":"+game.phase,game.phase==="reveal"?onComplete:undefined,active,()=>raceRoadVisible(track.current),correct);
+ useEffect(()=>{if(active)revealRaceRoad(track.current)},[active,game.turn]);
  const from=(correct?Math.max(0,hits-1):hits)/Math.max(1,total),to=hits/Math.max(1,total);
  const position=ready?to:from,finish=game.turn===total-1&&game.phase!=="question",reached=finish&&hits===total;
- return <section ref={track} className="rounded-2xl bg-stage-800/70 border border-white/15 p-4" data-moving={moving} aria-label="Hero race">
+ return <section ref={track} className="rounded-2xl bg-stage-800/70 border border-white/15 p-4" data-moving={moving} data-playback-state={phase} aria-label="Hero race">
   <div className="flex items-center justify-between gap-3"><b>Hero race</b><span>{hits}/{total} checkpoints</span></div>
   {finish&&<div className="race-finish-banner"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor"><path d="M4 3h2v18H4zM7 4h14v11H7z"/><path fill="#25364d" d="M7 4h3.5v3.5H7zM14 4h3.5v3.5H14zM10.5 7.5H14V11h-3.5zM17.5 7.5H21V11h-3.5zM7 11h3.5v4H7zM14 11h3.5v4H14z"/></svg><div><strong>{reached&&ready&&!moving?"Finish reached":"Final lap"}</strong><small>{reached?"All checkpoints completed.":"Complete every checkpoint to cross the flag."}</small></div></div>}
   <RaceCameraControls view={view} change={change} focusName="your hero" focusPosition={position} leaderPosition={position}/>

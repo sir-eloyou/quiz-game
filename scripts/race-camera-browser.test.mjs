@@ -99,6 +99,7 @@ try{
  await page.screenshot({path:`${out}/${label}-classroom-1280.png`,fullPage:false});
  // Traverse all five real rehearsal laps; the final normalized score state drives the finish.
  for(let round=1;round<5;round++){
+  if(!baseline)await page.getByRole("button",{name:"Return to results",exact:true}).click();
   await page.getByRole("button",{name:/Next question/}).click();
   await page.getByRole("heading",{name:"Live grid",exact:true}).waitFor({timeout:20000});
   await page.waitForFunction(()=>[...document.querySelectorAll(".driver em")].filter(e=>e.textContent.includes("In")).length>=3,null,{timeout:16000});

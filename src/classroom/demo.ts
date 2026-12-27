@@ -72,8 +72,13 @@ function demoMode() {
     ? mode
     : "classic";
 }
+function demoPresentation(): State["presentation"] {
+  const value = new URLSearchParams(location.search).get("presentation");
+  return value === "quick" || value === "show" || value === "learn" ? value : undefined;
+}
 function demoKey() {
-  return "quiz.demo.v1:" + demoMode();
+  const presentation=demoPresentation();
+  return "quiz.demo.v1:" + demoMode() + (presentation ? ":" + presentation : "");
 }
 type Event = { op: string; at: number };
 export class Rehearsal {
@@ -135,13 +140,16 @@ export class Rehearsal {
   private static fresh() {
     writeSession(demoKey(), null);
     const mode = demoMode();
-    return new Rehearsal(
+    const engine = new Rehearsal(
       30,
       0,
       mode === "racing",
       undefined,
       mode === "boss" || mode === "tug" ? mode : null,
     );
+    const presentation=demoPresentation();
+    if(presentation) engine.play(presentation);
+    return engine;
   }
   play(op: string, at = Date.now()) {
     const { phase } = this.state;
@@ -203,7 +211,8 @@ export class Rehearsal {
       };
     });
     this.state = {
-      presentation:"show",
+      // Existing mode-only demos keep their approved presentation and storage.
+      // Explicit style links start with a separate recorded presentation event.
       gradedRounds:[],
       host: true,
       arena,

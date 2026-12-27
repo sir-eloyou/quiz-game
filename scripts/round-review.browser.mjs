@@ -40,7 +40,7 @@ try{
    assert.equal(await dialog.getByRole("button",{name:/Next question/}).count(),0);
    if(width===1440){await page.waitForTimeout(1000);await page.screenshot({path:`round-review-preview/${mode}-focus-1440.png`});}
    await dialog.getByRole("button",{name:"Return to results",exact:true}).click();await dialog.waitFor({state:"hidden"});
-  }else assert.equal(await dialog.count(),0,"Racing uses its actual circuit, not a rank overlay");
+  }else {assert.equal(await dialog.count(),0,"Racing uses its actual circuit, not a rank overlay");await page.getByRole("button",{name:"Return to results",exact:true}).click();}
   await page.locator(".round-review .round-question").waitFor();
   await page.getByRole("heading",{name:"Leaderboard",exact:true}).waitFor();
   const fit=await page.evaluate(()=>{const q=document.querySelector(".round-question").getBoundingClientRect(),r=document.querySelector(".rank-standings").getBoundingClientRect();return {horizontal:document.documentElement.scrollWidth<=innerWidth+1,stacked:r.top>=q.bottom-1,centered:Math.abs(r.left-q.left)<2&&Math.abs(r.width-q.width)<2}});
@@ -105,6 +105,7 @@ try{
     await hp.locator(".race-focus-pending .race-reveal-track").waitFor();
     assert.equal(await d6.count(),0);assert.equal(await hp.locator(".stage-tools .primary").isDisabled(),true);
     await hp.evaluate(()=>window.__raceReviewNode=document.querySelector(".race-reveal-track .circuit"));
+    if(i<5)await hp.getByRole("button",{name:"Return to results",exact:true}).click();
     await hp.locator(".round-review .round-question").waitFor();
     assert.equal(await hp.evaluate(()=>window.__raceReviewNode===document.querySelector(".race-reveal-track .circuit")),true,"actual track survives layout transition without replay");
    }else if(mode==="boss"){
