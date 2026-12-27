@@ -30,6 +30,7 @@ import {nextRoundReview,reviewWait,type RoundReviewGate} from "@/lib/roundReview
 import "./round-review.css";
 import {RankRows} from "./RankRows";
 import {TugSceneFocus} from "./TugSceneFocus";
+import {HostAutoNextNav} from "./HostAutoNextNav";
 function rank(board: Row[], key: "score" | "previous") {
   return [...board].sort((a, b) => b[key] - a[key]);
 }
@@ -91,21 +92,45 @@ export default function Room({
 }) {
   const simulation = useRef<Rehearsal | null>(null);
   const [wide, project] = useState(false);
+  const [projectorFallback,setProjectorFallback]=useState(false);
+  const [fullscreenNote,setFullscreenNote]=useState("");
+  const fullscreenPending=useRef(false);
   const [queued, queue] = useState(false);
   useEffect(() => {
-    const sync = () => project(!!document.fullscreenElement);
+    const sync = () => {
+      const active=!!document.fullscreenElement;
+      project(active);
+      if(active){setProjectorFallback(false);setFullscreenNote("")}
+    };
+    sync();
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
   }, []);
-  async function fullscreen() {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else if (document.fullscreenEnabled)
-        await document.documentElement.requestFullscreen();
-      else project(!wide);
-    } catch {
-      project(!wide);
+  function requestHostFullscreen(){
+    if(document.fullscreenElement||fullscreenPending.current)return;
+    const fallback=()=>{
+      setProjectorFallback(true);
+      setFullscreenNote("Browser fullscreen unavailable. Game continues in projector layout.");
+    };
+    if(!document.fullscreenEnabled||typeof document.documentElement.requestFullscreen!=="function"){
+      fallback();return;
     }
+    fullscreenPending.current=true;
+    try{
+      // Invoke synchronously inside the host's Start/Fullscreen click; waiting
+      // for network acknowledgement would lose the browser's user activation.
+      Promise.resolve(document.documentElement.requestFullscreen()).then(()=>{
+        if(document.fullscreenElement){project(true);setProjectorFallback(false);setFullscreenNote("")}
+        else fallback();
+      },fallback).finally(()=>{fullscreenPending.current=false});
+    }catch{fullscreenPending.current=false;fallback()}
+  }
+  function fullscreen(){
+    if(document.fullscreenElement){
+      try{Promise.resolve(document.exitFullscreen()).catch(()=>setFullscreenNote("Could not exit browser fullscreen. Press Escape or use your browser controls."))}
+      catch{setFullscreenNote("Could not exit browser fullscreen. Press Escape or use your browser controls.")}
+    }else if(projectorFallback){setProjectorFallback(false);setFullscreenNote("")}
+    else requestHostFullscreen();
   }
   const [left, remaining] = useState(0);
   const [s, set] = useState<State>(),
@@ -429,7 +454,7 @@ export default function Room({
   for (const p of list)
     for (const v of p.last?.value || [])
       counts.set(v, (counts.get(v) || 0) + 1);
-  const stageTools=s.host && !done && !s.countdown && (
+  const stageTools=s.host && !student && !done && !s.countdown && (
         <div className="line stage-tools">
           {open && (
             <>
@@ -449,7 +474,11 @@ export default function Room({
             disabled={
               pending || !list.length || s.paused || (lobby && needsPlayers) || racePending || holdAdvance(gate.current,stateCeremonyKey(s))
             }
-            onClick={() => act()}
+            onClick={() => {
+              // Rehearsals remain lightweight and can still use manual fullscreen.
+              if(lobby&&s.host&&!student&&!demo)requestHostFullscreen();
+              void act();
+            }}
           >
             {lobby
               ? "Start game"
@@ -479,7 +508,7 @@ export default function Room({
     <main
       className={
         "desk stack show-room" +
-        (wide ? " projector" : "") +
+        (wide||projectorFallback ? " projector" : "") +
         (racePending?" race-focus-pending":"")+
         (reviewRound?" round-review":"")+
         (!reviewRound&&s.host && !lobby && (!open || (s.racing && !s.countdown))
@@ -498,10 +527,15 @@ export default function Room({
         {teamCount > 0 && (
           <b>{mine ? <TeamLabel team={mine.team} /> : teamCount + " teams"}</b>
         )}
+        {s.host&&!student&&!demo&&!done&&typeof s.autoNext==="boolean"&&(
+          <HostAutoNextNav enabled={s.autoNext} delay={s.autoDelay??8} disabled={pending||!online}
+            onChange={seconds=>void act(undefined,"auto_settings",seconds)}
+            status={!s.autoNext?"Manual host controls remain the default.":s.paused?"Auto Next paused with the timer.":lobby?"Start game manually. Auto Next works once questions begin.":s.countdown?"Waiting for countdown.":open?"Reveal after all joined players answer or time expires.":"Results reading time: "+(Number.isFinite(waitForReview)?Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"after leaderboard presentation")+". You can switch to manual or advance now."}/>
+        )}
         {s.host&&!student&&!done&&!s.racing&&<button type="button" aria-pressed={cinematic} onClick={toggleCinematic}>Automatic round focus {cinematic?"on":"off"}</button>}
-        {s.host && (
-          <button onClick={fullscreen}>
-            {wide ? "Exit fullscreen" : "Fullscreen"}
+        {s.host && !student && (
+          <button type="button" onClick={fullscreen}>
+            {wide ? "Exit fullscreen" : projectorFallback ? "Exit projector" : "Fullscreen"}
           </button>
         )}
         <SoundToggle
@@ -520,27 +554,10 @@ export default function Room({
             Restart demo
           </button>
         )}
+        {s.host&&!student&&fullscreenNote&&<span role="status" className="fullscreen-note">{fullscreenNote}</span>}
       </div>
       {!online && <p>Reconnecting…</p>}
       {error && <p role="alert">{error}</p>}
-      {s.host && !student && !demo && !done && typeof s.autoNext === "boolean" && (
-        <div className="sheet stack auto-next-settings" aria-label="Auto Next Questions">
-          <div className="auto-next-fields" data-enabled={s.autoNext}>
-            <div className="auto-next-field">
-              <strong>Auto Next Questions</strong>
-              <button type="button" aria-pressed={s.autoNext} disabled={pending || !online}
-                onClick={() => act(undefined, "auto_settings", s.autoNext ? 0 : (s.autoDelay ?? 8))}>
-                {s.autoNext ? "On · Switch to manual" : "Off · Enable auto next"}
-              </button>
-            </div>
-            {s.autoNext && <label className="auto-next-field"><span>Results display</span><select value={s.autoDelay ?? 8} disabled={pending || !online}
-              onChange={e => act(undefined, "auto_settings", Number(e.target.value))}>
-              {[5,8,12].map(n => <option key={n} value={n}>{n} seconds</option>)}
-            </select></label>}
-          </div>
-          <small>{!s.autoNext ? "Manual host controls remain the default." : s.paused ? "Auto Next paused with the timer." : lobby ? "Start game manually. Auto Next works once questions begin." : s.countdown ? "Waiting for countdown." : open ? "Reveal after all joined players answer or time expires." : "Results reading time: " + (Number.isFinite(waitForReview)?Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"after leaderboard presentation") + ". You can switch to manual or advance now."} Keep this host room open; guests cannot advance.</small>
-        </div>
-      )}
       {reviewRound&&<div className="round-review-banner"><div><small>ROUND {s.idx+1} · REVIEW RESULTS</small><h2>Review before continuing</h2><p>See the question, answer breakdown and updated leaderboard below.</p></div><strong>{s.autoNext?(Number.isFinite(waitForReview)?"Auto Next in "+Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"Auto Next waits for the review"):"Manual · Next when ready"}</strong>{!ceremony&&stateCeremonyKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayCeremony}>{s.arena==="tug"?"Show Tug of War":s.arena==="boss"?"Show Boss Battle standings":"Show leaderboard focus"}</button>}</div>}
       {!reviewRound&&stageTools}
       {!reviewRound&&modeResults}
