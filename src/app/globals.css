@@ -234,24 +234,11 @@ button.race-hero:hover, .desk button.race-hero:not(.hero-model):hover { backgrou
 button.race-hero:focus-visible { outline:2px solid #b7f9ed; outline-offset:2px; border-radius:10px; }
 .race-hero canvas[data-ready] + svg { visibility:hidden }
 
-/* Homepage categories: balanced 2×2 on narrow screens, four equal cells when spacious. */
-.arena .pitch [aria-label="Hero categories"] {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  grid-auto-rows:1fr;
-  gap:8px;
-  width:100%;
-}
-.arena .pitch [aria-label="Hero categories"] > button {
-  min-width:0;
-  min-height:48px;
-  padding:8px 7px;
-  text-align:center;
-  line-height:1.25;
-  white-space:normal;
-  overflow-wrap:normal;
-  word-break:normal;
-}
-@media(min-width:1180px) {
-  .arena .pitch [aria-label="Hero categories"] {grid-template-columns:repeat(4,minmax(0,1fr))}
-}
+/* Homepage only: tap the hero itself; retain room/join/Studio controls. */
+.arena-hero .cycle {width:min(calc(100% - 28px),396px);gap:clamp(8px,2vw,20px);justify-content:center}
+.arena-hero .cycle > div {flex:1; min-width:0;overflow-wrap:anywhere}
+.arena-hero .cycle b {min-width:0;line-height:1.15}
+.arena-hero .cycle small {display:block;line-height:1.25}
+.arena-hero .cycle button {flex:none;min-width:44px;min-height:44px}
+.arena-hero .cycle button:disabled {opacity:.45;cursor:default}
+.arena-hero .hero-model:focus-visible {outline:3px solid #d8faac;outline-offset:-8px;border-radius:24px}
