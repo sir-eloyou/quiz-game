@@ -16,7 +16,7 @@ assert.equal(u.hostname,"127.0.0.1","only loopback PostgreSQL allowed");
 assert.equal(u.pathname,"/capacity_fixture","non-fixture database refused");
 const pool=new Pool({connectionString:dsn,max:24,connectionTimeoutMillis:10000,statement_timeout:60000});
 const teacher=randomUUID(), other=randomUUID(),classId=randomUUID(),quizId=randomUUID();
-const pin="246810",sizes=[10,30,50,100],modes=["classic","racing","boss","tug"], measurements=[],browserMetrics=[],errors=[];
+const pin="246810",sizes=[10,30,50,100],modes=["classic","racing","boss","tug"], measurements=[],browserMetrics=[],browserFailures=[],errors=[];
 let server,browser,unexpected=0,expectedRejects=0;
 await fs.mkdir(out,{recursive:true});
 const quantile=(xs,p)=>Number(xs.slice().sort((a,b)=>a-b)[Math.max(0,Math.ceil(xs.length*p)-1)].toFixed(1));
@@ -114,20 +114,38 @@ async function browserProof(mode,code,title,seat,n){
    const start=performance.now();await page.goto(base+"/room/"+code+(role==="student"?"?student=1":""));
    await page.getByText(title,{exact:true}).first().waitFor({timeout:25000});
    const loadMs=performance.now()-start;
-   if(role==="teacher"){
+   let playersAccessible=0;
+   if(role==="teacher"&&mode==="racing"){
+    // Racing is deliberately five lanes/page, not an unbounded 3D list.
+    // Test every actual page and all unique names; this works both in the
+    // current design and in the pending follow-camera revision.
+    const track=page.getByRole("region",{name:"Race track",exact:true});
+    await track.waitFor({timeout:25000});
+    const names=[];
+    for(let start=0;start<n;start+=5){
+     await track.getByText("Ranks "+(start+1)+"–"+Math.min(start+5,n)+" of "+n,{exact:true}).waitFor();
+     const laneNames=await track.locator(".driver strong").allTextContents();
+     assert.equal(laneNames.length,Math.min(5,n-start));names.push(...laneNames);
+     if(start===0)await page.screenshot({path:out+"/racing-teacher-first-page-100.png",fullPage:false});
+     if(start+5<n)await track.getByRole("button",{name:"Next racers",exact:true}).click();
+    }
+    playersAccessible=new Set(names).size;assert.equal(playersAccessible,n);
+    assert.equal(await track.getByRole("button",{name:"Next racers",exact:true}).isDisabled(),true);
+   }else if(role==="teacher"){
     const everyone=page.getByRole("button",{name:"Everyone",exact:true}).first();
     await everyone.waitFor({timeout:25000});await everyone.click();
     await page.waitForFunction(n=>document.querySelectorAll(".rank-row").length===n,n);
+    playersAccessible=n;
    }
    const initial=Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(x=>[x.name,x.value]));
-   const view=await page.evaluate(async()=>{const begin=performance.now();let frames=0;await new Promise(resolve=>{function tick(now){frames++;if(now-begin>=1500)resolve();else requestAnimationFrame(tick)}requestAnimationFrame(tick)});return {frames,elapsedMs:performance.now()-begin,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth,rankRows:document.querySelectorAll(".rank-row").length}});
+   const view=await page.evaluate(async()=>{const begin=performance.now();let frames=0;await new Promise(resolve=>{function tick(now){frames++;if(now-begin>=1500)resolve();else requestAnimationFrame(tick)}requestAnimationFrame(tick)});return {frames,elapsedMs:performance.now()-begin,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth,rankRows:document.querySelectorAll(".rank-row").length,raceLanes:document.querySelectorAll(".circuit .lane").length}});
    const end=Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(x=>[x.name,x.value]));
    assert(view.scrollWidth<=view.viewport+1,"horizontal overflow "+mode+" "+role);assert.deepEqual(pageErrors,[]);
-   if(role==="teacher")assert.equal(view.rankRows,n);
-   const result={mode,role,players:n,width,loadMs:Number(loadMs.toFixed(1)),rankRows:view.rankRows,approxRafPerSecond:Number((view.frames*1000/view.elapsedMs).toFixed(1)),jsHeapMiB:mbytes(end.JSHeapUsedSize||0),domNodes:end.Nodes,rendererTaskSeconds:Number(((end.TaskDuration||0)-(initial.TaskDuration||0)).toFixed(3)),windowSeconds:Number((view.elapsedMs/1000).toFixed(2)),pageErrors:pageErrors.length};
+   if(role==="teacher"){if(mode==="racing")assert.equal(view.raceLanes,5);else assert.equal(view.rankRows,n);}
+   const result={mode,role,players:n,width,loadMs:Number(loadMs.toFixed(1)),rankRows:view.rankRows,raceLanes:view.raceLanes,playersAccessible,approxRafPerSecond:Number((view.frames*1000/view.elapsedMs).toFixed(1)),jsHeapMiB:mbytes(end.JSHeapUsedSize||0),domNodes:end.Nodes,rendererTaskSeconds:Number(((end.TaskDuration||0)-(initial.TaskDuration||0)).toFixed(3)),windowSeconds:Number((view.elapsedMs/1000).toFixed(2)),pageErrors:pageErrors.length};
    browserMetrics.push(result);console.log("BROWSER "+JSON.stringify(result));
    await page.screenshot({path:out+"/"+mode+"-"+role+"-100.png",fullPage:false});
-  }finally{await context.close()}
+  }catch(e){await page.screenshot({path:out+"/"+mode+"-"+role+"-FAILED.png",fullPage:false}).catch(()=>{});throw e;}finally{await context.close()}
  }
 }
 async function scenario(n,mode){
@@ -166,7 +184,7 @@ async function scenario(n,mode){
    assert(states.every((s,i)=>s.phase==="reveal"&&s.board.length===n&&s.mine===state.board.find(p=>p.name===group[i].name).id));
    if(n===100){
     await call("teacher","auto_settings",{...room,count:0});
-    await browserProof(mode,code,title,seats[0],n);
+    try{await browserProof(mode,code,title,seats[0],n)}catch(e){browserFailures.push({mode,error:e.message});console.error("Browser proof failure: "+mode+" "+e.message)}
     await call("teacher","auto_settings",{...room,count:5});
    }
   }
@@ -196,11 +214,12 @@ try{
  browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
  for(const n of sizes)await scenario(n,"classic");
  for(const mode of modes.slice(1))await scenario(100,mode);
- success=true;
  assert.equal(unexpected,0);
+ assert.deepEqual(browserFailures,[],"all browser mode proofs must pass");
+ success=true;
 }finally{
  const state=await pool.query("select datname,xact_commit,xact_rollback,blks_read,blks_hit,temp_files,temp_bytes,deadlocks from pg_stat_database where datname=current_database()").catch(()=>({rows:[]}));
- const report={success,scope:"Loopback HTTP adapter, actual repository SQL migrations on an isolated PostgreSQL service; synthetic 10/30/50/100 classic and 100 Racing/Boss/Tug. 24 database connections. Not Supabase production or a maximum capacity claim.",setupInfo,unexpectedErrors:unexpected,expectedAuthorizationRejections:expectedRejects,errors,measurements,browserMetrics,postgresStats:state.rows,processMaxRSSMiB:Number((process.resourceUsage().maxRSS/1024).toFixed(1))};
+ const report={success,scope:"Loopback HTTP adapter, actual repository SQL migrations on an isolated PostgreSQL service; synthetic 10/30/50/100 classic and 100 Racing/Boss/Tug. 24 database connections. Not Supabase production or a maximum capacity claim.",setupInfo,unexpectedErrors:unexpected,expectedAuthorizationRejections:expectedRejects,errors,measurements,browserMetrics,browserFailures,postgresStats:state.rows,processMaxRSSMiB:Number((process.resourceUsage().maxRSS/1024).toFixed(1))};
  await fs.writeFile(out+"/capacity-results.json",JSON.stringify(report,null,2));
  if(browser)await browser.close();
  if(server){server.closeAllConnections();await new Promise(r=>server.close(r))}
