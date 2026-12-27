@@ -177,6 +177,14 @@ export default function Room({
     // Return to the confirmed question and leaderboard; never advance from the cinematic dialog.
     refresh.current();
   }
+  function replayCeremony(){
+    if(!s||!s.host||student||s.phase!=="reveal"||manualInFlight.current||autoTickInFlight.current||pending||ceremony)return;
+    const k=stateCeremonyKey(s);if(!k)return;
+    // A deliberate replay of this reveal is a fresh presentation, not a game transition.
+    gate.current={key:k,complete:false};
+    review.current=nextRoundReview(null,stateReviewKey(s),false,performance.now());
+    setCeremony({key:k,board:s.board.slice(),round:s.idx+1});
+  }
   function toggleCinematic(){
     const enabled=!cinematicRef.current;cinematicRef.current=enabled;setCinematic(enabled);
     try{localStorage.setItem("quiz-cinematic-ranks",enabled?"on":"off");}catch{}
@@ -547,7 +555,7 @@ export default function Room({
           <small>{!s.autoNext ? "Manual host controls remain the default." : s.paused ? "Auto Next paused with the timer." : lobby ? "Start game manually. Auto Next works once questions begin." : s.countdown ? "Waiting for countdown." : open ? "Reveal after all joined players answer or time expires." : "Results reading time: " + (Number.isFinite(waitForReview)?Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"after leaderboard presentation") + ". You can switch to manual or advance now."} Keep this host room open; guests cannot advance.</small>
         </div>
       )}
-      {reviewRound&&<div className="round-review-banner"><div><small>ROUND {s.idx+1} · REVIEW RESULTS</small><h2>Review before continuing</h2><p>See the question, answer breakdown and updated leaderboard below.</p></div><strong>{s.autoNext?(Number.isFinite(waitForReview)?"Auto Next in "+Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"Auto Next waits for the review"):"Manual · Next when ready"}</strong></div>}
+      {reviewRound&&<div className="round-review-banner"><div><small>ROUND {s.idx+1} · REVIEW RESULTS</small><h2>Review before continuing</h2><p>See the question, answer breakdown and updated leaderboard below.</p></div><strong>{s.autoNext?(Number.isFinite(waitForReview)?"Auto Next in "+Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"Auto Next waits for the review"):"Manual · Next when ready"}</strong>{!ceremony&&stateCeremonyKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayCeremony}>Show cinematic leaderboard</button>}</div>}
       {!reviewRound&&stageTools}
       {!reviewRound&&modeResults}
       {s.countdown ? (
