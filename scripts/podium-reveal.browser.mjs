@@ -8,8 +8,8 @@ try{
   const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"no-preference",recordVideo:{dir:"podium-audit",size:{width:Math.min(width,1440),height:900}}});
   await ctx.addInitScript(()=>{
     const created=new WeakSet();window.__podiumAudio={count:0,block:false,stops:0};
-    const original=AudioContext.prototype.createBuffer;
-    AudioContext.prototype.createBuffer=function(ch,n,r){const result=original.call(this,ch,n,r);if(ch===2&&n===Math.round(this.sampleRate*4.2))created.add(result);return result};
+    const original=AudioContext.prototype.decodeAudioData;
+    AudioContext.prototype.decodeAudioData=function(data,...args){return original.call(this,data,...args).then(buf=>{if(buf.numberOfChannels===1&&buf.duration>11.3&&buf.duration<11.9)created.add(buf);return buf})};
     const state=Object.getOwnPropertyDescriptor(BaseAudioContext.prototype,'state');
     const resume=AudioContext.prototype.resume;
     Object.defineProperty(AudioContext.prototype,'state',{get(){return window.__podiumAudio.block?'suspended':state.get.call(this)}});
@@ -38,7 +38,7 @@ try{
       const rect=x=>{const r=x.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom}};
       const seat=el.querySelector('.reveal-podium-seat[data-rank="'+rank+'"]'),h=seat.querySelector(".direct-podium-character"),t=seat.querySelector(".podium-trophy");
       const heroes=Array.from(el.querySelectorAll(".direct-podium-character")).map(x=>({rank:x.closest(".reveal-podium-seat").dataset.rank,rect:rect(x)}));
-      return {hero:rect(h),trophy:t?rect(t):null,pedestal:rect(seat.querySelector(".podium-pedestal")),heroes,seats:el.querySelectorAll(".reveal-podium-seat[data-visible=true]").length,underlying:document.querySelectorAll(".rank-standings").length};
+      return {hero:rect(h),trophy:t?rect(t):null,pedestal:rect(seat.querySelector(".podium-pedestal")),heroes,seats:el.querySelectorAll(".reveal-podium-seat[data-visible=true]").length,banner:rect(el.querySelector('.direct-stage-banner')),score:rect(el.querySelector('.direct-stage-banner p')),underlying:document.querySelectorAll(".rank-standings").length};
     },rank);
     const bounds=metrics.hero;
     assert.ok(bounds.width>=Math.min(300,width*.22),"hero should fill its own podium column");
@@ -47,7 +47,7 @@ try{
     assert.ok(bounds.x>=metrics.pedestal.x-1&&bounds.x+bounds.width<=metrics.pedestal.x+metrics.pedestal.width+1,"hero stays on its own step");
     assert.equal(metrics.seats,n);assert.equal(await stage.locator(`.stadium-rank-spotlight[data-rank="${rank}"][data-active=true]`).count(),1);assert.equal(metrics.underlying,0,"do not show winners early");
     assert.equal(await stage.locator(".podium-placeholder").count(),0);
-    if(rank===1){const trophy=metrics.trophy;assert.ok(trophy&&trophy.width>=48&&trophy.y>=0&&trophy.bottom<=bounds.y+4,"trophy overhead");}
+    if(rank===1){const trophy=metrics.trophy;assert.ok(trophy&&trophy.width>=42&&trophy.y>=0&&trophy.bottom<=bounds.y+4&&trophy.y>=metrics.score.bottom+2,"trophy overhead and below score label");}
     for(const h of metrics.heroes){if(settled.has(h.rank))assert.ok(Math.abs(h.rect.width-settled.get(h.rank))<2,"previous heroes never shrink");settled.set(h.rank,h.rect.width);}
     console.log("STEP",width,rank,JSON.stringify(metrics));
     await page.screenshot({path:"podium-audit/"+width+"-step-rank-"+rank+".png"});

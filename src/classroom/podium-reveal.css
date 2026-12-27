@@ -69,3 +69,40 @@
 .podium-stadium[data-champion=true] .stadium-rank-spotlight[data-revealed=true]{opacity:.85}
 .podium-stadium[data-champion=true] .stadium-rank-spotlight[data-rank="1"]{opacity:1}
 @media(prefers-reduced-motion:reduce){.stadium-rank-spotlight{transition:none}}
+
+/* Fixed label area and exact trophy reservation prevent overlaps on low-height
+   projectors, landscape phones and narrow tablet views. */
+.podium-cinema.direct-cinema .podium-cinema-header{flex:0 0 auto}
+.podium-cinema.direct-cinema .direct-stage-banner{min-height:72px;padding:4px 10px 12px;flex:1 0 auto;box-sizing:border-box}
+.podium-cinema.direct-cinema .direct-stage-banner[data-champion=true]{min-height:88px}
+.podium-cinema.direct-cinema .direct-stage-banner h2{line-height:1.08}
+.podium-cinema.direct-cinema .direct-stage-banner p{line-height:1.35;white-space:normal}
+@media(max-height:580px){
+ .podium-cinema.direct-cinema .direct-stage-banner{min-height:46px;flex:0 0 auto;padding-bottom:8px}
+ .podium-cinema.direct-cinema .direct-stage-banner[data-champion=true]{min-height:70px}
+ .podium-cinema.direct-cinema .direct-stage-banner h2{font-size:clamp(1.35rem,4vw,2rem)}
+ .desk .podium-cinema .direct-podium{margin-top:auto;margin-bottom:0}
+ .direct-podium .podium-player-name{font-size:clamp(.75rem,2vw,1.05rem);height:1.6em}
+ .direct-podium .podium-pedestal{height:58px}
+ .direct-podium [data-rank="1"] .podium-pedestal{height:72px}
+ .direct-podium [data-rank="3"] .podium-pedestal{height:46px}
+}
+
+.podium-cinema.direct-cinema .podium-cinema-header h2{font-size:clamp(1.1rem,2.4vw,2rem)}
+.podium-cinema.direct-cinema .direct-podium .podium-trophy{width:var(--stadium-trophy-size,64px);height:var(--stadium-trophy-size,64px)}
+.direct-podium .podium-player-name{height:1.8em}
+.direct-podium .podium-pedestal{height:clamp(70px,10vh,105px)}
+.direct-podium [data-rank="1"] .podium-pedestal{height:clamp(95px,13vh,128px)}
+.direct-podium [data-rank="3"] .podium-pedestal{height:clamp(52px,8vh,84px)}
+@media(max-height:580px){
+ .podium-cinema.direct-cinema{padding:8px;gap:4px}
+ .podium-cinema.direct-cinema .podium-cinema-header h2{font-size:1.1rem;margin:2px 0}
+ .podium-cinema.direct-cinema .direct-stage-banner[data-champion=true]{min-height:52px;padding:2px 4px 6px}
+ .podium-cinema.direct-cinema .direct-stage-banner p{margin:2px 0;font-size:.86rem}
+ .podium-header-actions{max-width:100%;gap:4px}
+ .podium-cinema-header button{padding:5px 8px!important;font-size:.73rem;min-height:36px}
+ .direct-podium .podium-player-name{height:1.55em}
+ .direct-podium .podium-pedestal{height:54px}
+ .direct-podium [data-rank="1"] .podium-pedestal{height:64px}
+ .direct-podium [data-rank="3"] .podium-pedestal{height:44px}
+}

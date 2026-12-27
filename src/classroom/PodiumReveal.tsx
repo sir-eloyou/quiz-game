@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,type CSSProperties} from "react";
 import {RaceHero} from "@/components/RaceHero";
 import {CharacterAvatar} from "@/components/CharacterAvatar";
 import type {Row} from "./model";
@@ -20,7 +20,7 @@ export function prewarmPodium(players:Row[]){
 export function PodiumReveal({players,animate,onChampion,onStart,onComplete,effectsEnabled,onToggleEffects}:{players:Row[];animate:boolean;onChampion:()=>Promise<PlaybackStatus>;onStart:()=>void;onComplete:()=>void;effectsEnabled:boolean;onToggleEffects:()=>void}){
   const order=podiumOrder(players.length),count=order.length;
   const [modal,setModal]=useState(animate&&count>0),[revealed,setRevealed]=useState(animate?0:count);
-  const [active,setActive]=useState<number|null>(null),[still,setStill]=useState(false),[replay,setReplay]=useState(0),[size,setSize]=useState(120);
+  const [active,setActive]=useState<number|null>(null),[still,setStill]=useState(false),[replay,setReplay]=useState(0),[size,setSize]=useState(120),[trophySize,setTrophySize]=useState(48);
   const [soundStatus,setSoundStatus]=useState<PlaybackStatus|"idle"|"pending">("idle");
   const soundRun=useRef(0);
   const timers=useRef<ReturnType<typeof setTimeout>[]>([]),played=useRef(false),ended=useRef(false);
@@ -38,7 +38,7 @@ export function PodiumReveal({players,animate,onChampion,onStart,onComplete,effe
     try{if(!d.open)d.showModal();}catch{setRevealed(count);setModal(false);ended.current=true;callbacks.current.onComplete();return;}
     callbacks.current.onStart();setModal(true);setRevealed(0);setActive(null);
     const media=matchMedia("(prefers-reduced-motion: reduce)");
-    const resize=()=>setSize(Math.floor(Math.max(72,Math.min(510,(innerWidth-42)/3,innerHeight*.46))));
+    const resize=()=>{const trophy=innerHeight<580?Math.min(58,Math.max(42,innerWidth*.075)):Math.min(98,Math.max(48,innerWidth*.09));setTrophySize(trophy);const height=innerHeight<580?Math.max(72,innerHeight*.28):innerHeight*.44;setSize(Math.floor(Math.max(72,Math.min(510,(innerWidth-42)/3,height))));};
     resize();window.addEventListener("resize",resize);
     const reduced=()=>{if(media.matches)finishNow();};
     if(media.matches)finishNow();else setStill(false);
@@ -63,7 +63,7 @@ export function PodiumReveal({players,animate,onChampion,onStart,onComplete,effe
       {[1,0,2].filter(i=>players[i]).map(i=>{
         const p=players[i],shown=inModal?visible.has(i):true,heroSize=Math.round(size*(i===0 ? 1 : i===1 ? .91 : .84));
         return <div key={p.id} className="reveal-podium-seat" data-visible={shown} data-rank={i+1}>
-          <div className="podium-hero-space" style={inModal?{height:heroSize+(i===0?Math.min(98,Math.max(48,size*.25)):0)}:undefined}>
+          <div className="podium-hero-space" style={inModal?{height:heroSize+(i===0?trophySize+14:0)}:undefined}>
             {shown?(inModal?<div className="direct-podium-pop" data-still={still}>{i===0&&<Trophy/>}<CharacterAvatar {...p.look} size={heroSize} podiumFrame clip={i===0?"Win":i===1?"Cheer":"Dance"} loop={false} className="direct-podium-character"/></div>:<>{i===0&&<Trophy/>}<RaceHero look={p.look} rank={i} podium size={i?86:108} celebrate={i===0?"Win":i===1?"Cheer":"Dance"}/></>):null}
           </div>
           <b className="podium-player-name">{shown?p.name:""}</b>
@@ -74,10 +74,10 @@ export function PodiumReveal({players,animate,onChampion,onStart,onComplete,effe
   }
   const stage=active!==null?"rank-"+(active+1):complete?"complete":"intro";
   return <div className="podium-reveal" data-stage={modal?stage:"complete"}>
-    {animate&&count>0&&<dialog ref={dialog} className="podium-cinema direct-cinema" aria-labelledby="podium-cinema-heading" data-stage={stage} onCancel={e=>{e.preventDefault();if(complete)close();else finishNow();}}>
+    {animate&&count>0&&<dialog ref={dialog} className="podium-cinema direct-cinema" style={{"--stadium-trophy-size":trophySize+"px"} as CSSProperties} aria-labelledby="podium-cinema-heading" data-stage={stage} onCancel={e=>{e.preventDefault();if(complete)close();else finishNow();}}>
       <StadiumBackdrop champion={complete} activeRank={active===null?null:active+1} shownRanks={[...visible].map(i=>i+1)}/>
       <header className="podium-cinema-header"><div><small>FINAL PODIUM · CLASS CHAMPIONS</small><h2 id="podium-cinema-heading" aria-live="polite">{heading}</h2></div><div className="podium-header-actions"><button type="button" onClick={complete?close:finishNow}>{complete?"Return to results":"Skip reveal"}</button>{complete&&<div className="podium-audio-controls"><button type="button" aria-pressed={effectsEnabled} onClick={onToggleEffects}>{effectsEnabled?"Effects on":"Effects off · Enable"}</button><button type="button" disabled={!effectsEnabled||soundStatus==="pending"} onClick={requestApplause}>{soundStatus==="played"?"Replay applause":soundStatus==="pending"?"Starting applause…":"Play applause"}</button><span role="status">{effectsEnabled&&soundStatus==="blocked"?"Tap Play applause to enable sound.":!effectsEnabled?"Celebration muted.":""}</span></div>}</div></header>
-      <div className="direct-stage-banner">{complete&&champion?<><h2>{hasEqualScore(players,0)?"Joint highest score":champion.name+" wins!"}</h2><p>{champion.score.toLocaleString()} points</p></>:<p>{revealed?"Rank "+(displayRank+1)+" revealed":"The final three…"}</p>}</div>
+      <div className="direct-stage-banner" data-champion={complete}>{complete&&champion?<><h2>{hasEqualScore(players,0)?"Joint highest score":champion.name+" wins!"}</h2><p>{champion.score.toLocaleString()} points</p></>:<p>{revealed?"Rank "+(displayRank+1)+" revealed":"The final three…"}</p>}</div>
       {seatsView(true)}
       {!still&&complete&&<Confetti/>}
     </dialog>}

@@ -15,19 +15,13 @@ let ctx: AudioContext | undefined;
 const cache = new Map<string, Promise<AudioBuffer>>();
 const active = new Set<AudioBufferSourceNode>();
 let applauseSource:AudioBufferSourceNode|undefined;
-import {crowdApplause,APPLAUSE_SECONDS} from "./crowdApplause";
 export type PlaybackStatus="played"|"muted"|"blocked";
-function applauseBuffer(context:AudioContext){
-  const [left,right]=crowdApplause(context.sampleRate);
-  const audio=context.createBuffer(2,Math.round(context.sampleRate*APPLAUSE_SECONDS),context.sampleRate);
-  audio.getChannelData(0).set(left);audio.getChannelData(1).set(right);return audio;
-}
 function buffer(name: string) {
   if (!cache.has(name)) {
     const context = ctx!;
     cache.set(
       name,
-      name==="applause"?Promise.resolve(applauseBuffer(context)):fetch("/audio/" + name + ".mp3")
+      fetch("/audio/" + (name==="applause"?"stadium-applause":name) + ".mp3")
         .then((r) => r.arrayBuffer())
         .then((a) => context.decodeAudioData(a))
         .catch((e) => {

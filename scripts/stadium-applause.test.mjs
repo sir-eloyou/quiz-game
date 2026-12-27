@@ -1,8 +1,8 @@
-import test from "node:test";import assert from "node:assert/strict";import {crowdApplause,APPLAUSE_SECONDS} from "../src/lib/crowdApplause.ts";
-test("original stereo crowd applause has useful loudness, headroom and silence at boundaries",()=>{
- for(const rate of [44100,48000]){
- const [l,r]=crowdApplause(rate);assert.equal(l.length,Math.round(rate*APPLAUSE_SECONDS));assert.equal(r.length,l.length);
- let peak=0,sum=0,stereo=0;for(let i=0;i<l.length;i++){peak=Math.max(peak,Math.abs(l[i]),Math.abs(r[i]));sum+=l[i]*l[i]+r[i]*r[i];stereo+=Math.abs(l[i]-r[i]);}
- const rms=Math.sqrt(sum/(l.length*2));assert.ok(peak<.85);assert.ok(rms>.05&&rms<.2);assert.ok(stereo/l.length>.025);assert.ok(Math.abs(l[0])<1e-9);assert.ok(Math.abs(l.at(-1))<.01);console.log({rate,peak,rms,stereo:stereo/l.length});
- }
+import test from "node:test";import assert from "node:assert/strict";import {readFileSync} from "node:fs";import {createHash} from "node:crypto";
+test("bundled real crowd recording matches approved public-domain audition",{concurrency:false},()=>{
+ const bytes=readFileSync(new URL("../public/audio/stadium-applause.mp3",import.meta.url));
+ assert.equal(createHash("sha256").update(bytes).digest("hex"),"3751545d8b3e4194ef8afb108cc496a49b307042e3cd066c2ac53e4e9a509522");
+ assert.ok(bytes.length===186870);
+ const credits=readFileSync(new URL("../public/audio/stadium-applause.LICENSE.txt",import.meta.url),"utf8");
+ assert.match(credits,/starlite/);assert.match(credits,/public domain/i);assert.match(credits,/Clapping_hurray.ogg/);
 });

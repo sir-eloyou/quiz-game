@@ -11,7 +11,7 @@ on:
       - 'src/components/Character3D.tsx'
       - 'src/components/CharacterAvatar.tsx'
       - 'src/classroom/StadiumBackdrop.tsx'
-      - 'src/lib/crowdApplause.ts'
+      - 'public/audio/stadium-applause*'
       - 'scripts/stadium-*'
       - '.github/workflows/podium-reveal.yml'
   workflow_dispatch:
