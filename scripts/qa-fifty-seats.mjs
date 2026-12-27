@@ -63,7 +63,7 @@ for(const mode of ["classic","racing","boss","tug"]){
    const player=saved.find(p=>p.student===s.id);assert.ok(player,"leading-zero student ID retained");
    assert.equal(player.score,(n<25?2000:1000)+(mode==="racing"&&n===0?1000:0));
  }
- const hits=final.board.reduce((n,p)=>n+(p.hits??0),0);assert.equal(hits,75);
+ const hits=saved.reduce((n,p)=>n+Object.values(p.answers).filter(a=>a.correct).length,0);assert.equal(hits,75);
  if(mode==="boss")assert.ok(hits>=Math.ceil(50*questions.length*.6));
  if(mode==="tug"){const rates=[0,1].map(i=>final.board.filter(p=>p.team===i).reduce((n,p)=>n+(p.hits??0),0)/25);assert.ok(rates.every(r=>r>=1&&r<=2));assert.equal(rates[0]+rates[1],3);}
  await as("");const profile=(await rpc("state",seats[0])).profile;assert.ok(profile.xp>0&&profile.coins>0);
