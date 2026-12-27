@@ -76,7 +76,8 @@ function Table({
         <button onClick={() => download(rows, false)}>CSV</button>
         <button onClick={() => window.print()}>Print / PDF</button>
       </div>
-      <div className="scroll">
+      <p className="scroll-hint noPrint">← Scroll across to see all columns →</p>
+      <div className="scroll" role="region" aria-label="Scrollable results table" tabIndex={0}>
         <table>
           <thead>
             <tr>
