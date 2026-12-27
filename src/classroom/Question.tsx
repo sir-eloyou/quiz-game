@@ -61,8 +61,12 @@ function Upload({ uploading, path, change, label }: {
 }) {
   const [url,set]=useState(""),[err,error]=useState(""),[crop,toggle]=useState(false),[retryFile,setRetry]=useState<File>();
   const active=useRef(false);
+  const preview=useRef<{path:string;url:string}|null>(null);
+  useEffect(()=>()=>{if(preview.current) URL.revokeObjectURL(preview.current.url);},[]);
   useEffect(() => {
     let live=true;set("");
+    if(preview.current?.path===path){set(preview.current!.url);return;}
+    if(preview.current){URL.revokeObjectURL(preview.current.url);preview.current=null;}
     if(path) db().storage.from("quiz-media").createSignedUrl(path,3600).then(({data})=>{if(live)set(data?.signedUrl||"");});
     return ()=>{live=false;};
   },[path]);
@@ -81,7 +85,10 @@ function Upload({ uploading, path, change, label }: {
       const key=user.id+"/"+crypto.randomUUID()+"."+prepared.extension;
       const result=await db().storage.from("quiz-media").upload(key,prepared.blob,{contentType:prepared.blob.type,upsert:false});
       if(result.error)throw result.error;
-      change(key);error("Picture uploaded.");
+      // Preview only after successful storage upload; keep the original on failure.
+      if(preview.current) URL.revokeObjectURL(preview.current.url);
+      preview.current={path:key,url:URL.createObjectURL(prepared.blob)};
+      set(preview.current.url);change(key);error("Picture uploaded.");
     } catch(e) {
       error(pictureError(e));
       if(!controller.signal.aborted && file.size<=20_000_000) setRetry(file);
@@ -90,7 +97,7 @@ function Upload({ uploading, path, change, label }: {
   return <div className="upload" role="group" aria-label={label} tabIndex={0}
     onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void load(e.dataTransfer.files[0]);}}
     onPaste={e=>{const file=e.clipboardData.files[0];if(file){e.preventDefault();void load(file);}}}>
-    {url&&<img src={url} alt="Attachment"/>}
+    {url&&<img src={url} alt="Attachment" onError={()=>{set("");error("Picture is saved, but its preview could not load. Reopen the editor to retry the preview.");}}/>}
     <label>＋ {path?"Replace":"Picture"}<input hidden type="file" aria-label={label} accept="image/jpeg,image/png,image/webp,.heic,.heif" onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value="";void load(file);}}/></label>
     <label><input type="checkbox" checked={crop} onChange={()=>toggle(!crop)}/> Square crop</label>
     {path&&<button type="button" onClick={()=>{change();error("");setRetry(undefined);}}>Remove</button>}

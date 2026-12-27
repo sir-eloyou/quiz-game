@@ -19,7 +19,7 @@ server.on("request",(req,res)=>{
  return oldHandler(req,res);
 });
 try {
- for(const [name,engine,width] of [["chromium",chromium,1440],["webkit",webkit,768]]) {
+ for(const [name,engine,width] of baseline?[["chromium",chromium,1440]]:[["chromium",chromium,1440],["webkit",webkit,768]]) {
   const browser=await engine.launch();
   try {
   const context=await browser.newContext({viewport:{width,height:1024},hasTouch:name==="webkit",reducedMotion:"reduce"});
