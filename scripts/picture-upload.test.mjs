@@ -118,10 +118,10 @@ try {
   await choice.getByText("Picture uploaded.").waitFor();
   const imageObject=uploads.get(attempts[1].key);
   assert(imageObject);await choice.getByRole("img",{name:"Attachment"}).evaluate(el=>el.decode());
-  const square=await page.evaluate(async data=>{const el=new Image();el.src=data;await el.decode();const c=document.createElement("canvas");c.width=el.naturalWidth;c.height=el.naturalHeight;const x=c.getContext("2d");x.drawImage(el,0,0);return {w:c.width,h:c.height,alpha:[...x.getImageData(0,0,c.width,c.height).data].some((v,i)=>i%4===3&&v<255)};},`data:${imageObject.mime};base64,${imageObject.bytes.toString("base64")}`);
+  const square=await choice.getByRole("img",{name:"Attachment"}).evaluate(async el=>{await el.decode();const c=document.createElement("canvas");c.width=el.naturalWidth;c.height=el.naturalHeight;const x=c.getContext("2d");x.drawImage(el,0,0);return {w:c.width,h:c.height,alpha:[...x.getImageData(0,0,c.width,c.height).data].some((v,i)=>i%4===3&&v<255)};});
   assert.equal(square.w,square.h);assert(square.alpha);
   async function transfer(target,type){
-    await target.evaluate((el,{bytes,type})=>{const f=new File([Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))],"drop.png",{type:"image/png"}),d=new DataTransfer();d.items.add(f);el.dispatchEvent(type==="drop"?new DragEvent("drop",{dataTransfer:d,bubbles:true,cancelable:true}):new ClipboardEvent("paste",{clipboardData:d,bubbles:true,cancelable:true}));},{bytes:files.small,type});
+    await target.evaluate((el,{bytes,type})=>{const f=new File([Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))],"drop.png",{type:"image/png"}),d=new DataTransfer();d.items.add(f);const event=type==="drop"?new DragEvent("drop",{dataTransfer:d,bubbles:true,cancelable:true}):new ClipboardEvent("paste",{clipboardData:d,bubbles:true,cancelable:true});if(type==="paste"&&!event.clipboardData?.files.length)Object.defineProperty(event,"clipboardData",{value:d});el.dispatchEvent(event);},{bytes:files.small,type});
     await target.getByText("Picture uploaded.").waitFor();
   }
   await transfer(choice2,"drop");
