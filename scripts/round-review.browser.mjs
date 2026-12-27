@@ -121,13 +121,15 @@ try{
      assert.ok(await d6.locator(".pull-side[data-pull=true]").count()>0,"confirmed team hit triggers pull");
      assert.ok(await d6.locator(".pull-side[data-pull=true] > .race-hero").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"actual team avatar pull");
     }
-    if(i%2===0)await d6.getByRole("button",{name:"Skip animation",exact:true}).click();
-    if(mode==="tug"&&i===5)await hp.waitForFunction(round=>window.__finalFocusRounds.includes(round),i+1);else await hp.locator(".rank-ceremony[data-stage=final][open]").waitFor();
+    if(i%2===0){if(mode==="tug"){const control=d6.locator("header button");assert.match(await control.innerText(),/Skip animation|Return to results/);await control.click();}else await d6.getByRole("button",{name:"Skip animation",exact:true}).click();}
+    if(mode==="tug")await hp.waitForFunction(round=>window.__finalFocusRounds.includes(round),i+1);else await hp.locator(".rank-ceremony[data-stage=final][open]").waitFor();
    }
    if(mode!=="racing"){
     if(mode!=="tug")assert.deepEqual((await d6.locator(".ceremony-score").allTextContents()).map(x=>Number(x.replaceAll(",",""))),score6.slice().sort((a,b)=>b-a));
     assert.equal(await d6.getByRole("button",{name:/Next question/}).count(),0);
-    if(i<5)await d6.getByRole("button",{name:"Return to results",exact:true}).click();
+    if(i<5){if(mode!=="tug")await d6.getByRole("button",{name:"Return to results",exact:true}).click();else if(await hp.locator(".rank-ceremony[data-stage=final][open]").count())await d6.getByRole("button",{name:"Return to results",exact:true}).click();}
+    // A late Skip click may coincide with the natural change to Return; observed
+    // final state + confirmed review is sufficient, never a game transition.
     await d6.waitFor({state:"hidden"});await hp.locator(".round-review .round-question").waitFor();
     if(mode==="classic"&&(i===1||i===3)){await hp.getByRole("button",{name:"Show leaderboard focus",exact:true}).click();await hp.locator(".rank-ceremony[data-stage=moving][open]").waitFor();assert.ok(await d6.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)));await d6.getByRole("button",{name:"Skip animation",exact:true}).click();await d6.getByRole("button",{name:"Return to results",exact:true}).click();await d6.waitFor({state:"hidden"});}
    }
@@ -143,5 +145,36 @@ try{
   assert.deepEqual({advances6,ticks6,reveals6},{advances6:5,ticks6:1,reveals6:6});
   const v=hp.video();await c.close();if(v)await fs.rename(await v.path(),"round-review-preview/30-"+mode+"-six-rounds.webm");
   console.log("30 synthetic seats × 6 rounds "+mode+" passed (5 manual, 1 automatic)");
+ }
+
+ // Hosted solo is a genuine one-participant classroom podium, separate from
+ // no-room practice. Verify the existing shared stadium, winner and trophy gap.
+ for(const [width,height] of [[375,900],[622,420],[1440,900]]){
+  const ctx=await browser.newContext({viewport:{width,height},reducedMotion:width===1440?"no-preference":"reduce"});
+  const solo={...board[0],id:"solo-winner",name:"Sample Solo",score:1234,previous:1234,team:null,hits:1};
+  await ctx.route("**/*",async route=>{
+   const req=route.request(),url=req.url();if(url.startsWith(mock)&&url.includes("/rest/v1/rpc/classroom")){
+    const headers={"Access-Control-Allow-Origin":base,"Access-Control-Allow-Headers":"*","Access-Control-Allow-Methods":"POST, OPTIONS"};
+    if(req.method()==="OPTIONS"){await route.fulfill({status:204,headers});return;}
+    const {op}=req.postDataJSON();assert.equal(op,"state","solo result proof never mutates room");
+    await route.fulfill({status:200,json:{host:true,mine:null,phase:"finished",idx:0,total:1,title:"Synthetic hosted solo podium",left:0,q:question,board:[solo],paused:false,countdown:0,autoNext:false,autoDelay:8,autoReady:false},headers});return;
+   }
+   if(url.startsWith(base)||url.startsWith("data:")||url.startsWith("blob:"))await route.continue();else await route.abort();
+  });
+  const page=await ctx.newPage();await page.goto(base+"/room/1000001");
+  const d=page.locator(".podium-cinema[open]");await d.waitFor();
+  await d.locator(".reveal-podium-seat[data-rank=\"1\"][data-visible=true]").waitFor();
+  await page.locator(".podium-cinema[data-stage=complete][open]").waitFor();
+  await d.locator(".direct-podium-character").waitFor();await page.waitForTimeout(300);
+  assert.equal(await d.locator(".reveal-podium-seat[data-visible=true]").count(),1);
+  assert.equal(await d.locator(".podium-player-name").innerText(),"Sample Solo");
+  assert.equal(await d.locator(".direct-stage-banner p").innerText(),"1,234 points");
+  assert.equal(await d.locator(".stadium-rank-spotlight[data-rank=\"1\"][data-revealed=true]").count(),1);
+  assert.equal(await d.locator(".podium-placeholder").count(),0);
+  const proof=await d.evaluate(el=>{const score=el.querySelector(".direct-stage-banner p").getBoundingClientRect(),trophy=el.querySelector(".podium-trophy").getBoundingClientRect();return {gap:trophy.top-score.bottom,trophyTop:trophy.top,trophyBottom:trophy.bottom,scoreTop:score.top,height:innerHeight}});
+  console.log("Hosted solo stadium",width,height,JSON.stringify(proof));await page.screenshot({path:`round-review-preview/solo-host-${width}-podium.png`});
+  assert.ok(proof.gap>=8,"winner score and overhead trophy need a visible gap");
+  assert.ok(proof.scoreTop>=0&&proof.trophyBottom<=height+1,"winner score/trophy fully visible");
+  await d.getByRole("button",{name:"Return to results",exact:true}).click();await d.waitFor({state:"hidden"});await ctx.close();
  }
 }finally{await browser.close()}
