@@ -119,7 +119,7 @@ export function ArenaStage({ s,settled=false }: { s: State;settled?:boolean }) {
       </h2>
       <div className="pull-field">
         {sides.map((side, i) => (
-          <div className="pull-side" key={i} style={{ color: teams[i].color }}>
+          <div className="pull-side" key={i} data-pull={reveal&&!settled&&side.some(p=>p.last?.correct)} data-side={i} style={{ color: teams[i].color }}>
             <RaceHero
               look={side[0]?.look ?? { ...DEFAULT_LOOK, color: i ? "teal" : "red" }}
               rank={i}
