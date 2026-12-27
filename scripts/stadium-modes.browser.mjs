@@ -7,19 +7,20 @@ try{
   const ctx=await browser.newContext({viewport:{width,height},reducedMotion:"no-preference",...(width===1440?{recordVideo:{dir:"podium-audit/video-"+mode,size:{width,height}}}:{})});
   await ctx.route("**/*",r=>r.request().url().startsWith(base)||/^(data:|blob:)/.test(r.request().url())?r.continue():r.abort());
   const p=await ctx.newPage();p.setDefaultTimeout(25000);await p.goto(base+"/demo?mode="+mode);
-  await p.getByRole("button",{name:"Cinematic ranks on"}).click();await p.getByRole("button",{name:/Start game/}).click();
+  if(mode!=="racing")await p.getByRole("button",{name:"Automatic round focus on"}).click();else assert.equal(await p.getByRole("button",{name:"Automatic round focus on"}).count(),0);await p.getByRole("button",{name:/Start game/}).click();
   for(let i=0;i<5;i++){
     const reveal=p.getByRole("button",{name:/Reveal answers/});await reveal.waitFor();await p.waitForTimeout(i===0?4500:1500);await reveal.click();
     if(i<4)await p.getByRole("button",{name:/Next question/}).click();
   }
+  await p.evaluate(()=>{window.__leadProof=[];new MutationObserver(()=>{const el=document.querySelector(".podium-cinema[open]");const rank=Number(el?.dataset.lighting);if(!el||!rank||window.__leadProof.some(x=>x.rank===rank))return;window.__leadProof.push({rank,hero:el.querySelectorAll('.reveal-podium-seat[data-rank="'+rank+'"][data-visible=true]').length,light:el.querySelectorAll('.stadium-rank-spotlight[data-rank="'+rank+'"][data-active=true]').length,beams:el.querySelectorAll(".champion-beam").length})}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-lighting","data-stage","data-visible","data-active","data-revealed"]})});
   await p.getByRole("button",{name:/Show podium/}).click();
   const d=p.locator(".podium-cinema[open]");await d.waitFor();
   for(const rank of [3,2,1]){
-    const lit=p.locator(`.podium-cinema[open][data-lighting="${rank}"]`);await lit.waitFor();
-    const leadProof=await lit.evaluate((el,rank)=>({hero:el.querySelectorAll('.reveal-podium-seat[data-rank="'+rank+'"][data-visible=true]').length,light:el.querySelectorAll('.stadium-rank-spotlight[data-rank="'+rank+'"][data-active=true]').length,beams:el.querySelectorAll(".champion-beam").length}),rank);
+    await p.waitForFunction(rank=>window.__leadProof.some(x=>x.rank===rank),rank);
+    const leadProof=await p.evaluate(rank=>window.__leadProof.find(x=>x.rank===rank),rank);
     assert.equal(leadProof.hero,0);assert.equal(leadProof.light,1);if(rank===1)assert.equal(leadProof.beams,2);
-    await p.screenshot({path:`podium-audit/${mode}-${width}-light-${rank}.png`});
-    const stage=p.locator(`.podium-cinema[open][data-stage="rank-${rank}"]`);await stage.waitFor();await p.waitForTimeout(850);
+    const lit=p.locator(`.podium-cinema[open][data-lighting="${rank}"]`);if(await lit.isVisible())await p.screenshot({path:`podium-audit/${mode}-${width}-light-${rank}.png`});
+    await d.locator(`.reveal-podium-seat[data-rank="${rank}"][data-visible=true]`).waitFor();await p.waitForTimeout(450);
     // The next light may already be active during the current hero hold.
     // Confirm the revealed hero and its persistent light on the stable dialog.
     const shown=await d.evaluate((el,rank)=>({hero:el.querySelectorAll('.reveal-podium-seat[data-rank="'+rank+'"][data-visible=true]').length,light:el.querySelectorAll('.stadium-rank-spotlight[data-rank="'+rank+'"][data-revealed=true]').length}),rank);assert.equal(shown.hero,1);assert.equal(shown.light,1);
