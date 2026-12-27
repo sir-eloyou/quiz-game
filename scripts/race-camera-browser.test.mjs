@@ -14,7 +14,7 @@ async function safeContext(width,height,record=false,reduced="no-preference"){
 }
 async function newPage(context){const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message));return page}
 async function fitting(page){assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"horizontal overflow")}
-async function actualHero(page,track){const hero=track.locator(".runner .race-hero").first();await hero.waitFor();await hero.locator("canvas[data-ready]").waitFor({timeout:20000});const pixels=await hero.locator("canvas").evaluate(c=>{const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;return {corners:[d[3],d[(c.width-1)*4+3],d[(c.height-1)*c.width*4+3],d[d.length-1]],drawn:d.some((x,i)=>i%4===3&&x>150)}});assert.deepEqual(pixels.corners,[0,0,0,0]);assert(pixels.drawn);}
+async function actualHero(page,track){const hero=track.locator(".runner .race-hero").first();await hero.waitFor();await hero.scrollIntoViewIfNeeded();await hero.locator("canvas[data-ready]").waitFor({timeout:20000});const pixels=await hero.locator("canvas").evaluate(c=>{const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;return {corners:[d[3],d[(c.width-1)*4+3],d[(c.height-1)*c.width*4+3],d[d.length-1]],drawn:d.some((x,i)=>i%4===3&&x>150)}});assert.deepEqual(pixels.corners,[0,0,0,0]);assert(pixels.drawn);}
 async function closeRecord(context,page,name){const video=page.video();await context.close();if(video){const f=await video.path();await fs.rename(f,path.join(out,`${label}-${name}.webm`));}}
 try{
  // Actual browser practice flow, same saved hero and question on both versions.
