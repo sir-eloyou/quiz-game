@@ -10,6 +10,7 @@ import { useQuizSounds, unlockAudio } from "@/lib/sounds";
 import { SoundToggle } from "@/components/SoundToggle";
 import { ClassicRaceHero } from "@/components/RaceHero";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
+import "../classroom/rank-movement.css";
 
 type Player = {
   id: string;
@@ -57,7 +58,8 @@ export function HostLobby({
   const [offline, setOffline] = useState(false);
   const [channelDown, setChannelDown] = useState(false);
   const [now, setNow] = useState(Date.now());
-  const [movedUp, setMovedUp] = useState<Set<string>>(new Set());
+  const [movedUp, setMovedUp] = useState<Map<string, number>>(new Map());
+  const prevScoresRef = useRef<Map<string, number>>(new Map());
   const [topMovePlayers, setTopMovePlayers] = useState<Set<string>>(new Set());
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -70,6 +72,11 @@ export function HostLobby({
   const topMoveTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const rowRefs = useRef<Map<string, HTMLLIElement>>(new Map());
   const prevPosRef = useRef<Map<string, number>>(new Map());
+
+  useEffect(() => () => {
+    movedTimersRef.current.forEach(clearTimeout);
+    topMoveTimersRef.current.forEach(clearTimeout);
+  }, []);
 
   const totalQuestions = questions.length;
   const currentQuestion = questions[currentIndex] ?? null;
@@ -316,25 +323,27 @@ export function HostLobby({
   // Move detection: compare ranks; trigger Top move + glow when a player rises into/up top 3.
   useEffect(() => {
     const currentRanks = new Map(ranked.map((p) => [p.id, p.rank]));
+    const currentScores = new Map(ranked.map((p) => [p.id, p.score]));
     if (!baselineRef.current) {
       prevRanksRef.current = currentRanks;
+      prevScoresRef.current = currentScores;
       baselineRef.current = true;
       return;
     }
-    const moved = new Set<string>();
+    const moved = new Map<string, number>();
     const topMovers = new Set<string>();
     currentRanks.forEach((newRank, id) => {
       const prevRank = prevRanksRef.current.get(id);
-      if (prevRank != null && newRank < prevRank) {
-        moved.add(id);
+      if (prevRank != null && newRank < prevRank && (currentScores.get(id) ?? 0) > (prevScoresRef.current.get(id) ?? Number.POSITIVE_INFINITY)) {
+        moved.set(id, prevRank - newRank);
         topMovers.add(id);
       }
     });
     if (moved.size > 0) {
       play("rise");
       setMovedUp((prev) => {
-        const next = new Set(prev);
-        moved.forEach((id) => next.add(id));
+        const next = new Map(prev);
+        moved.forEach((gain, id) => next.set(id, gain));
         return next;
       });
       setTopMovePlayers((prev) => {
@@ -342,17 +351,17 @@ export function HostLobby({
         topMovers.forEach((id) => next.add(id));
         return next;
       });
-      moved.forEach((id) => {
+      moved.forEach((_gain, id) => {
         const t = movedTimersRef.current.get(id);
         if (t) clearTimeout(t);
         const nt = setTimeout(() => {
           setMovedUp((prev) => {
-            const next = new Set(prev);
+            const next = new Map(prev);
             next.delete(id);
             return next;
           });
           movedTimersRef.current.delete(id);
-        }, 2000);
+        }, 3200);
         movedTimersRef.current.set(id, nt);
       });
       topMovers.forEach((id) => {
@@ -370,6 +379,7 @@ export function HostLobby({
       });
     }
     prevRanksRef.current = currentRanks;
+    prevScoresRef.current = currentScores;
   }, [players]);
 
   // FLIP animation for row reordering.
@@ -380,7 +390,7 @@ export function HostLobby({
     rows.forEach((el, id) => {
       curr.set(id, el.getBoundingClientRect().top);
     });
-    if (prev.size > 0) {
+    if (prev.size > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       rows.forEach((el, id) => {
         const oldTop = prev.get(id);
         const newTop = curr.get(id);
@@ -479,7 +489,8 @@ export function HostLobby({
                     if (el) rowRefs.current.set(p.id, el);
                     else rowRefs.current.delete(p.id);
                   }}
-                  className={`flex items-center gap-3 rounded-2xl border px-4 py-2.5 transition-colors duration-500 ${
+                  data-rising={isMoved}
+                  className={`classic-rank-row flex items-center gap-3 rounded-2xl border px-4 py-2.5 transition-colors duration-500 ${
                     isMoved
                       ? "border-sun-400/70 bg-sun-400/15 shadow-[0_0_18px_rgba(255,210,63,0.35)]"
                       : p.rank <= 3
@@ -499,7 +510,7 @@ export function HostLobby({
                     {p.rank === 1 ? "👑" : p.rank}
                   </span>
                   {isMoved ? (
-                    <span className="shrink-0 text-sm font-bold text-sun-400 animate-bounce">↑</span>
+                    <span className="classic-rank-rise" aria-label={"Up " + movedUp.get(p.id) + " places"}>↑ {movedUp.get(p.id)}</span>
                   ) : null}
                   <ClassicRaceHero player={p} size={p.rank<=3?62:48} celebrate={isTopMover?"Top move":isMoved?"Dance":finished&&p.rank===1?"Win":"Idle"}/>
                   <span className="min-w-0 flex-1 truncate font-display text-base font-semibold text-white">
