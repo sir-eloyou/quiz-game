@@ -66,6 +66,19 @@ for(const viewport of viewportCases){
 await fs.writeFile("ui-audit/footer-geometry.json",JSON.stringify(footerChecks,null,2));
 if(footerChecks.some(c=>c.errors.length))throw Error("Footer flow regression: see footer-geometry.json");
 
+
+/* Actual Join customization spacing and interactions: no class/student writes. */
+for(const width of [320,390,768,1024,1314,1440]){
+ const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",deviceScaleFactor:1});
+ await context.route("**/*",r=>r.request().url().startsWith(root)||r.request().url().startsWith("data:")||r.request().url().startsWith("blob:")?r.continue():r.abort());
+ const page=await context.newPage();await page.goto(root+"/join?hero=ot-ruth");
+ await page.getByRole("group",{name:"Outfit color",exact:true}).waitFor();
+ const metric=await page.evaluate(()=>{const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom}};const section=document.querySelector(".join-fields section[aria-label='Pick your character']");return {section:rect(section),preview:rect(section.querySelector(".hero-preview")),roster:rect(section.querySelector(".hero-roster")),custom:rect(section.querySelector(".hero-customization")),swatches:[...section.querySelectorAll(".hero-color-swatch")].map(rect),overflow:document.documentElement.scrollWidth>innerWidth+1}});
+ if(metric.overflow||metric.custom.y<Math.max(metric.preview.bottom,metric.roster.bottom)-1||metric.swatches.length!==8||metric.swatches.some(r=>r.width<40||r.height<44||Math.abs(r.width-metric.swatches[0].width)>1))throw Error("Join customization geometry "+JSON.stringify({width,metric}));
+ if(width>=820&&(Math.abs(metric.custom.width-metric.section.width)>1||Math.abs(metric.preview.y-metric.roster.y)>2||new Set(metric.swatches.map(r=>Math.round(r.y))).size!==1))throw Error("Desktop two-column customization "+width);
+ await page.getByRole("button",{name:"Outfit color Blue",exact:true}).click();await page.getByRole("button",{name:"Outfit color Blue",exact:true,pressed:true}).waitFor();
+ await page.screenshot({path:"ui-audit/join-customization-"+width+".png",fullPage:true});await context.close();console.log("JOIN CUSTOMIZATION",width,JSON.stringify(metric));
+}
 for(const width of widths){
  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
  await context.route("**/*",route=>route.request().url().startsWith(root)||route.request().url().startsWith("data:")||route.request().url().startsWith("blob:")?route.continue():route.abort());
