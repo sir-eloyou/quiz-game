@@ -1,6 +1,8 @@
 // Generate the shared hero rigs, wardrobe meshes and animations in public/characters/.
 // Run: node scripts/generate-characters.mjs
 import * as THREE from "three";
+import { buildScriptureHero, scriptureClips } from "./scripture-hero-rigs.mjs";
+import { SCRIPTURE_HEROES } from "../src/lib/scriptureHeroes.ts";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -592,13 +594,14 @@ async function main() {
   const exporter = new GLTFExporter();
   const clips = buildClips();
 
-  for (const spec of SPECS) {
+  for (const spec of [...SPECS, ...SCRIPTURE_HEROES]) {
     const M = materialsFor(spec);
-    const r = buildHero(M, spec);
+    const scripture = spec.id.startsWith("scripture-");
+    const r = scripture ? buildScriptureHero(spec, { mat, ell, add, loft, sculptFace, BOX, CYL, CONE }) : buildHero(M, spec);
     // Put the feet on the ground plane.
     r.root.position.y = -0.03;
 
-    const glb = await exporter.parseAsync(r.root, { binary: true, animations: clips, onlyVisible: true });
+    const glb = await exporter.parseAsync(r.root, { binary: true, animations: scripture ? scriptureClips(clips) : clips, onlyVisible: true });
     const file = path.join(OUT_DIR, `${spec.id}.glb`);
     fs.writeFileSync(file, Buffer.from(glb));
     console.log(`${spec.id}.glb: ${(glb.byteLength / 1024).toFixed(1)} KB`);
@@ -609,3 +612,4 @@ main().catch((err) => {
   console.error(err);
   process.exit(1);
 });
+

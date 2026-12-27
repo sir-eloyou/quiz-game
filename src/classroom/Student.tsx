@@ -6,7 +6,7 @@ import { CharacterPicture } from "@/components/CharacterPicture";
 import {
   CHARACTERS,
   DEFAULT_LOOK,
-  starters,
+  freeHeroes,
   heroCost,
   type CharacterLook,
 } from "@/lib/characters";
@@ -336,12 +336,12 @@ function Dashboard({
         <div className="line">
           <h2>My heroes</h2>
           <span className="gold">
-            {starters.length + unlocked.length} / {CHARACTERS.length} owned
+            {freeHeroes.length + unlocked.length} / {CHARACTERS.length} owned
           </span>
         </div>
         <div className="collection">
           {CHARACTERS.map((c) => {
-            const own = starters.includes(c) || unlocked.includes(c.id);
+            const own = freeHeroes.includes(c) || unlocked.includes(c.id);
             return (
               <div key={c.id} data-owned={own}>
                 <CharacterPicture
@@ -488,3 +488,4 @@ export default function Student({
     </main>
   );
 }
+
