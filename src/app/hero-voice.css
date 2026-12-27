@@ -16,3 +16,8 @@ body .arena-hero .hero-voice-inline:not(:empty) {
   width:calc(100% - 32px); text-align:center; margin:0 16px 16px; background:#14203bed;
   padding:10px 12px; border-radius:12px; color:#fff; font-size:14px;
 }
+
+/* Studio hero is a native button for both signature move and voice. The
+   caption remains in normal flow; no separate speaker control on this card. */
+body .hero-studio .studio-stage .hero-model:focus-visible { outline:3px solid var(--quest-accent,#d8faac); outline-offset:-5px; border-radius:18px }
+body .hero-studio .studio-stage > .hero-voice-control .hero-voice-inline:not(:empty) { text-align:center; width:100%; max-width:28rem }
