@@ -18,7 +18,7 @@ export const questionGuides:Record<Kind,Guide>={
 };
 export default function QuestionGuide({kind,teacher=false,timed=false,children}:{kind:Kind;teacher?:boolean;timed?:boolean;children?:ReactNode}){
  const [open,setOpen]=useState(false),uid=useId(),button=useRef<HTMLButtonElement>(null),g=questionGuides[kind];
- const label=teacher?"Question type guide":"How to play";
+ const label=teacher?"Question help":"How to play";
  return <section className="qguide" aria-label={label+" "+kind} onKeyDown={e=>{
    if(e.key==="Escape"&&open){e.preventDefault();e.stopPropagation();setOpen(false);button.current?.focus();}
  }}>

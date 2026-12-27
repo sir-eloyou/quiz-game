@@ -49,8 +49,8 @@ try{
    const slug=q.kind.toLowerCase().replaceAll(/[^a-z]+/g,"-");
    await page.locator(".studio aside button").nth(i).click();
    if(!baseline){
-     const teacher=page.getByRole("region",{name:"Question type guide "+q.kind,exact:true});
-     const icon=teacher.getByRole("button",{name:"Question type guide",exact:true});
+     const teacher=page.getByRole("region",{name:"Question help "+q.kind,exact:true});
+     const icon=teacher.getByRole("button",{name:"Question help",exact:true});
      assert.equal(await teacher.getByRole("button").count(),1);
      await icon.click();await teacher.locator(".qguide-panel").waitFor();
      assert.equal(await teacher.locator(".qguide-panel button, .qguide-panel input, .qguide-panel select").count(),0);
