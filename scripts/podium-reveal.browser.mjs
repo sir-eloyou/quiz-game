@@ -22,23 +22,50 @@ try{
     if(i<4)await page.getByRole("button",{name:/Next question/}).click();
   }
   await page.getByRole("button",{name:/Show podium/}).click();
-  const panel=page.locator(".podium-reveal");await panel.waitFor();
-  for(const [stage,n] of [["rank-3",1],["rank-2",2],["complete",3]]){
-    await page.locator('.podium-reveal[data-stage="'+stage+'"]').waitFor();
-    assert.equal(await panel.locator(".reveal-podium-seat[data-visible=true]").count(),n);
-    if(n<3)assert.equal(await page.locator(".rank-standings").count(),0,"do not show winners early");
-    await panel.screenshot({path:"podium-audit/"+width+"-"+stage+".png"});
+  const panel=page.locator(".podium-reveal"),cinema=page.locator(".podium-cinema[open]");await cinema.waitFor();
+  let previousSize=0;
+  for(const [rank,n] of [[3,0],[2,1],[1,2]]){
+    const stage=page.locator('.podium-cinema[open][data-stage="rank-'+rank+'"][data-docking="false"]');
+    await stage.waitFor();
+    const hero=stage.locator(".spotlight-character");await hero.waitFor();
+    await page.waitForTimeout(500);
+    const bounds=await hero.boundingBox();
+    assert.ok(bounds.width>=160,"spotlight character must be visibly larger than pedestal");
+    assert.ok(bounds.width>=previousSize,"champion largest");previousSize=bounds.width;
+    assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=width+1&&bounds.y+bounds.height<=900+1,"hero fully on screen");
+    assert.equal(await cinema.locator(".reveal-podium-seat[data-visible=true]").count(),n);
+    assert.equal(await page.locator(".rank-standings").count(),0,"do not show winners early");
+    if(rank===1){
+      const trophy=await stage.getByRole("img",{name:"Champion trophy"}).boundingBox();
+      assert.ok(trophy.width>=47&&trophy.y>=0&&trophy.y+trophy.height<=bounds.y+4,"large trophy must be clearly overhead");
+    }
+    await page.screenshot({path:"podium-audit/"+width+"-spotlight-rank-"+rank+".png"});
   }
-  assert.equal(await panel.getByRole("img",{name:"Champion trophy"}).count(),1);
-  assert.equal(await panel.locator(".podium-confetti").count(),1);
-  await page.waitForTimeout(350);
+  await page.locator('.podium-cinema[open][data-stage="complete"]').waitFor();
+  assert.equal(await cinema.locator(".reveal-podium-seat[data-visible=true]").count(),3);
+  assert.equal(await cinema.locator(".podium-confetti").count(),1);
+  await page.screenshot({path:"podium-audit/"+width+"-final-screen.png"});
+  await cinema.waitFor({state:"hidden"});
+  assert.equal(await panel.locator(".reveal-podium:not(.modal-podium) .reveal-podium-seat[data-visible=true]").count(),3);
   assert.equal(await page.evaluate(()=>window.__podiumAudio.count),1,"applause played once after audio gesture");
   await page.getByRole("button",{name:"Effects on"}).click();
   await panel.getByRole("button",{name:"Replay podium"}).click();
-  await panel.getByRole("button",{name:"Skip reveal"}).click();
-  await page.locator('.podium-reveal[data-stage="complete"]').waitFor();
+  await cinema.waitFor();await cinema.getByRole("button",{name:"Skip reveal"}).click();
+  await cinema.waitFor({state:"hidden"});
   assert.equal(await page.evaluate(()=>window.__podiumAudio.count),1,"muted replay must not play applause");
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   await ctx.close();
  }
+ // Reduced-motion equivalent: no moving spotlight or confetti, all actual winners readable.
+ const reduced=await browser.newContext({viewport:{width:375,height:900},reducedMotion:"reduce"});
+ await reduced.addInitScript(()=>localStorage.setItem("quiz-sound","off"));
+ await reduced.route("**/*",r=>r.request().url().startsWith(base)||/^(data:|blob:)/.test(r.request().url())?r.continue():r.abort());
+ const p=await reduced.newPage();await p.goto(base+"/demo?mode=classic");await p.getByRole("button",{name:/Start game/}).click();
+ for(let i=0;i<5;i++){await p.getByRole("button",{name:/Reveal answers/}).click();if(i<4)await p.getByRole("button",{name:/Next question/}).click();}
+ await p.getByRole("button",{name:/Show podium/}).click();
+ const d=p.locator('.podium-cinema[open][data-stage="complete"]');await d.waitFor();
+ assert.equal(await d.locator(".spotlight-character").count(),0);assert.equal(await d.locator(".podium-confetti").count(),0);
+ assert.equal(await d.locator(".reveal-podium-seat[data-visible=true]").count(),3);
+ await p.screenshot({path:"podium-audit/375-reduced-motion.png"});await d.waitFor({state:"hidden"});await reduced.close();
 }finally{await browser.close();}
+
