@@ -38,7 +38,11 @@ export function PodiumReveal({players,animate,onChampion,onStart,onComplete,effe
     try{if(!d.open)d.showModal();}catch{setRevealed(count);setModal(false);ended.current=true;callbacks.current.onComplete();return;}
     callbacks.current.onStart();setModal(true);setRevealed(0);setActive(null);setLighting(null);
     const media=matchMedia("(prefers-reduced-motion: reduce)");
-    const resize=()=>{const trophy=innerHeight<580?Math.min(58,Math.max(42,innerWidth*.075)):Math.min(98,Math.max(48,innerWidth*.09));setTrophySize(trophy);const height=innerHeight<580?Math.max(72,innerHeight*.36):innerHeight*.48;setSize(Math.floor(Math.max(72,Math.min(510,(innerWidth-36)/3,height))));};
+    const resize=()=>{const trophy=innerHeight<580?Math.min(58,Math.max(42,innerWidth*.075)):Math.min(98,Math.max(48,innerWidth*.09));setTrophySize(trophy);const height=innerHeight<580?Math.max(72,innerHeight*.36):innerHeight*.48;
+      const padding=innerHeight<=580?8:Math.min(24,Math.max(10,innerWidth*.02));
+      const gap=Math.min(16,Math.max(4,innerWidth*.01));
+      const columnWidth=(Math.min(1400,innerWidth-padding*2)-gap*2-2)/3;
+      setSize(Math.floor(Math.max(72,Math.min(510,columnWidth,height))));};
     resize();window.addEventListener("resize",resize);
     const reduced=()=>{if(media.matches)finishNow();};
     if(media.matches)finishNow();else setStill(false);
