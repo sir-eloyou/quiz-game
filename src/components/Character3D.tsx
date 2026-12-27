@@ -20,6 +20,7 @@ function CharacterRig({
   loop,
   turn,
   onReady,
+  podiumFrame=false,
 }: {
   characterId: string;
   voice?: React.RefObject<(() => number) | null>;
@@ -33,9 +34,12 @@ function CharacterRig({
   loop: boolean;
   turn: boolean;
   onReady?: (id: CharacterId) => void;
+  podiumFrame?:boolean;
 }) {
   const gltf = useGLTF(characterModelUrl(characterId as CharacterId));
   const pivot = useRef<THREE.Group>(null);
+  const frame=useRef<THREE.Group>(null);
+  const framed=useRef(false);
   const prepared = useMemo(() => prepare(gltf), [gltf]);
   const { actions } = useAnimations(gltf.animations, pivot);
 
@@ -63,7 +67,23 @@ function CharacterRig({
       { characterId, face, rewards, hair, color, item, outfit },
       clip,
     );
-  }, [prepared, characterId, face, rewards, color, item, hair, outfit, clip]);
+    // Podium-only visible-mesh bounds; normalize the actual character,
+    // not just its canvas. Hidden costume alternatives are excluded.
+    if(podiumFrame&&frame.current&&!framed.current){
+      const holder=frame.current;holder.updateWorldMatrix(true,true);
+      const bounds=new THREE.Box3();const scratch=new THREE.Box3();
+      prepared.root.traverseVisible(obj=>{if(obj instanceof THREE.Mesh){
+        if(!obj.geometry.boundingBox)obj.geometry.computeBoundingBox();
+        if(obj.geometry.boundingBox){scratch.copy(obj.geometry.boundingBox).applyMatrix4(obj.matrixWorld);bounds.union(scratch);}
+      }});
+      if(!bounds.isEmpty()){
+        const span=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+        const scale=Math.min(2.18/Math.max(.01,span.y),2.2/Math.max(.01,span.x),1.8);
+        holder.scale.setScalar(scale);holder.position.set(-center.x*scale,1.31-center.y*scale,-center.z*scale);
+        framed.current=true;
+      }
+    }
+  }, [podiumFrame,prepared, characterId, face, rewards, color, item, hair, outfit, clip]);
 
   useEffect(() => {
     const name = clip && actions[clip] ? clip : "Idle";
@@ -111,8 +131,10 @@ function CharacterRig({
   });
 
   return (
-    <group ref={pivot}>
-      <primitive object={prepared.root} />
+    <group ref={frame}>
+      <group ref={pivot}>
+        <primitive object={prepared.root} />
+      </group>
     </group>
   );
 }
@@ -234,6 +256,7 @@ export default function Character3D({
             loop={loop}
             turn={turn}
             onReady={onReady}
+            podiumFrame={podiumFrame}
           />
         </Suspense>
       </Canvas>
