@@ -41,8 +41,8 @@ function CharacterRig({
   const gltf = useGLTF(characterModelUrl(characterId as CharacterId));
   const pivot = useRef<THREE.Group>(null);
   const frame=useRef<THREE.Group>(null);
-  const render=useThree(state=>state.gl),scene=useThree(state=>state.scene),camera=useThree(state=>state.camera) as THREE.PerspectiveCamera;
   const framed=useRef(false);
+  const fitScratch=useMemo(()=>({bounds:new THREE.Box3(),box:new THREE.Box3(),inverse:new THREE.Matrix4(),matrix:new THREE.Matrix4(),span:new THREE.Vector3(),center:new THREE.Vector3()}),[]);
   const prepared = useMemo(() => prepare(gltf), [gltf]);
   const { actions } = useAnimations(gltf.animations, pivot);
 
@@ -64,68 +64,50 @@ function CharacterRig({
     [],
   );
 
+  // Uniform podium-only orthographic frame: normalize each live animation
+  // pose, not a one-time rest pose or a different camera per rank. This
+  // removes zoom drift and pins the actual lowest visible mesh to the floor.
+  // Transform cached geometry boxes into the holder's LOCAL coordinates so
+  // the previous frame's scale/translation cannot compound.
+  function fitPodium(){
+    const holder=frame.current;if(!holder)return;
+    const {bounds,box,inverse,matrix,span,center}=fitScratch;
+    holder.updateWorldMatrix(true,true);
+    inverse.copy(holder.matrixWorld).invert();bounds.makeEmpty();
+    prepared.root.traverseVisible(obj=>{
+      if(!(obj instanceof THREE.Mesh)||!obj.geometry)return;
+      const mats=Array.isArray(obj.material)?obj.material:[obj.material];
+      if(!mats.some(m=>m.visible&&(!m.transparent||m.opacity>.06)))return;
+      let source:THREE.Box3|null=obj.geometry.boundingBox;
+      if(obj instanceof THREE.SkinnedMesh){obj.computeBoundingBox();source=obj.boundingBox;}
+      else if(!source){obj.geometry.computeBoundingBox();source=obj.geometry.boundingBox;}
+      if(!source)return;
+      matrix.multiplyMatrices(inverse,obj.matrixWorld);
+      box.copy(source).applyMatrix4(matrix);bounds.union(box);
+    });
+    if(bounds.isEmpty())return;
+    bounds.getSize(span);bounds.getCenter(center);
+    // Same intended silhouette height for every rank and clip. A very wide
+    // accessory may consume side clearance; never clip or distort it.
+    const scale=Math.min(2.70/Math.max(.01,span.y),2.88/Math.max(.01,span.x));
+    const floor=-1.43;
+    holder.scale.setScalar(scale);
+    holder.position.set(-center.x*scale,floor-bounds.min.y*scale,-center.z*scale);
+    if(!framed.current){
+      framed.current=true;
+      onFit?.(JSON.stringify({width:span.x*scale/3,height:span.y*scale/3,bottom:(floor+1.5)/3,top:(floor+span.y*scale+1.5)/3,left:(3-span.x*scale)/6,right:(3+span.x*scale)/6}));
+    }
+  }
+
   useLayoutEffect(() => {
     dress(
       prepared,
       { characterId, face, rewards, hair, color, item, outfit },
       clip,
     );
-    // Podium-only visible-mesh bounds; normalize the actual character,
-    // not just its canvas. Hidden costume alternatives are excluded.
-    if(podiumFrame&&frame.current&&!framed.current){
-      const holder=frame.current;holder.updateWorldMatrix(true,true);
-      const bounds=new THREE.Box3();const scratch=new THREE.Box3();
-      prepared.root.traverseVisible(obj=>{if(obj instanceof THREE.Mesh){
-        if(!obj.geometry.boundingBox)obj.geometry.computeBoundingBox();
-        if(obj.geometry.boundingBox){scratch.copy(obj.geometry.boundingBox).applyMatrix4(obj.matrixWorld);bounds.union(scratch);}
-      }});
-      if(!bounds.isEmpty()){
-        const span=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-        const second=podiumFrame===2;
-        const scale=Math.min((second?2.3:2.18)/Math.max(.01,span.y),(second?2.12:2.2)/Math.max(.01,span.x),2.1);
-        holder.scale.setScalar(scale);holder.position.set(-center.x*scale,.12-bounds.min.y*scale,-center.z*scale);
-        // Geometry bounds do not always match the painted silhouette (costumes,
-        // animated rigs, transparent materials). Measure it once, offscreen,
-        // before marking this 3D avatar ready. Never make this a frame loop.
-        const target=new THREE.WebGLRenderTarget(128,128,{depthBuffer:true,stencilBuffer:false});
-        const previousTarget=render.getRenderTarget(),clear=render.getClearColor(new THREE.Color()).clone(),alpha=render.getClearAlpha();
-        const pixels=new Uint8Array(128*128*4);
-        const distance=second?4.48:4.95;
-        const sample=()=>{
-          holder.updateWorldMatrix(true,true);camera.updateMatrixWorld(true);
-          render.setRenderTarget(target);render.setClearColor(0,0);render.clear(true,true,true);render.render(scene,camera);
-          render.readRenderTargetPixels(target,0,0,128,128,pixels);
-          let x0=128,x1=-1,y0=128,y1=-1;
-          for(let y=0;y<128;y++)for(let x=0;x<128;x++)if(pixels[(y*128+x)*4+3]>24){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
-          return x1>=x0&&y1>=y0?{x0,x1,y0,y1,w:x1-x0+1,h:y1-y0+1}:null;
-        };
-        try{
-          camera.position.set(0,1.31,distance);camera.updateProjectionMatrix();
-          const initial=sample();
-          if(initial){
-            const magnify=Math.max(.65,Math.min(2.8,(second?105:100)/initial.h,110/initial.w));
-            const worldPerPixel=2*distance*Math.tan(camera.fov*Math.PI/360)/128;
-            const oldX=((initial.x0+initial.x1)/2-63.5)*worldPerPixel;
-            const oldY=1.31+((initial.y0+initial.y1)/2-63.5)*worldPerPixel;
-            const goalY=1.31+(12+initial.h*magnify/2-63.5)*worldPerPixel;
-            holder.position.x=-(oldX-holder.position.x)*magnify;
-            holder.position.y=goalY-(oldY-holder.position.y)*magnify;
-            holder.scale.multiplyScalar(magnify);
-            // Recenter via measured screen coordinates after resizing; reserve
-            // top and side clearance and keep feet close to their podium step.
-            let painted=sample();
-            if(painted){
-              holder.position.x+=(63.5-(painted.x0+painted.x1)/2)*worldPerPixel;
-              holder.position.y+=(12-painted.y0)*worldPerPixel;
-              painted=sample();
-              if(painted)onFit?.(JSON.stringify({width:painted.w/128,height:painted.h/128,bottom:painted.y0/128,top:painted.y1/128,left:painted.x0/128,right:painted.x1/128}));
-            }
-          }
-        }catch{/* no GPU/readback: retain conservative geometry framing */}
-        finally{render.setRenderTarget(previousTarget);render.setClearColor(clear,alpha);target.dispose();}
-        framed.current=true;
-      }
-    }
+    // Set the first pose before the canvas is shown. Animation frames are
+    // fitted below after the mixer updates; no off-screen GPU reads.
+    if(podiumFrame)fitPodium();
   }, [podiumFrame,prepared, characterId, face, rewards, color, item, hair, outfit, clip]);
 
   useEffect(() => {
@@ -154,6 +136,7 @@ function CharacterRig({
       lips.visible = amount > 0 && lips.scale.y > 0.1;
       smile.visible = !lips.visible;
     }
+    if(podiumFrame)fitPodium();
     if (reduced || !pivot.current) return;
     const t = clock.elapsedTime;
     if (eyes)
@@ -191,7 +174,7 @@ function CameraSetup({
   close: boolean;
   podiumFrame:boolean|number;
 }) {
-  const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
+  const camera = useThree((state) => state.camera);
   const aspect = useThree(
     (state) => state.size.width / Math.max(state.size.height, 1),
   );
@@ -204,7 +187,22 @@ function CameraSetup({
     () => window.matchMedia("(prefers-reduced-motion: reduce)"),
     [],
   );
+  useLayoutEffect(()=>{
+    if(podiumFrame&&camera instanceof THREE.OrthographicCamera){
+      camera.left=-1.5;camera.right=1.5;camera.top=1.5;camera.bottom=-1.5;
+      camera.zoom=1;camera.position.set(0,0,6);camera.updateProjectionMatrix();
+      camera.updateMatrixWorld(true);
+    }
+  },[camera,podiumFrame,aspect]);
   useFrame((_, delta) => {
+    if(podiumFrame){
+      // R3F can update an orthographic camera on canvas resize. Restore the
+      // same 3×3 world frame if that happens, independent of rank or movement.
+      if(camera instanceof THREE.OrthographicCamera&&(camera.left!==-1.5||camera.right!==1.5||camera.top!==1.5||camera.bottom!==-1.5)){
+        camera.left=-1.5;camera.right=1.5;camera.top=1.5;camera.bottom=-1.5;camera.zoom=1;camera.updateProjectionMatrix();
+      }
+      return;
+    }
     const snap = first.current || motion.matches;
     first.current = false;
     camera.position.y = snap
@@ -260,7 +258,8 @@ export default function Character3D({
   return (
     <div style={containerStyle} className="relative" data-podium-fit={podiumFrame?fitMetrics:undefined}>
       <Canvas
-        camera={{
+        orthographic={!!podiumFrame}
+        camera={podiumFrame?{near:.1,far:30,position:[0,0,6],zoom:1}:{
           fov: 32,
           near: 0.1,
           far: 30,
@@ -277,7 +276,7 @@ export default function Character3D({
         <CameraSetup
           close={close && clip === "Idle"}
           podiumFrame={podiumFrame}
-          distance={podiumFrame && clip!=="Backflip" ? (podiumFrame===2?4.48:4.95) : clip === "Idle" ? 4.95 : clip === "Backflip" ? 6.5 : 5.95}
+          distance={clip === "Idle" ? 4.95 : clip === "Backflip" ? 6.5 : 5.95}
         />
         <hemisphereLight args={["#fff5ef", "#af9fd4", 1.55]} />
         <directionalLight position={[-3, 4, 5]} intensity={1.85} />

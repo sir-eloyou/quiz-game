@@ -38,7 +38,7 @@
 .direct-podium [data-rank="3"] .podium-pedestal{height:clamp(58px,10vh,100px)}
 .podium-cinema .podium-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
 .podium-cinema .podium-confetti i{position:absolute;top:-20px;width:9px;height:13px;border-radius:2px;animation:podium-fall 2.4s linear both}
-@keyframes direct-hero-in{0%{opacity:0;transform:scale(.3) translateY(15px)}72%{opacity:1;transform:scale(1.035)}100%{opacity:1;transform:none}}
+@keyframes direct-hero-in{from{opacity:0}to{opacity:1}}
 @keyframes podium-fall{0%{transform:translateY(-20px) rotate(0);opacity:1}80%{opacity:1}100%{transform:translateY(100vh) rotate(390deg);opacity:0}}
 @media(max-width:420px){.podium-reveal .podium-hero-space{height:98px}.podium-reveal button.race-hero{max-width:100%;max-height:95px}.podium-cinema-header{gap:5px}.podium-cinema-header button{font-size:.75rem;padding:6px 8px!important}.direct-stage-banner{flex:0 0 auto}.desk .podium-cinema .direct-podium{margin-top:auto;margin-bottom:12vh}}
 @media(prefers-reduced-motion:reduce){.podium-cinema .podium-confetti{display:none}.direct-podium-pop{animation:none!important}}
@@ -116,3 +116,15 @@
  .podium-audio-controls span:empty{display:none}
  .podium-cinema.direct-cinema .direct-stage-banner[data-champion=true]{min-height:50px}
 }
+
+/* Same-height hero canvases, with the actual feet at the top edge of the step.
+   Names and scores belong inside the step rather than floating between it and
+   the character. The reveal is an opacity transition, never a zoom. */
+.desk .podium-cinema.direct-cinema .direct-podium .reveal-podium-seat{gap:0}
+.podium-cinema.direct-cinema .direct-podium .podium-pedestal{align-content:center;justify-items:center;gap:2px;padding:4px;box-sizing:border-box;margin-top:0}
+.podium-cinema.direct-cinema .direct-podium .podium-pedestal .podium-player-name{height:auto;font-size:clamp(.73rem,2vw,1.25rem);line-height:1.1;color:inherit;text-shadow:none;margin:0;max-width:100%;overflow-wrap:anywhere}
+.podium-cinema.direct-cinema .direct-podium .podium-player-score{font-size:.9em;line-height:1}
+.podium-cinema.direct-cinema .direct-podium-pop{gap:0;transform:none}
+@media(max-height:580px){.podium-cinema.direct-cinema .direct-podium .podium-pedestal{gap:1px;padding:3px}
+.podium-cinema.direct-cinema .direct-podium .podium-pedestal .podium-player-name{font-size:clamp(.69rem,1.8vw,.95rem)}
+.podium-cinema.direct-cinema .direct-podium [data-rank="3"] .podium-pedestal{min-height:52px}}

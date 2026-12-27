@@ -82,8 +82,9 @@ export function CharacterAvatar({
   const [readyId,setReadyId]=useState<CharacterId|null>(null);
   const onReady=useCallback((id: CharacterId)=>setReadyId(id),[]);
 
+  const eligible3D=!forcePicture&&size>64;
   useEffect(() => {
-    if (forcePicture || size <= 64) return;
+    if (!eligible3D) return;
     let ok = false;
     try {
       const canvas = document.createElement("canvas");
@@ -94,7 +95,7 @@ export function CharacterAvatar({
       ok = false;
     }
     setCanRender3D(ok);
-  }, [forcePicture, size]);
+  }, [eligible3D]);
 
   const handleError = useCallback(() => setFailed(true), []);
 
