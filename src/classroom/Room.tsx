@@ -524,14 +524,16 @@ export default function Room({
       {!online && <p>Reconnecting…</p>}
       {error && <p role="alert">{error}</p>}
       {s.host && !student && !demo && !done && typeof s.autoNext === "boolean" && (
-        <div className="sheet stack" aria-label="Auto Next Questions">
-          <div className="line">
-            <strong>Auto Next Questions</strong>
-            <button type="button" aria-pressed={s.autoNext} disabled={pending || !online}
-              onClick={() => act(undefined, "auto_settings", s.autoNext ? 0 : (s.autoDelay ?? 8))}>
-              {s.autoNext ? "On · Switch to manual" : "Off · Enable auto next"}
-            </button>
-            {s.autoNext && <label>Results display <select value={s.autoDelay ?? 8} disabled={pending || !online}
+        <div className="sheet stack auto-next-settings" aria-label="Auto Next Questions">
+          <div className="auto-next-fields" data-enabled={s.autoNext}>
+            <div className="auto-next-field">
+              <strong>Auto Next Questions</strong>
+              <button type="button" aria-pressed={s.autoNext} disabled={pending || !online}
+                onClick={() => act(undefined, "auto_settings", s.autoNext ? 0 : (s.autoDelay ?? 8))}>
+                {s.autoNext ? "On · Switch to manual" : "Off · Enable auto next"}
+              </button>
+            </div>
+            {s.autoNext && <label className="auto-next-field"><span>Results display</span><select value={s.autoDelay ?? 8} disabled={pending || !online}
               onChange={e => act(undefined, "auto_settings", Number(e.target.value))}>
               {[5,8,12].map(n => <option key={n} value={n}>{n} seconds</option>)}
             </select></label>}
