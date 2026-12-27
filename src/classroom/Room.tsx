@@ -585,7 +585,7 @@ export default function Room({
       {!reviewRound&&modeResults}
       {s.racing&&s.phase==="reveal"&&<div className="race-reveal-track"><Circuit key={s.idx+":"+(racePlayback?.cycle??0)} s={s} list={list} presentationActive={racePlayback?racePending:undefined} onPresentationComplete={racePlayback?()=>completeRacePresentation(racePlayback.key,racePlayback.cycle):undefined} onReturn={racePlayback?()=>completeRacePresentation(racePlayback.key,racePlayback.cycle):undefined}/></div>}
       {s.countdown ? (
-        <Intro s={s}/>
+        s.presentation ? <Intro s={s}/> : <div className="count-in center sheet" role="status"><p>Get ready</p><strong key={Math.ceil(s.countdown / 1000)}>{Math.ceil(s.countdown / 1000)}</strong></div>
       ) : lobby ? (
         <section className="sheet stack center">
           {demo ? (
@@ -738,7 +738,7 @@ export default function Room({
           <div className="seat-grid">
             {list.map((p) => (
               <div key={p.id}>
-                <Signal p={p}/>
+                {s.presentation?<Signal p={p}/>:<><CharacterAvatar {...p.look} size={52}/>{p.name}</>}
                 <small>
                   <TeamLabel team={p.team} />
                 </small>
@@ -761,7 +761,7 @@ export default function Room({
           {s.profile && <Progress profile={s.profile} />}
           <PodiumReveal players={list} animate={s.host&&!student&&s.presentation!=="quick"} audio={audio}
             onStart={()=>setPodiumDone(false)} onComplete={()=>{stopEffects();setPodiumDone(true);}}/>
-          {s.host&&podiumDone&&<Awards s={s} play={play}/>}
+          {s.host&&podiumDone&&(!demo||s.presentation)&&<Awards s={s} play={play}/>}
           {mine && (
             <h2>
               You finished #{index + 1} · {mine.score} points

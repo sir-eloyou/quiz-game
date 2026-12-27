@@ -1,13 +1,13 @@
 "use client";
 import type { HeroVoice } from "./useHeroVoice";
-export function HeroVoiceCaption({ voice }: { voice: HeroVoice }) {
+export function HeroVoiceCaption({ voice, controls = true }: { voice: HeroVoice; controls?: boolean }) {
   const { line, revealed, status } = voice;
   const quote =
     line.kind !== "Inspired reflection" &&
     line.kind !== "Original hero encouragement";
   return (
     <div className="hero-voice-control" role="region" aria-label="Hero voice">
-      <button
+      {controls && <button
         type="button"
         className="hero-voice-icon"
         aria-label={revealed ? "Replay hero message" : "Hear hero message"}
@@ -27,8 +27,8 @@ export function HeroVoiceCaption({ voice }: { voice: HeroVoice }) {
         >
           <path d="M3 9v6h4l5 4V5L7 9H3ZM16 9c2 1 2 5 0 6m3-9c4 3 4 9 0 12" />
         </svg>
-      </button>
-      {status === "speaking" && (
+      </button>}
+      {controls && status === "speaking" && (
         <button
           type="button"
           className="hero-voice-icon"

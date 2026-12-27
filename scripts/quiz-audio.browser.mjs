@@ -103,7 +103,7 @@ try {
   );
   await tug.close();
 
-  const page = await open("/demo?mode=classic", 1280);
+  const page = await open("/demo?mode=classic&presentation=show", 1280);
   await click(page, "Game Show");
   await click(page, "Music off");
   await wait(page, "loop");
