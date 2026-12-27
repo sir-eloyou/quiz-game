@@ -45,3 +45,5 @@ body .road.race-window{height:80px;position:relative;overflow:hidden;isolation:i
 .driver .race-finish-status{color:#dffa9b;font-weight:800;font-size:11px}
 
 .race-camera-stage{scroll-margin-top:12px}
+
+body .circuit.race-camera-stage[data-reveal=true]{border-color:#c5f98d;box-shadow:0 0 0 1px #c5f98d44,0 12px 38px #0b172b70}

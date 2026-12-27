@@ -158,7 +158,7 @@ export default function Room({
   const [,racePresentationUpdate]=useState(0);
   const [ceremony,setCeremony]=useState<{key:string;board:Row[];round:number}|null>(null);
   useEffect(()=>{try{const enabled=localStorage.getItem("quiz-cinematic-ranks")!=="off";cinematicRef.current=enabled;setCinematic(enabled);}catch{}},[]);
-  function stateCeremonyKey(next:State){return ceremonyKey(next.idx,next.phase,next.host&&!student&&!next.q?.skipped,next.board.length);}
+  function stateCeremonyKey(next:State){return next.racing?null:ceremonyKey(next.idx,next.phase,next.host&&!student&&!next.q?.skipped,next.board.length);}
   function racePresentationKey(next:State){return next.racing&&next.host&&!student&&next.phase==="reveal"&&!next.q?.skipped?String(next.idx):null;}
   function racePresentationPending(next:State){const key=racePresentationKey(next),gate=racePresentationGate.current;return key!==null&&gate?.key===key&&Date.now()<gate.until;}
   useEffect(()=>{
@@ -167,7 +167,7 @@ export default function Room({
     return()=>clearTimeout(timer);
   },[s?.idx,s?.phase,s?.racing,s?.host]);
   function acceptState(next:State){
-    // Let the actual score-driven track reveal finish before the existing rank dialog opens.
+    // Racing uses its actual score-driven track leaderboard, not a duplicate rank dialog.
     const raceKey=racePresentationKey(next);
     if(raceKey===null)racePresentationGate.current=null;
     else if(racePresentationGate.current?.key!==raceKey)racePresentationGate.current={key:raceKey,until:Date.now()+(matchMedia("(prefers-reduced-motion: reduce)").matches?0:1900)};
@@ -460,7 +460,7 @@ export default function Room({
         {teamCount > 0 && (
           <b>{mine ? <TeamLabel team={mine.team} /> : teamCount + " teams"}</b>
         )}
-        {s.host&&!student&&!done&&<button type="button" aria-pressed={cinematic} onClick={toggleCinematic}>Cinematic ranks {cinematic?"on":"off"}</button>}
+        {s.host&&!student&&!done&&!s.racing&&<button type="button" aria-pressed={cinematic} onClick={toggleCinematic}>Cinematic ranks {cinematic?"on":"off"}</button>}
         {s.host && (
           <button onClick={fullscreen}>
             {wide ? "Exit fullscreen" : "Fullscreen"}

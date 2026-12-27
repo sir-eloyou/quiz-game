@@ -77,8 +77,8 @@ try{
  await track.scrollIntoViewIfNeeded();
  if(!baseline){
    await page.waitForFunction(()=>[...document.querySelectorAll(".race-window")].some(el=>Number(el.getAttribute("data-camera"))>0));
-   await page.waitForTimeout(1500);
-   await dismissCeremony(page);
+   await page.waitForTimeout(1900);
+   assert.equal(await page.locator("dialog.rank-ceremony").count(),0,"racing uses its actual ranked track, not a duplicate modal");
    const rows=track.locator(".lane");
    assert.equal(await rows.count(),5);
    assert.deepEqual(await rows.evaluateAll(nodes=>nodes.map(e=>Number(e.getAttribute("data-rank")))),[1,2,3,4,5]);
@@ -104,7 +104,7 @@ try{
   await page.waitForFunction(()=>[...document.querySelectorAll(".driver em")].filter(e=>e.textContent.includes("In")).length>=3,null,{timeout:16000});
   await page.getByRole("button",{name:/Reveal answers/}).click();
   await page.getByRole("heading",{name:round===4?"Finish line":"Race track",exact:true}).waitFor({timeout:20000});
-  await dismissCeremony(page);
+  if(baseline)await dismissCeremony(page);else {await page.waitForTimeout(1900);assert.equal(await page.locator("dialog.rank-ceremony").count(),0)}
  }
  if(!baseline){
   await page.waitForFunction(()=>document.querySelector('.lane[data-rank="1"] .race-window')?.getAttribute("data-crossed")==="true");
