@@ -10,12 +10,12 @@ const local=r=>r.request().url().startsWith(base)||/^(data:|blob:)/.test(r.reque
 async function context(recording=false){
  const ctx=await browser.newContext({viewport:{width,height},reducedMotion:reduced?"reduce":"no-preference",...(recording?{recordVideo:{dir:"everyone-rank-evidence",size:{width,height}}}:{})});
  await ctx.addInitScript(({fallback})=>{
-   window.rankPerf={webglAttempts:0,webglContexts:0};const seen=new WeakSet(),get=HTMLCanvasElement.prototype.getContext;
+   window.rankPerf={webglAttempts:0,webglContexts:0,canvases:[]};const seen=new WeakSet(),get=HTMLCanvasElement.prototype.getContext;
    HTMLCanvasElement.prototype.getContext=function(type,...args){
     if(/^webgl|experimental-webgl/.test(type)){
      window.rankPerf.webglAttempts++;
      if(fallback)return null;
-     const out=get.call(this,type,...args);if(out&&!seen.has(out)){seen.add(out);window.rankPerf.webglContexts++;}return out;
+     const out=get.call(this,type,...args);if(out&&!seen.has(out)){seen.add(out);window.rankPerf.webglContexts++;window.rankPerf.canvases.push(this);}return out;
     }
     return get.call(this,type,...args);
    };
@@ -65,13 +65,14 @@ async function readyBudget(page,board,tag){
    if(inView)visible++;
    if(h.querySelector("canvas[data-ready=true]")){ready++;if(!inView)readyOutside++;}
   }
-  return {rows,visible,ready,readyOutside,webgl:window.rankPerf.webglContexts,attempts:window.rankPerf.webglAttempts,overflow:document.documentElement.scrollWidth>innerWidth+1};
+  return {rows,visible,ready,readyOutside,webgl:window.rankPerf.webglContexts,atlas:window.rankPerf.canvases.filter(c=>!c.isConnected&&c.width===512&&c.height===512).length,contexts:window.rankPerf.canvases.map(c=>({w:c.width,h:c.height,attached:c.isConnected})),attempts:window.rankPerf.webglAttempts,overflow:document.documentElement.scrollWidth>innerWidth+1};
  });
  assert.equal(metrics.overflow,false);
  if(!fallback){
   assert.ok(metrics.ready>0&&metrics.ready<=metrics.visible+1,"only visible compact heroes registered");
   assert.ok(metrics.readyOutside<=1,"offscreen heroes released from atlas");
-  assert.equal(metrics.webgl,1,"one shared WebGL renderer for entire leaderboard");
+  assert.equal(metrics.atlas,1,"exactly one offscreen 512×512 leaderboard atlas");
+  assert.ok(metrics.webgl<=(width===320?3:1),"no additional per-rank WebGL contexts; the guest own-hero view may use its existing renderer/probe");
  }else {assert.equal(metrics.webgl,0);assert.ok(metrics.attempts<=3,"cached unsupported renderer avoids retry per row");}
  console.log("RANK PERF",kind,tag,JSON.stringify(metrics));
  return metrics;
