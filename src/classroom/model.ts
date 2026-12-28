@@ -58,7 +58,7 @@ export type Group = {
   retiredIds?: string[];
   archived?: boolean;
 };
-export type Power = "double" | "shield" | "hint";
+export type Power = "freeze" | "double" | "shield" | "hint";
 export type Answer = {
   power?: Power;
   value: string[];
@@ -89,12 +89,16 @@ export type Game = {
 export type Row = Omit<Player, "answers" | "student"> & {
   rounds?: import("@/lib/classAwards").RecordsByRound | null;
   signal?: number;
+  lives?:number;
   hits?: number;
   previous: number;
   answered: boolean;
   last?: Answer;
 };
 export type State = {
+  challenge?:import("@/lib/challenges").Challenge;
+  roundBonus?:import("@/lib/challenges").Bonus;
+  speedScoring?:boolean;
   presentation?: "quick"|"show"|"learn";
   gradedRounds?: number[];
   preview?: string;
