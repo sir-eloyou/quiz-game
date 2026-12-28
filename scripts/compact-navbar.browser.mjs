@@ -8,7 +8,7 @@ const sizes=[[320,568],[360,780],[375,812],[390,844],[600,844],[601,844],[844,39
 const results=[];
 function geometry(h){
  const b=x=>{const r=x.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
- const brand=h.querySelector(".quest-brand"),title=brand.querySelector("span:last-child"),tagline=title.querySelector("small");
+ const brand=h.querySelector(".quest-brand"),title=brand.querySelector(":scope > span:last-child"),tagline=title.querySelector("small");
  return {viewport:[innerWidth,innerHeight],header:b(h),brand:b(brand),title:b(title),tagline:b(tagline),brandText:brand.textContent,nav:b(h.querySelector("nav")),actions:Array.from(h.querySelectorAll("nav a,nav button")).map(x=>({label:x.innerText,href:x.getAttribute("href"),...b(x)})),documentWidth:document.documentElement.scrollWidth,brandScroll:brand.scrollWidth,brandClient:brand.clientWidth,navScroll:h.querySelector("nav").scrollWidth,navClient:h.querySelector("nav").clientWidth};
 }
 const noOverlap=(a,b)=>a.right<=b.left+1||a.left>=b.right-1||a.bottom<=b.top+1||a.top>=b.bottom-1;
