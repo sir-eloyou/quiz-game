@@ -33,7 +33,15 @@ async function choose(page,card,correct){
  else {
   const answers=card.kind==="Puzzle"?(correct?card.answers:[...card.answers.slice(1),card.answers[0]])
     :correct?card.answers:[card.choices.find(c=>!card.answers.includes(c))];
-  for(const answer of answers)await form.getByRole("button",{name:answer,exact:true}).click();
+  for(const answer of answers){
+   const button=form.getByRole("button",{name:answer,exact:true});
+   if(card.kind==="Puzzle"&&width<=390){
+    await button.scrollIntoViewIfNeeded();assert.equal(await button.isEnabled(),true);
+    const point=await button.evaluate(el=>{const r=el.getBoundingClientRect();const x=(Math.max(0,r.left)+Math.min(innerWidth,r.right))/2,y=(Math.max(0,r.top)+Math.min(innerHeight,r.bottom))/2;return {x,y,hit:el.contains(document.elementFromPoint(x,y))};});
+    assert.ok(point.hit,"actual visible puzzle choice receives the pointer");
+    await page.mouse.click(point.x,point.y);assert.equal(await button.getAttribute("aria-pressed"),"true");
+   }else await button.click();
+  }
  }
 }
 try{
@@ -61,7 +69,18 @@ try{
   const prompt=await form.getByRole("heading",{level:2}).innerText(),card=scriptureDemoBank.find(c=>c.prompt===prompt);
   assert.ok(card,"real scripture prompt: "+prompt);types.add(card.kind);
   assert.equal(await page.getByRole("button",{name:"Submit answer",exact:true}).isDisabled(),true);
-  const help=form.getByRole("button",{name:"How to play "+card.kind,exact:true});assert.equal(await help.getAttribute("aria-expanded"),"false");await help.click();assert.equal(await help.getAttribute("aria-expanded"),"true");assert.equal(await form.getByRole("button",{name:/practice example/i}).count(),0);await help.click();
+  const help=page.locator(".student-question-meta").getByRole("button",{name:"How to play "+card.kind,exact:true});
+  const panel=page.locator(".student-question-help-panel");assert.equal(await help.getAttribute("aria-expanded"),"false");assert.equal(await panel.isVisible(),false);
+  const geometry=await help.evaluate(n=>{const b=n.getBoundingClientRect(),g=n.querySelector("span").getBoundingClientRect();return {w:b.width,h:b.height,gw:g.width,gh:g.height,bg:getComputedStyle(n).backgroundColor,border:getComputedStyle(n).borderTopWidth};});
+  assert.ok(geometry.w>=43.9&&geometry.h>=43.9&&geometry.gw<=20.5&&geometry.gh<=20.5,"20px glyph inside 44px touch target");
+  assert.equal(geometry.bg,"rgba(0, 0, 0, 0)","only the 20px glyph is visible in the closed state");assert.equal(geometry.border,"0px");
+  assert.equal(await form.getByRole("button",{name:"How to play "+card.kind,exact:true}).count(),0,"no standalone help button row");
+  if(i===0){await page.locator(".student-demo-toolbar").scrollIntoViewIfNeeded();await page.screenshot({path:"student-demo-evidence/help-"+width+"-closed.png"});}
+  await help.press("Enter");assert.equal(await help.getAttribute("aria-expanded"),"true");await panel.waitFor();
+  assert.equal(await panel.getAttribute("id"),await help.getAttribute("aria-controls"));
+  assert.equal(await form.getByRole("button",{name:/practice example/i}).count(),0);
+  if(i===0)await page.screenshot({path:"student-demo-evidence/help-"+width+"-open.png"});
+  await help.press("Escape");assert.equal(await help.getAttribute("aria-expanded"),"false");await panel.waitFor({state:"hidden"});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"no horizontal overflow");
   const tally=page.locator(".student-demo-score");assert.match(await tally.innerText(),new RegExp(score.toLocaleString("en-US").replace(/,/g,",")+" points"));
   if(i===0&&mode==="classic"){

@@ -41,3 +41,17 @@ body .desk .student-demo-secondary .student-demo-restart{border-color:#78525f;ba
  body .desk .student-demo-tools{flex:0 1 auto;justify-content:flex-end}
  body .desk .student-demo-secondary{margin-left:0}
 }
+
+/* Student question help: compact visible glyph, full touch target in type row. */
+body .desk .student-question-meta .student-question-type{display:flex;align-items:center;gap:5px;min-width:0}
+body .desk .student-question-meta .student-question-help-trigger{display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;border:0!important;border-radius:9px;background:transparent!important;padding:0;margin:0;box-shadow:none!important;color:#bdd4e3}
+body .desk .student-question-meta .student-question-help-trigger>span{display:grid;place-items:center;width:20px;height:20px;border:1px solid #829fb0;border-radius:50%;font-size:13px;line-height:1;font-weight:750;background:transparent}
+body .desk .student-question-meta .student-question-help-trigger[aria-expanded=true]>span{background:#23434a;border-color:#91e7d4;color:#baffea}
+body .desk .student-question-meta .student-question-help-trigger:focus-visible{outline:3px solid #ffdb82;outline-offset:-2px}
+body .desk .student-question-help-panel{border:1px solid #597c81;background:#1c353d;border-radius:10px;padding:12px;line-height:1.45;color:#dfebf1}
+body .desk .student-question-help-panel[hidden]{display:none!important}
+body .desk .student-question-help-panel>strong{color:#91e7d4}
+body .desk .student-question-help-panel>p{margin:4px 0 0}
+@media(max-width:599px){body .desk .student-question-meta .student-question-type{flex:1 0 100%;justify-content:space-between;min-height:44px}}
+
+body .desk .student-question-meta .student-question-help-trigger:hover>span{border-color:#91e7d4;color:#d8fff2}
