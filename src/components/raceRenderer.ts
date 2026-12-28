@@ -90,6 +90,9 @@ const key = new T.DirectionalLight(0xffffff, 2.15);
 key.position.set(2.5, 5, 4);
 scene.add(key, new T.AmbientLight(0xffffff, 1.18));
 let renderer: T.WebGLRenderer | undefined;
+// A genuinely unsupported GPU should not trigger a WebGL creation attempt for
+// every newly visible row. The existing picture and CSS motion remain usable.
+let rendererUnavailable = false;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 type Slot = {
   target: HTMLCanvasElement;
@@ -161,17 +164,29 @@ export function mount(
   podium: boolean,
   manual: () => string,
 ) {
+  if (rendererUnavailable) {
+    target.dataset.failed = "true";
+    return;
+  }
+  if (!renderer) {
+    try {
+      renderer = new T.WebGLRenderer({
+        alpha: true,
+        antialias: true,
+        powerPreference: "low-power",
+      });
+      renderer.setSize(tile * cols, tile * cols, false);
+      renderer.setClearColor(0x000000, 0);
+    } catch {
+      renderer?.dispose();
+      renderer = undefined;
+      rendererUnavailable = true;
+      target.dataset.failed = "true";
+      return;
+    }
+  }
   const ctx = target.getContext("2d");
   if (!ctx) return;
-  if (!renderer) {
-    renderer = new T.WebGLRenderer({
-      alpha: true,
-      antialias: true,
-      powerPreference: "low-power",
-    });
-    renderer.setSize(tile * cols, tile * cols, false);
-    renderer.setClearColor(0x000000, 0);
-  }
   const url = characterModelUrl(look.characterId);
   if (!models.has(url)) models.set(url, loader.loadAsync(url));
   let closed = false,

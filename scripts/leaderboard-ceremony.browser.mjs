@@ -2,6 +2,16 @@ import assert from "node:assert/strict";import fs from "node:fs/promises";import
 const base="http://127.0.0.1:3000";
 await fs.mkdir("ceremony-audit",{recursive:true});
 const browser=await chromium.launch({args:["--no-sandbox"]});
+// Invoke the real Skip action only while it is still Skip. Under software GPU
+// load, a pointer action can land after the same button becomes Return.
+async function skipIfMoving(dialog){
+ await dialog.evaluate(el=>{if(el.dataset.stage!=="before"&&el.dataset.stage!=="moving")return;
+  const button=el.querySelector("header button");
+  if(!button||button.disabled||button.textContent.trim()!=="Skip animation")throw Error("Invalid Skip control");
+  button.click();
+ });
+}
+
 async function observeFade(ctx){await ctx.addInitScript(()=>{window.__rankFades=[];let last="";const start=()=>new MutationObserver(()=>{const modal=document.querySelector(".rank-ceremony[open]"),stage=modal?.dataset.stage||"closed";if(stage===last)return;last=stage;if(stage==="fading")window.__rankFades.push({time:Date.now(),disabled:!!document.querySelector(".stage-tools .primary")?.disabled})}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["data-stage","disabled","open"]});if(document.documentElement)start();else document.addEventListener("DOMContentLoaded",start,{once:true})});}
 try{
  for(const width of [375,768,1440]){
@@ -41,7 +51,7 @@ try{
    await page.locator(".rank-ceremony[data-stage=moving][open]").waitFor();
    assert.ok(await d.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"same-round replay moves from original rankings");
    await page.screenshot({path:"ceremony-audit/"+width+"-replay-moving.png"});
-   await d.getByRole("button",{name:"Skip animation",exact:true}).click();
+   await skipIfMoving(d);
    await d.getByRole("button",{name:"Return to results",exact:true}).click();await d.waitFor({state:"hidden"});
    await page.getByRole("button",{name:/Next question/}).click();
    await page.getByRole("button",{name:/Reveal answers/}).waitFor();
@@ -49,7 +59,7 @@ try{
    await page.getByRole("button",{name:/Reveal answers/}).click();
    await d.waitFor();await page.locator(".rank-ceremony[data-stage=moving][open]").waitFor();
    assert.ok(await d.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"next round has fresh natural movement");
-   await d.getByRole("button",{name:"Skip animation",exact:true}).click();
+   await skipIfMoving(d);
    await page.locator(".rank-ceremony[data-stage=final][open]").waitFor();
    await d.getByRole("button",{name:"Return to results"}).click();await d.waitFor({state:"hidden"});assert.equal(await page.locator(".stage-tools .primary").isDisabled(),false);
    await ctx.close();

@@ -1,0 +1,70 @@
+name: Everyone animated leaderboard GPU budget
+on:
+  pull_request:
+    paths:
+      - 'src/classroom/RankRows.tsx'
+      - 'src/classroom/rank-movement.css'
+      - 'src/components/RaceHero.tsx'
+      - 'src/components/raceRenderer.ts'
+      - 'scripts/everyone-rank.browser.mjs'
+      - 'scripts/phase3-everyone.browser.mjs'
+      - '.github/workflows/everyone-rank.yml'
+  workflow_dispatch:
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [before, 320, 390, 689, 1440, reduced, fallback]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+      RANK_CASE: ${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - if: matrix.case == 'before'
+        run: git checkout a82cadfd0b733f3deec40c69163180d0228a69e2 -- src/classroom/RankRows.tsx src/classroom/rank-movement.css src/components/RaceHero.tsx src/components/raceRenderer.ts
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/everyone-rank.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          node scripts/everyone-rank.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: everyone-rank-${{ matrix.case }}
+          path: everyone-rank-evidence/
+  phase3-compat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-audit --no-fund
+      - run: node --test scripts/challenges.test.mjs scripts/class-awards.test.mjs
+      - run: npm run test:classroom
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/phase3-rank.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          node scripts/phase3-everyone.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase3-everyone-rank
+          path: phase3-rank-evidence/

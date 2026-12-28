@@ -3,6 +3,16 @@ import fs from "node:fs/promises";import assert from "node:assert/strict";
 const base="http://127.0.0.1:3000",mock="http://127.0.0.1:54321";
 await fs.mkdir("round-review-preview",{recursive:true});
 const browser=await chromium.launch({args:["--no-sandbox"]});
+// Invoke the real Skip action only while it is still Skip. Under software GPU
+// load, a pointer action can land after the same button becomes Return.
+async function skipIfMoving(dialog){
+ await dialog.evaluate(el=>{if(el.dataset.stage!=="before"&&el.dataset.stage!=="moving")return;
+  const button=el.querySelector("header button");
+  if(!button||button.disabled||button.textContent.trim()!=="Skip animation")throw Error("Invalid Skip control");
+  button.click();
+ });
+}
+
 const board=[
  {id:"p2",name:"Sample Ada",score:1450,previous:500,answered:true,team:0,hits:2,look:{characterId:"fox",color:"red",item:"none"},streak:2,last:{value:["a"],points:950,ms:200,correct:true,streak:2}},
  {id:"p1",name:"Sample Ari",score:1300,previous:1000,answered:true,team:1,hits:1,look:{characterId:"panda",color:"blue",item:"none"},streak:1,last:{value:["a"],points:300,ms:100,correct:true,streak:1}},
@@ -72,8 +82,8 @@ try{
  for(const mode of ["classic","racing","boss","tug"]){
   const c=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:"no-preference",recordVideo:{dir:"round-review-preview",size:{width:1280,height:900}}});
   await c.addInitScript(()=>{
-   localStorage.setItem("quiz-cinematic-ranks","off");window.__finalFocusRounds=[];
-   const start=()=>new MutationObserver(()=>{const d=document.querySelector(".rank-ceremony[data-stage=final][open]");const n=Number(d?.querySelector("header small")?.textContent.match(/ROUND (\d+)/)?.[1]);if(n&&!window.__finalFocusRounds.includes(n))window.__finalFocusRounds.push(n)}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["open","data-stage"]});
+   localStorage.setItem("quiz-cinematic-ranks","off");window.__finalFocusRounds=[];window.__finalFocusSnapshots={};
+   const start=()=>new MutationObserver(()=>{const d=document.querySelector(".rank-ceremony[data-stage=final][open]");const n=Number(d?.querySelector("header small")?.textContent.match(/ROUND (\d+)/)?.[1]);if(n&&!window.__finalFocusRounds.includes(n)){window.__finalFocusRounds.push(n);window.__finalFocusSnapshots[n]={scores:[...d.querySelectorAll(".ceremony-score")].map(x=>Number(x.textContent.replaceAll(",",""))),names:[...d.querySelectorAll(".ceremony-name > b")].map(x=>x.textContent),next:[...d.querySelectorAll("button")].filter(b=>/Next question/.test(b.textContent)).length}}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["open","data-stage"]});
    if(document.documentElement)start();else document.addEventListener("DOMContentLoaded",start,{once:true});
   });
   let idx6=0,phase6="open",advances6=0,ticks6=0,reveals6=0;
@@ -109,8 +119,8 @@ try{
     await hp.locator(".round-review .round-question").waitFor();
     assert.equal(await hp.evaluate(()=>window.__raceReviewNode===document.querySelector(".race-reveal-track .circuit")),true,"actual track survives layout transition without replay");
    }else if(mode==="boss"){
-    await hp.locator(".rank-ceremony[data-stage=final][open]").waitFor();
-    assert.deepEqual(await d6.locator(".ceremony-name > b").allTextContents(),rankNames(score6));
+    await hp.waitForFunction(round=>window.__finalFocusRounds.includes(round),i+1);
+    assert.deepEqual(await hp.evaluate(round=>window.__finalFocusSnapshots[round].names,i+1),rankNames(score6));
    }else{
     await hp.locator(".rank-ceremony[data-stage=before][open]").waitFor();
     if(mode==="classic")assert.deepEqual(await d6.locator(".ceremony-name > b").allTextContents(),rankNames(old6),"confirmed previous rank order round "+i);
@@ -122,17 +132,18 @@ try{
      assert.ok(await d6.locator(".pull-side[data-pull=true]").count()>0,"confirmed team hit triggers pull");
      assert.ok(await d6.locator(".pull-side[data-pull=true] > .race-hero").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"actual team avatar pull");
     }
-    if(i%2===0){if(mode==="tug"){const control=d6.locator("header button");assert.match(await control.innerText(),/Skip animation|Return to results/);await control.click();}else await d6.getByRole("button",{name:"Skip animation",exact:true}).click();}
-    if(mode==="tug")await hp.waitForFunction(round=>window.__finalFocusRounds.includes(round),i+1);else await hp.locator(".rank-ceremony[data-stage=final][open]").waitFor();
+    if(i%2===0)await skipIfMoving(d6);
+    await hp.waitForFunction(round=>window.__finalFocusRounds.includes(round),i+1);
    }
    if(mode!=="racing"){
-    if(mode!=="tug")assert.deepEqual((await d6.locator(".ceremony-score").allTextContents()).map(x=>Number(x.replaceAll(",",""))),score6.slice().sort((a,b)=>b-a));
-    assert.equal(await d6.getByRole("button",{name:/Next question/}).count(),0);
-    if(i<5){if(mode!=="tug")await d6.getByRole("button",{name:"Return to results",exact:true}).click();else if(await hp.locator(".rank-ceremony[data-stage=final][open]").count())await d6.getByRole("button",{name:"Return to results",exact:true}).click();}
+    const snapshot=await hp.evaluate(round=>window.__finalFocusSnapshots[round],i+1);
+    if(mode!=="tug")assert.deepEqual(snapshot.scores,score6.slice().sort((a,b)=>b-a));
+    assert.equal(snapshot.next,0);
+    if(i<5)await d6.getByRole("button",{name:"Return to results",exact:true}).click();
     // A late Skip click may coincide with the natural change to Return; observed
     // final state + confirmed review is sufficient, never a game transition.
     await d6.waitFor({state:"hidden"});await hp.locator(".round-review .round-question").waitFor();
-    if(mode==="classic"&&(i===1||i===3)){await hp.getByRole("button",{name:"Show leaderboard focus",exact:true}).click();await hp.locator(".rank-ceremony[data-stage=moving][open]").waitFor();assert.ok(await d6.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)));await d6.getByRole("button",{name:"Skip animation",exact:true}).click();await d6.getByRole("button",{name:"Return to results",exact:true}).click();await d6.waitFor({state:"hidden"});}
+    if(mode==="classic"&&(i===1||i===3)){await hp.getByRole("button",{name:"Show leaderboard focus",exact:true}).click();await hp.locator(".rank-ceremony[data-stage=moving][open]").waitFor();assert.ok(await d6.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)));await skipIfMoving(d6);await d6.getByRole("button",{name:"Return to results",exact:true}).click();await d6.waitFor({state:"hidden"});}
    }
    const rankBoard=hp.locator(".round-review .rank-standings");
    await rankBoard.getByRole("button",{name:"Everyone",exact:true}).click();
