@@ -10,6 +10,7 @@ const routes=[
  ["/demo?mode=boss","Boss Battle","room"],
  ["/demo?mode=tug","Tug of War","room"],
  ["/demo/local-play","Solo practice","solo"],
+ ["/demo/learning-games","Learning games","learning"],
  ["/demo/word-search","Word Search","grid"],
  ["/demo/creator","Smart quiz creator","creator"],
  ["/demo/classes","Student cards","roster"],
@@ -75,6 +76,8 @@ try{
    }else if(type==="solo"){
     await page.getByRole("button",{name:"Start Classic",exact:true}).waitFor();
     for(const mode of ["Classic","Racing Mode","Boss Battle","Tug of War"])assert(await page.getByRole("button",{name:new RegExp("^"+mode+"\\b")}).first().isVisible());
+   }else if(type==="learning"){
+    await page.getByRole("button",{name:/Memory Match/}).waitFor();
    }else if(type==="grid"){
     await page.getByRole("button",{name:"Word Hunt",exact:true}).waitFor();
    }else if(type==="creator"){

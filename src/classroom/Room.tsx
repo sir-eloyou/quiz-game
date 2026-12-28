@@ -944,7 +944,7 @@ export default function Room({
                     }
                   : q
               }
-              send={act}
+              send={act} left={left} play={play}
               locked={pending || queued || s.paused}
             />
           ) : (
@@ -956,11 +956,11 @@ export default function Room({
                   point={!open && q.kind === "Pin image" ? q.key : undefined}
                 />
               )}
-              {q.kind==="Word search"&&q.grid&&<WordGrid board={q.grid} selected={open?[]:q.key} hint={q.wordHint}/>}
               {demo&&!studentDemo&&open&&q.kind==="Matching"&&q.bank?.length&&(
                 <div className="show-note" aria-label="Match choices"><b>Match choices</b> · {q.bank.join(" · ")}</div>
               )}
               {demo&&!studentDemo&&open&&q.kind==="Type answer"&&<p className="show-note">Students type a short answer.</p>}
+              {["Word search","Speed Hunt"].includes(q.kind)&&q.grid&&<WordGrid speed={q.kind==="Speed Hunt"} board={q.grid} selected={open?[]:q.key} hint={q.wordHint}/>}
               {open && mine ? (
                 <p role="status" className={mine.answered?"show-lock":undefined}>
                   {mine.answered ? "✓ Answer saved · Locked in" : "Time’s up"} · {studentDemo?"Waiting for simulated opponents":"Waiting for the host"}
@@ -1013,7 +1013,7 @@ export default function Room({
                   </div>
                   {!open && (
                     <>
-                      {["Type answer","Word search"].includes(q.kind) && (
+                      {["Type answer","Word search","Mystery Word","Word Scramble","Memory Match","Speed Hunt"].includes(q.kind) && (
                         <b>Accepted · {q.key.join(" / ")}</b>
                       )}
                       {q.note&&<p className="show-note"><b>Explanation</b> · {q.note}</p>}
@@ -1054,7 +1054,7 @@ export default function Room({
                                   ? s.challenge === "survival" && mine.last.points === 0
                                     ? "Revived! Score again next round"
                                     : "Correct! +" + mine.last.points
-                                  : "Try again next round"}
+                                  : mine.last.points>0?"Partial credit · +"+mine.last.points:"Try again next round"}
                           </h2>
                           {mine.last?.power === "shield" &&
                             mine.last.correct === false && (

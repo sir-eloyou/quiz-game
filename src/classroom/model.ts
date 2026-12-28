@@ -1,3 +1,4 @@
+import {games,gameIssue,shuffleLetters} from "../lib/learningGames";
 import {generateBoard,wordIssue,words,type Board} from "../lib/wordSearch";
 import { graded } from "./analytics";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
@@ -14,6 +15,7 @@ export const kinds = [
   "Pin image",
   "Word cloud",
   "Word search",
+  ...games,
 ] as const;
 export type Kind = (typeof kinds)[number];
 export type Option = {
@@ -24,6 +26,7 @@ export type Option = {
   image?: string;
 };
 export type Question = {
+  wordLength?:number;
   grid?:Board;
   distractors?:string[];
   wordHint?:string;
@@ -153,7 +156,7 @@ export const question = (kind: Kind = kinds[0]): Question => ({
   options:
     kind === "True / false"
       ? [option("True"), option("False")]
-      : ["Word search","Word cloud", "Pin image", "Type answer"].includes(kind)
+      : [...games,"Word search","Word cloud", "Pin image", "Type answer"].includes(kind)
         ? []
         : [option(), option()],
 });
@@ -174,7 +177,10 @@ export function issue(q: Question) {
   if (!q.text.trim()) return "Write a prompt.";
   if (!Number.isInteger(q.seconds) || q.seconds < 5 || q.seconds > 120)
     return "Set the timer between 5 and 120 seconds.";
-  if(q.kind==="Word search")return wordIssue(q.key,q.distractors??[],q.difficulty);
+  if(q.kind==="Speed Hunt"&&words(q.key).length<2)return "Enter at least two target words.";
+  const invalid=gameIssue(q.kind,q.key);
+  if(invalid)return invalid;
+  if(q.kind==="Word search"||q.kind==="Speed Hunt")return wordIssue(q.key,q.distractors??[],q.difficulty);
   if (["Image quiz", "Pin image"].includes(q.kind) && !q.image)
     return "Upload an image.";
   if (q.options.some((o) => !o.text.trim() && !o.image))
@@ -201,7 +207,15 @@ function shuffled<T>(items: T[]) {
   return list;
 }
 export function prepare(q: Question, mix = true): Question {
-  if(q.kind==="Word search"){
+  if(q.kind==="Memory Match"){
+    const key=words(q.key).sort();
+    return {...q,key,bank:shuffled([...key,...key]),options:[]};
+  }
+  if(q.kind==="Mystery Word"||q.kind==="Word Scramble"){
+    const key=words(q.key);
+    return {...q,key,wordLength:key[0].length,bank:q.kind==="Word Scramble"?shuffleLetters(key[0]):[],options:[]};
+  }
+  if(q.kind==="Word search"||q.kind==="Speed Hunt"){
     const {distractors, ...safe}=q;
     return {...safe,key:words(q.key).sort(),grid:generateBoard(q.key,distractors,q.difficulty),options:[]};
   }

@@ -32,6 +32,7 @@ const presentations:DemoLink[]=[
 {title:"Learning Mode",description:"Take five seconds to read, then review explanations at your own pace before the leaderboard.",href:"/demo?mode=classic&presentation=learn",tag:"Simulated classroom",accent:"#8cccf7",icon:icons.scripture},
 ];
 const teacher:DemoLink[]=[
+{title:"Learning games",description:"Try Speed Hunt, Mystery Word, Word Scramble and Memory Match.",href:"/demo/learning-games",tag:"Local demo",accent:"#ffdc80",icon:icons.creator},
 {title:"Word Search",description:"Trace hidden answers or find several words in one puzzle.",href:"/demo/word-search",tag:"Local demo",accent:"#85e8d4",icon:icons.creator},
 {title:"Smart quiz creator",description:"Try the question-drafting workflow with sample material and temporary drafts.",href:"/demo/creator",tag:"Local demo",accent:"#e1d2ff",icon:icons.creator},
 {title:"Student cards",description:"Make fictional learner cards and test the roster interface. Demo IDs cannot join real games.",href:"/demo/classes",tag:"Fictional records",accent:"#91e5ce",icon:icons.roster},

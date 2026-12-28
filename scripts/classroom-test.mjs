@@ -66,6 +66,7 @@ await db.exec(
 await db.exec(readFileSync("supabase/migrations/20261227170000_quiz_auto_next.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/20261228110000_quiz_show.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/20261228120000_quiz_challenges.sql","utf8"));
+await db.exec(readFileSync("supabase/migrations/20261229120000_speed_hunt.sql","utf8"));
 const as = (uid) =>
   db.exec(`set role ${uid ? "authenticated" : "anon"}; set test.uid='${uid}'`);
 const rpc = async (op, args) =>
@@ -121,7 +122,8 @@ await db.query("insert into desk_docs(id,kind,data) values($1,'quiz',$2)", [
  await db.query("insert into desk_pins(owner,class_id,student,hash) select $1,$2,n::text,extensions.crypt('123456',extensions.gen_salt('bf',4)) from generate_series(0,49) n",[teacher,c]);
  await as(teacher);
  const questions=[["MARS"],["GAS","LIQUID","SOLID"]].map(key=>({kind:"Word search",key,grid:generateBoard(key),options:[],text:"Search",note:"private",points:1000,seconds:120}));
- const code=await rpc("host",{classId:c,quiz:{...quiz,questions}});
+ questions.push(...["Speed Hunt","Mystery Word","Word Scramble","Memory Match"].map((kind,i)=>({...questions[i===0?1:0],kind,key:i===0?["GAS","LIQUID","SOLID"]:i===3?["MARS","VENUS"]:["MARS"]})));
+ const code=await rpc("host",{classId:c,quiz:{...quiz,bonus:false,questions}});
  await as("");
  const seats=[];
  for(const {id,name} of roster)seats.push({code,token:await rpc("join",{code,name,student:id,pin:"123456",look:{characterId:"fox",color:"red",item:"none"}})});
@@ -132,16 +134,17 @@ await db.query("insert into desk_docs(id,kind,data) values($1,'quiz',$2)", [
  const current=(await rpc("state",seat)).q;
  assert.deepEqual(current.grid,q.grid);
  assert.ok(!current.key&&!current.note);
- await rpc("answer",{...seat,idx,answer:i%2?["SUN"]:q.key});
+ await rpc("answer",{...seat,idx,answer:i%2?idx===2?["GAS","GAS"]:["SUN"]:q.key});
  }
  await as(teacher);await rpc("advance",{code,phase:"open",idx});
  const result=await rpc("state",{code});
  assert.deepEqual(result.q.key,q.key);
  assert.equal(result.board.filter(p=>p.last.correct).length,25);
  assert.equal(result.board.filter(p=>p.score===1000*(idx+1)).length,25);
+ if(idx===2)assert.equal(result.board.filter(p=>p.last.points===333&&!p.last.correct).length,25);
  }
- await rpc("advance",{code,idx:1,phase:"reveal"});
- console.log("Word search passed: 50 seats, two grids, hidden keys and 100 answers");
+ await rpc("advance",{code,idx:5,phase:"reveal"});
+ console.log("Learning games passed: 50 seats, partial credit, hidden keys and 300 answers");
 }
 // Challenge fixtures use isolated students so they cannot alter progression tests.
 for(const [count,challenge] of [[1,"remix"],[2,"survival"],[3,"quest"]]){

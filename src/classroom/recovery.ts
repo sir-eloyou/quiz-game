@@ -58,6 +58,10 @@ export function readDraft(draft: Draft, q: Question): string[] {
     return [];
   const values: string[] = saved.values;
   switch (q.kind) {
+    case "Word Scramble":
+    case "Mystery Word": return values.slice(0,1).map(v=>v.slice(0,q.wordLength));
+    case "Memory Match":return [...new Set(values.filter(v=>q.bank?.includes(v)))];
+    case "Speed Hunt":
     case "Word search":return [...new Set(values.filter(v=>/^[A-ZÑ]{2,12}$/.test(v)))].slice(0,q.grid?.count??0);
     case "Matching":
       return values
