@@ -2,8 +2,8 @@
 import {useEffect,useId,useRef,useState} from "react";
 import "./host-controls.css";
 
-export function HostAutoNextNav({enabled,delay,disabled,status,onChange}:{
- enabled:boolean;delay:number;disabled:boolean;status:string;onChange:(seconds:number)=>void;
+export function HostAutoNextNav({enabled,delay,disabled,status,onChange,demo=false}:{
+ enabled:boolean;delay:number;disabled:boolean;status:string;onChange:(seconds:number)=>void;demo?:boolean;
 }){
  const [open,setOpen]=useState(false);
  const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null);
@@ -29,7 +29,7 @@ export function HostAutoNextNav({enabled,delay,disabled,status,onChange}:{
     {enabled&&<label className="auto-next-field"><span>Results display</span><select value={delay} disabled={disabled} onChange={e=>onChange(Number(e.target.value))}>{[5,8,12].map(n=><option key={n} value={n}>{n} seconds</option>)}</select></label>}
    </div>
    <small>{status}</small>
-   <small className="host-auto-next-note">Keep this host room open; guests cannot advance.</small>
+   <small className="host-auto-next-note">{demo?"Demo only · keep this tab visible. No grades are saved.":"Keep this host room open; guests cannot advance."}</small>
   </div>
  </div>
 }

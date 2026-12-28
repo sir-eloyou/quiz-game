@@ -311,11 +311,35 @@ export default function Room({
     if (demo) {
       const engine = Rehearsal.restore();
       simulation.current = engine;
-      const update = () => acceptState(simulation.current!.read());
+      const update = () => {
+        const current = simulation.current;
+        if (!current) return;
+        const state = current.read();
+        // Keep the reading hold fresh when the tab is hidden. The demo never
+        // advances in a background tab, opens a real room or makes an RPC.
+        if (document.hidden && state.phase === "reveal") review.current = null;
+        acceptState(state);
+        if (!document.hidden && !student && state.autoNext && state.autoReady && !state.paused && !manualInFlight.current && !autoTickInFlight.current && !racePresentationPending(state) && !holdAdvance(gate.current,stateCeremonyKey(state)) && reviewWait(review.current,stateReviewKey(state),state.autoDelay,performance.now())===0) {
+          autoTickInFlight.current = true;
+          try {
+            if (current.advanceIfReady(state.phase, state.idx)) {
+              current.save();
+              acceptState(current.read());
+            }
+          } finally { autoTickInFlight.current = false; }
+        }
+      };
       refresh.current = update;
       update();
       const timer = setInterval(update, 150);
-      return () => clearInterval(timer);
+      const onVisibility = () => {
+        // Browser timers can be throttled while hidden; restart the reading
+        // interval on visibility change even when no hidden poll occurred.
+        if (simulation.current?.read().phase === "reveal") review.current = null;
+        update();
+      };
+      document.addEventListener("visibilitychange", onVisibility);
+      return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onVisibility); };
     }
     let stop = false,
       timer: ReturnType<typeof setTimeout>,
@@ -397,6 +421,9 @@ export default function Room({
     arena: State["arena"] = s?.arena,
   ) {
     const engine = new Rehearsal(count, teams, racing, undefined, arena);
+    // Preserve explicit automation while changing lobby options only. A fresh
+    // run after results or restart returns to the manual default.
+    if (s?.phase === "lobby" && s.autoNext) engine.configureAutoNext(s.autoDelay ?? 8);
     if(s?.presentation) engine.play(s.presentation);
     if(!arena&&!racing&&s?.challenge)engine.play(s.challenge);
     simulation.current = engine;
@@ -420,6 +447,18 @@ export default function Room({
     if (demo) {
       const engine = simulation.current;
       if (!engine || !s) return;
+      const current = engine.read();
+      // A delayed click from the old render cannot advance the next round.
+      if (current.phase !== s.phase || current.idx !== s.idx) return;
+      if (op === "auto_settings") {
+        if (engine.configureAutoNext(count)) {
+          // Changing the delay or enabling Auto Next never consumes reading
+          // time from an earlier manual view or a different display interval.
+          if (current.phase === "reveal") review.current = null;
+          refresh.current();
+        }
+        return;
+      }
       if (op === "arena") {
         resetDemo(s.board.length, 0, false, count === 2 ? "boss" : "tug");
         return;
@@ -565,8 +604,8 @@ export default function Room({
         {teamCount > 0 && (
           <b>{mine ? <TeamLabel team={mine.team} /> : teamCount + " teams"}</b>
         )}
-        {s.host&&!student&&!demo&&!done&&typeof s.autoNext==="boolean"&&(
-          <HostAutoNextNav enabled={s.autoNext} delay={s.autoDelay??8} disabled={pending||!online}
+        {s.host&&!student&&!done&&typeof s.autoNext==="boolean"&&(
+          <HostAutoNextNav demo={demo} enabled={s.autoNext} delay={s.autoDelay??8} disabled={pending||!online}
             onChange={seconds=>void act(undefined,"auto_settings",seconds)}
             status={!s.autoNext?"Manual host controls remain the default.":s.paused?"Auto Next paused with the timer.":lobby?"Start game manually. Auto Next works once questions begin.":s.countdown?"Waiting for countdown.":open?"Reveal after all joined players answer or time expires.":"Results reading time: "+(Number.isFinite(waitForReview)?Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"after leaderboard presentation")+". You can switch to manual or advance now."}/>
         )}
@@ -989,7 +1028,7 @@ export default function Room({
       {s.host && open && !s.countdown && s.racing && (
         <Circuit key={"grid" + s.idx} s={s} list={list} />
       )}
-      {ceremony&&s.host&&!student&&s.phase==="reveal"&&ceremony.key===stateCeremonyKey(s)&&(ceremony.recap?<RoundShow key={ceremony.key} s={s} next={()=>setCeremony(c=>c&&{...c,recap:false})}/>:s.arena==="tug"?<TugSceneFocus key={ceremony.key} s={{...s,board:ceremony.board}} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>:<LeaderboardCeremony key={ceremony.key} board={ceremony.board} round={ceremony.round} onRise={()=>void play("rise")} highlightOnly={s.arena==="boss"} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>)}
+      {ceremony&&s.host&&!student&&s.phase==="reveal"&&ceremony.key===stateCeremonyKey(s)&&(ceremony.recap?<RoundShow key={ceremony.key} s={s} autoReviewSeconds={demo&&s.autoNext?s.autoDelay??8:undefined} next={()=>setCeremony(c=>c&&{...c,recap:false})}/>:s.arena==="tug"?<TugSceneFocus key={ceremony.key} s={{...s,board:ceremony.board}} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>:<LeaderboardCeremony key={ceremony.key} board={ceremony.board} round={ceremony.round} onRise={()=>void play("rise")} highlightOnly={s.arena==="boss"} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>)}
       {!lobby && !open && (!s.racing || done || reviewRound) && (!done || !s.host || podiumDone) && (
         <Standings key={s.idx + "-" + s.phase} s={s} autoOverview={!cinematic} settled={reviewRound&&cinematic} />
       )}
