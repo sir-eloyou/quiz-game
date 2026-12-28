@@ -10,6 +10,8 @@ import { useQuizSounds, unlockAudio } from "@/lib/sounds";
 import { SoundToggle } from "@/components/SoundToggle";
 import { ClassicRaceHero } from "@/components/RaceHero";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
+import {ClassicSpectatorLink} from "@/components/ClassicSpectatorLink";
+import {ClassicInvite} from "@/components/ClassicInvite";
 import "../classroom/rank-movement.css";
 
 type Player = {
@@ -448,8 +450,10 @@ export function HostLobby({
         </p>
         <p className="mt-3 text-white/65">Players enter this code on their phone to join.</p>
         <p className="mt-1 text-sm text-white/50">{quizTitle}</p>
+        {!finished&&<ClassicInvite code={joinCode}/>}
       </div>
 
+      <ClassicSpectatorLink gameId={gameId} ended={finished}/>
       <section className="mt-6 rounded-3xl border border-white/10 bg-stage-800/70 p-5 sm:p-6">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-xl font-semibold text-white">
