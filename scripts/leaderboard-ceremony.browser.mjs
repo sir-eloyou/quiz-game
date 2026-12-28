@@ -15,6 +15,14 @@ async function skipIfMoving(dialog){
 async function observeMotion(ctx){
  await ctx.addInitScript(()=>{
   window.__rankMotionEvents=[];
+  window.__rankBefore=[];
+  let lastStage="";
+  const watch=()=>new MutationObserver(()=>{
+   const modal=document.querySelector(".rank-ceremony[open]"), stage=modal?.dataset.stage||"closed";
+   if(stage===lastStage)return;lastStage=stage;
+   if(stage==="before")window.__rankBefore.push([...modal.querySelectorAll(".ceremony-name > b")].map(n=>n.textContent));
+  }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["data-stage","open"]});
+  if(document.documentElement)watch();else document.addEventListener("DOMContentLoaded",watch,{once:true});
   const animate=Element.prototype.animate;
   Element.prototype.animate=function(frames,options){
    const animation=animate.call(this,frames,options);
@@ -49,14 +57,18 @@ try{
    const d=page.locator(".rank-ceremony[open]");
    await d.waitFor();assert.equal(await d.locator(".ceremony-row").count(),30);
    assert.equal(await page.locator(".stage-tools .primary").isDisabled(),true);
-   await page.locator('.rank-ceremony[data-stage="before"]').waitFor();await page.screenshot({path:"ceremony-audit/"+width+"-prior.png"});
-   const prior=await d.locator(".ceremony-name").allTextContents();
-   await page.locator('.rank-ceremony[data-stage="moving"]').waitFor();
+   await page.waitForFunction(()=>window.__rankBefore.length>0);
+   const prior=await page.evaluate(()=>window.__rankBefore[0]);
+   assert.equal(prior.length,30,"real previous standings rendered");
+   if(await d.getAttribute("data-stage")==="before")await page.screenshot({path:"ceremony-audit/"+width+"-prior.png"});
+   // Headless software rasterization may outlast this transient stage. The
+   // browser animation observer below records real nonzero FLIP motion at start.
    let movingSeen=await motionObserved(page);
-   await page.screenshot({path:"ceremony-audit/"+width+"-moving.png"});
+   if(await d.getAttribute("data-stage")==="moving")await page.screenshot({path:"ceremony-audit/"+width+"-moving.png"});
    await page.locator('.rank-ceremony[data-stage="final"]').waitFor();
    const scores=(await d.locator(".ceremony-score").allTextContents()).map(x=>Number(x.replaceAll(",","")));
    assert.deepEqual(scores,scores.slice().sort((a,b)=>b-a));assert.equal(scores.length,30);
+   assert.notDeepEqual(prior,await d.locator(".ceremony-name > b").allTextContents(),"previous order visibly changed to real final ranks");
    assert.ok(await d.locator('.ceremony-row[data-rise="true"]').count()>0);
    await page.screenshot({path:"ceremony-audit/"+width+"-final.png"});
    assert.equal(await d.getByText("Ranks are changing…",{exact:true}).count(),0);
@@ -70,16 +82,16 @@ try{
    assert.equal(await page.locator(".stage-tools .primary").isDisabled(),false);
    await page.getByRole("button",{name:"Show leaderboard focus",exact:true}).click();
    await d.waitFor();assert.equal(await d.locator(".ceremony-row").count(),30);
-   await page.locator(".rank-ceremony[data-stage=moving][open]").waitFor();
+   
    movingSeen=await motionObserved(page,movingSeen);
-   await page.screenshot({path:"ceremony-audit/"+width+"-replay-moving.png"});
+   if(await d.getAttribute("data-stage")==="moving")await page.screenshot({path:"ceremony-audit/"+width+"-replay-moving.png"});
    await skipIfMoving(d);
    await d.getByRole("button",{name:"Return to results",exact:true}).click();await d.waitFor({state:"hidden"});
    await page.getByRole("button",{name:/Next question/}).click();
    await page.getByRole("button",{name:/Reveal answers/}).waitFor();
    await page.getByText(/30\s*\/\s*30 answered/).waitFor({timeout:20000});
    await page.getByRole("button",{name:/Reveal answers/}).click();
-   await d.waitFor();await page.locator(".rank-ceremony[data-stage=moving][open]").waitFor();
+   await d.waitFor();
    movingSeen=await motionObserved(page,movingSeen);
    await skipIfMoving(d);
    await page.locator(".rank-ceremony[data-stage=final][open]").waitFor();
