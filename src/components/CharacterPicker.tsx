@@ -143,8 +143,10 @@ export function HeroModel({
 export function CharacterPicker({
   value,
   onChange,
+  matchIdentityOnly=false,
 }: {
   value: CharacterLook;
+  matchIdentityOnly?:boolean;
   onChange: (next: CharacterLook) => void;
 }) {
   const [category,setCategory]=useState<HeroCategory>(characterCategory(value.characterId));
@@ -208,7 +210,7 @@ export function CharacterPicker({
         role="group"
         aria-label={category}
       >
-        {heroesForCategory(category,true).map((c) => {
+        {heroesForCategory(category,!matchIdentityOnly).map((c) => {
           const selected = c.id === value.characterId;
           return (
             <button
@@ -233,7 +235,7 @@ export function CharacterPicker({
           );
         })}
       </div>
-      {isScripture ? <div className="hero-customization mt-3 space-y-3"><p className="text-sm text-white/70">{scriptureHero(value.characterId)?.category} · {scriptureHero(value.characterId)?.trait}. Signature prop stays with the hero.</p><h3 className="hero-customization-label">Outfit color</h3><div role="group" aria-label="Outfit color" className="hero-palette">{CHARACTER_COLORS.map(c=><button key={c.id} type="button" aria-label={"Outfit color "+c.label} aria-pressed={value.color===c.id} className="hero-color-swatch" onClick={()=>onChange({...value,color:c.id})}><span aria-hidden="true" className="h-6 w-6 rounded-full" style={{background:c.hex}}/><span>{c.label}</span></button>)}</div><h3 className="hero-customization-label">Accessories</h3><div role="group" aria-label="Accessories" className="hero-accessories">{scriptureItems.map(it=><button key={it.id} type="button" aria-pressed={value.item===it.id} className="rounded-lg border border-white/20 px-3 py-2" onClick={()=>onChange({...value,item:it.id})}>{it.label}</button>)}</div><a href="/heroes" className="text-sm text-sun-400 underline">Customize face, hair and layers in Heroes</a></div> : <div className="hero-customization mt-3 space-y-3"><h3 className="hero-customization-label">Outfit color</h3><div role="group" aria-label="Outfit color" className="hero-palette">{CHARACTER_COLORS.map(c=><button key={c.id} type="button" aria-label={"Outfit color "+c.label} aria-pressed={value.color===c.id} className="hero-color-swatch" onClick={()=>onChange({...value,color:c.id})}><span aria-hidden="true" className="h-6 w-6 rounded-full" style={{background:c.hex}}/><span>{c.label}</span></button>)}</div><h3 className="hero-customization-label">Gear</h3><div role="group" aria-label="Item" className="hero-accessories">{CHARACTER_ITEMS.slice(0,4).map(it=><button key={it.id} type="button" aria-pressed={value.item===it.id} className="rounded-lg border border-white/20 px-3 py-2" onClick={()=>onChange({...value,item:it.id})}>{it.label}</button>)}</div></div>}
+      {!matchIdentityOnly&&(isScripture ? <div className="hero-customization mt-3 space-y-3"><p className="text-sm text-white/70">{scriptureHero(value.characterId)?.category} · {scriptureHero(value.characterId)?.trait}. Signature prop stays with the hero.</p><h3 className="hero-customization-label">Outfit color</h3><div role="group" aria-label="Outfit color" className="hero-palette">{CHARACTER_COLORS.map(c=><button key={c.id} type="button" aria-label={"Outfit color "+c.label} aria-pressed={value.color===c.id} className="hero-color-swatch" onClick={()=>onChange({...value,color:c.id})}><span aria-hidden="true" className="h-6 w-6 rounded-full" style={{background:c.hex}}/><span>{c.label}</span></button>)}</div><h3 className="hero-customization-label">Accessories</h3><div role="group" aria-label="Accessories" className="hero-accessories">{scriptureItems.map(it=><button key={it.id} type="button" aria-pressed={value.item===it.id} className="rounded-lg border border-white/20 px-3 py-2" onClick={()=>onChange({...value,item:it.id})}>{it.label}</button>)}</div><a href="/heroes" className="text-sm text-sun-400 underline">Customize face, hair and layers in Heroes</a></div> : <div className="hero-customization mt-3 space-y-3"><h3 className="hero-customization-label">Outfit color</h3><div role="group" aria-label="Outfit color" className="hero-palette">{CHARACTER_COLORS.map(c=><button key={c.id} type="button" aria-label={"Outfit color "+c.label} aria-pressed={value.color===c.id} className="hero-color-swatch" onClick={()=>onChange({...value,color:c.id})}><span aria-hidden="true" className="h-6 w-6 rounded-full" style={{background:c.hex}}/><span>{c.label}</span></button>)}</div><h3 className="hero-customization-label">Gear</h3><div role="group" aria-label="Item" className="hero-accessories">{CHARACTER_ITEMS.slice(0,4).map(it=><button key={it.id} type="button" aria-pressed={value.item===it.id} className="rounded-lg border border-white/20 px-3 py-2" onClick={()=>onChange({...value,item:it.id})}>{it.label}</button>)}</div></div>)}
     </section>
   );
 }
