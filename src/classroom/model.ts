@@ -1,3 +1,4 @@
+import {generateBoard,wordIssue,words,type Board} from "../lib/wordSearch";
 import { graded } from "./analytics";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import type { CharacterLook } from "@/lib/characters";
@@ -12,6 +13,7 @@ export const kinds = [
   "Matching",
   "Pin image",
   "Word cloud",
+  "Word search",
 ] as const;
 export type Kind = (typeof kinds)[number];
 export type Option = {
@@ -22,6 +24,9 @@ export type Option = {
   image?: string;
 };
 export type Question = {
+  grid?:Board;
+  distractors?:string[];
+  wordHint?:string;
   difficulty?: string;
   skipped?: boolean;
   kind: Kind;
@@ -36,6 +41,7 @@ export type Question = {
   bank?: string[];
 };
 export type Quiz = {
+  followUpSource?: { code: string; created: string };
   racing?: boolean;
   teamCount?: number;
   id: string;
@@ -147,7 +153,7 @@ export const question = (kind: Kind = kinds[0]): Question => ({
   options:
     kind === "True / false"
       ? [option("True"), option("False")]
-      : ["Word cloud", "Pin image", "Type answer"].includes(kind)
+      : ["Word search","Word cloud", "Pin image", "Type answer"].includes(kind)
         ? []
         : [option(), option()],
 });
@@ -168,6 +174,7 @@ export function issue(q: Question) {
   if (!q.text.trim()) return "Write a prompt.";
   if (!Number.isInteger(q.seconds) || q.seconds < 5 || q.seconds > 120)
     return "Set the timer between 5 and 120 seconds.";
+  if(q.kind==="Word search")return wordIssue(q.key,q.distractors??[],q.difficulty);
   if (["Image quiz", "Pin image"].includes(q.kind) && !q.image)
     return "Upload an image.";
   if (q.options.some((o) => !o.text.trim() && !o.image))
@@ -194,6 +201,10 @@ function shuffled<T>(items: T[]) {
   return list;
 }
 export function prepare(q: Question, mix = true): Question {
+  if(q.kind==="Word search"){
+    const {distractors, ...safe}=q;
+    return {...safe,key:words(q.key).sort(),grid:generateBoard(q.key,distractors,q.difficulty),options:[]};
+  }
   const options = q.options;
   const key =
     q.kind === "Matching"

@@ -1,0 +1,71 @@
+.quiz-progress {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.quiz-progress small {
+  color: #8ee7d9;
+  letter-spacing: 0.06em;
+}
+.desk .quiz-progress label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.quiz-progress select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.progress-summary {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  background: linear-gradient(120deg, #123446, #1d2446);
+  border: 1px solid #415679;
+  border-radius: 18px;
+}
+.progress-summary strong {
+  font-size: clamp(20px, 3vw, 30px);
+  line-height: 1.2;
+}
+.progress-summary strong[data-direction="1"] {
+  color: #74efd1;
+}
+.progress-summary strong[data-direction="-1"] {
+  color: #ffc1a5;
+}
+.progress-summary > div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 55px minmax(0, 1fr) 62px;
+  gap: 8px;
+}
+.progress-summary b {
+  text-align: right;
+}
+.progress-summary progress {
+  accent-color: #adadff;
+  width: 100%;
+  height: 14px;
+}
+.progress-summary div:last-child progress {
+  accent-color: #68e8ce;
+}
+.progress-rows {
+  max-height: 330px;
+  overflow: auto;
+}
+.progress-rows > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 4px;
+  border-top: 1px solid #ffffff25;
+  flex-wrap: wrap;
+}
+.progress-rows b {
+  color: #b6fbee;
+  white-space: nowrap;
+}

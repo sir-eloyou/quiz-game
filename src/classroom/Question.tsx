@@ -1,6 +1,7 @@
 "use client";
 import { readDraft, writeDraft, type Draft } from "./recovery";
 import { DeleteAction } from "@/components/DeleteAction";
+import {WordGrid,WordSettings} from "./WordSearch";
 import Smart from "./Smart";
 import QuestionGuide from "./QuestionGuide";
 import { preparePicture, pictureError } from "./pictureUpload";
@@ -139,7 +140,7 @@ export function Response({
   const puzzle = q.kind === "Puzzle",
     match = q.kind === "Matching",
     multi = q.kind === "Multiple select";
-  const valid =
+  const valid = q.kind==="Word search"?v.length===q.grid?.count:
     match || puzzle
       ? v.filter(Boolean).length === q.options.length
       : !!v[0]?.trim();
@@ -161,6 +162,7 @@ export function Response({
         </label>
       )}
 
+      {q.kind==="Word search"&&q.grid&&<WordGrid board={q.grid} selected={v} change={set} hint={q.wordHint} locked={locked}/>}
       {puzzle&&<div className="question-progress">
         <div className="question-action-row"><strong>Sequence · {v.length}/{q.options.length}</strong><button type="button" onClick={()=>set([])} disabled={!v.length}>Restart</button></div>
         <div className="question-sequence" aria-live="polite">{v.length?v.map((id,index)=><span key={id}>{index+1}. {q.options.find(o=>o.id===id)?.text||"Picture"}</span>):"Tap the first item."}</div>
@@ -225,7 +227,7 @@ export function Response({
         className="primary question-submit"
         type="button"
         disabled={!valid || locked}
-        onClick={() => send(v)}
+        onClick={() => send(q.kind==="Word search"?[...v].sort():v)}
       >
         Submit answer
       </button>
@@ -439,7 +441,7 @@ export function Editor({
                       return;
                   }
                   const next = question(e.target.value as Kind);
-                  update({ kind: next.kind, options: next.options, key: [] });
+                  update({kind:next.kind,options:next.options,key:[],grid:undefined,distractors:undefined,wordHint:undefined,difficulty:next.kind==="Word search"?"Medium":q.difficulty==="Expert"?"":q.difficulty});
                 }}
               >
                 {kinds.map((k) => (
@@ -457,6 +459,7 @@ export function Editor({
                 <option>Easy</option>
                 <option>Medium</option>
                 <option>Hard</option>
+                {q.kind==="Word search"&&<option>Expert</option>}
               </select>
             </label>
             <label>
@@ -506,6 +509,7 @@ export function Editor({
           {src && (
             <Picture src={src} point={q.key} mark={(key) => update({ key })} />
           )}
+          {q.kind==="Word search"&&<WordSettings q={q} update={update}/>}
           {q.kind === "Type answer" && (
             <input
               placeholder="Accepted answers separated by |"

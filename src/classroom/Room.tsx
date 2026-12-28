@@ -1,6 +1,7 @@
 "use client";
 import {ClassReview} from "./ClassReview";
 import { useEffect, useRef, useState } from "react";
+import {WordGrid} from "./WordSearch";
 import {ChallengePanel} from "./ChallengePanel";
 import {active,challenges} from "@/lib/challenges";
 import {LobbyShow,Signal,Intro,RoundShow,Awards,modes} from "./Show";
@@ -863,6 +864,7 @@ export default function Room({
                   point={!open && q.kind === "Pin image" ? q.key : undefined}
                 />
               )}
+              {q.kind==="Word search"&&q.grid&&<WordGrid board={q.grid} selected={open?[]:q.key} hint={q.wordHint}/>}
               {open && mine ? (
                 <p role="status" className={mine.answered?"show-lock":undefined}>
                   {mine.answered ? "✓ Answer saved · Locked in" : "Time’s up"} · Waiting for
@@ -916,7 +918,7 @@ export default function Room({
                   </div>
                   {!open && (
                     <>
-                      {q.kind === "Type answer" && (
+                      {["Type answer","Word search"].includes(q.kind) && (
                         <b>Accepted · {q.key.join(" / ")}</b>
                       )}
                       {q.note&&<p className="show-note"><b>Explanation</b> · {q.note}</p>}

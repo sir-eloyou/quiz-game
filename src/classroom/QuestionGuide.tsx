@@ -1,4 +1,5 @@
 "use client";
+import {WordGrid} from "./WordSearch";
 import {useId,useState} from "react";
 import type {Kind} from "./model";
 import "./question-guide.css";
@@ -14,6 +15,7 @@ export const questionGuides:Record<Kind,Guide>={
  "Poll":{title:"Cast your vote",learner:"Pick the option that best matches your opinion. There is no right or wrong answer.",teacher:"Add voting options. Poll responses are ungraded.",prompt:"Which activity sounds fun today?",choices:["Read","Draw","Play"]},
  "Matching":{title:"Match the pairs",learner:"Choose the matching answer beside each item. Use each answer once, then submit.",teacher:"Write a distinct matching pair for each choice.",prompt:"Connect the animal to its sound.",pairs:[["Cat","Meow"],["Dog","Bark"]]},
  "Pin image":{title:"Find the spot",learner:"Tap the correct location on the picture. You can adjust your marker before submitting.",teacher:"Upload a picture, then tap the correct target on the image.",prompt:"Tap the green star."},
+ "Word search":{title:"Trace the answer",learner:"Drag across the letters, then submit. For multiple words, find them in any order.",teacher:"Add comma-separated answers. Easy is 6×6 across and down, Medium adds diagonals at 8×8. Hard and Expert allow reverse words at 10×10 and 12×12.",prompt:"Find the red planet.",correct:["MARS"]},
  "Word cloud":{title:"Share a word",learner:"Type a short word or phrase and submit. Responses build a shared word cloud.",teacher:"Write an open-ended prompt. Word cloud responses are ungraded.",prompt:"Name a favorite color."}
 };
 function Practice({kind}: {kind:Kind}){
@@ -34,6 +36,7 @@ function Practice({kind}: {kind:Kind}){
  return <div className="qguide-practice">
    <strong className="qguide-example">Practice only · no score</strong><p className="qguide-prompt">{g.prompt}</p>
    {kind==="Image quiz"&&<svg className="qguide-shape" viewBox="0 0 120 78" role="img" aria-label="A geometric shape"><path d="M60 8L108 69H12Z" fill="#D6F783" stroke="#E7FBB5" strokeWidth="3"/></svg>}
+   {kind==="Word search"&&<WordGrid board={{size:6,count:1,letters:"PLANETXMARSQFLOWERBRIGHTROCKETSATURN"}} selected={values} change={change}/>}
    {typed&&<label htmlFor={uid}>Practice response<input id={uid} value={values[0]||""} maxLength={120} onChange={e=>change([e.target.value])} placeholder="Type here"/></label>}
    {pin&&<div className="qguide-pin" role="group" aria-label="Practice picture: select a location">
     {[["circle","●"],["star","★"],["square","■"]].map(([key,icon])=><button key={key} type="button" aria-label={"Select "+key} aria-pressed={values[0]===key} onClick={()=>change([key])}><span className={"pin-"+key}>{icon}</span></button>)}
