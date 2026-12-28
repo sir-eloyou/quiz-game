@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 const baseline=process.env.MODE==="before",label=baseline?"before":"after",root="http://127.0.0.1:3000",out="race-camera-preview";
+const soloPick=baseline?async(page,correct,round)=>page.getByRole("button",{name:round===1?"Mercury":"5",exact:true}).click():(await import("./scripture-demo-helpers.mjs")).soloPick;
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 const errors=[];
@@ -34,7 +35,7 @@ try{
   await page.getByRole("button",{name:"Start Racing Mode",exact:true}).click();
   const track=page.locator(".local-race-road");
   await actualHero(page,track);await fitting(page);
-  await page.getByRole("button",{name:"Mercury",exact:true}).click();
+  await soloPick(page,true,1);
   if(!baseline){
    await page.waitForFunction(()=>Number(document.querySelector(".local-race-road")?.getAttribute("data-position"))===.5&&Number(document.querySelector(".local-race-road")?.getAttribute("data-camera"))>0);
    const camera=Number(await track.getAttribute("data-camera"));assert(camera>0);
@@ -47,8 +48,8 @@ try{
   await track.scrollIntoViewIfNeeded();await actualHero(page,track);await fitting(page);
   await page.screenshot({path:`${out}/${label}-local-${width}.png`,fullPage:false});
   if(record){
-   await page.getByRole("button",{name:/Next question/}).click();
-   await page.getByRole("button",{name:"5",exact:true}).click();
+   await page.getByRole("button",{name:/^Next question/}).click();
+   await soloPick(page,true,2);
    if(!baseline){
     await page.waitForFunction(()=>document.querySelector(".local-race-road")?.getAttribute("data-crossed")==="true");
     await page.waitForTimeout(1750);
@@ -100,7 +101,7 @@ try{
  // Traverse all five real rehearsal laps; the final normalized score state drives the finish.
  for(let round=1;round<5;round++){
   if(!baseline)await page.getByRole("button",{name:"Return to results",exact:true}).click();
-  await page.getByRole("button",{name:/Next question/}).click();
+  await page.getByRole("button",{name:/^Next question/}).click();
   await page.getByRole("heading",{name:"Live grid",exact:true}).waitFor({timeout:20000});
   await page.waitForFunction(()=>[...document.querySelectorAll(".driver em")].filter(e=>e.textContent.includes("In")).length>=3,null,{timeout:16000});
   await page.getByRole("button",{name:/Reveal answers/}).click();

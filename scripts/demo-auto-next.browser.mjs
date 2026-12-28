@@ -1,3 +1,4 @@
+import {solveWordDemo} from "./scripture-demo-helpers.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import {chromium} from "playwright";
@@ -86,19 +87,8 @@ try{
   await page.goto(base+"/demos");
   await page.getByRole("link",{name:/Word Search/}).click();
   await page.getByRole("heading",{name:"Word Search",exact:true}).waitFor();
-  await page.getByRole("button",{name:"Find the Answer",exact:true}).click();
-  const grid=page.getByRole("group",{name:"Letter grid",exact:true}),cells=grid.getByRole("button");
-  assert.equal(await cells.count(),36,"actual Easy word-search grid");
-  const letters=await cells.allTextContents();let ends;
-  for(let a=0;a<36&&!ends;a++)for(const dy of [-1,0,1])for(const dx of [-1,0,1]){
-   if(!dx&&!dy)continue;const y=Math.floor(a/6),x=a%6,bx=x+3*dx,by=y+3*dy;
-   if(bx<0||bx>=6||by<0||by>=6)continue;
-   if(Array.from({length:4},(_,i)=>letters[(y+i*dy)*6+x+i*dx]).join("")==="MARS"){ends=[a,by*6+bx];break;}
-  }
-  assert.ok(ends,"visible MARS puzzle generated");
-  await cells.nth(ends[0]).press("Enter");await cells.nth(ends[1]).press("Enter");
-  await page.getByRole("button",{name:"Submit answer"}).click();
-  await page.getByText(/Correct! · MARS/).waitFor();
+  await solveWordDemo(page,false);
+  await solveWordDemo(page,true);
   await page.screenshot({path:"demo-auto-evidence/phase7-word-search.png"});
   await page.goto(base+"/student?demo=1");
   await page.getByRole("heading",{name:/My progress/}).first().waitFor();await page.getByRole("button",{name:"Exit demo"}).waitFor();

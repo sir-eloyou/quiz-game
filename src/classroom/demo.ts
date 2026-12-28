@@ -1,9 +1,10 @@
 import {active,bonusFor,challengePoints,challenges,type Challenge} from "@/lib/challenges";
 import { readSession, writeSession } from "./recovery";
+import { buildScriptureQuestions, demoAnswer } from "@/lib/scriptureDemo";
+import { generateBoard } from "@/lib/wordSearch";
+import { checkPractice } from "@/lib/classReview";
 import { CHARACTERS, CHARACTER_ITEMS } from "@/lib/characters";
 import {
-  option,
-  question,
   type Power,
   type Question,
   type State,
@@ -15,53 +16,8 @@ const names =
     " ",
   );
 
-function sample(
-  text: string,
-  choices: string[],
-  right: number[],
-  kind: Question["kind"] = "Multiple choice",
-): Question {
-  const options = choices.map(option);
-  return {
-    ...question(kind),
-    text,
-    options,
-    seconds: 12,
-    note: text.includes("Red Planet") ? "Iron oxide in Martian dust gives Mars its reddish color." :
-      text.includes("Light") ? "Light reaches you before sound, so you see lightning before hearing thunder." :
-      text.includes("prime") ? "11 and 13 each have just two factors. Both 9 and 15 are divisible by 3." :
-      text.includes("15%") ? "10% is 20 and 5% is 10. Together they make 30." :
-      "The Pacific covers about a third of Earth's surface.",
-    key: right.map((i) => options[i].id),
-  };
-}
-
-export function practiceSet() {
-  return [
-    sample(
-      "Which planet is known as the Red Planet?",
-      ["Venus", "Mars", "Saturn", "Mercury"],
-      [1],
-    ),
-    sample(
-      "Light travels faster than sound.",
-      ["True", "False"],
-      [0],
-      "True / false",
-    ),
-    sample(
-      "Which numbers are prime?",
-      ["9", "11", "13", "15"],
-      [1, 2],
-      "Multiple select",
-    ),
-    sample("What is 15% of 200?", ["15", "20", "25", "30"], [3]),
-    sample(
-      "Which ocean is the largest?",
-      ["Pacific", "Arctic", "Indian", "Atlantic"],
-      [0],
-    ),
-  ];
+export function practiceSet(seed: number) {
+  return buildScriptureQuestions(seed, generateBoard);
 }
 
 // Only simulation settings and timed host actions are saved. Replaying the
@@ -79,7 +35,8 @@ function demoPresentation(): State["presentation"] {
 }
 function demoKey() {
   const presentation=demoPresentation();
-  return "quiz.demo.v1:" + demoMode() + (presentation ? ":" + presentation : "");
+  // Do not replay old generic-demo events against a different question bank.
+  return "quiz.demo.scripture.v2:" + demoMode() + (presentation ? ":" + presentation : "");
 }
 type Event = { op: string; at: number };
 export class Rehearsal {
@@ -177,7 +134,8 @@ export class Rehearsal {
     this.events.push({ op, at });
     return true;
   }
-  private rounds = practiceSet();
+  private rounds: Question[];
+  questionsForReview() { return this.rounds.slice(); }
   private started = 0;
   private frozen = 0;
   private freezeMs=0;
@@ -195,6 +153,7 @@ export class Rehearsal {
       racing = false;
     }
     this.randomState = seed;
+    this.rounds = practiceSet(seed);
     const board: Row[] = names.slice(0, count).map((name, i) => {
       const hero = CHARACTERS[i % CHARACTERS.length];
       return {
@@ -232,7 +191,7 @@ export class Rehearsal {
       mine: "",
       idx: -1,
       phase: "lobby",
-      title: "Quick quiz",
+      title: "Scripture Quest",
       total: this.rounds.length,
       left: 0,
       q: this.rounds[0],
@@ -365,18 +324,17 @@ export class Rehearsal {
       return;
     }
     this.started = now + this.readTime() + (idx === 0 && s.presentation!=="quick" ? 3000 : 0);
-    const wrong = q.options.filter((o) => !q.key.includes(o.id));
     this.answers = s.board.map((_, i) => {
-      const correct = this.random() < 0.68;
+      const intendedCorrect = this.random() < 0.68;
+      const value = demoAnswer(q, intendedCorrect, () => this.random());
+      const correct = checkPractice(q, value);
       return {
         ms:
           (s.racing||active(s.challenge)) && i === 0
             ? 6500
             : Math.round(600 + this.random() * q.seconds * 740),
         correct,
-        value: correct
-          ? q.key
-          : [wrong[Math.floor(this.random() * wrong.length)].id],
+        value,
       };
     });
     this.state = {

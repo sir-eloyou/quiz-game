@@ -4,33 +4,23 @@ import { prepare, question, type Question } from "@/classroom/model";
 import { Response } from "@/classroom/Question";
 import { WordGrid } from "@/classroom/WordSearch";
 import { checkPractice } from "@/lib/classReview";
+import { standaloneWordCard } from "@/lib/scriptureDemo";
 import "@/classroom/style.css";
-const examples = [
-  {
-    text: "Which planet is known as the Red Planet?",
-    key: ["MARS"],
-    distractors: ["VENUS", "EARTH"],
-    wordHint: "Its name starts with M.",
-    note: "Iron oxide gives Mars its reddish color.",
-  },
-  {
-    text: "Find three states of matter.",
-    key: ["SOLID", "LIQUID", "GAS"],
-    distractors: ["LIGHT"],
-    wordHint: "Think about ice, water and steam.",
-    note: "Water can be a solid, a liquid or a gas.",
-  },
-];
 export default function WordDemo() {
   const [q, set] = useState<Question>(),
     [level, choose] = useState("Easy"),
     [result, show] = useState<boolean>(),
     [round, next] = useState(0);
   function play(i: number) {
+    const card=standaloneWordCard(i===1,Math.floor(Math.random()*4294967296));
     set(
       prepare({
         ...question("Word search"),
-        ...examples[i],
+        text:card.prompt,
+        key:[...card.answers],
+        distractors:[...card.extras!],
+        wordHint:card.hint,
+        note:card.explanation+" · "+card.reference,
         difficulty: level,
       }),
     );

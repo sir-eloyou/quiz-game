@@ -1,3 +1,4 @@
+import {soloPick} from "./scripture-demo-helpers.mjs";
 // Start a local production build on port 3000. Only the synthetic demos are used.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -71,10 +72,10 @@ try {
   const solo = await open("/demo/local-play", 390);
   await click(solo, "Start Classic");
   await wait(solo, "start");
-  await click(solo, "Mercury");
+  await soloPick(solo,true);
   await wait(solo, "correct");
   await click(solo, "Next question");
-  await click(solo, /^4$/);
+  await soloPick(solo,false);
   await wait(solo, "wrong");
   await click(solo, /^Finish/);
   await wait(solo, "finish");
@@ -91,10 +92,10 @@ try {
   await click(tug, /^Tug of War/);
   await click(tug, "Start Tug of War");
   await wait(tug, "start");
-  await click(tug, "Mercury");
+  await soloPick(tug,true);
   await click(tug, "Pass to Tide");
   await click(tug, "Ready");
-  await click(tug, "Venus");
+  await soloPick(tug,false);
   await wait(tug, "wrong");
   assert.deepEqual(
     await starts(tug),
@@ -129,7 +130,8 @@ try {
     }
   }
   const board = page.locator(".rank-ceremony[open]");
-  await page.locator(".show-recap[open] .show-bar").first().waitFor();
+  // Any supported randomized format has an answer explanation after suspense.
+  await page.locator(".show-recap[open] .show-note").waitFor();
   await click(page.locator(".show-recap"), "Show leaderboard");
   await board.waitFor();
   await wait(page, "board");

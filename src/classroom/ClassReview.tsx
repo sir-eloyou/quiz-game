@@ -10,11 +10,10 @@ import {
   type State,
   type Question,
 } from "./model";
-import { practiceSet } from "./demo";
 import { Picture, Response } from "./Question";
 import "./class-review.css";
 
-type Source = { game: Game } | { room: State; code: string; demo: boolean };
+type Source = { game: Game } | { room: State; code: string; demo: boolean; demoQuestions?: Question[] };
 type Deck = ReturnType<typeof reviewOrder>;
 
 async function loadReview(source: Source) {
@@ -29,8 +28,11 @@ async function loadReview(source: Source) {
   const { room, code, demo } = source;
   if (!room.host || room.phase !== "finished") return [];
   let questions: Question[];
-  if (demo) questions = practiceSet();
-  else {
+  if (demo) {
+    // Use the exact seeded questions, option order and grid played in this demo.
+    if (!source.demoQuestions) throw Error("Demo deck unavailable");
+    questions = source.demoQuestions;
+  } else {
     const { data, error } = await db()
       .from("desk_games")
       .select("quiz")
