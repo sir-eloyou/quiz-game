@@ -112,6 +112,37 @@ await db.query("insert into desk_docs(id,kind,data) values($1,'quiz',$2)", [
   JSON.stringify(quiz),
 ]);
 // Synthetic Auto Next fixtures: no real classrooms, no sleeps or remote DB.
+{
+ const {generateBoard}=await import("../src/lib/wordSearch.ts");
+ const c=crypto.randomUUID(), roster=Array.from({length:50},(_,i)=>({id:String(i),name:"Trace "+i}));
+ await as(teacher);
+ await rpc("roster",{id:c,name:"Word grid",students:roster,pins:[]});
+ await db.exec("reset role");
+ await db.query("insert into desk_pins(owner,class_id,student,hash) select $1,$2,n::text,extensions.crypt('123456',extensions.gen_salt('bf',4)) from generate_series(0,49) n",[teacher,c]);
+ await as(teacher);
+ const questions=[["MARS"],["GAS","LIQUID","SOLID"]].map(key=>({kind:"Word search",key,grid:generateBoard(key),options:[],text:"Search",note:"private",points:1000,seconds:120}));
+ const code=await rpc("host",{classId:c,quiz:{...quiz,questions}});
+ await as("");
+ const seats=[];
+ for(const {id,name} of roster)seats.push({code,token:await rpc("join",{code,name,student:id,pin:"123456",look:{characterId:"fox",color:"red",item:"none"}})});
+ for(const [idx,q] of questions.entries()){
+ await as(teacher);await rpc("advance",{code,phase:idx?"reveal":"lobby",idx:idx-1});
+ await as("");
+ for(const [i,seat] of seats.entries()){
+ const current=(await rpc("state",seat)).q;
+ assert.deepEqual(current.grid,q.grid);
+ assert.ok(!current.key&&!current.note);
+ await rpc("answer",{...seat,idx,answer:i%2?["SUN"]:q.key});
+ }
+ await as(teacher);await rpc("advance",{code,phase:"open",idx});
+ const result=await rpc("state",{code});
+ assert.deepEqual(result.q.key,q.key);
+ assert.equal(result.board.filter(p=>p.last.correct).length,25);
+ assert.equal(result.board.filter(p=>p.score===1000*(idx+1)).length,25);
+ }
+ await rpc("advance",{code,idx:1,phase:"reveal"});
+ console.log("Word search passed: 50 seats, two grids, hidden keys and 100 answers");
+}
 // Challenge fixtures use isolated students so they cannot alter progression tests.
 for(const [count,challenge] of [[1,"remix"],[2,"survival"],[3,"quest"]]){
  await as(teacher);

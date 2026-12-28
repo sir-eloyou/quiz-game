@@ -1,0 +1,68 @@
+.word-game {
+  width: min(100%, 480px);
+  grid-template-columns:minmax(0,1fr);
+  margin: auto;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  text-align: left;
+}
+.word-head,
+.word-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: #8ef3d9;
+}
+.word-head {
+  justify-content: space-between;
+}
+.word-grid {
+  display: grid;
+  aspect-ratio: 1;
+  background: #111733;
+  border-radius: 16px;
+  box-shadow: 0 0 0 3px #526090;
+  user-select: none;
+  -webkit-user-select: none;
+  margin: 5px 2px;
+  container-type: inline-size;
+  width:calc(100% - 4px); min-width:0; grid-auto-rows:minmax(0,1fr);
+}
+.word-grid[data-play="true"] {
+  touch-action: none;
+  cursor: crosshair;
+}
+body .desk .word-game .word-grid button:not(.hero-model) {
+  border: 2px solid #111733;
+  background: #263255;
+  border-radius: 24%;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  line-height: 1;
+  font-size: clamp(13px, 5.6cqw, 26px);
+  font-weight: 800;
+  color: #fff;
+  opacity: 1;
+  cursor: inherit;
+}
+body .desk .word-game .word-grid button:not(.hero-model)[data-mark="active"] {
+  color: #241639;
+  background: #ffde62;
+  box-shadow: inset 0 0 0 2px #fff3ac;
+}
+body .desk .word-game .word-grid button:not(.hero-model)[data-mark="chosen"] {
+  background: #61ead2;
+  color: #101e33;
+}
+.word-settings input {
+  width: 100%;
+}
+.word-game summary {
+  cursor: pointer;
+  color: #ffe182;
+}

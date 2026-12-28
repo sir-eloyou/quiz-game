@@ -10,6 +10,7 @@ const routes=[
  ["/demo?mode=boss","Boss Battle","room"],
  ["/demo?mode=tug","Tug of War","room"],
  ["/demo/local-play","Solo practice","solo"],
+ ["/demo/word-search","Word Search","grid"],
  ["/demo/creator","Smart quiz creator","creator"],
  ["/demo/classes","Student cards","roster"],
  ["/demo/analytics","Class analytics","analytics"],
@@ -68,6 +69,8 @@ try{
    }else if(type==="solo"){
     await page.getByRole("button",{name:"Start Classic",exact:true}).waitFor();
     for(const mode of ["Classic","Racing Mode","Boss Battle","Tug of War"])assert(await page.getByRole("button",{name:new RegExp("^"+mode+"\\b")}).first().isVisible());
+   }else if(type==="grid"){
+    await page.getByRole("button",{name:"Word Hunt",exact:true}).waitFor();
    }else if(type==="creator"){
     await page.getByRole("heading",{name:"Smart quiz creator",exact:true}).waitFor();
     await page.getByText(/Drafts disappear on refresh/).waitFor();

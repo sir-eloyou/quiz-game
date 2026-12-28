@@ -21,6 +21,7 @@ function restoreImage(field: { path?: string; image?: string }) {
 export function editableQuestion(source: Question) {
   const q = structuredClone(source);
   delete q.bank;
+  delete q.grid;
   delete q.skipped;
   restoreImage(q);
   q.options.forEach(restoreImage);
