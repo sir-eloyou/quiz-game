@@ -5,6 +5,8 @@ import { generateBoard } from "@/lib/wordSearch";
 import { checkPractice } from "@/lib/classReview";
 import { CHARACTERS, CHARACTER_ITEMS } from "@/lib/characters";
 import {
+  option,
+  question,
   type Power,
   type Question,
   type State,
@@ -16,9 +18,57 @@ const names =
     " ",
   );
 
-export function practiceSet(seed: number) {
-  return buildScriptureQuestions(seed, generateBoard);
+// This fixed academic dataset belongs only to the Smart Creator's existing
+// synthetic follow-up/progress example. Actual demo play uses scripture below.
+function sample(
+  text: string,
+  choices: string[],
+  right: number[],
+  kind: Question["kind"] = "Multiple choice",
+): Question {
+  const options = choices.map(option);
+  return {
+    ...question(kind),
+    text,
+    options,
+    seconds: 12,
+    note: text.includes("Red Planet") ? "Iron oxide in Martian dust gives Mars its reddish color." :
+      text.includes("Light") ? "Light reaches you before sound, so you see lightning before hearing thunder." :
+      text.includes("prime") ? "11 and 13 each have just two factors. Both 9 and 15 are divisible by 3." :
+      text.includes("15%") ? "10% is 20 and 5% is 10. Together they make 30." :
+      "The Pacific covers about a third of Earth's surface.",
+    key: right.map((i) => options[i].id),
+  };
 }
+
+export function practiceSet() {
+  return [
+    sample(
+      "Which planet is known as the Red Planet?",
+      ["Venus", "Mars", "Saturn", "Mercury"],
+      [1],
+    ),
+    sample(
+      "Light travels faster than sound.",
+      ["True", "False"],
+      [0],
+      "True / false",
+    ),
+    sample(
+      "Which numbers are prime?",
+      ["9", "11", "13", "15"],
+      [1, 2],
+      "Multiple select",
+    ),
+    sample("What is 15% of 200?", ["15", "20", "25", "30"], [3]),
+    sample(
+      "Which ocean is the largest?",
+      ["Pacific", "Arctic", "Indian", "Atlantic"],
+      [0],
+    ),
+  ];
+}
+
 
 // Only simulation settings and timed host actions are saved. Replaying the
 // same random sequence regenerates every simulated answer without storing
@@ -153,7 +203,7 @@ export class Rehearsal {
       racing = false;
     }
     this.randomState = seed;
-    this.rounds = practiceSet(seed);
+    this.rounds = buildScriptureQuestions(seed, generateBoard);
     const board: Row[] = names.slice(0, count).map((name, i) => {
       const hero = CHARACTERS[i % CHARACTERS.length];
       return {
