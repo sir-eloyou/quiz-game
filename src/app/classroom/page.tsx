@@ -15,7 +15,14 @@ export default async function Page({
     redirect(
       archive
         ? "/login?next=" + encodeURIComponent("/classroom?tab=archive")
-        : "/login?next=/classroom",
+        : "/login?next=" +
+            encodeURIComponent(
+              params.tab === "classes"
+                ? "/classroom?tab=classes"
+                : params.create
+                  ? "/classroom?create=1"
+                  : "/classroom",
+            ),
     );
   return (
     <>
@@ -23,6 +30,7 @@ export default async function Page({
       <Desk
         key={JSON.stringify(params)}
         email={user.email || ""}
+        classes={params.tab === "classes"}
         archive={archive}
         report={params.report}
         create={!!params.create}

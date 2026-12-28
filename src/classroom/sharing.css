@@ -1,0 +1,96 @@
+.desk dialog.quest-modal {
+  margin: auto;
+  width: min(94vw, 510px);
+  max-height: 90dvh;
+  border: 1px solid #716997;
+  background: #1b203c;
+  color: #fff;
+  border-radius: 24px;
+  padding: 22px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.quest-modal::backdrop {
+  background: #090822ca;
+  backdrop-filter: blur(5px);
+}
+.quest-modal fieldset {
+  min-width: 0;
+  margin-top: 18px;
+  border: 0;
+}
+.quest-modal .share-code {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.quest-modal input[type="checkbox"] {
+  width: 22px;
+  min-height: 20px;
+  vertical-align: middle;
+}
+.desk .quest-modal .share-code textarea[readonly] {
+  flex: 0 0 100%;
+  width: 100%;
+  font: 16px/1.35 monospace;
+  resize: none;
+  word-break: break-all;
+  min-width: 0;
+}
+.quest-library {
+  overflow-wrap: anywhere;
+}
+.quest-library a,
+.quest-entry a {
+  color: #83edd8;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.quest-entry a[aria-current] {
+  color: #ffda72;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.quest-modal [role="alert"],
+.quest-library [role="alert"] {
+  color: #ffb5b5;
+}
+
+.quest-library .guest-preview {
+  height: 120px;
+  width: 120px;
+  margin: auto;
+}
+.quest-library .guest-preview button.hero-model {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.quest-entry {
+  padding-bottom: 16px;
+}
+
+.desk .quest-modal .stack > label,
+.desk.quest-library .stack > label,
+.desk.quest-entry .stack > label {
+  flex: 0 0 auto;
+}
+.quest-modal .share-code button {
+  flex: 1 0 auto;
+}
+.quest-modal .share-code small:empty {
+  display: none;
+}
+.quest-library .review-list li {
+  background: #131933;
+  padding: 14px;
+  border-radius: 16px;
+}
+.quest-library details summary {
+  padding-block: 14px;
+  cursor: pointer;
+}

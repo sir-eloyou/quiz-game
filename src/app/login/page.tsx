@@ -21,10 +21,10 @@ export default async function LoginPage({
       <Header />
       <main className="mx-auto w-full max-w-md px-4 pt-8 pb-20 sm:px-6">
         <div className="animate-pop rounded-3xl border border-white/10 bg-stage-800/80 p-6 shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
-          <p className="font-display text-sm font-semibold tracking-widest text-sun-400 uppercase">Host sign in</p>
-          <h1 className="mt-2 font-display text-3xl font-bold text-white">Welcome back, quizmaster</h1>
+          <p className="font-display text-sm font-semibold tracking-widest text-sun-400 uppercase">One account</p>
+          <h1 className="mt-2 font-display text-3xl font-bold text-white">Sign in or create an account</h1>
           <p className="mt-2 text-white/70">
-            Enter your email. We send you a magic link. No password to remember.
+            Join classes, create quizzes and host games with the same account. We’ll email you a sign-in link.
           </p>
 
           {!isSupabaseConfigured() ? (

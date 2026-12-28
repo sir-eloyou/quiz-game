@@ -215,3 +215,8 @@ body .join-fields .hero-accessories button{width:100%;min-width:0;min-height:44p
 body .join-fields :is(.hero-color-swatch,.hero-accessories button)[aria-pressed=true]{border-color:var(--quest-teal,#70f9eb)}
 @media(min-width:820px){body .join-fields .hero-roster{grid-row:3}body .join-fields .hero-customization{grid-column:1/-1;grid-row:4}body .join-fields .hero-palette{grid-template-columns:repeat(8,minmax(0,1fr))}body .join-fields .hero-accessories{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:360px){body .join-fields .hero-customization{padding:10px}body .join-fields .hero-palette{gap:5px}}
+
+@media(max-width:700px){
+ body .quest-header nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ body .quest-header nav a,body .quest-header nav button{padding:7px 3px;text-align:center}
+}

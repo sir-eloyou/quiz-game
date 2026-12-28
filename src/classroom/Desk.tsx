@@ -1,4 +1,5 @@
 "use client";
+import { Sharing, Joined } from "./Sharing";
 import { DeleteAction } from "@/components/DeleteAction";
 import { removeItem } from "./delete";
 
@@ -24,11 +25,13 @@ import { Book, Report } from "./Reports";
 const settings = "00000000-0000-4000-8000-000000000001";
 export default function Desk({
   email,
+  classes: showClasses = false,
   archive = false,
   report,
   create,
 }: {
   email: string;
+  classes?: boolean;
   archive?: boolean;
   report?: string;
   create: boolean;
@@ -38,7 +41,7 @@ export default function Desk({
     [games, history] = useState<Game[]>([]),
     [policy, rule] = useState("Highest");
   const [tab, go] = useState(
-      report ? "History" : archive ? "Archive" : "Quizzes",
+      report ? "History" : archive ? "Archive" : showClasses ? "Classes" : "Quizzes",
     ),
     [editing, edit] = useState<Quiz>(),
     [group, roster] = useState<Group>(),
@@ -224,12 +227,13 @@ export default function Desk({
   );
   return (
     <main className="desk stack">
+      {tab==="Classes" && <Joined/>}
       <section className="banner stack noPrint">
         <small>{email}</small>
         <div className="line">
-          <h1>Teacher desk</h1>
-          <a href="/demo">Try demo ↗</a>
-          <a className="quest-classic-quick-link" href="/quizzes">Classic quizzes ↗</a>
+          <h1>My classroom</h1>
+          <a href="/demo">Try demo →</a>
+          <a className="quest-classic-quick-link" href="/quizzes">Classic quizzes →</a>
           <button className="primary" onClick={() => edit(blank())}>
             ＋ Create quiz
           </button>
@@ -335,6 +339,7 @@ export default function Desk({
                   {!archived && (
                     <>
                       <button onClick={() => edit(q)}>Edit</button>
+                      <Sharing quiz={q} groups={groups}/>
                       <button
                         onClick={() =>
                           run(() =>
@@ -425,6 +430,7 @@ export default function Desk({
             <div className="line sheet" key={c.id}>
               <h2>{c.name}</h2>
               {c.students.length} students
+              {!archived && <Sharing group={c}/>}
               <button
                 onClick={() => {
                   roster(c);

@@ -24,20 +24,22 @@ export async function Header() {
         >
           Join game
         </Link>
+        <Link href="/library" className="rounded-full px-3 py-2">Play</Link>
         {user ? (
           <>
             <Link
               href="/classroom"
               className="rounded-full px-3 py-2 text-white/80 transition hover:bg-white/10 hover:text-white"
             >
-              Teacher desk
+              My Quizzes
             </Link>
             <Link
-              href="/classroom?create=1"
+              href="/classroom?tab=classes"
               className="quest-primary rounded-full bg-sun-400 px-3.5 py-2 text-stage-900 shadow-[0_3px_0_#b57f00] transition hover:bg-sun-500 active:translate-y-0.5 active:shadow-none"
             >
-              New quiz
+              My Classes
             </Link>
+            <Link href="/profile" className="rounded-full px-3 py-2">Profile</Link>
             <form action={signOutAction}>
               <button
                 type="submit"
@@ -53,7 +55,7 @@ export async function Header() {
             href="/login"
             className="rounded-full bg-sun-400 px-2 sm:px-4 py-2 text-stage-900 shadow-[0_3px_0_#b57f00] transition hover:bg-sun-500 active:translate-y-0.5 active:shadow-none"
           >
-            Host sign in
+            Sign in
           </Link>
         )}
       </nav>
