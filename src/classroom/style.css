@@ -669,3 +669,7 @@
 /* Keep Fullscreen, Music and Effects in the same wrapping flex row. */
 .desk .line.room-header { gap: 12px; }
 .room-header .sound-controls { display: contents; }
+
+.quest-join-options a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 15px;flex:1 1 130px;background:#233358;color:#e6f3fc!important;text-decoration:none;font-size:.95rem;font-weight:800;line-height:1.2;border:1px solid #94add866;border-radius:12px;text-align:center}
+.quest-join-options a[aria-current=page]{background:#a4f0dc;color:#102e30!important;border-color:#dcfff4}
+.quest-join-options a:focus-visible{outline:3px solid #ffe27a;outline-offset:2px}

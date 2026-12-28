@@ -174,3 +174,22 @@ body:has(.quest-tv) > footer.quest-credits {
     padding-bottom: 3vh;
   }
 }
+
+/* Reuse the actual classroom ranking and grounded ceremony instead of a duel-only
+   two-column substitute. Restrict TV overrides to the watch route. */
+.quest-tv.desk{max-width:none;width:100%;margin:0;grid-template-rows:auto auto 1fr;align-items:start;min-width:0}
+.quest-tv .tv-display{max-width:1120px;width:100%;min-width:0}
+.quest-tv .tv-display>.tv-phase{margin:.4rem 0}
+.quest-tv .tv-privacy{font-size:clamp(.76rem,1.7vw,1rem);color:#d0e3f1;margin:.7rem 0}
+.quest-tv .tv-ranks{max-width:100%;width:100%;margin:1rem auto;text-align:left;padding:clamp(12px,2vw,26px)}
+.quest-tv .tv-ranks .rank-heading h2{flex:1 1 auto;margin:0}
+.quest-tv .tv-ranks .rank-heading button{min-height:44px;white-space:nowrap;min-width:0;padding:7px 13px}
+.quest-tv .tv-ranks .rank-row{width:100%;min-width:0}
+.quest-tv .tv-ranks .rank-name b{font-size:clamp(.9rem,1.8vw,1.3rem)}
+.tv-player-count{font-size:.82rem;color:#a4f0dc;font-weight:800}
+.quest-tv .podium-cinema header{letter-spacing:normal}
+.quest-tv .podium-cinema button:not(.hero-model){border-radius:12px}
+.quest-tv .podium-reveal:not(:has(dialog[open])){margin-block:12px}
+@media (max-width:480px){.quest-tv.desk{padding:12px 10px 24px}.quest-tv .tv-ranks .rank-heading{gap:6px}.quest-tv .tv-ranks .rank-heading h2{flex:1 0 70%}.quest-tv .tv-ranks .rank-heading button{padding:5px 9px;flex:1}.quest-tv .tv-ranks{padding:8px}.quest-tv .tv-ranks .rank-points{font-size:.88rem}}
+.tv-view-grid{display:grid;gap:clamp(12px,2vw,30px);width:100%}.tv-current-question{min-width:0;background:#24204e;border:1px solid #9395ff77;border-radius:24px;padding:clamp(18px,4vw,46px);display:grid;align-content:center;gap:20px;text-align:left}.tv-current-question span{color:#69ffdb;font-weight:800;text-transform:uppercase;letter-spacing:.08em}.quest-tv .tv-current-question h2{font-size:clamp(1.7rem,4.5vw,4.8rem);color:#fff;line-height:1.2;margin:0}.tv-current-question small{color:#c9e1ef}.quest-tv .tv-view-grid .tv-ranks{margin:0}.quest-tv .tv-view-grid.has-activity{margin:1rem auto}@media(min-width:920px){.quest-tv .tv-display:has(.has-activity){max-width:1600px}.tv-view-grid.has-activity{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+@media(min-width:920px){.quest-tv.desk:has(.has-activity){padding:clamp(10px,1.8vw,26px)}.quest-tv .tv-display:has(.has-activity){margin:.4rem auto 0}.quest-tv .tv-display:has(.has-activity)>h1{font-size:clamp(1.5rem,3vw,2.8rem);margin:.3rem 0}.quest-tv .tv-display:has(.has-activity)>.tv-meter{margin:.45rem auto}.quest-tv .tv-display:has(.has-activity)>.tv-phase{font-size:1.4rem;margin:.25rem 0}.quest-tv .tv-display:has(.has-activity)>.tv-clock{font-size:1.25rem}.quest-tv .tv-display:has(.has-activity)>.tv-privacy{margin:.4rem 0}.quest-tv .tv-view-grid.has-activity{margin:.7rem auto}.quest-tv .tv-current-question{padding:clamp(16px,2.2vw,32px)}.quest-tv .tv-current-question h2{font-size:clamp(1.8rem,3.2vw,3.8rem)}.quest-tv .has-activity .tv-ranks{padding:12px}.quest-tv .has-activity .rank-heading h2{font-size:1.4rem}.quest-tv .has-activity .rank-heading button{min-height:36px;padding:4px 9px}.quest-tv .has-activity .rank-row{min-height:44px}.quest-tv .has-activity .rank-heading{gap:7px}}

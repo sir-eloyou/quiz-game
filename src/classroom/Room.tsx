@@ -38,6 +38,7 @@ import {nextRacePresentation,finishRacePresentation,replayRacePresentation,settl
 import {RankRows} from "./RankRows";
 import {TugSceneFocus} from "./TugSceneFocus";
 import {HostAutoNextNav} from "./HostAutoNextNav";
+import {RoomSpectatorLink} from "./RoomSpectatorLink";
 function rank(board: Row[], key: "score" | "previous") {
   return [...board].sort((a, b) => b[key] - a[key]);
 }
@@ -672,6 +673,7 @@ export default function Room({
         )}
         {s.host&&!student&&fullscreenNote&&<span role="status" className="fullscreen-note">{fullscreenNote}</span>}
       </div>}
+      {s.host&&!student&&<RoomSpectatorLink key={demo?"demo":code} code={code} demo={demo} state={s}/>}
       {!online && <p>Reconnecting…</p>}
       {error && <p role="alert">{error}</p>}
       {reviewRound&&<div className="round-review-banner"><div><small>ROUND {s.idx+1} · REVIEW RESULTS</small><h2>Review before continuing</h2><p>See the question, answer breakdown and updated leaderboard below.</p></div><strong>{s.autoNext?(Number.isFinite(waitForReview)?"Auto Next in "+Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"Auto Next waits for the review"):"Manual · Next when ready"}</strong>{racePlayback?.complete&&racePresentationKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayRace}>Replay race</button>}{!ceremony&&stateCeremonyKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayCeremony}>{s.arena==="tug"?"Show Tug of War":s.arena==="boss"?"Show Boss Battle standings":"Show leaderboard focus"}</button>}</div>}

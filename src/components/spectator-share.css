@@ -1,0 +1,20 @@
+.spectator-share{width:100%;min-width:0;margin:8px 0;border:1px solid #7c89b940;border-radius:16px;background:#131e38;color:#f2f6ff;overflow-wrap:anywhere}
+.spectator-share summary{display:flex;align-items:center;gap:10px;padding:10px 13px;min-height:48px;color:#e5f8ff;cursor:pointer;list-style:none;font-size:1rem;font-weight:800}
+.spectator-share summary::-webkit-details-marker{display:none}
+.spectator-share summary::after{content:"▾";color:#b4e8de;margin-left:auto}
+.spectator-share[open] summary::after{content:"▴"}
+.tv-share-chip{font-size:.75rem;color:#9bf0db;background:#114640;padding:5px 8px;border-radius:999px;text-align:center}
+.spectator-share-body{padding:12px;display:grid;gap:12px;border-top:1px solid #99acde30}
+.spectator-share-body p{color:#c9d2e6;margin:0;font-size:.9rem;line-height:1.4}
+.spectator-share-body>svg{display:block;margin:auto;max-width:100%;height:auto;border-radius:9px;background:white}
+.spectator-input{display:grid;gap:4px;font-weight:800;font-size:.8rem;color:#c7dbf3}
+.spectator-input input{width:100%;min-width:0;border:1px solid #7383b1;background:#0a152b;color:white;border-radius:8px;padding:10px;min-height:44px;font:inherit}
+.spectator-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:9px}
+.spectator-share .spectator-action{display:flex;align-items:center;justify-content:center;gap:8px;font-size:.9rem;font-weight:900;padding:9px 13px;min-height:44px;line-height:1.25;border-radius:10px;border:1px solid #89a2d4;background:#253b61;color:#f5f8ff;cursor:pointer;text-decoration:none;text-align:center;box-shadow:none}
+.spectator-share .spectator-open{background:#a4f0dc;color:#062c29;border-color:#c5ffee}
+.spectator-share .tv-revoke{background:#45283c;color:#ffe1da;border-color:#ca8b94}
+.spectator-share .spectator-action:disabled{opacity:.5;cursor:default}
+.spectator-share :is(a,button,summary,input):focus-visible{outline:3px solid #ffda74;outline-offset:2px}
+.spectator-share [role=status]:empty{display:none}
+.spectator-share [role=status]{color:#9bf0db;font-size:.85rem}
+.spectator-opt-in{display:flex;gap:9px;align-items:flex-start;text-align:left;padding:10px 0;font-weight:700}.spectator-opt-in input{margin-top:4px;accent-color:#65dcce}.spectator-opt-in small{display:block;font-weight:400;opacity:.9;margin-top:5px}
