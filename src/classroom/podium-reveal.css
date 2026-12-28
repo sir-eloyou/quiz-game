@@ -202,3 +202,23 @@
  .desk .podium-cinema.grounded-podium-cinema .direct-podium .podium-pedestal,
  .desk .podium-cinema.grounded-podium-cinema .direct-podium-pop{animation:none!important}
 }
+
+/* Narrow short phones: keep the audio status in normal flow, not on top of
+   the applause button. A spare line is available without shifting the floor. */
+@media(max-height:580px) and (max-width:650px){
+ .desk .podium-cinema.grounded-podium-cinema .podium-header-actions,
+ .desk .podium-cinema.grounded-podium-cinema .podium-audio-controls{
+  width:100%;
+  flex-wrap:wrap;
+  justify-content:center;
+ }
+ .desk .podium-cinema.grounded-podium-cinema .podium-audio-controls span{
+  position:static;
+  flex:0 0 100%;
+  max-width:100%;
+  padding:0;
+  background:none;
+  text-align:center;
+ }
+ .desk .podium-cinema.grounded-podium-cinema .podium-audio-controls span:empty{display:none}
+}
