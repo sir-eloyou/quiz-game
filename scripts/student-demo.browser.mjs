@@ -109,7 +109,7 @@ try{
  }
  await page.getByRole("heading",{name:new RegExp("You finished #\\d+ · "+score+" points")}).waitFor();
  assert.equal(await page.getByText("You wins!",{exact:true}).count(),0);
- if(await page.getByRole("heading",{name:/You finished #1 ·/}).count() && !(await page.getByText("Joint highest score",{exact:true}).count()))await page.getByText("You win!",{exact:true}).waitFor();
+ if(await page.getByRole("heading",{name:/You finished #1 ·/}).count() && !(await page.getByText("Joint highest score",{exact:true}).count()))await page.locator(".podium-status").getByRole("heading",{name:"You win!",exact:true}).waitFor();
  await page.screenshot({path:"student-demo-evidence/final.png"});
  assert.equal(await page.getByText("View my quiz history →",{exact:true}).count(),0);
  await page.getByRole("button",{name:"Play demo again",exact:true}).click();
