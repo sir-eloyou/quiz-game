@@ -2,6 +2,9 @@ name: Round review layout
 on:
   pull_request:
     paths:
+      - 'src/classroom/RankRows.tsx'
+      - 'src/components/RaceHero.tsx'
+      - 'src/components/raceRenderer.ts'
       - 'src/classroom/Room.tsx'
       - 'src/classroom/LeaderboardCeremony.tsx'
       - 'src/classroom/round-review.css'

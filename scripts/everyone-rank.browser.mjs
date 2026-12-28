@@ -24,6 +24,7 @@ async function context(recording=false){
 }
 async function choose(board,label,count){
  await board.getByRole("button",{name:label,exact:true}).click();
+ await board.locator(".rank-row").nth(count-1).waitFor({state:"attached"});
  assert.equal(await board.locator(".rank-row").count(),count);
  assert.equal(await board.getByRole("button",{name:label,exact:true}).getAttribute("aria-pressed"),"true");
 }
@@ -101,8 +102,8 @@ try{
   const names=Array.from({length:100},(_,i)=>"Fictional "+String(i+1).padStart(3,"0"));
   const prev=Array.from({length:100},(_,i)=>(100-i)*9),scores=prev.map((v,i)=>v+(i*137)%1000);
   const q={kind:"Multiple choice",text:"Synthetic planets",key:["a"],options:[{id:"a",text:"A"},{id:"b",text:"B"}],seconds:30,points:1000,note:"Synthetic."};
-  const looks=["fox","panda","cat","dino","ot-nephi","ot-deborah"];
-  const state=()=>({host:!guest,mine:guest?"p99":null,phase,idx,title:"Synthetic 100-seat leaderboard",total:3,left:30000,q,paused:false,countdown:0,autoNext:false,autoReady:false,teamCount:teams?2:0,board:names.map((name,i)=>({id:"p"+i,name,score:scores[i],previous:prev[i],answered:true,team:teams?i%2:null,hits:1,look:{characterId:looks[i%looks.length],color:i%2?"red":"blue",item:"none"},streak:3,last:{value:["a"],points:scores[i]-prev[i],ms:300,correct:true,streak:3}}))});
+  const looks=["fox","panda","cat","dino","scripture-nephi","ot-deborah"];
+  const state=()=>({host:!guest,mine:guest?"p99":null,phase,idx,title:"Synthetic 100-seat leaderboard",total:3,left:30000,q,paused:false,countdown:0,autoNext:false,autoReady:false,teamCount:teams?2:0,board:names.map((name,i)=>({id:"p"+i,name,score:scores[i],previous:prev[i],answered:true,team:teams?i%2:null,hits:1,look:{characterId:i===99?"retired-hero-id":looks[i%looks.length],color:i%2?"red":"blue",item:"none"},streak:3,last:{value:["a"],points:scores[i]-prev[i],ms:300,correct:true,streak:3}}))});
   const expected=()=>scores.slice().sort((a,b)=>b-a);
   await c.route("**/*",async r=>{
     const req=r.request(),url=req.url();
@@ -140,6 +141,7 @@ try{
   await choose(board,"Top 10",10);await probe(p,board,"host-"+kind+"-top10",0,{waitMotion:false});
   await choose(board,"Everyone",100);
   await p.waitForTimeout(1100);
+  assert.equal(await board.locator(".rank-row").filter({hasText:"Fictional 100"}).locator(".race-hero").getAttribute("aria-label"),"Random move with Fox","stale saved hero falls back safely");
   assert.deepEqual(await board.locator(".rank-points").evaluateAll(nodes=>nodes.map(n=>Number(n.firstChild.textContent.replaceAll(",","")))),expected());
   await probe(p,board,"host-"+kind+"-everyone");await readyBudget(p,board,"normal-top");
   await probe(p,board,"host-"+kind+"-last",99);await readyBudget(p,board,"normal-last");
