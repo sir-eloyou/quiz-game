@@ -10,7 +10,7 @@ function board(count){return names.slice(0,count).map((name,i)=>({id:"fake-"+i,n
 function snapshot(el){
  const box=x=>{if(!x)return null;const r=x.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height,width:r.width}};
  const seats=Array.from(el.querySelectorAll(".reveal-podium-seat")).map(x=>({rank:Number(x.dataset.rank),shown:x.dataset.visible==="true",pedestal:box(x.querySelector(".podium-pedestal")),hero:box(x.querySelector(".direct-podium-character")),space:box(x.querySelector(".podium-hero-space")),label:box(x.querySelector(".podium-player-name")),name:x.querySelector(".podium-player-name")?.textContent||"",score:x.querySelector(".podium-pedestal")?.textContent||""}));
- return {floor:el.getBoundingClientRect().bottom,viewportHeight:innerHeight,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,seats,banner:box(el.querySelector(".direct-stage-banner")),score:box(el.querySelector(".direct-stage-banner p")),trophy:box(el.querySelector(".podium-trophy")),heading:box(el.querySelector(".direct-stage-banner h2")),button:box(el.querySelector(".podium-header-actions button"))};
+ return {floor:el.getBoundingClientRect().bottom,viewportHeight:innerHeight,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,seats,banner:box(el.querySelector(".direct-stage-banner")),score:box(el.querySelector(".direct-stage-banner p")),trophy:box(el.querySelector(".podium-trophy")),heading:box(el.querySelector(".direct-stage-banner h2")),button:box(el.querySelector(".podium-header-actions button")),buttons:Array.from(el.querySelectorAll(".podium-header-actions button")).map(box),status:box(el.querySelector(".podium-audio-controls span"))};
 }
 function validateGrounded(m,tag){
  assert.ok(Math.abs(m.floor-height)<=1,tag+" modal viewport "+JSON.stringify(m));
@@ -32,6 +32,8 @@ function validatedFinal(m,count,tag){
  assert.ok(m.score.bottom+2<=m.trophy.top,tag+" score and trophy clear "+JSON.stringify(m));
  assert.ok(m.heading.bottom<=m.score.top+2,tag+" title score clear");
  assert.ok(m.button.top>=0&&m.button.bottom<=height+1,tag+" Return visible");
+ assert.ok(m.buttons.every(b=>b.left>=0&&b.right<=width+1&&b.top>=0&&b.bottom<=height+1),tag+" all sound buttons visible");
+ if(m.status?.height>0)assert.ok(m.buttons.every(b=>b.right<=m.status.left+1||b.left>=m.status.right-1||b.bottom<=m.status.top+1||b.top>=m.status.bottom-1),tag+" audio status unobstructed "+JSON.stringify(m));
 }
 async function run(mode,count,reduced,record){
  const tag=mode+"-"+width+"x"+height+"-"+count+(reduced?"-reduced":"");
@@ -81,6 +83,7 @@ async function run(mode,count,reduced,record){
  // no geometry, data or markup is mocked. Restore for exact final comparison.
  await p.screenshot({path:dir+"/"+tag+"-after.png"});
  await d.evaluate(el=>el.classList.remove("grounded-podium-cinema"));
+ await p.waitForTimeout(1000); // Allow old hero animation to settle for faithful baseline screenshot.
  const old=await p.locator(".podium-cinema[open]").evaluate(snapshot);
  await p.screenshot({path:dir+"/"+tag+"-before.png"});
  if(width===390&&height===844)assert.ok(old.seats.every(s=>old.floor-s.pedestal.bottom>60),tag+" reproduced mobile blank floor gap");
