@@ -1,0 +1,77 @@
+.desk dialog.class-review {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(720px, 94vw);
+  max-height: 90dvh;
+  padding: 0;
+  background: linear-gradient(145deg, #192745, #14142e);
+  border: 1px solid #53668e;
+  color: #fafaff;
+  border-radius: 22px;
+  text-align: left;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.class-review::backdrop {
+  background: #07091ede;
+}
+.class-review header,
+.review-body {
+  padding: clamp(14px, 3vw, 24px);
+}
+.class-review header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #111932;
+  color: #82ebda;
+}
+.class-review > p {
+  padding: 1rem;
+}
+.review-body,
+.review-body fieldset,
+.review-body button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.review-body h2 {
+  margin: 0;
+  scroll-margin-top: 12px;
+}
+.desk .class-review button.review-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+}
+.review-row progress {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 8px;
+  accent-color: #75edca;
+}
+.review-row small {
+  color: #afdace;
+}
+.review-answer {
+  padding: 18px;
+  background: #122f3b;
+  border-radius: 16px;
+}
+.review-answer b {
+  color: #7bf5cf;
+  font-size: 1.4rem;
+}
+.review-answer img {
+  max-width: 100%;
+  max-height: 35vh;
+}
+@media (max-width: 500px) {
+  .desk .class-review button.review-row {
+    grid-template-columns: 1fr;
+  }
+}

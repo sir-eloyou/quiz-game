@@ -1,4 +1,5 @@
 "use client";
+import {ClassReview} from "./ClassReview";
 import { useEffect, useRef, useState } from "react";
 import {ChallengePanel} from "./ChallengePanel";
 import {active,challenges} from "@/lib/challenges";
@@ -776,6 +777,7 @@ export default function Room({
           <PodiumReveal players={list} animate={s.host&&!student&&s.presentation!=="quick"} audio={audio}
             onStart={()=>setPodiumDone(false)} onComplete={()=>{stopEffects();setPodiumDone(true);}}/>
           {s.host&&podiumDone&&(!demo||s.presentation)&&<Awards s={s} play={play}/>}
+          {s.host&&!student&&podiumDone&&!!s.gradedRounds?.length&&<ClassReview room={s} code={code} demo={demo}/>}
           {mine && (
             <h2>
               You finished #{index + 1} · {mine.score} points
