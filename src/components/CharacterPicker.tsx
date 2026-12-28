@@ -143,9 +143,11 @@ export function HeroModel({
 export function CharacterPicker({
   value,
   onChange,
+  compact = false,
 }: {
   value: CharacterLook;
   onChange: (next: CharacterLook) => void;
+  compact?: boolean;
 }) {
   const [category,setCategory]=useState<HeroCategory>(characterCategory(value.characterId));
   useEffect(()=>{setCategory(characterCategory(value.characterId))},[value.characterId]);
@@ -171,10 +173,11 @@ export function CharacterPicker({
   return (
     <section className="mt-6" aria-label="Pick your character">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display text-lg font-semibold text-white">
+        {!compact&&<h2 className="font-display text-lg font-semibold text-white">
           Pick your character{" "}
           <span className="text-sm font-normal text-white/50">(optional)</span>
-        </h2>
+        </h2>}
+        {compact&&<span className="text-sm font-bold text-white/75">Customize your look</span>}
         <button
           type="button"
           onClick={reset}

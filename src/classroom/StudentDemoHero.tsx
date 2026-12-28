@@ -17,7 +17,7 @@ export function StudentDemoHero({look,picked,onChoose}:{look:CharacterLook;picke
       <div className="student-demo-hero-panel">
         <header className="line"><h2 id="student-demo-hero-title">Choose your demo hero</h2><button type="button" aria-label="Close hero chooser" autoFocus onClick={close}>×</button></header>
         <p>Try any available hero. Your choice is only used in this demo.</p>
-        <div className="student-demo-hero-picker"><CharacterPicker value={draft} onChange={setDraft}/></div>
+        <div className="student-demo-hero-picker"><CharacterPicker value={draft} onChange={setDraft} compact/></div>
         <footer><button type="button" onClick={()=>choose()}>Random hero</button><button type="button" className="primary" onClick={()=>choose(draft)}>Use selected hero</button></footer>
       </div>
     </dialog>}

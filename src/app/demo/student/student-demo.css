@@ -57,3 +57,17 @@ body .desk .student-demo-secondary .student-demo-restart{border-color:#78525f;ba
 .student-demo-hero-picker .hero-preview{margin-top:10px}.student-demo-hero-picker .picker-stage{height:clamp(120px,26dvh,220px)}
 .student-demo-hero-picker section{margin-top:0}.student-demo-hero-picker .hero-customization a{display:none}
 @media(max-width:350px){.student-demo .student-demo-hero{padding:9px;gap:6px}.student-demo .student-demo-choose-hero{padding-inline:8px;font-size:.8rem}.student-demo-hero-panel{padding:9px}}
+
+/* Keep the confirmation row entirely outside the scrollable roster, especially
+   on a 320px screen and short landscape screens. */
+.student-demo .student-demo-hero-dialog{overflow:hidden}
+.student-demo-hero-panel{height:min(90dvh,760px);box-sizing:border-box;overflow:hidden;gap:5px}
+.student-demo-hero-panel>header,.student-demo-hero-panel>p,.student-demo-hero-panel>footer{flex:none}
+.student-demo-hero-panel>p{font-size:13px;margin:0 0 4px;line-height:1.4}
+.student-demo-hero-picker{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;padding-inline-end:3px}
+.student-demo-hero-panel footer{position:static;padding:8px 0 0;z-index:auto;border-top:1px solid #40556d}
+.student-demo-hero-picker .hero-preview .picker-stage{height:clamp(118px,24dvh,205px)!important;min-height:118px!important;max-height:205px!important}
+.student-demo-hero-picker .hero-preview{padding:6px!important}
+.student-demo-hero-picker .hero-categories{margin-top:8px!important}.student-demo-hero-picker .hero-roster{margin-top:8px!important}
+.student-demo-hero-picker .hero-categories h3{display:none}
+@media(max-width:420px){.student-demo-hero-picker .hero-preview .picker-stage{height:128px!important;min-height:128px!important;max-height:128px!important}.student-demo-hero-picker .hero-preview p{font-size:13px!important}.student-demo-hero-panel{gap:4px}}
