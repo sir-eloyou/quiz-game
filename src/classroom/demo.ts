@@ -1,5 +1,8 @@
 import {active,bonusFor,challengePoints,challenges,type Challenge} from "@/lib/challenges";
 import { readSession, writeSession } from "./recovery";
+import { buildScriptureQuestions, demoAnswer } from "@/lib/scriptureDemo";
+import { generateBoard } from "@/lib/wordSearch";
+import { checkPractice } from "@/lib/classReview";
 import { CHARACTERS, CHARACTER_ITEMS } from "@/lib/characters";
 import {
   option,
@@ -15,6 +18,8 @@ const names =
     " ",
   );
 
+// This fixed academic dataset belongs only to the Smart Creator's existing
+// synthetic follow-up/progress example. Actual demo play uses scripture below.
 function sample(
   text: string,
   choices: string[],
@@ -64,6 +69,7 @@ export function practiceSet() {
   ];
 }
 
+
 // Only simulation settings and timed host actions are saved. Replaying the
 // same random sequence regenerates every simulated answer without storing
 // a classroom token, a student response or a copy of the entire board.
@@ -79,7 +85,8 @@ function demoPresentation(): State["presentation"] {
 }
 function demoKey() {
   const presentation=demoPresentation();
-  return "quiz.demo.v1:" + demoMode() + (presentation ? ":" + presentation : "");
+  // Do not replay old generic-demo events against a different question bank.
+  return "quiz.demo.scripture.v2:" + demoMode() + (presentation ? ":" + presentation : "");
 }
 type Event = { op: string; at: number };
 export class Rehearsal {
@@ -177,7 +184,8 @@ export class Rehearsal {
     this.events.push({ op, at });
     return true;
   }
-  private rounds = practiceSet();
+  private rounds: Question[];
+  questionsForReview() { return this.rounds.slice(); }
   private started = 0;
   private frozen = 0;
   private freezeMs=0;
@@ -195,6 +203,7 @@ export class Rehearsal {
       racing = false;
     }
     this.randomState = seed;
+    this.rounds = buildScriptureQuestions(seed, generateBoard);
     const board: Row[] = names.slice(0, count).map((name, i) => {
       const hero = CHARACTERS[i % CHARACTERS.length];
       return {
@@ -232,7 +241,7 @@ export class Rehearsal {
       mine: "",
       idx: -1,
       phase: "lobby",
-      title: "Quick quiz",
+      title: "Scripture Quest",
       total: this.rounds.length,
       left: 0,
       q: this.rounds[0],
@@ -365,18 +374,17 @@ export class Rehearsal {
       return;
     }
     this.started = now + this.readTime() + (idx === 0 && s.presentation!=="quick" ? 3000 : 0);
-    const wrong = q.options.filter((o) => !q.key.includes(o.id));
     this.answers = s.board.map((_, i) => {
-      const correct = this.random() < 0.68;
+      const intendedCorrect = this.random() < 0.68;
+      const value = demoAnswer(q, intendedCorrect, () => this.random());
+      const correct = checkPractice(q, value);
       return {
         ms:
           (s.racing||active(s.challenge)) && i === 0
             ? 6500
             : Math.round(600 + this.random() * q.seconds * 740),
         correct,
-        value: correct
-          ? q.key
-          : [wrong[Math.floor(this.random() * wrong.length)].id],
+        value,
       };
     });
     this.state = {

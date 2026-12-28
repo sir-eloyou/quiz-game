@@ -651,7 +651,7 @@ export default function Room({
                 <a href="/demo/analytics">Class analytics →</a>
               </div>
               <p>
-                Five questions with simulated students. Choose your class size,
+                Five randomized scripture questions with simulated students. Choose your class size,
                 then start.
               </p>
               <div className="line seat-count">
@@ -817,7 +817,7 @@ export default function Room({
           <PodiumReveal players={list} animate={s.host&&!student&&s.presentation!=="quick"} audio={audio}
             onStart={()=>setPodiumDone(false)} onComplete={()=>{stopEffects();setPodiumDone(true);}}/>
           {s.host&&podiumDone&&(!demo||s.presentation)&&<Awards s={s} play={play}/>}
-          {s.host&&!student&&podiumDone&&!!s.gradedRounds?.length&&<ClassReview room={s} code={code} demo={demo}/>}
+          {s.host&&!student&&podiumDone&&!!s.gradedRounds?.length&&<ClassReview room={s} code={code} demo={demo} demoQuestions={demo?simulation.current?.questionsForReview():undefined}/>}
           {mine && (
             <h2>
               You finished #{index + 1} · {mine.score} points
@@ -904,6 +904,10 @@ export default function Room({
                 />
               )}
               {q.kind==="Word search"&&q.grid&&<WordGrid board={q.grid} selected={open?[]:q.key} hint={q.wordHint}/>}
+              {demo&&open&&q.kind==="Matching"&&q.bank?.length&&(
+                <div className="show-note" aria-label="Match choices"><b>Match choices</b> · {q.bank.join(" · ")}</div>
+              )}
+              {demo&&open&&q.kind==="Type answer"&&<p className="show-note">Students type a short answer.</p>}
               {open && mine ? (
                 <p role="status" className={mine.answered?"show-lock":undefined}>
                   {mine.answered ? "✓ Answer saved · Locked in" : "Time’s up"} · Waiting for

@@ -1,3 +1,4 @@
+import {soloPick} from "./scripture-demo-helpers.mjs";
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { SCRIPTURE_HEROES as roster, HERO_CATEGORIES } from '../src/lib/scriptureHeroes.ts';
@@ -75,9 +76,9 @@ try {
  await page.getByRole('button',{name:/^Racing Mode/}).click();
  await page.getByRole('button',{name:'Start Racing Mode',exact:true}).click();
  await page.getByRole('button',{name:'Random move with Mary Magdalene',exact:true}).waitFor();
- await page.getByRole('button',{name:'Mercury',exact:true}).click();
+ await soloPick(page,true);
  await page.getByRole('button',{name:'Next question →'}).click();
- await page.getByRole('button',{name:'5',exact:true}).click();
+ await soloPick(page,true);
  await page.getByRole('button',{name:'Finish →'}).click();
  await page.getByRole('heading',{name:'Quiz complete!',exact:true}).waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

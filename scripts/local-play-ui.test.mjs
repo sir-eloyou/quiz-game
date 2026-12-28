@@ -1,3 +1,4 @@
+import {soloPick} from "./scripture-demo-helpers.mjs";
 import { chromium } from 'playwright';
 import { strict as assert } from 'node:assert';
 const browser=await chromium.launch({headless:true});
@@ -10,12 +11,12 @@ try{
   await page.getByRole('button',{name:new RegExp('^'+mode+'\\b')}).first().click();
   await page.getByRole('button',{name:'Start '+mode,exact:true}).click();
   if(mode==='Racing Mode'){await page.getByRole('button',{name:'Random move with Panda',exact:true}).waitFor();await page.getByRole('button',{name:'Double points',exact:true}).click()}
-  await page.getByRole('button',{name:'Mercury',exact:true}).click();
+  await soloPick(page,true);
   if(mode==='Tug of War'){
    await page.getByText('Answer recorded. No answer or score is revealed until Tide has answered.').waitFor();
-   await page.getByRole('button',{name:'Pass to Tide →'}).click();await page.getByRole('button',{name:'Ready',exact:true}).click();await page.getByRole('button',{name:'Venus',exact:true}).click();await page.getByRole('button',{name:'Next question →'}).click();await page.getByRole('button',{name:'Ready',exact:true}).click();await page.getByRole('button',{name:'4',exact:true}).click();await page.getByRole('button',{name:'Pass to Tide →'}).click();await page.getByRole('button',{name:'Ready',exact:true}).click();await page.getByRole('button',{name:'5',exact:true}).click();await page.getByRole('button',{name:'Finish →'}).click();await page.getByText('It’s a draw!').waitFor();
+   await page.getByRole('button',{name:'Pass to Tide →'}).click();await page.getByRole('button',{name:'Ready',exact:true}).click();await soloPick(page,false);await page.getByRole('button',{name:'Next question →'}).click();await page.getByRole('button',{name:'Ready',exact:true}).click();await soloPick(page,false);await page.getByRole('button',{name:'Pass to Tide →'}).click();await page.getByRole('button',{name:'Ready',exact:true}).click();await soloPick(page,true);await page.getByRole('button',{name:'Finish →'}).click();await page.getByText('It’s a draw!').waitFor();
   }else{
-   await page.getByRole('button',{name:'Next question →'}).click();await page.getByRole('button',{name:'5',exact:true}).click();await page.getByRole('button',{name:'Finish →'}).click();
+   await page.getByRole('button',{name:'Next question →'}).click();await soloPick(page,true);await page.getByRole('button',{name:'Finish →'}).click();
    if(mode==='Boss Battle')await page.getByRole('heading',{name:'Titan defeated!'}).waitFor();
    else await page.getByRole('heading',{name:'Quiz complete!'}).waitFor();
    if(mode==='Racing Mode')await page.getByText(/300 points/).last().waitFor();
