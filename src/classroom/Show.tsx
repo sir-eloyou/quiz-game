@@ -126,7 +126,7 @@ export function Intro({ s }: { s: State }) {
     </section>
   );
 }
-export function RoundShow({ s, next }: { s: State; next: () => void }) {
+export function RoundShow({ s, next, autoReviewSeconds }: { s: State; next: () => void; autoReviewSeconds?: number }) {
   const [locked, setLocked] = useState(true);
   const ref = useRef<HTMLDialogElement>(null);
   const learn = s.presentation === "learn";
@@ -139,15 +139,25 @@ export function RoundShow({ s, next }: { s: State; next: () => void }) {
       () => setLocked(false),
       matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1150,
     );
-    const b = learn
-      ? undefined
-      : setTimeout(() => cb.current(), s.q.note ? 7200 : 5000);
+    let b: ReturnType<typeof setTimeout> | undefined;
+    const startRecapTimer = () => {
+      clearTimeout(b);
+      if (!learn) b = setTimeout(() => cb.current(), s.q.note ? 7200 : 5000);
+      else if (autoReviewSeconds && !document.hidden) {
+        // Explicit local demo automation respects the guided recap reading
+        // interval before the separate leaderboard/results reading hold.
+        b = setTimeout(() => cb.current(), 1150 + autoReviewSeconds * 1000);
+      }
+    };
+    startRecapTimer();
+    if (learn && autoReviewSeconds) document.addEventListener("visibilitychange", startRecapTimer);
     return () => {
       clearTimeout(a);
       clearTimeout(b);
+      document.removeEventListener("visibilitychange", startRecapTimer);
       d.close();
     };
-  }, [learn, s.q.note]);
+  }, [learn, s.q.note, autoReviewSeconds]);
   const q = s.q;
   const fastest = s.board
     .filter((p) => p.last?.correct)

@@ -219,6 +219,10 @@ export class Rehearsal {
       // Explicit style links start with a separate recorded presentation event.
       challenge:"standard",speedScoring:true,gradedRounds:[],
       host: true,
+      // Rehearsal automation is opt-in for the current open tab, not restored
+      // from a previous demo or shared with a real classroom.
+      autoNext: false,
+      autoDelay: 8,
       arena,
       gradedTotal: this.rounds.length,
       racing,
@@ -235,20 +239,33 @@ export class Rehearsal {
       board,
     };
   }
+  configureAutoNext(seconds: number) {
+    if (seconds !== 0 && seconds !== 5 && seconds !== 8 && seconds !== 12) return false;
+    if (this.state.phase === "finished") return false;
+    this.state = { ...this.state, autoNext: seconds !== 0, autoDelay: seconds || this.state.autoDelay || 8 };
+    return true;
+  }
+  // The presentation and reading gates are owned by the host UI, which may
+  // invoke exactly one local transition after checking both. Never auto-start.
+  advanceIfReady(phase: State["phase"], idx: number, now = Date.now()) {
+    const snapshot = this.read(now);
+    if (!snapshot.autoNext || !snapshot.autoReady || snapshot.phase !== phase || snapshot.idx !== idx) return false;
+    return this.play("advance", now);
+  }
   read(now = Date.now()): State {
     const s = this.state;
-    if (s.phase !== "open") return s;
+    if (s.phase !== "open") return { ...s, autoReady: !!s.autoNext && s.phase === "reveal" };
     const elapsed = (this.frozen || now) - this.started;
+    const answered = s.board.map((p, i) => ({ ...p, answered: elapsed >= this.answers[i].ms }));
+    const left = Math.max(0, s.q.seconds * 1000 - Math.max(0, elapsed));
     return {
       ...s,
+      autoReady: !!s.autoNext && !this.frozen && elapsed >= 0 && (left <= 0 || answered.every(p => p.answered)),
       paused: !!this.frozen,
       preview:elapsed<0&&-elapsed<=this.readTime()?s.q.text:undefined,
       countdown: Math.max(0, -elapsed),
-      left: Math.max(0, s.q.seconds * 1000 - Math.max(0, elapsed)),
-      board: s.board.map((p, i) => ({
-        ...p,
-        answered: elapsed >= this.answers[i].ms,
-      })),
+      left,
+      board: answered,
     };
   }
   // The demo host can try powers for the first simulated runner.
