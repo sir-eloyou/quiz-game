@@ -12,11 +12,33 @@ async function skipIfMoving(dialog){
  });
 }
 
+async function observeMotion(ctx){
+ await ctx.addInitScript(()=>{
+  window.__rankMotionEvents=[];
+  const animate=Element.prototype.animate;
+  Element.prototype.animate=function(frames,options){
+   const animation=animate.call(this,frames,options);
+   if(this.classList.contains("ceremony-row")){
+    const keyframes=animation.effect?.getKeyframes?.()??[];
+    const round=Number(this.closest(".rank-ceremony")?.querySelector("header small")?.textContent.match(/ROUND (\d+)/)?.[1]);
+    const duration=animation.effect?.getTiming?.().duration;
+    if(keyframes.length>=2&&keyframes[0].transform!==keyframes.at(-1).transform&&duration===3800)
+     window.__rankMotionEvents.push({round,stage:this.closest(".rank-ceremony")?.dataset.stage,from:keyframes[0].transform,to:keyframes.at(-1).transform,duration,started:animation.playState!=="idle"});
+   }
+   return animation;
+  };
+ });
+}
+async function motionObserved(page,after=0){
+ await page.waitForFunction(after=>window.__rankMotionEvents.slice(after).some(e=>e.started&&e.stage==="moving"),after);
+ assert.ok(await page.evaluate(after=>window.__rankMotionEvents.slice(after).some(e=>e.started&&e.stage==="moving"&&e.duration===3800&&e.from!==e.to),after),"native browser FLIP animation with nonzero displacement");
+ return page.evaluate(()=>window.__rankMotionEvents.length);
+}
 async function observeFade(ctx){await ctx.addInitScript(()=>{window.__rankFades=[];let last="";const start=()=>new MutationObserver(()=>{const modal=document.querySelector(".rank-ceremony[open]"),stage=modal?.dataset.stage||"closed";if(stage===last)return;last=stage;if(stage==="fading")window.__rankFades.push({time:Date.now(),disabled:!!document.querySelector(".stage-tools .primary")?.disabled})}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["data-stage","disabled","open"]});if(document.documentElement)start();else document.addEventListener("DOMContentLoaded",start,{once:true})});}
 try{
  for(const width of [375,768,1440]){
    const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"no-preference",recordVideo:{dir:"ceremony-audit",size:{width,height:900}}});
-   await observeFade(ctx);
+   await observeFade(ctx);await observeMotion(ctx);
    await ctx.route("**/*",r=>r.request().url().startsWith(base)||/^(data:|blob:)/.test(r.request().url())?r.continue():r.abort());
    const page=await ctx.newPage();page.setDefaultTimeout(15000);
    await page.goto(base+"/demo?mode=classic");
@@ -30,7 +52,7 @@ try{
    await page.locator('.rank-ceremony[data-stage="before"]').waitFor();await page.screenshot({path:"ceremony-audit/"+width+"-prior.png"});
    const prior=await d.locator(".ceremony-name").allTextContents();
    await page.locator('.rank-ceremony[data-stage="moving"]').waitFor();
-   await page.waitForTimeout(500);assert.ok(await d.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"real FLIP motion");
+   let movingSeen=await motionObserved(page);
    await page.screenshot({path:"ceremony-audit/"+width+"-moving.png"});
    await page.locator('.rank-ceremony[data-stage="final"]').waitFor();
    const scores=(await d.locator(".ceremony-score").allTextContents()).map(x=>Number(x.replaceAll(",","")));
@@ -49,7 +71,7 @@ try{
    await page.getByRole("button",{name:"Show leaderboard focus",exact:true}).click();
    await d.waitFor();assert.equal(await d.locator(".ceremony-row").count(),30);
    await page.locator(".rank-ceremony[data-stage=moving][open]").waitFor();
-   assert.ok(await d.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"same-round replay moves from original rankings");
+   movingSeen=await motionObserved(page,movingSeen);
    await page.screenshot({path:"ceremony-audit/"+width+"-replay-moving.png"});
    await skipIfMoving(d);
    await d.getByRole("button",{name:"Return to results",exact:true}).click();await d.waitFor({state:"hidden"});
@@ -58,7 +80,7 @@ try{
    await page.getByText(/30\s*\/\s*30 answered/).waitFor({timeout:20000});
    await page.getByRole("button",{name:/Reveal answers/}).click();
    await d.waitFor();await page.locator(".rank-ceremony[data-stage=moving][open]").waitFor();
-   assert.ok(await d.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"next round has fresh natural movement");
+   movingSeen=await motionObserved(page,movingSeen);
    await skipIfMoving(d);
    await page.locator(".rank-ceremony[data-stage=final][open]").waitFor();
    await d.getByRole("button",{name:"Return to results"}).click();await d.waitFor({state:"hidden"});assert.equal(await page.locator(".stage-tools .primary").isDisabled(),false);
