@@ -1,3 +1,4 @@
+import {clickHostSecondary} from "./host-control-helpers.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import {chromium} from "playwright";
@@ -81,7 +82,7 @@ try{
  // Actual existing public demo entry point: 30 fictional players, no external endpoints.
  if(baseline||(!reduced&&!fallback&&width===390)){
   const c=await context(),p=await c.newPage();p.setDefaultTimeout(30000);await c.route("**/*",local);
-  await p.goto(base+"/demo?mode=classic");await p.getByRole("button",{name:"Automatic round focus on"}).click();await p.getByRole("button",{name:/Start game/}).click();
+  await p.goto(base+"/demo?mode=classic");await clickHostSecondary(p,"Automatic round focus on");await p.getByRole("button",{name:/Start game/}).click();
   await p.getByRole("button",{name:/Reveal answers/}).waitFor();await p.getByText(/30\s*\/\s*30 answered/).waitFor();await p.getByRole("button",{name:/Reveal answers/}).click();
   const board=p.locator(".round-review .rank-standings");await board.waitFor();
   await choose(board,"Top 5",5);await probe(p,board,baseline?"before-top-5":"demo-top-5");

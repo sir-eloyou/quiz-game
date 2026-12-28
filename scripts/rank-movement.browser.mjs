@@ -1,3 +1,4 @@
+import {clickHostSecondary} from "./host-control-helpers.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import {chromium} from "playwright";
@@ -11,7 +12,7 @@ try{
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(base+"/demo?mode=classic");
   await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();
-  await page.getByRole("button",{name:"Automatic round focus on"}).click();await page.getByRole("button",{name:/Start game/}).click();
+  await clickHostSecondary(page,"Automatic round focus on");await page.getByRole("button",{name:/Start game/}).click();
   let climbed=false;
   for(let round=0;round<5;round++){
    const reveal=page.getByRole("button",{name:/Reveal answers/}); await reveal.waitFor();

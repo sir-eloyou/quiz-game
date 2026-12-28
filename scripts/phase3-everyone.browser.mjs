@@ -1,3 +1,4 @@
+import {clickHostSecondary} from "./host-control-helpers.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import {chromium} from "playwright";
@@ -17,7 +18,7 @@ try{
   const choices=page.getByRole("region",{name:"Classic challenge",exact:true}),choice=choices.getByRole("button",{name:mode,exact:true});
   await choice.click();assert.equal(await choice.getAttribute("aria-pressed"),"true");
   await choices.getByText(/Accuracy grades stay unchanged/).waitFor();
-  await page.getByRole("button",{name:"Automatic round focus on"}).click();
+  await clickHostSecondary(page,"Automatic round focus on");
   await page.getByRole("button",{name:/Start game/}).click();
   const reveal=page.getByRole("button",{name:/Reveal answers/});await reveal.waitFor();
   const challenge=page.getByRole("region",{name:"Challenge progress",exact:true});
