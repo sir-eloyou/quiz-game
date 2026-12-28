@@ -52,12 +52,26 @@ try{
  await page.getByRole("heading",{name:"Play as Student",exact:true}).waitFor();
  assert.equal(await page.getByText("11 ready · 5 questions",{exact:true}).count(),1);
  if(ordinal%2){await page.getByRole("button",{name:"30 opponents",exact:true}).click();await page.getByText("31 ready · 5 questions",{exact:true}).waitFor();}
+ const chooser=page.getByRole("button",{name:"Choose hero",exact:true});await chooser.click();
+ const picker=page.getByRole("dialog",{name:"Choose your demo hero"});
+ await picker.waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await page.screenshot({path:"student-demo-evidence/hero-picker-"+width+".png"});
+ const choices=picker.getByRole("button",{name:/^Character /});assert.ok(await choices.count()>1);
+ const selected=choices.nth(1),heroName=(await selected.getAttribute("aria-label")).replace("Character ","");
+ await selected.click();assert.equal(await selected.getAttribute("aria-pressed"),"true");
+ await picker.getByRole("button",{name:"Use selected hero",exact:true}).click();await picker.waitFor({state:"hidden"});
+ await page.locator(".student-demo-hero-label strong").filter({hasText:heroName}).waitFor();
+ await chooser.click();await picker.waitFor();await page.keyboard.press("Escape");await picker.waitFor({state:"hidden"});
+ await page.getByRole("button",{name:ordinal%2?"10 opponents":"30 opponents",exact:true}).click();
+ await page.locator(".student-demo-hero-label strong").filter({hasText:heroName}).waitFor();
+ await page.getByRole("button",{name:ordinal%2?"30 opponents":"10 opponents",exact:true}).click();
  await page.screenshot({path:"student-demo-evidence/lobby.png"});
  const start=page.getByRole("button",{name:/Start playing/});await start.click();
  let score=0,wrongDone=false,timeoutDone=false;
  const types=new Set();
  for(let i=0;i<5;i++){
   const form=page.locator(".question-response");await form.waitFor({timeout:60000});
+  await page.locator(".student-demo-score-hero small").filter({hasText:heroName}).waitFor();
   const prompt=await form.getByRole("heading",{level:2}).innerText(),card=scriptureDemoBank.find(c=>c.prompt===prompt);
   assert.ok(card,"real scripture prompt: "+prompt);types.add(card.kind);
   assert.equal(await page.getByRole("button",{name:"Submit answer",exact:true}).isDisabled(),true);

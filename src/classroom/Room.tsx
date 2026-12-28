@@ -13,6 +13,8 @@ import { clearStaleDraft } from "./recovery";
 import { Rehearsal } from "./demo";
 import { SoundToggle } from "@/components/SoundToggle";
 import {StudentDemoToolbar} from "./StudentDemoToolbar";
+import {StudentDemoHero} from "./StudentDemoHero";
+import {characterName, type CharacterLook} from "@/lib/characters";
 import { useQuizSounds } from "@/lib/sounds";
 import { RaceHero } from "@/components/RaceHero";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
@@ -98,6 +100,8 @@ export default function Room({
   demo?: boolean;
 }) {
   const simulation = useRef<Rehearsal | null>(null);
+  const chosenHero = useRef<CharacterLook | undefined>(undefined);
+  const [studentHeroPicked, setStudentHeroPicked] = useState(false);
   const studentDemo = demo && student;
   const [studentAutoWait, setStudentAutoWait] = useState<number|null>(null);
   const [studentCanContinue, setStudentCanContinue] = useState(false);
@@ -445,7 +449,7 @@ export default function Room({
     racing: boolean,
     arena: State["arena"] = s?.arena,
   ) {
-    const engine = studentDemo ? Rehearsal.student(count) : new Rehearsal(count, teams, racing, undefined, arena);
+    const engine = studentDemo ? Rehearsal.student(count, undefined, chosenHero.current) : new Rehearsal(count, teams, racing, undefined, arena);
     // Preserve explicit automation while changing lobby options only. A fresh
     // run after results or restart returns to the manual default.
     if (s?.phase === "lobby") {
@@ -690,6 +694,7 @@ export default function Room({
               <div className="line seat-count" role="group" aria-label="Number of simulated opponents">
                 {[10,30].map(n=><button key={n} aria-pressed={list.length===n+1} onClick={()=>resetDemo(n+1,teamCount,!!s.racing)}>{n} opponents</button>)}
               </div>
+              {mine && <StudentDemoHero look={mine.look} picked={studentHeroPicked} onChoose={look=>{const engine=simulation.current;if(engine?.chooseStudentHero(look)){chosenHero.current=look;setStudentHeroPicked(!!look);refresh.current();}}}/>}
               <p>30 seconds per question. Auto Next shows your results first; switch it off for unlimited review.</p>
               <button className="primary" onClick={()=>void act()}>Start playing →</button>
             </>
@@ -910,7 +915,7 @@ export default function Room({
               Grand Prix · Lap {s.idx + 1} of {s.total}
             </b>
           )}
-          {studentDemo&&mine&&<div className="line student-demo-score"><span>You · #{index+1}</span><b>{mine.score.toLocaleString()} points</b><span>{mine.streak} streak</span></div>}
+          {studentDemo&&mine&&<div className="line student-demo-score"><span className="student-demo-score-hero" data-hero={mine.look.characterId}><CharacterAvatar {...mine.look} size={28}/><span>You · #{index+1}<small>{characterName(mine.look.characterId)}</small></span></span><b>{mine.score.toLocaleString()} points</b><span>{mine.streak} streak</span></div>}
           {open && <progress max={q.seconds * 1000} value={left} />}
           {open && (s.racing||active(s.challenge)) && graded(q) && (demo || mine) && left > 0 && (
             <PowerBar
