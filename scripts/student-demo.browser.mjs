@@ -5,7 +5,7 @@ import {scriptureDemoBank,buildScriptureQuestions} from "../src/lib/scriptureDem
 import {generateBoard} from "../src/lib/wordSearch.ts";
 const base="http://127.0.0.1:3000",mode=process.env.STUDENT_DEMO_MODE||"classic";
 const modes=["classic","racing","boss","tug","quick","show","learn"],ordinal=modes.indexOf(mode),style=ordinal>=4;
-const width=[1366,768,320,390,1366,768,390][ordinal],height=width<=390?844:900;
+const width=[1366,768,320,390,1366,844,390][ordinal],height=width===844?390:width<=390?844:900;
 const target=["Matching","Multiple select","Puzzle","Type answer","True / false","Word search","Multiple choice"][ordinal];
 let seed=ordinal*100+1;while(!buildScriptureQuestions(seed,generateBoard).some(q=>q.kind===target))seed++;
 await fs.mkdir("student-demo-evidence",{recursive:true});
@@ -115,6 +115,46 @@ try{
  await page.getByRole("button",{name:"Play demo again",exact:true}).click();
  await page.getByRole("heading",{name:"Play as Student",exact:true}).waitFor();
  assert.equal(await page.getByText(/You finished/).count(),0);
+ // Test the approved compact toolbar on a new round, separate from scored gameplay.
+ await page.getByRole("button",{name:/Start playing/}).click();
+ await page.locator(".question-response").waitFor({timeout:60000});
+ const toolbar=page.locator(".student-demo-toolbar");await toolbar.scrollIntoViewIfNeeded();
+ const auto=toolbar.getByRole("button",{name:"Auto Next on",exact:true}),pause=toolbar.getByRole("button",{name:"Pause timer",exact:true}),more=toolbar.locator(".student-demo-tool-more");
+ assert.equal(await more.getAttribute("aria-label"),"More game controls");
+ assert.equal(await auto.isVisible(),true);assert.equal(await pause.isVisible(),true);
+ const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
+ const targets=async()=>{const sizes=await toolbar.locator("button:visible").evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {width:r.width,height:r.height}}));assert.ok(sizes.every(r=>r.width>=43.9&&r.height>=43.9),"every visible toolbar action has a 44px target");assert.ok(await fits());};
+ await targets();await page.screenshot({path:"student-demo-evidence/toolbar-"+width+"-closed.png"});
+ const music=toolbar.getByRole("button",{name:"Music off",exact:true}),effects=toolbar.getByRole("button",{name:"Effects on",exact:true}),restart=toolbar.getByRole("button",{name:"Restart demo",exact:true});
+ if(width<600){
+  const secondary=toolbar.getByRole("group",{name:"Audio and restart",exact:true,includeHidden:true});
+  assert.equal(await more.isVisible(),true);assert.equal(await more.getAttribute("aria-expanded"),"false");assert.equal(await secondary.isVisible(),false);assert.equal(await music.isVisible(),false);
+  await more.focus();await page.keyboard.press("Enter");await secondary.waitFor();assert.equal(await more.getAttribute("aria-expanded"),"true");
+  await page.waitForFunction(()=>document.activeElement?.getAttribute("aria-label")==="Music off");
+  const t0=Number(await page.locator("progress").getAttribute("value"));await page.waitForTimeout(1200);const t1=Number(await page.locator("progress").getAttribute("value"));
+  assert.ok(t1<t0-500,"opening controls does not pause or reset timer");
+  assert.equal(await music.getAttribute("aria-pressed"),"false");assert.equal(await effects.getAttribute("aria-pressed"),"true");await targets();
+  await page.screenshot({path:"student-demo-evidence/toolbar-"+width+"-open.png"});
+  await page.keyboard.press("Escape");await secondary.waitFor({state:"hidden"});assert.equal(await more.getAttribute("aria-expanded"),"false");assert.ok(await more.evaluate(n=>n===document.activeElement),"Escape returns focus to overflow control");
+  await more.click();await secondary.waitFor();await toolbar.getByText("Scripture Quest",{exact:true}).click();await secondary.waitFor({state:"hidden"});
+  // Pointer outside the header closes the panel without selecting an answer.
+  await more.click();await secondary.waitFor();await page.locator(".student-demo-score").click();await secondary.waitFor({state:"hidden"});
+  assert.equal(await page.getByRole("button",{name:"Submit answer",exact:true}).isDisabled(),true);
+  await more.click();await secondary.waitFor();
+ }else{
+  assert.equal(await more.isVisible(),false);assert.equal(await music.isVisible(),true);assert.equal(await effects.isVisible(),true);assert.equal(await restart.isVisible(),true);
+ }
+ await effects.click();const off=toolbar.getByRole("button",{name:"Effects off",exact:true});await off.waitFor();assert.equal(await off.getAttribute("aria-pressed"),"false");await off.click();await effects.waitFor();
+ // Music state is exercised and returned to its initial off state using the same actual controller.
+ await music.click();const musicOn=toolbar.getByRole("button",{name:"Music on",exact:true});await musicOn.waitFor();assert.equal(await musicOn.getAttribute("aria-pressed"),"true");await musicOn.click();await music.waitFor();
+ if(width<600){await page.keyboard.press("Escape");await more.waitFor();assert.equal(await more.getAttribute("aria-expanded"),"false");}
+ await pause.click();await page.getByText(/Paused · Your timer is frozen/).waitFor();
+ await page.waitForTimeout(300);const frozen=await page.locator("progress").getAttribute("value");await page.waitForTimeout(1000);assert.equal(await page.locator("progress").getAttribute("value"),frozen);
+ await toolbar.getByRole("button",{name:"Resume timer",exact:true}).click();
+ if(width<600)await more.click();
+ await restart.click();await page.getByRole("heading",{name:"Play as Student",exact:true}).waitFor();
+ assert.equal(await more.getAttribute("aria-expanded"),"false");assert.equal(await page.getByText(/You finished/).count(),0);
+ console.log("PASS compact toolbar",mode,width,"keyboard, outside, state, timer, restart");
  assert.deepEqual(errors,[]);assert.deepEqual(blocked,[],"student demo makes no real data or external requests");
  assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).some(k=>k.includes("student-demo")||k.startsWith("seat:"))),false);
  const v=page.video();await ctx.close();if(v)await fs.rename(await v.path(),"student-demo-evidence/"+mode+"-full.webm");

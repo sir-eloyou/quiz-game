@@ -12,6 +12,7 @@ import { Circuit, PowerBar } from "./Circuit";
 import { clearStaleDraft } from "./recovery";
 import { Rehearsal } from "./demo";
 import { SoundToggle } from "@/components/SoundToggle";
+import {StudentDemoToolbar} from "./StudentDemoToolbar";
 import { useQuizSounds } from "@/lib/sounds";
 import { RaceHero } from "@/components/RaceHero";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
@@ -629,19 +630,21 @@ export default function Room({
           : "")
       }
     >
-      <div className="line room-header">
-        <a href={studentDemo ? "/demos" : demo ? "/" : s.host ? "/classroom" : "/"}>
-          ← {studentDemo ? "Demos" : s.host && !demo ? "Teacher desk" : "Home"}
+      {studentDemo?<StudentDemoToolbar title={s.title} team={mine&&teamCount>0?<TeamLabel team={mine.team}/>:undefined} auto={!!s.autoNext} paused={!!s.paused} showAuto={!done} showPause={open} pauseDisabled={!s.paused&&left<=0}
+        changeAuto={()=>void act(undefined,"auto_settings",s.autoNext?0:8)} changePause={()=>void act(undefined,s.paused?"resume":"pause")}
+        restart={!lobby&&!done?()=>resetDemo(list.length,teamCount,!!s.racing):undefined} audio={audio}
+        phase={done||s.paused?"off":lobby||s.countdown?"lobby":open?s.roundBonus==="final"?"final":"question":"board"}
+        urgency={open&&!s.countdown&&!s.paused?Math.max(0,1-left/10000):0}/>:<div className="line room-header">
+        <a href={demo ? "/" : s.host ? "/classroom" : "/"}>
+          ← {s.host && !demo ? "Teacher desk" : "Home"}
         </a>
         <b>{s.title}</b>
         <span className="gold">
-          {studentDemo ? "Student demo · no grades saved" : demo ? "Demo · no grades saved" : "Room " + code}
+          {demo ? "Demo · no grades saved" : "Room " + code}
         </span>
         {teamCount > 0 && (
           <b>{mine ? <TeamLabel team={mine.team} /> : teamCount + " teams"}</b>
         )}
-        {studentDemo&&!done&&<button type="button" aria-pressed={!!s.autoNext} onClick={()=>void act(undefined,"auto_settings",s.autoNext?0:8)}>Auto Next {s.autoNext?"on":"off"}</button>}
-        {studentDemo&&open&&<button type="button" disabled={!s.paused&&left<=0} onClick={()=>void act(undefined,s.paused?"resume":"pause")}>{s.paused?"Resume timer":"Pause timer"}</button>}
         {s.host&&!student&&!done&&typeof s.autoNext==="boolean"&&(
           <HostAutoNextNav demo={demo} enabled={s.autoNext} delay={s.autoDelay??8} disabled={pending||!online}
             onChange={seconds=>void act(undefined,"auto_settings",seconds)}
@@ -668,7 +671,7 @@ export default function Room({
           </button>
         )}
         {s.host&&!student&&fullscreenNote&&<span role="status" className="fullscreen-note">{fullscreenNote}</span>}
-      </div>
+      </div>}
       {!online && <p>Reconnecting…</p>}
       {error && <p role="alert">{error}</p>}
       {reviewRound&&<div className="round-review-banner"><div><small>ROUND {s.idx+1} · REVIEW RESULTS</small><h2>Review before continuing</h2><p>See the question, answer breakdown and updated leaderboard below.</p></div><strong>{s.autoNext?(Number.isFinite(waitForReview)?"Auto Next in "+Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"Auto Next waits for the review"):"Manual · Next when ready"}</strong>{racePlayback?.complete&&racePresentationKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayRace}>Replay race</button>}{!ceremony&&stateCeremonyKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayCeremony}>{s.arena==="tug"?"Show Tug of War":s.arena==="boss"?"Show Boss Battle standings":"Show leaderboard focus"}</button>}</div>}
