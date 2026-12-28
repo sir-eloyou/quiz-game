@@ -119,7 +119,11 @@ try {
       await click(page, "Automatic round focus off");
       await wait(page, "tick");
     }
-    await click(page, "Reveal answers");
+    console.log("Manual audio fixture before reveal", i+1, JSON.stringify(await page.evaluate(()=>({main:document.querySelector(".stage-tools")?.innerText,modal:document.querySelector("dialog[open]")?.className,head:document.querySelector(".desk header")?.innerText,view:document.body.innerText.slice(0,900)}))));
+    try {await click(page, "Reveal answers");} catch(error){
+      console.log("Manual reveal failed in round",i+1, JSON.stringify(await page.evaluate(()=>({main:document.querySelector(".stage-tools")?.innerText,modal:document.querySelector("dialog[open]")?.className,view:document.body.innerText.slice(0,1800)}))));
+      await page.screenshot({path:"race-audio-evidence/reveal-failure.png"});throw error;
+    }
     if (i < 4) await click(page, "Next question");
   }
   const board = page.locator(".rank-ceremony[open]");
