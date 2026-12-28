@@ -81,8 +81,8 @@ function CharacterRig({
       }});
       if(!bounds.isEmpty()){
         const span=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-        const second=podiumFrame===2;
-        const scale=Math.min((second?2.3:2.18)/Math.max(.01,span.y),(second?2.12:2.2)/Math.max(.01,span.x),2.1);
+        // All ranks use a single lens and painted height. Only the steps differ.
+        const scale=Math.min(2.18/Math.max(.01,span.y),2.2/Math.max(.01,span.x),2.1);
         holder.scale.setScalar(scale);holder.position.set(-center.x*scale,.12-bounds.min.y*scale,-center.z*scale);
         // Geometry bounds do not always match the painted silhouette (costumes,
         // animated rigs, transparent materials). Measure it once, offscreen,
@@ -90,7 +90,7 @@ function CharacterRig({
         const target=new THREE.WebGLRenderTarget(128,128,{depthBuffer:true,stencilBuffer:false});
         const previousTarget=render.getRenderTarget(),clear=render.getClearColor(new THREE.Color()).clone(),alpha=render.getClearAlpha();
         const pixels=new Uint8Array(128*128*4);
-        const distance=second?4.48:4.95;
+        const distance=4.95;
         const sample=()=>{
           holder.updateWorldMatrix(true,true);camera.updateMatrixWorld(true);
           render.setRenderTarget(target);render.setClearColor(0,0);render.clear(true,true,true);render.render(scene,camera);
@@ -103,7 +103,7 @@ function CharacterRig({
           camera.position.set(0,1.31,distance);camera.updateProjectionMatrix();
           const initial=sample();
           if(initial){
-            const magnify=Math.max(.65,Math.min(2.8,(second?105:100)/initial.h,110/initial.w));
+            const magnify=Math.max(.65,Math.min(2.8,100/initial.h,110/initial.w));
             const worldPerPixel=2*distance*Math.tan(camera.fov*Math.PI/360)/128;
             const oldX=((initial.x0+initial.x1)/2-63.5)*worldPerPixel;
             const oldY=1.31+((initial.y0+initial.y1)/2-63.5)*worldPerPixel;
@@ -277,7 +277,7 @@ export default function Character3D({
         <CameraSetup
           close={close && clip === "Idle"}
           podiumFrame={podiumFrame}
-          distance={podiumFrame && clip!=="Backflip" ? (podiumFrame===2?4.48:4.95) : clip === "Idle" ? 4.95 : clip === "Backflip" ? 6.5 : 5.95}
+          distance={podiumFrame && clip!=="Backflip" ? 4.95 : clip === "Idle" ? 4.95 : clip === "Backflip" ? 6.5 : 5.95}
         />
         <hemisphereLight args={["#fff5ef", "#af9fd4", 1.55]} />
         <directionalLight position={[-3, 4, 5]} intensity={1.85} />

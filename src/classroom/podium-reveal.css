@@ -222,3 +222,18 @@
  }
  .desk .podium-cinema.grounded-podium-cinema .podium-audio-controls span:empty{display:none}
 }
+
+/* Match the 12/128 clear pixels below the measured model in Character3D.
+   Keep the trophy and the non-WebGL illustration at their original anchors. */
+.desk .podium-cinema.grounded-podium-cinema .direct-podium .reveal-podium-seat{gap:0}
+.direct-podium-character[data-renderer="3d"]{transform:translateY(9.375%)}
+.grounded-podium-cinema .direct-podium .podium-pedestal{position:relative;z-index:1}
+.desk .grounded-podium-cinema .direct-podium .podium-pedestal .podium-player-name{
+ height:auto;display:block!important;line-height:1.1;color:inherit;text-shadow:none;
+ font-size:clamp(.8rem,2vw,1.6rem);margin:0 0 3px;overflow-wrap:anywhere
+}
+@media(max-height:580px),(max-width:480px){
+ .desk .grounded-podium-cinema .direct-podium .podium-pedestal .podium-player-name{font-size:clamp(.7rem,2.75vw,.95rem);margin:0}
+ .desk .podium-cinema.grounded-podium-cinema .direct-podium .podium-pedestal{font-size:clamp(.75rem,3vw,.95rem)}
+ .desk .podium-cinema.grounded-podium-cinema .direct-podium [data-rank="3"] .podium-pedestal{--step-base:clamp(49px,8dvh,84px)}
+}

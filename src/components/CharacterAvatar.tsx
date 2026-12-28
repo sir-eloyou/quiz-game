@@ -77,7 +77,7 @@ export function CharacterAvatar({
     CharacterColorId | undefined;
   const citem = (isCharacterItem(item) ? item : "none") as CharacterItemId;
 
-  const [canRender3D, setCanRender3D] = useState(false);
+  const [canRender3D, setCanRender3D] = useState<boolean|null>(null);
   const [failed, setFailed] = useState(false);
   const [readyId,setReadyId]=useState<CharacterId|null>(null);
   const onReady=useCallback((id: CharacterId)=>setReadyId(id),[]);
@@ -114,10 +114,13 @@ export function CharacterAvatar({
       }
     },
   };
+  // Avoid flashing the illustration during the cinematic GLB load.
+  if (podiumFrame && !forcePicture && size>64 && canRender3D===null) return null;
   if (!show3d) {
     return (
       <div
         {...controls}
+        data-renderer="illustration" data-hero={cid}
         className={className}
         data-reaction={action}
         style={{ width: size, height: size }}
@@ -138,8 +141,8 @@ export function CharacterAvatar({
   }
 
   return (
-    <div {...controls} className={className} data-reaction={action} style={{width:size,height:size,position:"relative"}}>
-      {readyId!==cid&&<CharacterPicture characterId={cid} color={ccol} face={face} rewards={rewards} hair={hair} outfit={outfit} item={citem} clip={action} className="absolute inset-0 h-full w-full" />}
+    <div {...controls} data-renderer={readyId===cid?"3d":"loading"} data-hero={cid} className={className} data-reaction={action} style={{width:size,height:size,position:"relative"}}>
+      {!podiumFrame&&readyId!==cid&&<CharacterPicture characterId={cid} color={ccol} face={face} rewards={rewards} hair={hair} outfit={outfit} item={citem} clip={action} className="absolute inset-0 h-full w-full" />}
       <div style={{position:"absolute",inset:0,opacity:readyId===cid?1:0}}>
       <AvatarErrorBoundary onError={handleError}>
         <Character3D
