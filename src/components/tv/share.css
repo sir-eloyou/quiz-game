@@ -173,3 +173,20 @@
     width: 100%;
   }
 }
+.cq-share .cq-prompt {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+  text-align: left;
+  line-height: 1.4;
+  min-height: 44px;
+  max-width: 44ch;
+}
+.cq-share .cq-prompt input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  padding: 0;
+  accent-color: #67efd1;
+}

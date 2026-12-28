@@ -4,12 +4,12 @@ import fs from "node:fs/promises";
 import {chromium} from "playwright";
 const mode=process.env.DEMO_AUTO_MODE||"classic";
 const style=["quick","show","learn"].includes(mode);
-const base="http://127.0.0.1:3000",delay=mode==="racing"?8:mode==="boss"?12:5;
+const base=process.env.QUIZ_TEST_URL||"http://127.0.0.1:3000",delay=mode==="racing"?8:mode==="boss"?12:5;
 const width=mode==="tug"?390:mode==="boss"?689:1440,height=width===689?541:900;
 await fs.mkdir("demo-auto-evidence",{recursive:true});
-const browser=await chromium.launch({args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+const browser=await chromium.launch({executablePath:process.env.QUIZ_TEST_BROWSER,args:["--no-sandbox",...(process.env.QUIZ_NO_GL?["--disable-webgl"]:[]),"--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 try{
- const ctx=await browser.newContext({viewport:{width,height},recordVideo:{dir:"demo-auto-evidence",size:{width,height}}});
+ const ctx=await browser.newContext({viewport:{width,height},recordVideo:process.env.QUIZ_SKIP_VIDEO?undefined:{dir:"demo-auto-evidence",size:{width,height}}});
  const blocked=[],errors=[];
  await ctx.route("**/*",r=>{const q=r.request(),url=q.url();if((url.startsWith(base+"/")&&["GET","HEAD","OPTIONS"].includes(q.method()))||/^(data:|blob:)/.test(url))return r.continue();blocked.push(q.method());return r.abort();});
  await ctx.addInitScript(()=>{
@@ -65,7 +65,14 @@ try{
   if(mode==="classic"&&i===2){
    await disable();assert.match(await review.innerText(),/Manual/);
    await page.waitForTimeout(6500);assert.match(await review.innerText(),/ROUND 2/,"cancel prevents advancement after previous timer expires");
-   await enable();const resumeAt=await page.evaluate(()=>performance.now());
+   await trigger.click();
+   // Measure from the actual switch event. Closing the settings panel can take
+   // multiple animation frames and is not when the reading interval starts.
+   const toggle=panel.getByRole("button",{name:/Enable auto next/});
+   await toggle.evaluate(el=>el.addEventListener("click",()=>{window.__resumeAt=performance.now()},{capture:true,once:true}));
+   await toggle.click();
+   const resumeAt=await page.evaluate(()=>window.__resumeAt);
+   await panel.getByRole("button",{name:"Close Auto Next settings"}).click();
    await reveal.waitFor();assert.ok(await page.evaluate(t=>performance.now()-t,resumeAt)>=delay*1000-350,"fresh hold after re-enabling");
   }else if(i===5){
    await page.locator(".podium-cinema[open]").waitFor({timeout:45000});
@@ -85,7 +92,7 @@ try{
   // Phase 6/7 compatibility: the public demo hub, local Word Search and
   // sample learner progress must still work without a real account or writes.
   await page.goto(base+"/demos");
-  await page.getByRole("link",{name:/Word Search/}).click();
+  await page.locator('a[href="/demo/word-search"]').first().click();
   await page.getByRole("heading",{name:"Word Search",exact:true}).waitFor();
   await solveWordDemo(page,false);
   await solveWordDemo(page,true);

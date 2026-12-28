@@ -1,10 +1,10 @@
+import { matchSchema } from "./room-tv.test.mjs";
 import assert from "node:assert/strict";
 import { fixture } from "./quest-fixture.mjs";
 const { db, as, sql, share, owner, reviewer, run, id } = await fixture();
 await db.exec("reset role");
 await db.exec(sql("20261231120000_quest_matches"));
-await db.exec(sql("20270101120000_quest_tv"));
-await db.exec(sql("20270102120000_quest_groups"));
+await matchSchema(db, sql);
 await as(owner);
 const code = await share("pending");
 await as(reviewer);
@@ -18,10 +18,23 @@ const play = (token, op, params = {}) =>
 const link = (token, on = true) => query("quest_group_link($1,$2)", token, on);
 const watch = (t) => query("quest_group_watch($1)", t);
 const join = { code, mode: "classic", hero: "fox", nickname: "Blue Comet" };
+assert(
+  (
+    await play(crypto.randomUUID(), "find", {
+      ...join,
+      nickname: "name@example.com",
+    })
+  ).error,
+);
 const keys = Array.from({ length: 50 }, () => crypto.randomUUID());
 for (const [i, k] of keys.entries()) {
-  const state = await play(k, "find", join);
+  const state = await play(k, "find", {
+    ...join,
+    nickname: i % 2 ? "Bright Willow" : "bright willow",
+    hero: "nt-peter",
+  });
   assert.equal(state.players.length, i + 1);
+  assert.equal(state.players[i].hero, "nt-peter");
   assert(!JSON.stringify(state).includes(keys[0]));
 }
 const ticket = await link(keys[0]);
@@ -32,7 +45,7 @@ assert.equal(
 );
 await play(a, "leave");
 assert.equal(
-  new Set((await watch(ticket)).players.map((p) => p.name)).size,
+  new Set((await watch(ticket)).players.map((p) => p.name.toLowerCase())).size,
   50,
 );
 for (const k of keys) await play(k, "ready");
@@ -52,6 +65,17 @@ for (const [i, k] of keys.entries()) {
   });
   if (!i) {
     const state = await watch(ticket);
+    assert.equal((await watch(ticket)).prompt, undefined);
+    assert.equal(
+      await query("quest_group_link_display($1,true,true)", keys[0]),
+      ticket,
+    );
+    const opted = await watch(ticket);
+    assert.equal(opted.prompt, "What falls from clouds?");
+    assert(!/secret|rain|answer|key/i.test(JSON.stringify(opted)));
+    await query("quest_group_link_display($1,true,false)", keys[0]);
+    assert.equal((await watch(ticket)).prompt, undefined);
+    console.log("PASS groups current text opt-in and opt-out, no answers");
     assert.equal(state.players[0].score, 0);
     assert(!JSON.stringify(state).includes("rain"));
     assert(!JSON.stringify(state).includes(k));

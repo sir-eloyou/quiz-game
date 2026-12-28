@@ -1,3 +1,4 @@
+import {clickHostSecondary} from "./host-control-helpers.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import {chromium} from "playwright";
@@ -7,7 +8,7 @@ try{
   const ctx=await browser.newContext({viewport:{width,height},reducedMotion:"no-preference",...(width===1440?{recordVideo:{dir:"podium-audit/video-"+mode,size:{width,height}}}:{})});
   await ctx.route("**/*",r=>r.request().url().startsWith(base)||/^(data:|blob:)/.test(r.request().url())?r.continue():r.abort());
   const p=await ctx.newPage();p.setDefaultTimeout(25000);await p.goto(base+"/demo?mode="+mode);
-  if(mode!=="racing")await p.getByRole("button",{name:"Automatic round focus on"}).click();else assert.equal(await p.getByRole("button",{name:"Automatic round focus on"}).count(),0);await p.getByRole("button",{name:/Start game/}).click();
+  if(mode!=="racing")await clickHostSecondary(p,"Automatic round focus on");else assert.equal(await p.getByRole("button",{name:"Automatic round focus on"}).count(),0);await p.getByRole("button",{name:/Start game/}).click();
   for(let i=0;i<5;i++){
     const reveal=p.getByRole("button",{name:/Reveal answers/});await reveal.waitFor();await p.waitForTimeout(i===0?4500:1500);await reveal.click();
     if(mode==="racing"){

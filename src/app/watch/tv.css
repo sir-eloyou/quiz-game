@@ -110,3 +110,4 @@ body:has(.quest-tv) > footer.quest-credits {
     margin-bottom: 4px;
   }
 }
+.tv-prompt{overflow-wrap:anywhere;font-weight:700;font-size:clamp(16px,2vw,32px);margin:10px auto;max-width:65ch;white-space:pre-line}

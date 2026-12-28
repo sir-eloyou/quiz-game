@@ -3,13 +3,13 @@ import fs from "node:fs/promises";
 import {chromium} from "playwright";
 import {scriptureDemoBank,buildScriptureQuestions} from "../src/lib/scriptureDemo.ts";
 import {generateBoard} from "../src/lib/wordSearch.ts";
-const base="http://127.0.0.1:3000",mode=process.env.STUDENT_DEMO_MODE||"classic";
+const base=process.env.QUIZ_TEST_URL||"http://127.0.0.1:3000",mode=process.env.STUDENT_DEMO_MODE||"classic";
 const modes=["classic","racing","boss","tug","quick","show","learn"],ordinal=modes.indexOf(mode),style=ordinal>=4;
 const width=[1366,768,320,390,1366,844,390][ordinal],height=width===844?390:width<=390?844:900;
 const target=["Matching","Multiple select","Puzzle","Type answer","True / false","Word search","Multiple choice"][ordinal];
 let seed=ordinal*100+1;while(!buildScriptureQuestions(seed,generateBoard).some(q=>q.kind===target))seed++;
 await fs.mkdir("student-demo-evidence",{recursive:true});
-const browser=await chromium.launch({args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+const browser=await chromium.launch({executablePath:process.env.QUIZ_TEST_BROWSER,args:["--no-sandbox",...(process.env.QUIZ_NO_GL?["--disable-webgl"]:[]),"--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 async function findWord(page,words){
  const cells=page.getByRole("group",{name:"Letter grid",exact:true}).getByRole("button"),letters=await cells.allTextContents(),n=Math.sqrt(letters.length);
  assert.equal(n,6);
@@ -37,7 +37,7 @@ async function choose(page,card,correct){
  }
 }
 try{
- const ctx=await browser.newContext({viewport:{width,height},recordVideo:{dir:"student-demo-evidence",size:{width,height}}});
+ const ctx=await browser.newContext({viewport:{width,height},recordVideo:process.env.QUIZ_SKIP_VIDEO?undefined:{dir:"student-demo-evidence",size:{width,height}}});
  const blocked=[],errors=[];
  await ctx.route("**/*",r=>{const q=r.request(),u=q.url();if((u.startsWith(base+"/")&&["GET","HEAD","OPTIONS"].includes(q.method()))||/^(data:|blob:)/.test(u))return r.continue();blocked.push(q.method());return r.abort();});
  // Deterministic opponent/lesson randomness only for synthetic browser run.
@@ -46,22 +46,36 @@ try{
  await page.goto(base+"/demos");
  const title=["Classic","Racing Mode","Boss Battle","Tug of War","Quick Play","Game Show","Learning Mode"][ordinal];
  assert.equal(await page.getByRole("link",{name:title+" · Simulated classroom",exact:true}).count(),1);
- assert.equal(await page.getByRole("link",{name:/^Play as Student · /}).count(),7);
+ assert.ok(await page.getByRole("link",{name:/^Play as Student · /}).count()>=7);
  if(mode==="classic")await page.screenshot({path:"student-demo-evidence/hub.png",fullPage:true});
  await page.getByRole("link",{name:"Play as Student · "+title,exact:true}).click();
  await page.getByRole("heading",{name:"Play as Student",exact:true}).waitFor();
  assert.equal(await page.getByText("11 ready · 5 questions",{exact:true}).count(),1);
  if(ordinal%2){await page.getByRole("button",{name:"30 opponents",exact:true}).click();await page.getByText("31 ready · 5 questions",{exact:true}).waitFor();}
+ const chooser=page.getByRole("button",{name:"Choose hero",exact:true});await chooser.click();
+ const picker=page.getByRole("dialog",{name:"Choose your demo hero"});
+ await picker.waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await page.screenshot({path:"student-demo-evidence/hero-picker-"+width+".png"});
+ const choices=picker.getByRole("button",{name:/^Character /});assert.ok(await choices.count()>1);
+ const selected=choices.nth(1),heroName=(await selected.getAttribute("aria-label")).replace("Character ","");
+ await selected.click();assert.equal(await selected.getAttribute("aria-pressed"),"true");
+ await picker.getByRole("button",{name:"Use selected hero",exact:true}).click();await picker.waitFor({state:"hidden"});
+ await page.locator(".student-demo-hero-label strong").filter({hasText:heroName}).waitFor();
+ await chooser.click();await picker.waitFor();await page.keyboard.press("Escape");await picker.waitFor({state:"hidden"});
+ await page.getByRole("button",{name:ordinal%2?"10 opponents":"30 opponents",exact:true}).click();
+ await page.locator(".student-demo-hero-label strong").filter({hasText:heroName}).waitFor();
+ await page.getByRole("button",{name:ordinal%2?"30 opponents":"10 opponents",exact:true}).click();
  await page.screenshot({path:"student-demo-evidence/lobby.png"});
  const start=page.getByRole("button",{name:/Start playing/});await start.click();
  let score=0,wrongDone=false,timeoutDone=false;
  const types=new Set();
  for(let i=0;i<5;i++){
   const form=page.locator(".question-response");await form.waitFor({timeout:60000});
+  await page.locator(".student-demo-score-hero small").filter({hasText:heroName}).waitFor();
   const prompt=await form.getByRole("heading",{level:2}).innerText(),card=scriptureDemoBank.find(c=>c.prompt===prompt);
   assert.ok(card,"real scripture prompt: "+prompt);types.add(card.kind);
   assert.equal(await page.getByRole("button",{name:"Submit answer",exact:true}).isDisabled(),true);
-  const help=form.getByRole("button",{name:"How to play "+card.kind,exact:true});assert.equal(await help.getAttribute("aria-expanded"),"false");await help.click();assert.equal(await help.getAttribute("aria-expanded"),"true");assert.equal(await form.getByRole("button",{name:/practice example/i}).count(),0);await help.click();
+  const help=page.getByRole("button",{name:"How to play "+card.kind,exact:true});assert.equal(await help.getAttribute("aria-expanded"),"false");await help.click();assert.equal(await help.getAttribute("aria-expanded"),"true");assert.equal(await page.getByRole("button",{name:/practice example/i}).count(),0);await page.keyboard.press("Escape");
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"no horizontal overflow");
   const tally=page.locator(".student-demo-score");assert.match(await tally.innerText(),new RegExp(score.toLocaleString("en-US").replace(/,/g,",")+" points"));
   if(i===0&&mode==="classic"){

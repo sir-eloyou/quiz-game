@@ -1,13 +1,14 @@
+import {clickHostSecondary} from "./host-control-helpers.mjs";
 import {chromium} from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-const base="http://127.0.0.1:3000", mock="http://127.0.0.1:54321";
+const base=process.env.QUIZ_TEST_URL||"http://127.0.0.1:3000", mock="http://127.0.0.1:54321";
 await fs.mkdir("auto-next-preview",{recursive:true});
-const browser=await chromium.launch({args:["--no-sandbox"]});
+const browser=await chromium.launch({executablePath:process.env.QUIZ_TEST_BROWSER,args:["--no-sandbox"]});
 const board=[{id:"p1",name:"Sample learner",score:1000,previous:0,answered:true,look:{characterId:"fox",color:"red",item:"none"},streak:1,last:{value:["a"],points:1000,ms:200,correct:true,streak:1}}];
 const question={kind:"Multiple choice",text:"Which planet is closest to the Sun?",key:["a"],options:[{id:"a",text:"Mercury"},{id:"b",text:"Venus"}],seconds:30,points:1000,note:"Mercury is closest."};
 for(const width of [320,390,768,1440]){
- const context=await browser.newContext({viewport:{width,height:880},reducedMotion:"reduce",...(width===1440?{recordVideo:{dir:"auto-next-preview",size:{width,height:880}}}:{})});
+ const context=await browser.newContext({viewport:{width,height:880},reducedMotion:"reduce",...(width===1440&&!process.env.QUIZ_SKIP_VIDEO?{recordVideo:{dir:"auto-next-preview",size:{width,height:880}}}:{})});
  const fullscreenCase=width===320?"unsupported":width===390?"denied":"native";
  await context.addInitScript(mode=>{
   window.__fullRequests=[];
@@ -68,7 +69,7 @@ for(const width of [320,390,768,1440]){
   assert.equal(await page.getByLabel("Results display").inputValue(),"12");
   await page.getByText("Synthetic Auto Next",{exact:true}).click();
   assert.equal(await enabledTrigger.getAttribute("aria-expanded"),"false","outside click closes settings");
-  await page.getByRole("button",{name:"Automatic round focus on"}).click();
+  await clickHostSecondary(page,"Automatic round focus on");
   await page.getByRole("button",{name:/Start game/}).click();
   await page.getByRole("button",{name:"Reveal answers"}).waitFor();
   if(fullscreenCase==="native"){

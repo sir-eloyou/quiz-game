@@ -1,9 +1,11 @@
+import { matchSchema } from "./room-tv.test.mjs";
 import assert from "node:assert/strict";
 import { fixture } from "./quest-fixture.mjs";
 const { db, owner, member, reviewer, id, run, as, sql, share } =
   await fixture();
 await db.exec("reset role");
 await db.exec(sql("20261231120000_quest_matches"));
+await matchSchema(db, sql);
 await as(owner);
 const code = await share("pending");
 const make = () => crypto.randomUUID();
@@ -190,5 +192,62 @@ await pass(idle);
 assert.equal((await call("ready", idle)).phase, "cancelled");
 console.log(
   "PASS same-account pairing blocked, repeat search, ready timeout, Speed Hunt partial awards once, round advance and stale answers",
+);
+await db.exec("reset role;delete from quest_private.match_limits");
+await as();
+const custom = make(),
+  other = make();
+for (const nickname of [
+  "x",
+  "name@example.com",
+  "http://site",
+  "123456789",
+  "Bad123456",
+  "<script>",
+  "f u c k",
+]) {
+  assert(
+    (
+      await call("find", make(), {
+        code: edition,
+        mode: "classic",
+        nickname,
+        hero: "nt-peter",
+      })
+    ).error,
+  );
+}
+assert(
+  (
+    await call("find", make(), {
+      code: edition,
+      mode: "classic",
+      nickname: "Cloud Fox",
+      hero: "unknown",
+    })
+  ).error,
+);
+assert.equal(
+  (
+    await call("find", custom, {
+      code: edition,
+      mode: "classic",
+      nickname: "  Bright Willow  ",
+      hero: "nt-peter",
+    })
+  ).players[0].name,
+  "Bright Willow",
+);
+const joined = await call("find", other, {
+  code: edition,
+  mode: "classic",
+  nickname: "bright willow",
+  hero: "scripture-nephi",
+});
+assert.equal(joined.players[1].name, "bright willow 2");
+assert.equal(joined.players[1].hero, "scripture-nephi");
+assert.equal((await call("state", custom)).players[0].hero, "nt-peter");
+console.log(
+  "PASS typed guest nickname validation, categorized guest hero identity, duplicate display disambiguation, reconnect",
 );
 await db.close();

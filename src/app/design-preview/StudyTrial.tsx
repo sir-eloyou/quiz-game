@@ -1,6 +1,8 @@
 "use client";
 import {useState} from "react";
 import styles from "./preview.module.css";
+import VerseMastery from "./VerseMastery";
+import { ScriptureQuests } from "./ScriptureQuests";
 
 type Track = "quests" | "verse" | "ponder";
 type Study = {title:string; reference:string; url:string; prompt:string; options:string[]; correct:number; explain:string; reflect:string};
@@ -20,7 +22,11 @@ const studies: Record<typeof books[number], Study[]> = {
   ],
 };
 const titles={quests:"Scripture Quests",verse:"Verse Mastery",ponder:"Ponder & Apply"};
-export function StudyTrial({track,onBack}: {track:Track;onBack:()=>void}) {
+export function StudyTrial(props:{track:Track;onBack:()=>void}) {
+  if(props.track==="quests")return <ScriptureQuests onBack={props.onBack}/>;
+  if(props.track==="verse")return <VerseMastery onBack={props.onBack}/>; return <LegacyStudyTrial {...props}/>;
+}
+function LegacyStudyTrial({track,onBack}: {track:Track;onBack:()=>void}) {
   const [book,setBook]=useState<typeof books[number]>("Old Testament");
   const [stage,setStage]=useState(0);
   const [unlocked,setUnlocked]=useState(0);

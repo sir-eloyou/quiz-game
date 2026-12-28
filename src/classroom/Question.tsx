@@ -124,12 +124,11 @@ export function Response({
   q,
   send,
   locked = false,
-  compactGuide = false,
-  draft,play,left,
+  draft,play,left,headerGuide=false,
 }: {
   play?:(sound:SoundName)=>void;left?:number;
   draft?: Draft;
-  compactGuide?: boolean;
+  headerGuide?: boolean;
   q: Question;
   send: (v: string[]) => void;
   locked?: boolean;
@@ -159,8 +158,8 @@ export function Response({
       : !!v[0]?.trim();
   return (
     <fieldset disabled={locked} className="stack question-response">
+      {!headerGuide&&<div className="qguide-anchor-row qguide-label"><strong>{q.kind}</strong><QuestionGuide key={q.kind} kind={q.kind} timed={!!draft}/></div>}
       <h2>{q.text}</h2>
-      <QuestionGuide key={q.kind} kind={q.kind} timed={!!draft} compact={compactGuide}/>
       {q.image && (
         <Picture
           src={q.image}
@@ -444,8 +443,8 @@ export function Editor({
         <section className="sheet stack" key={i}>
           <div className="line">
             <label>
-              Question type
-              <select
+              <span className="qguide-anchor-row qguide-label">Question type <QuestionGuide key={q.kind} kind={q.kind} teacher/></span>
+              <select aria-label="Question type"
                 value={q.kind}
                 onChange={(e) => {
                   if (
@@ -500,7 +499,6 @@ export function Editor({
               </label>
             )}
           </div>
-          <QuestionGuide key={q.kind} kind={q.kind} teacher/>
           <textarea
             placeholder="Ask your question…"
             value={q.text}

@@ -6,7 +6,7 @@ export async function Header() {
   const user = await getCurrentUser();
 
   return (
-    <header className="quest-header mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-6">
+    <header className={`quest-header mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-6${user ? "" : " quest-header-guest-compact"}`}>
       <Link href="/" className="quest-brand group flex items-center gap-2 sm:gap-3">
         <span className="grid grid-cols-2 gap-0.5 rounded-lg bg-white/10 p-1.5 ring-1 ring-white/15 transition group-hover:rotate-6">
           <span className="h-2.5 w-2.5 rounded-[3px] bg-answer-red" />

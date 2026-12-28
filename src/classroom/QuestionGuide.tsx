@@ -1,6 +1,7 @@
 "use client";
 import {WordGrid} from "./WordSearch";
-import {useId,useState} from "react";
+import {useId,useLayoutEffect,useRef,useState} from "react";
+import {createPortal} from "react-dom";
 import type {Kind} from "./model";
 import "./question-guide.css";
 
@@ -52,13 +53,42 @@ function Practice({kind}: {kind:Kind}){
    {feedback&&<p role="status" className="qguide-feedback">{feedback}</p>}
  </div>;
 }
-export default function QuestionGuide({kind,teacher=false,timed=false,compact=false}:{kind:Kind;teacher?:boolean;timed?:boolean;compact?:boolean}){
+
+export default function QuestionGuide({kind,teacher=false,timed=false,host=false,instant=false}:{kind:Kind;teacher?:boolean;timed?:boolean;host?:boolean;instant?:boolean}) {
  const [open,setOpen]=useState(false),uid=useId(),g=questionGuides[kind];
- if(compact)return <div className="student-question-guide"><button type="button" aria-label={"How to play "+kind} title={"How to play "+kind} aria-expanded={open} aria-controls={uid} onClick={()=>setOpen(!open)}>?</button>{open&&<div id={uid} role="status"><strong>{g.title}</strong><p>{g.learner}</p></div>}</div>;
- return <section className="qguide" aria-label={"How to play "+kind}>
-   <div className="qguide-summary"><div className="qguide-step" aria-hidden="true">?</div><div><small>{teacher?"Question type guide":"How to play"}</small><strong>{g.title}</strong><p>{teacher?g.teacher:g.learner}</p></div></div>
-   <button className="qguide-toggle" type="button" aria-expanded={open} aria-controls={uid} onClick={()=>setOpen(!open)}>{open?"Close practice example":"Try a practice example"}</button>
-   {timed&&open&&<small>The live timer continues while you practise.</small>}
-   {open&&<div id={uid}><Practice key={kind} kind={kind}/></div>}
- </section>;
+ const button=useRef<HTMLButtonElement>(null),popup=useRef<HTMLDivElement>(null),close=useRef<HTMLButtonElement>(null);
+ const [position,setPosition]=useState<{left:number;top:number;maxHeight:number}>({left:8,top:8,maxHeight:200});
+ const accessibleName=(teacher?"Question type guide ":"How to play ")+kind;
+ function dismiss(restore=true){setOpen(false);if(restore)button.current?.focus();}
+ useLayoutEffect(()=>{
+   if(!open)return;
+   function positionPopup(){
+     const anchor=button.current;if(!anchor||!popup.current)return;
+     const a=anchor.getBoundingClientRect();
+     if(a.bottom<0||a.top>innerHeight){setOpen(false);return;}
+     const row=anchor.closest(".qguide-anchor-row")?.getBoundingClientRect()||a;
+     const width=Math.min(310,innerWidth-16);
+     const above=Math.max(0,row.top-14),below=Math.max(0,innerHeight-row.bottom-14);
+     const desired=popup.current.scrollHeight+4;
+     const showAbove=below<desired&&above>below;
+     const height=Math.min(desired,showAbove?above:below);
+     const top=showAbove?Math.max(8,row.top-8-height):Math.max(8,Math.min(row.bottom+6,innerHeight-8-height));
+     setPosition({left:Math.max(8,Math.min(a.left,innerWidth-width-8)),top,maxHeight:Math.max(70,showAbove?above:below)});
+   }
+   positionPopup();close.current?.focus({preventScroll:true});
+   const key=(event:KeyboardEvent)=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();dismiss();}else if(event.key==="Tab"&&popup.current?.contains(document.activeElement)){event.preventDefault();dismiss();}};
+   const outside=(event:PointerEvent)=>{const target=event.target as Node|null;if(target&&!popup.current?.contains(target)&&!button.current?.contains(target))dismiss(false);};
+   document.addEventListener("keydown",key,true);document.addEventListener("pointerdown",outside,true);
+   window.addEventListener("resize",positionPopup);window.addEventListener("scroll",positionPopup,true);
+   return()=>{document.removeEventListener("keydown",key,true);document.removeEventListener("pointerdown",outside,true);window.removeEventListener("resize",positionPopup);window.removeEventListener("scroll",positionPopup,true);};
+ },[open]);
+ return <span className="qguide-inline"><button ref={button} type="button" className="qguide-icon" aria-label={accessibleName} title={accessibleName} aria-haspopup="dialog" aria-expanded={open} aria-controls={open?uid:undefined} onClick={()=>open?dismiss():setOpen(true)}><span aria-hidden="true">?</span></button>
+   {open&&createPortal(<div ref={popup} id={uid} className="qguide-popup" role="dialog" aria-label={accessibleName} style={position}>
+      <div className="qguide-popup-header"><strong>{teacher?"Question type guide":host?"Host guidance":"How to play"}</strong><button ref={close} type="button" aria-label="Close guide" onClick={()=>dismiss()}>×</button></div>
+      <b>{g.title}</b><p>{teacher?g.teacher:instant?"Tap one answer. Your choice is submitted immediately.":g.learner}</p>
+      {host&&<small>Participants answer on their own devices. Reveal answers only when ready.</small>}
+      {timed&&<small>The timer keeps running while this guide is open.</small>}
+      {!timed&&!host&&<details><summary>Try a practice example</summary><Practice kind={kind}/></details>}
+   </div>,document.body)}
+ </span>;
 }

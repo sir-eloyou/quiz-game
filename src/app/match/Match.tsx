@@ -4,8 +4,13 @@ import TVLink from "./TVLink";
 import { useEffect, useRef, useState } from "react";
 import { db, type Question } from "@/classroom/model";
 import { Response } from "@/classroom/Question";
-import { HeroModel } from "@/components/CharacterPicker";
-import { CHARACTERS, type CharacterId } from "@/lib/characters";
+import { HeroModel, CharacterPicker } from "@/components/CharacterPicker";
+import {
+  CHARACTERS,
+  characterDefaultColor,
+  characterName,
+  type CharacterId,
+} from "@/lib/characters";
 import "./match.css";
 
 type Quiz = { code: string; title: string; access: string; count: number };
@@ -42,9 +47,17 @@ type State = {
 const sessionKey = "quest.duel.v1";
 const done = (phase: string) =>
   ["finished", "cancelled", "expired", "unavailable"].includes(phase);
-const heroes = CHARACTERS.filter((c) =>
-  ["fox", "panda", "robot", "ot-deborah"].includes(c.id),
-);
+const heroes = CHARACTERS;
+function nicknameOkay(value: string) {
+  const nick = value.trim();
+  return (
+    /^[A-Za-z][A-Za-z0-9 _-]{1,19}$/.test(nick) &&
+    !/\d{5,}/.test(nick) &&
+    !/(fuck|shit|bitch|cunt|nigger|nigga|faggot|kike)/i.test(
+      nick.replace(/[^a-z]/gi, ""),
+    )
+  );
+}
 function Avatar({ id }: { id: CharacterId }) {
   const hero = heroes.find((c) => c.id === id) ?? heroes[0];
   return (
@@ -60,7 +73,9 @@ export default function Match() {
     [code, choose] = useState(""),
     [mode, setMode] = useState("classic"),
     [nickname, setName] = useState("Blue Comet"),
-    [hero, pick] = useState<CharacterId>("fox");
+    [hero, pick] = useState<CharacterId | "random">("random"),
+    [gallery, showGallery] = useState(false),
+    [preview, setPreview] = useState<CharacterId>("fox");
   const [game, show] = useState<State>(),
     [error, warn] = useState(""),
     [busy, lock] = useState(false),
@@ -175,6 +190,12 @@ export default function Match() {
   }, []);
   function find() {
     if (!code || busy) return;
+    if (!nicknameOkay(nickname)) {
+      warn(
+        "Choose a playful nickname of 2–20 letters, numbers, spaces, or dashes. No contact details or offensive names.",
+      );
+      return;
+    }
     try {
       token.current = crypto.randomUUID();
       isGroup.current = group;
@@ -187,7 +208,15 @@ export default function Match() {
       warn("Enable tab storage to play and reconnect.");
       return;
     }
-    void sync("find", { code, mode, nickname, hero });
+    void sync("find", {
+      code,
+      mode,
+      nickname: nickname.trim(),
+      hero:
+        hero === "random"
+          ? heroes[Math.floor(Math.random() * heroes.length)].id
+          : hero,
+    });
   }
   const phase = game?.phase,
     players = game?.players ?? [],
@@ -210,7 +239,6 @@ export default function Match() {
         {!loaded && <p role="status">Connecting…</p>}
         {loaded &&
           !game &&
-          !error &&
           (!quizzes.length ? (
             <>
               <p>No approved public quizzes are available yet.</p>
@@ -260,42 +288,85 @@ export default function Match() {
                   ))}
                 </div>
                 <div className="duel-profile">
-                  <Avatar id={hero} />
+                  {hero === "random" ? (
+                    <div className="match-random" aria-label="Random hero">
+                      ✦
+                    </div>
+                  ) : (
+                    <Avatar id={hero} />
+                  )}
                   <div className="stack">
                     <label>
                       Nickname
-                      <select
+                      <input
                         value={nickname}
-                        onChange={(e) => setName(e.target.value)}
-                      >
-                        {[
-                          "Blue Comet",
-                          "Sunny Owl",
-                          "Mint Fox",
-                          "Gold Star",
-                          "Sky Panda",
-                          "Red Rocket",
-                        ].map((n) => (
-                          <option key={n}>{n}</option>
-                        ))}
-                      </select>
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          warn("");
+                        }}
+                        maxLength={20}
+                        autoComplete="off"
+                        aria-describedby="match-nickname-help"
+                      />
                     </label>
-                    <label>
-                      Hero (optional)
-                      <select
-                        value={hero}
-                        onChange={(e) => pick(e.target.value as CharacterId)}
-                      >
-                        {heroes.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <small id="match-nickname-help">
+                      Use a playful nickname, not your real name or contact
+                      details.
+                    </small>
+                    <button
+                      type="button"
+                      aria-expanded={gallery}
+                      onClick={() => showGallery(!gallery)}
+                    >
+                      {hero === "random"
+                        ? "Choose Hero · Random"
+                        : characterName(hero) + " · Change hero"}
+                    </button>
                   </div>
                 </div>
-                <button className="primary" onClick={find}>
+                {gallery && (
+                  <div className="match-gallery">
+                    <div className="duel-pair">
+                      <button
+                        type="button"
+                        aria-pressed={hero === "random"}
+                        onClick={() => {
+                          pick("random");
+                          showGallery(false);
+                        }}
+                      >
+                        ✦ Random hero
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          pick(preview);
+                          showGallery(false);
+                        }}
+                      >
+                        Use {characterName(preview)}
+                      </button>
+                    </div>
+                    <CharacterPicker
+                      matchIdentityOnly
+                      value={{
+                        characterId: preview,
+                        color: characterDefaultColor(preview),
+                        item: "none",
+                      }}
+                      onChange={(v) => setPreview(v.characterId)}
+                    />
+                    <small>
+                      Trial characters apply only to this match. Your hero
+                      collection is unchanged.
+                    </small>
+                  </div>
+                )}
+                <button
+                  className="primary"
+                  onClick={find}
+                  disabled={!nicknameOkay(nickname)}
+                >
                   {group ? "Find group" : "Find opponent"}
                 </button>
               </fieldset>
@@ -403,7 +474,6 @@ export default function Match() {
                 <Response
                   key={game.round}
                   q={game.question}
-                  compactGuide
                   locked={busy || !!error}
                   left={game.left}
                   send={(answer) =>

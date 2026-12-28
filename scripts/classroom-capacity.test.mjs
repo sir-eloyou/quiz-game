@@ -14,9 +14,10 @@ assert(dsn,"CAPACITY_DATABASE_URL is required");
 const u=new URL(dsn);
 assert.equal(u.hostname,"127.0.0.1","only loopback PostgreSQL allowed");
 assert.equal(u.pathname,"/capacity_fixture","non-fixture database refused");
-const pool=new Pool({connectionString:dsn,max:24,connectionTimeoutMillis:10000,statement_timeout:60000});
+const extended=process.env.CAPACITY_EXTENDED==="1";
+const pool=new Pool({connectionString:dsn,max:24,connectionTimeoutMillis:extended?80000:10000,statement_timeout:60000});
 const teacher=randomUUID(), other=randomUUID(),classId=randomUUID(),quizId=randomUUID();
-const pin="246810",sizes=[10,30,50,100],modes=["classic","racing","boss","tug"], measurements=[],browserMetrics=[],browserFailures=[],errors=[];
+const pin="246810",sizes=extended?[10,30,50,100,150,200]:[10,30,50,100],modes=["classic","racing","boss","tug"], measurements=[],browserMetrics=[],browserFailures=[],errors=[];
 let server,browser,unexpected=0,expectedRejects=0;
 await fs.mkdir(out,{recursive:true});
 const quantile=(xs,p)=>Number(xs.slice().sort((a,b)=>a-b)[Math.max(0,Math.ceil(xs.length*p)-1)].toFixed(1));
@@ -84,7 +85,7 @@ async function batch(n,mode,label,requests){
 }
 const questions=[0,1].map(i=>({kind:"Multiple choice",text:"Synthetic capacity question "+(i+1),seconds:120,points:1000,options:[{id:"a",text:"Correct response"},{id:"b",text:"Other response"},{id:"c",text:"Alternative"},{id:"d",text:"Different alternative"}],key:["a"],note:"Synthetic capacity exercise."}));
 const quiz={id:quizId,title:"Synthetic capacity audit",speed:false,bonus:false,questions};
-const students=Array.from({length:100},(_,i)=>({id:String(i+1).padStart(4,"0"),name:"Fixture "+String(i+1).padStart(3,"0")}));
+const students=Array.from({length:extended?200:100},(_,i)=>({id:String(i+1).padStart(4,"0"),name:"Fixture "+String(i+1).padStart(3,"0")}));
 const look={characterId:"scripture-nephi",color:"blue",item:"none"};
 function payload(code,s){return {code,student:s.id,name:s.name,pin,look}}
 function scores(state,expected,n,mode){
@@ -193,7 +194,7 @@ async function scenario(n,mode){
    assert.deepEqual(restored,tokens,"each real seat token was restored");
    const states=await batch(n,mode,"reconnect state polling",seats.map(seat=>()=>rpc("student","state",seat)));
    assert(states.every((s,i)=>s.phase==="reveal"&&s.board.length===n&&s.mine===state.board.find(p=>p.name===group[i].name).id));
-   if(n===100){
+   if(n===100&&!extended){
     await call("teacher","auto_settings",{...room,count:0});
     try{await browserProof(mode,code,title,seats[0],n)}catch(e){browserFailures.push({mode,error:e.message});console.error("Browser proof failure: "+mode+" "+e.message)}
     await call("teacher","auto_settings",{...room,count:5});
@@ -220,9 +221,9 @@ async function scenario(n,mode){
 let setupInfo,success=false;
 try{
  setupInfo=await setup();await adapter();
- await call("teacher","roster",{id:classId,name:"Synthetic 100 capacity class",students,pins:students.map(s=>({id:s.id,pin}))});
+ await call("teacher","roster",{id:classId,name:"Synthetic capacity class",students,pins:students.map(s=>({id:s.id,pin}))});
  await withRole("teacher",c=>c.query("insert into desk_docs(id,kind,data) values($1,'quiz',$2)",[quizId,JSON.stringify(quiz)]));
- browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+ if(!extended)browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
  for(const n of sizes)await scenario(n,"classic");
  for(const mode of modes.slice(1))await scenario(100,mode);
  assert.equal(unexpected,0);
@@ -230,7 +231,7 @@ try{
  success=true;
 }finally{
  const state=await pool.query("select datname,xact_commit,xact_rollback,blks_read,blks_hit,temp_files,temp_bytes,deadlocks from pg_stat_database where datname=current_database()").catch(()=>({rows:[]}));
- const report={success,scope:"Loopback HTTP adapter, actual repository SQL migrations on an isolated PostgreSQL service; synthetic 10/30/50/100 classic and 100 Racing/Boss/Tug. 24 database connections. Not Supabase production or a maximum capacity claim.",setupInfo,unexpectedErrors:unexpected,expectedAuthorizationRejections:expectedRejects,errors,measurements,browserMetrics,browserFailures,postgresStats:state.rows,processMaxRSSMiB:Number((process.resourceUsage().maxRSS/1024).toFixed(1))};
+ const report={success,scope:extended?"Synthetic SQL and HTTP only, up to 200 Classic, 100 other modes, 24 connections, 80s pool wait.":"Loopback HTTP adapter, actual repository SQL migrations on an isolated PostgreSQL service; synthetic 10/30/50/100 classic and 100 Racing/Boss/Tug. 24 database connections. Not Supabase production or a maximum capacity claim.",setupInfo,unexpectedErrors:unexpected,expectedAuthorizationRejections:expectedRejects,errors,measurements,browserMetrics,browserFailures,postgresStats:state.rows,processMaxRSSMiB:Number((process.resourceUsage().maxRSS/1024).toFixed(1))};
  await fs.writeFile(out+"/capacity-results.json",JSON.stringify(report,null,2));
  if(browser)await browser.close();
  if(server){server.closeAllConnections();await new Promise(r=>server.close(r))}

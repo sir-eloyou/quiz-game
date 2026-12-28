@@ -5,6 +5,7 @@ import { Standings } from "../match/Standings";
 import "@/classroom/style.css";
 import "./tv.css";
 type Feed = {
+  prompt?: string;
   title: string;
   mode: string;
   phase: string;
@@ -13,7 +14,8 @@ type Feed = {
   left: number;
   players: { name: string; hero: string; score: number }[];
 };
-const closed = "This TV link is unavailable. Ask the person sharing for a new link.";
+const closed =
+  "This TV link is unavailable. Ask the person sharing for a new link.";
 export default function Watch() {
   const [feed, set] = useState<Feed>(),
     [notice, say] = useState("Connecting to the match…"),
@@ -183,6 +185,7 @@ export default function Watch() {
                   ? "· Time up"
                   : "· Syncing…")}
           </div>
+          {feed.prompt && <p className="tv-prompt">{feed.prompt}</p>}
           <Standings
             players={feed.players}
             phase={feed.phase}

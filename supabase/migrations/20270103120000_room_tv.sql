@@ -1,6 +1,7 @@
 begin;
 -- The PIN and the viewing capability are never interchangeable.
 create table quest_private.room_screens (
+ show_question boolean not null default false,
  ticket uuid primary key default gen_random_uuid(),
  room text unique references public.desk_games(code) on delete cascade,
  classic uuid unique references public.games(id) on delete cascade,
@@ -11,7 +12,7 @@ create table quest_private.room_screens (
 alter table quest_private.room_screens enable row level security;
 revoke all on quest_private.room_screens from public,anon,authenticated;
 
-create function public.room_tv_link(pin text, enabled boolean) returns uuid
+create function public.room_tv_link(pin text, enabled boolean, display_question boolean default false) returns uuid
 language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
 declare u uuid:=auth.uid(); classic_id uuid; room_code text; result uuid;
 begin
@@ -26,7 +27,7 @@ begin
    and (enabled is not true or expires<=now() or viewer_owner<>u);
  if enabled then
    insert into quest_private.room_screens(room,classic,viewer_owner) values(room_code,classic_id,u) on conflict do nothing;
-   select ticket into result from quest_private.room_screens where room=room_code or classic=classic_id;
+   update quest_private.room_screens set show_question=display_question is true where room=room_code or classic=classic_id returning ticket into result;
  end if;
  return result;
 end $$;
@@ -41,7 +42,7 @@ revoke all on function quest_private.screen_hero(text) from public,anon,authenti
 create function public.room_watch(ticket_id uuid) returns jsonb
 language plpgsql stable security definer set search_path=pg_catalog,pg_temp as $$
 declare s quest_private.room_screens; g public.desk_games; c public.games;
- board jsonb; stage text; style text; n int; total int; ms bigint:=0;
+ prompt text; board jsonb; stage text; style text; n int; total int; ms bigint:=0;
 begin
  select * into s from quest_private.room_screens where ticket=ticket_id and expires>now();
  if not found then return null; end if;
@@ -53,6 +54,7 @@ begin
      else case when g.quiz->>'racing'='true' then 'Racing' when g.challenge in ('remix','survival','quest') then initcap(g.challenge)
      when coalesce((g.quiz->>'teamCount')::int,0)>0 then 'Teams' else 'Classic' end end;
    stage:=g.phase;
+   if s.show_question and stage in ('open','reveal') and g.started<=now() then prompt:=left(g.quiz->'questions'->g.idx->>'text',500); end if;
    if stage='open' then
      ms:=floor(extract(epoch from (coalesce(g.paused_at,now())-g.started))*1000);
      if g.paused_at is not null then stage:='paused';
@@ -69,6 +71,7 @@ begin
    stage:=case when c.status='playing' then 'open' else c.status end;
    n:=case when stage='lobby' then 0 else c.current_question_index+1 end;style:='Classic';
    select count(*) into total from public.questions where quiz_id=c.quiz_id;
+   if s.show_question and stage='open' and c.question_started_at<=now() then select left(q.text,500) into prompt from public.questions q where q.quiz_id=c.quiz_id and q.position=n;end if;
    if stage='open' then
     select greatest(0,q.time_limit*1000-floor(extract(epoch from (now()-c.question_started_at))*1000))
       into ms from public.questions q where q.quiz_id=c.quiz_id and q.position=n;
@@ -83,10 +86,10 @@ begin
     into board from (select row_number() over(order by joined_at,id) num,id,character_id,score
       from public.players where game_id=c.id) p;
  end if;
- return jsonb_build_object('title','Live game','mode',style,'phase',stage,'round',least(n,total),
+ return jsonb_build_object('prompt',prompt,'title','Live game','mode',style,'phase',stage,'round',least(n,total),
    'total',total,'left',coalesce(ms,0),'players',coalesce(board,'[]'));
 end $$;
-revoke all on function public.room_tv_link(text,boolean),public.room_watch(uuid) from public,anon,authenticated;
-grant execute on function public.room_tv_link(text,boolean) to authenticated;
+revoke all on function public.room_tv_link(text,boolean,boolean),public.room_watch(uuid) from public,anon,authenticated;
+grant execute on function public.room_tv_link(text,boolean,boolean) to authenticated;
 grant execute on function public.room_watch(uuid) to anon,authenticated;
 commit;

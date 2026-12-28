@@ -1,20 +1,24 @@
 import assert from "node:assert/strict";
 import { fixture } from "./quest-fixture.mjs";
-export async function rooms(f) {
+export async function roomSchema(f) {
   const { db, sql, owner } = f;
   await db.exec("reset role");
   await db.exec(`
 alter table desk_games add paused_at timestamptz, add challenge text default 'standard';
 create table games(id uuid primary key,host_id uuid,join_code text,status text,quiz_id uuid,current_question_index int,question_started_at timestamptz);
-create table questions(id uuid primary key,quiz_id uuid,position int,time_limit int);
+create table questions(id uuid primary key,quiz_id uuid,position int,time_limit int,text text default 'Current prompt');
 create table players(id uuid primary key,game_id uuid,character_id text,joined_at timestamptz,score int);
 create table answers(game_id uuid,question_id uuid,player_id uuid,points int);
 insert into games values(gen_random_uuid(),'${owner}','123456','playing',gen_random_uuid(),1,now());
-insert into questions select gen_random_uuid(),quiz_id,n,30 from games cross join generate_series(1,2)n;
+insert into questions(id,quiz_id,position,time_limit) select gen_random_uuid(),quiz_id,n,30 from games cross join generate_series(1,2)n;
 insert into players select gen_random_uuid(),id,'panda',now(),1500 from games;
 insert into answers select game_id,q.id,p.id,case when position=1 then 500 else 1000 end from questions q cross join players p;
 `);
   await db.exec(sql("20270103120000_room_tv"));
+}
+export async function rooms(f) {
+  const { db, owner } = f;
+  await roomSchema(f);
   const players = ["fox", "panda", "ot-deborah"].map((characterId, i) => ({
     name: "Secret " + i,
     student: "private",
@@ -76,6 +80,14 @@ async function test() {
       ),
     );
     assert.equal(initial.players[0].name, "Player 1");
+    assert.equal(initial.prompt, null);
+    await as(owner);
+    assert.equal(await query("room_tv_link($1,true,true)", pin), t);
+    await as();
+    assert.equal(
+      (await watch(t)).prompt,
+      pin.length === 6 ? "Current prompt" : null,
+    );
     if (pin.length === 7) {
       for (const [setting, mode] of [
         ["{}", "Classic"],
@@ -89,6 +101,12 @@ async function test() {
         );
         const live = await watch(t);
         assert.equal(live.mode, mode);
+        assert.equal(live.prompt, "Confidential");
+        assert(
+          !/Future|tomorrow|rain|Secret|student|token/.test(
+            JSON.stringify(live),
+          ),
+        );
         assert.equal(live.players[0].score, 200);
         assert.equal(live.players[2].hero, "ot-deborah");
       }
@@ -135,3 +153,14 @@ async function test() {
   await db.close();
 }
 if (process.argv[1]?.endsWith("room-tv.test.mjs")) await test();
+export async function matchSchema(db, sql) {
+  await db.exec(sql("20270101120000_quest_tv"));
+  await db.exec(sql("20270102120000_quest_groups"));
+  await roomSchema({
+    db,
+    sql,
+    owner: (await db.query("select id from auth.users limit 1")).rows[0].id,
+  });
+  await db.exec(sql("20270105120000_match_tv_prompt"));
+  await db.exec(sql("20270106120000_quest_match_guest_profile"));
+}

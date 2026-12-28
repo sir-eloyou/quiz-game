@@ -13,6 +13,8 @@ import { clearStaleDraft } from "./recovery";
 import { Rehearsal } from "./demo";
 import { SoundToggle } from "@/components/SoundToggle";
 import {StudentDemoToolbar} from "./StudentDemoToolbar";
+import {StudentDemoHero} from "./StudentDemoHero";
+import {characterName, type CharacterLook} from "@/lib/characters";
 import { useQuizSounds } from "@/lib/sounds";
 import { RaceHero } from "@/components/RaceHero";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
@@ -27,6 +29,7 @@ import {
   type Row,
 } from "./model";
 import { Response, Picture } from "./Question";
+import QuestionGuide from "./QuestionGuide";
 import { rankGains } from "@/lib/rankMovement";
 import "./rank-movement.css";
 import {PodiumReveal,prewarmPodium} from "./PodiumReveal";
@@ -38,6 +41,8 @@ import {nextRacePresentation,finishRacePresentation,replayRacePresentation,settl
 import {RankRows} from "./RankRows";
 import {TugSceneFocus} from "./TugSceneFocus";
 import {HostAutoNextNav} from "./HostAutoNextNav";
+import {HostRoomToolbar} from "./HostRoomToolbar";
+
 function rank(board: Row[], key: "score" | "previous") {
   return [...board].sort((a, b) => b[key] - a[key]);
 }
@@ -98,6 +103,8 @@ export default function Room({
   demo?: boolean;
 }) {
   const simulation = useRef<Rehearsal | null>(null);
+  const chosenHero = useRef<CharacterLook | undefined>(undefined);
+  const [studentHeroPicked, setStudentHeroPicked] = useState(false);
   const studentDemo = demo && student;
   const [studentAutoWait, setStudentAutoWait] = useState<number|null>(null);
   const [studentCanContinue, setStudentCanContinue] = useState(false);
@@ -445,7 +452,7 @@ export default function Room({
     racing: boolean,
     arena: State["arena"] = s?.arena,
   ) {
-    const engine = studentDemo ? Rehearsal.student(count) : new Rehearsal(count, teams, racing, undefined, arena);
+    const engine = studentDemo ? Rehearsal.student(count, undefined, chosenHero.current) : new Rehearsal(count, teams, racing, undefined, arena);
     // Preserve explicit automation while changing lobby options only. A fresh
     // run after results or restart returns to the manual default.
     if (s?.phase === "lobby") {
@@ -567,6 +574,7 @@ export default function Room({
   for (const p of list)
     for (const v of p.last?.value || [])
       counts.set(v, (counts.get(v) || 0) + 1);
+  const hostContext=s.host&&!student?<span className="host-room-context">{demo?"Demo · no grades saved":"Room "+code}{teamCount>0?" · "+teamCount+" teams":""}</span>:null;
   const stageTools=s.host && !student && !done && !s.countdown && (
         <div className="line stage-tools">
           {open && (
@@ -622,6 +630,7 @@ export default function Room({
       className={
         "desk stack show-room" +
         (studentDemo?" student-demo":"") +
+        (s.host&&!student?" host-room":"") +
         (wide||projectorFallback ? " projector" : "") +
         (racePending?" race-focus-pending":"")+
         (reviewRound?" round-review":"")+
@@ -634,7 +643,15 @@ export default function Room({
         changeAuto={()=>void act(undefined,"auto_settings",s.autoNext?0:8)} changePause={()=>void act(undefined,s.paused?"resume":"pause")}
         restart={!lobby&&!done?()=>resetDemo(list.length,teamCount,!!s.racing):undefined} audio={audio}
         phase={done||s.paused?"off":lobby||s.countdown?"lobby":open?s.roundBonus==="final"?"final":"question":"board"}
-        urgency={open&&!s.countdown&&!s.paused?Math.max(0,1-left/10000):0}/>:<div className="line room-header">
+        urgency={open&&!s.countdown&&!s.paused?Math.max(0,1-left/10000):0}/>:s.host&&!student?<HostRoomToolbar
+        title={s.title} homeHref={demo?"/demos":"/classroom"} homeLabel={demo?"Demos":"Teacher desk"}
+        autoNext={!done&&typeof s.autoNext==="boolean"?<HostAutoNextNav demo={demo} enabled={s.autoNext} delay={s.autoDelay??8} disabled={pending||!online}
+            onChange={seconds=>void act(undefined,"auto_settings",seconds)}
+            status={!s.autoNext?"Manual host controls remain the default.":s.paused?"Auto Next paused with the timer.":lobby?"Start game manually. Auto Next works once questions begin.":s.countdown?"Waiting for countdown.":open?"Reveal after all joined players answer or time expires.":"Results reading time: "+(Number.isFinite(waitForReview)?Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"after leaderboard presentation")+". You can switch to manual or advance now."}/>:undefined}
+        cinematic={!done&&!s.racing&&s.presentation!=="quick"?cinematic:undefined} toggleCinematic={toggleCinematic}
+        fullscreenLabel={wide?"Exit fullscreen":projectorFallback?"Exit projector":"Fullscreen"} toggleFullscreen={fullscreen}
+        audio={audio} phase={done||s.paused?"off":lobby||s.countdown?"lobby":open?s.roundBonus==="final"?"final":"question":"board"} urgency={open&&!s.countdown&&!s.paused?Math.max(0,1-left/10000):0}
+        restart={demo&&!lobby&&!done?()=>resetDemo(list.length,teamCount,!!s.racing):undefined} fullscreenNote={fullscreenNote||undefined}/>:<div className="line room-header">
         <a href={demo ? "/" : s.host ? "/classroom" : "/"}>
           ← {s.host && !demo ? "Teacher desk" : "Home"}
         </a>
@@ -644,17 +661,6 @@ export default function Room({
         </span>
         {teamCount > 0 && (
           <b>{mine ? <TeamLabel team={mine.team} /> : teamCount + " teams"}</b>
-        )}
-        {s.host&&!student&&!done&&typeof s.autoNext==="boolean"&&(
-          <HostAutoNextNav demo={demo} enabled={s.autoNext} delay={s.autoDelay??8} disabled={pending||!online}
-            onChange={seconds=>void act(undefined,"auto_settings",seconds)}
-            status={!s.autoNext?"Manual host controls remain the default.":s.paused?"Auto Next paused with the timer.":lobby?"Start game manually. Auto Next works once questions begin.":s.countdown?"Waiting for countdown.":open?"Reveal after all joined players answer or time expires.":"Results reading time: "+(Number.isFinite(waitForReview)?Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"after leaderboard presentation")+". You can switch to manual or advance now."}/>
-        )}
-        {s.host&&!student&&!done&&!s.racing&&s.presentation!=="quick"&&<button type="button" aria-pressed={cinematic} onClick={toggleCinematic}>Automatic round focus {cinematic?"on":"off"}</button>}
-        {s.host && !student && (
-          <button type="button" onClick={fullscreen}>
-            {wide ? "Exit fullscreen" : projectorFallback ? "Exit projector" : "Fullscreen"}
-          </button>
         )}
         <SoundToggle
           audio={audio}
@@ -670,7 +676,7 @@ export default function Room({
             Restart demo
           </button>
         )}
-        {s.host&&!student&&fullscreenNote&&<span role="status" className="fullscreen-note">{fullscreenNote}</span>}
+
       </div>}
       {s.host&&!student&&(demo?<DemoTV state={s}/>:<RoomShare key={code} pin={code} lobby={lobby}/>)}
       {!online && <p>Reconnecting…</p>}
@@ -684,6 +690,7 @@ export default function Room({
         s.presentation ? <Intro s={s}/> : <div className="count-in center sheet" role="status"><p>Get ready</p><strong key={Math.ceil(s.countdown / 1000)}>{Math.ceil(s.countdown / 1000)}</strong></div>
       ) : lobby ? (
         <section className="sheet stack center">
+          {hostContext}
           {studentDemo ? (
             <>
               <h2>Play as Student</h2>
@@ -691,6 +698,7 @@ export default function Room({
               <div className="line seat-count" role="group" aria-label="Number of simulated opponents">
                 {[10,30].map(n=><button key={n} aria-pressed={list.length===n+1} onClick={()=>resetDemo(n+1,teamCount,!!s.racing)}>{n} opponents</button>)}
               </div>
+              {mine && <StudentDemoHero look={mine.look} picked={studentHeroPicked} onChoose={look=>{const engine=simulation.current;if(engine?.chooseStudentHero(look)){chosenHero.current=look;setStudentHeroPicked(!!look);refresh.current();}}}/>}
               <p>30 seconds per question. Auto Next shows your results first; switch it off for unlimited review.</p>
               <button className="primary" onClick={()=>void act()}>Start playing →</button>
             </>
@@ -728,6 +736,7 @@ export default function Room({
           )}
           <p>
             {list.length} ready · {s.total} questions
+            {s.guest&&<><br/>Guest room · no student ID, class PIN, or gradebook credit.</>}
           </p>
           {s.host && (
             <div className="team-options">
@@ -849,6 +858,7 @@ export default function Room({
         <section
           className={"sheet center stack" + (s.racing ? " victory" : "")}
         >
+          {hostContext}
           <h1>
             {s.racing
               ? "Grand Prix podium"
@@ -881,10 +891,11 @@ export default function Room({
         </section>
       ) : (
         <section className={"sheet stack"+(reviewRound?" round-question":"")} aria-label={reviewRound?"Question results":undefined}>
-          <div className="line">
-            <b>
-              {s.idx + 1} / {s.total} · {q.kind}
-            </b>
+          {hostContext}
+          <div className="line qguide-anchor-row">
+            <span className="qguide-label"><b>{s.idx + 1} / {s.total} · {q.kind}</b>
+              {open&&<QuestionGuide key={s.idx+":"+q.kind} kind={q.kind} host={!student} timed/>}
+            </span>
             <span>
               {voted} / {list.length} answered
             </span>
@@ -903,7 +914,7 @@ export default function Room({
               Grand Prix · Lap {s.idx + 1} of {s.total}
             </b>
           )}
-          {studentDemo&&mine&&<div className="line student-demo-score"><span>You · #{index+1}</span><b>{mine.score.toLocaleString()} points</b><span>{mine.streak} streak</span></div>}
+          {studentDemo&&mine&&<div className="line student-demo-score"><span className="student-demo-score-hero" data-hero={mine.look.characterId}><CharacterAvatar {...mine.look} size={28}/><span>You · #{index+1}<small>{characterName(mine.look.characterId)}</small></span></span><b>{mine.score.toLocaleString()} points</b><span>{mine.streak} streak</span></div>}
           {open && <progress max={q.seconds * 1000} value={left} />}
           {open && (s.racing||active(s.challenge)) && graded(q) && (demo || mine) && left > 0 && (
             <PowerBar
@@ -925,7 +936,7 @@ export default function Room({
           ) : open && mine && !mine.answered && left > 0 ? (
             <Response
               key={[code, s.mine, s.idx, !!s.eliminated].join(":")}
-              compactGuide={studentDemo}
+              headerGuide
               draft={studentDemo?undefined:{ code, seat: s.mine, idx: s.idx }}
               q={
                 s.eliminated
@@ -1086,7 +1097,7 @@ export default function Room({
       {s.host && open && !s.countdown && s.racing && (
         <Circuit key={"grid" + s.idx} s={s} list={list} />
       )}
-      {ceremony&&s.host&&!student&&s.phase==="reveal"&&ceremony.key===stateCeremonyKey(s)&&(ceremony.recap?<RoundShow key={ceremony.key} s={s} autoReviewSeconds={demo&&s.autoNext?s.autoDelay??8:undefined} next={()=>setCeremony(c=>c&&{...c,recap:false})}/>:s.arena==="tug"?<TugSceneFocus key={ceremony.key} s={{...s,board:ceremony.board}} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>:<LeaderboardCeremony key={ceremony.key} board={ceremony.board} round={ceremony.round} onRise={()=>void play("rise")} highlightOnly={s.arena==="boss"} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>)}
+      {ceremony&&s.host&&!student&&s.phase==="reveal"&&ceremony.key===stateCeremonyKey(s)&&(ceremony.recap?<RoundShow key={ceremony.key} s={s} autoReviewSeconds={demo&&s.autoNext?s.autoDelay??8:undefined} next={()=>setCeremony(c=>c&&{...c,recap:false})}/>:s.arena==="tug"?<TugSceneFocus key={ceremony.key} s={{...s,board:ceremony.board}} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>:<LeaderboardCeremony key={ceremony.key} board={ceremony.board} round={ceremony.round} onRise={()=>void play("rise")} arenaScene={s.arena==="boss"?{...s,board:ceremony.board}:undefined} highlightOnly={s.arena==="boss"} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>)}
       {!lobby && !open && (!s.racing || done || reviewRound || studentDemo) && (!done || !s.host || podiumDone) && (
         <Standings key={s.idx + "-" + s.phase} s={s} autoOverview={!cinematic} settled={reviewRound&&cinematic} />
       )}

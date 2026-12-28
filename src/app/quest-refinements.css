@@ -216,7 +216,34 @@ body .join-fields :is(.hero-color-swatch,.hero-accessories button)[aria-pressed=
 @media(min-width:820px){body .join-fields .hero-roster{grid-row:3}body .join-fields .hero-customization{grid-column:1/-1;grid-row:4}body .join-fields .hero-palette{grid-template-columns:repeat(8,minmax(0,1fr))}body .join-fields .hero-accessories{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:360px){body .join-fields .hero-customization{padding:10px}body .join-fields .hero-palette{gap:5px}}
 
-@media(max-width:700px){
- body .quest-header nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
- body .quest-header nav a,body .quest-header nav button{padding:7px 3px;text-align:center}
+/* Approved guest navbar A: compact single row when labels fit, with a
+   deliberate two-row fallback on narrow phones. Signed-in teacher actions,
+   desktop/tablet header, existing hrefs and typography stay unchanged. */
+@media(max-width:600px){
+ .quest-header.quest-header-guest-compact{padding:12px;gap:8px}
+ .quest-header.quest-header-guest-compact .quest-brand{min-width:0;gap:6px}
+ .quest-header.quest-header-guest-compact .quest-brand>span:first-child{flex:none}
+ .quest-header.quest-header-guest-compact .quest-brand>span:last-child{white-space:nowrap;font-size:15px;line-height:1.2}
+ .quest-header.quest-header-guest-compact .quest-brand small{font-size:10px;letter-spacing:0;line-height:1.35;white-space:nowrap}
+ .quest-header.quest-header-guest-compact nav{gap:6px}
+ .quest-header.quest-header-guest-compact nav a{min-width:44px;min-height:44px;white-space:nowrap;padding:8px 9px;font-size:12px;line-height:1.15}
+ .quest-header.quest-header-guest-compact nav a:first-child{border:1px solid #43506b;background:#ffffff08}
+ .quest-header.quest-header-guest-compact nav a:first-child:hover{background:#ffffff14}
+ .quest-header.quest-header-guest-compact nav a:last-child{box-shadow:0 3px #779847}
+ .quest-header.quest-header-guest-compact a:focus-visible{outline:2px solid var(--quest-accent);outline-offset:2px}
 }
+@media(min-width:420px) and (max-width:600px){
+ .quest-header.quest-header-guest-compact{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ .quest-header.quest-header-guest-compact .quest-brand{width:auto}
+ .quest-header.quest-header-guest-compact nav{display:flex;flex-wrap:nowrap;justify-content:flex-end}
+ .quest-header.quest-header-guest-compact nav a{flex:0 0 auto}
+}
+@media(max-width:419px){
+ .quest-header.quest-header-guest-compact{grid-template-columns:minmax(0,1fr);gap:6px;padding:8px 12px 10px}
+ .quest-header.quest-header-guest-compact .quest-brand{width:100%}
+ .quest-header.quest-header-guest-compact .quest-brand>span:last-child{display:flex;flex:1 1 0;justify-content:space-between;align-items:center;min-width:0;gap:6px;font-size:14px}
+ .quest-header.quest-header-guest-compact nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .quest-header.quest-header-guest-compact nav a{font-size:13px}
+}
+
+@media(max-width:700px){.quest-header:has(nav form){display:grid;grid-template-columns:minmax(0,1fr)}.quest-header:has(nav form) nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.quest-header:has(nav form) nav :is(a,button){padding:6px 2px;text-align:center;font-size:12px}}

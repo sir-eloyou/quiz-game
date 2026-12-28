@@ -1,9 +1,10 @@
+import { matchSchema } from "./room-tv.test.mjs";
 import assert from "node:assert/strict";
 import { fixture } from "./quest-fixture.mjs";
 const { db, as, sql, share, owner, reviewer, run, id } = await fixture();
 await db.exec("reset role");
 await db.exec(sql("20261231120000_quest_matches"));
-await db.exec(sql("20270101120000_quest_tv"));
+await matchSchema(db, sql);
 await as(owner);
 const code = await share("pending");
 await as(reviewer);
@@ -53,6 +54,14 @@ for (const p of live.players) {
   assert.deepEqual(Object.keys(p).sort(), ["hero", "name", "score"]);
   assert.equal(p.score, 0);
 }
+assert.equal((await watch(ticket)).prompt, undefined);
+assert.equal(await query("quest_tv_link_display($1,true,true)", a), ticket);
+const opted = await watch(ticket);
+assert.equal(opted.prompt, "What falls from clouds?");
+assert(!/secret|rain|answer|key/i.test(JSON.stringify(opted)));
+await query("quest_tv_link_display($1,true,false)", a);
+assert.equal((await watch(ticket)).prompt, undefined);
+console.log("PASS tv current text opt-in and opt-out, no answers");
 await play(b, "answer", { round: 0, answer: ["ice"] });
 assert((await watch(ticket)).players[0].score > 0);
 await link(a, false);

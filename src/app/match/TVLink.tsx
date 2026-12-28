@@ -10,11 +10,12 @@ export default function TVLink({
 }) {
   return (
     <TVPanel
-      create={async (enabled) => {
+      create={async (enabled, display_question) => {
         const { data, error } = await db()
-          .rpc(group ? "quest_group_link" : "quest_tv_link", {
+          .rpc(group ? "quest_group_link_display" : "quest_tv_link_display", {
             player_token: token,
             enabled,
+            display_question,
           })
           .abortSignal(AbortSignal.timeout(8000));
         if (error) throw error;

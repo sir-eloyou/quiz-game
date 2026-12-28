@@ -30,6 +30,12 @@ export function JoinForm({
       ? initialCode
       : "",
   );
+  const [admission,setAdmission]=useState<"class"|"guest"|null>(null);
+  useEffect(()=>{
+    let active=true;setAdmission(null);
+    if(code.length===7) rpc<"class"|"guest">("room_kind",{code}).then(kind=>{if(active&&(kind==="guest"||kind==="class"))setAdmission(kind)}).catch(()=>{if(active)setAdmission("class")});
+    return()=>{active=false};
+  },[code]);
   const [student, setStudent] = useState(""),
     [pin, setPin] = useState("");
   const [nickname, setNickname] = useState("");
@@ -59,10 +65,15 @@ export function JoinForm({
     setSubmitting(true);
     try {
       if (trimmedCode.length === 7) {
+        const kind=admission??await rpc<"class"|"guest">("room_kind",{code:trimmedCode}).catch(()=>"class" as const);
+        if(kind==="class"&&(!student.trim()||!pin.trim()))throw Error("Enter your class student ID and PIN.");
+        if(kind==="guest"&&sessionStorage.getItem("seat:"+trimmedCode)){
+          router.push("/room/"+trimmedCode+"?student=1");return;
+        }
         const token = await rpc<string>("join", {
           code: trimmedCode,
-          student,
-          pin,
+          student:kind==="class"?student:undefined,
+          pin:kind==="class"?pin:undefined,
           name: trimmedName,
           look,
           restore: !changed && !hero,
@@ -170,7 +181,8 @@ export function JoinForm({
           />
         </label>
 
-        {code.length === 7 && (
+        {code.length===7&&admission==="guest"&&<p role="status">Guest room · no student ID or class PIN needed.</p>}
+        {code.length === 7 && admission!=="guest" && (
           <div className="space-y-2">
             <label>
               Student ID

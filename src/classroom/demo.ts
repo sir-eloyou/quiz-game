@@ -5,7 +5,7 @@ import { learningRound } from "./learningDemo";
 import { buildScriptureQuestions, demoAnswer, demoRandom } from "@/lib/scriptureDemo";
 import { generateBoard } from "@/lib/wordSearch";
 import { checkPractice } from "@/lib/classReview";
-import { CHARACTERS, CHARACTER_ITEMS } from "@/lib/characters";
+import { CHARACTERS, CHARACTER_ITEMS, type CharacterLook } from "@/lib/characters";
 import {
   option,
   question,
@@ -134,13 +134,21 @@ export class Rehearsal {
       events: this.events,
     });
   }
-  static student(count = 11, seed?: number) {
+  static student(count = 11, seed?: number, chosen?: CharacterLook) {
     const mode = demoMode();
     const engine = new Rehearsal(count, 0, mode === "racing", seed,
       mode === "boss" || mode === "tug" ? mode : null, true);
+    engine.chooseStudentHero(chosen);
     const presentation = demoPresentation();
     if (presentation) engine.play(presentation);
     return engine;
+  }
+  chooseStudentHero(look?: CharacterLook) {
+    if (!this.personal || this.state.phase !== "lobby") return false;
+    const hero = CHARACTERS[Math.abs(this.seed >>> 0) % CHARACTERS.length];
+    const selected = look ? { ...look } : { characterId: hero.id, color: hero.defaultColor, item: "none" as const };
+    this.state = {...this.state, board: this.state.board.map(p => p.id === this.state.mine ? {...p, look:selected} : p)};
+    return true;
   }
   static restore() {
     const saved = readSession(demoKey());

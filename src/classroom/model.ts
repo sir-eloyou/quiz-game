@@ -94,6 +94,7 @@ export type Game = {
   roster: Group;
   players: Player[];
   archived: boolean;
+  guest_room?: boolean;
 };
 export type Row = Omit<Player, "answers" | "student"> & {
   rounds?: import("@/lib/classAwards").RecordsByRound | null;
@@ -112,6 +113,7 @@ export type State = {
   gradedRounds?: number[];
   preview?: string;
   arena?: "boss" | "tug" | null;
+  guest?: boolean;
   gradedTotal?: number;
   racing?: boolean;
   powers?: Partial<Record<Power, number>>;

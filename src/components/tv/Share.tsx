@@ -46,6 +46,9 @@ export function CopyButton({
       <button
         type="button"
         className={"cq-share-action" + (primary ? " cq-bright" : "")}
+        aria-label={
+          label.startsWith("Live Game PIN") ? "Copy live game PIN" : label
+        }
         disabled={!value}
         onClick={async () => {
           clearTimeout(timer.current);
@@ -76,13 +79,35 @@ export function CopyButton({
   );
 }
 
+function PromptOption({
+  checked,
+  disabled,
+  change,
+}: {
+  checked: boolean;
+  disabled: boolean;
+  change: (value: boolean) => void;
+}) {
+  return (
+    <label className="cq-prompt">
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => change(e.target.checked)}
+      />
+      Show current question text on TV. Check for private details first.
+    </label>
+  );
+}
 export function TVPanel({
   create,
   privateRoom = false,
 }: {
-  create: (enable: boolean) => Promise<string>;
+  create: (enable: boolean, prompt: boolean) => Promise<string>;
   privateRoom?: boolean;
 }) {
+  const [prompt, setPrompt] = useState(false);
   const [url, show] = useState(""),
     [busy, lock] = useState(false),
     [message, say] = useState("");
@@ -90,7 +115,7 @@ export function TVPanel({
     lock(true);
     say("");
     try {
-      const link = await create(enable);
+      const link = await create(enable, prompt);
       if (enable && !link) throw Error();
       show(link);
       say(enable ? "" : "Link disabled.");
@@ -109,9 +134,14 @@ export function TVPanel({
       <div className="cq-box">
         <p>
           {privateRoom
-            ? "Read-only · Player numbers, heroes and released scores only. Link expires in 3 hours."
+            ? "Read-only · Player numbers, heroes and released scores. Link expires in 3 hours."
             : "Read-only · Nicknames, heroes and released scores. Link expires after the match."}
         </p>
+        <PromptOption
+          checked={prompt}
+          disabled={busy || !!url}
+          change={setPrompt}
+        />
         {url && (
           <>
             <QRCodeSVG
@@ -173,7 +203,11 @@ export function RoomShare({ pin, lobby }: { pin: string; lobby: boolean }) {
   return (
     <div className="cq-share">
       {lobby && (
-        <div className="cq-invite">
+        <div
+          className="cq-invite"
+          role="region"
+          aria-label="Live game invitation"
+        >
           <div>
             <strong>Join as a player</strong>
             <div className="cq-actions">
@@ -193,9 +227,9 @@ export function RoomShare({ pin, lobby }: { pin: string; lobby: boolean }) {
       )}
       <TVPanel
         privateRoom
-        create={async (enabled) => {
+        create={async (enabled, display_question) => {
           const { data, error } = await db()
-            .rpc("room_tv_link", { pin, enabled })
+            .rpc("room_tv_link", { pin, enabled, display_question })
             .abortSignal(AbortSignal.timeout(8000));
           if (error) throw error;
           return enabled && data ? origin + "/watch#room:" + data : "";
@@ -207,6 +241,7 @@ export function RoomShare({ pin, lobby }: { pin: string; lobby: boolean }) {
 
 export function DemoTV({ state: s }: { state: State }) {
   const [id, set] = useState("");
+  const [prompt, setPrompt] = useState(false);
   const current = useRef(s);
   current.current = s;
   useEffect(() => {
@@ -215,6 +250,10 @@ export function DemoTV({ state: s }: { state: State }) {
     const send = () => {
       const s = current.current;
       channel.postMessage({
+        prompt:
+          prompt && !s.countdown && ["open", "reveal"].includes(s.phase)
+            ? s.q?.text?.slice(0, 500)
+            : undefined,
         title: "Host demo · Simulated players",
         mode:
           s.arena === "boss"
@@ -249,9 +288,10 @@ export function DemoTV({ state: s }: { state: State }) {
       channel.postMessage(null);
       channel.close();
     };
-  }, [id]);
+  }, [id, prompt]);
   return (
     <div className="cq-share cq-actions">
+      <PromptOption checked={prompt} disabled={!!id} change={setPrompt} />
       <button
         className="cq-share-action cq-tv"
         type="button"
