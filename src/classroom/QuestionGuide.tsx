@@ -1,6 +1,7 @@
 "use client";
 import {WordGrid} from "./WordSearch";
 import {useId,useState} from "react";
+import {useStudentQuestionHelp} from "./StudentQuestionHelp";
 import type {Kind} from "./model";
 import "./question-guide.css";
 
@@ -50,6 +51,8 @@ function Practice({kind}: {kind:Kind}){
 }
 export default function QuestionGuide({kind,teacher=false,timed=false,compact=false}:{kind:Kind;teacher?:boolean;timed?:boolean;compact?:boolean}){
  const [open,setOpen]=useState(false),uid=useId(),g=questionGuides[kind];
+ const studentHelp=useStudentQuestionHelp();
+ if(compact&&studentHelp)return <div id={studentHelp.panelId} className="student-question-help-panel" hidden={!studentHelp.open} role="status"><strong>{g.title}</strong><p>{g.learner}</p></div>;
  if(compact)return <div className="student-question-guide"><button type="button" aria-label={"How to play "+kind} title={"How to play "+kind} aria-expanded={open} aria-controls={uid} onClick={()=>setOpen(!open)}>?</button>{open&&<div id={uid} role="status"><strong>{g.title}</strong><p>{g.learner}</p></div>}</div>;
  return <section className="qguide" aria-label={"How to play "+kind}>
    <div className="qguide-summary"><div className="qguide-step" aria-hidden="true">?</div><div><small>{teacher?"Question type guide":"How to play"}</small><strong>{g.title}</strong><p>{teacher?g.teacher:g.learner}</p></div></div>

@@ -61,7 +61,17 @@ try{
   const prompt=await form.getByRole("heading",{level:2}).innerText(),card=scriptureDemoBank.find(c=>c.prompt===prompt);
   assert.ok(card,"real scripture prompt: "+prompt);types.add(card.kind);
   assert.equal(await page.getByRole("button",{name:"Submit answer",exact:true}).isDisabled(),true);
-  const help=form.getByRole("button",{name:"How to play "+card.kind,exact:true});assert.equal(await help.getAttribute("aria-expanded"),"false");await help.click();assert.equal(await help.getAttribute("aria-expanded"),"true");assert.equal(await form.getByRole("button",{name:/practice example/i}).count(),0);await help.click();
+  const help=page.locator(".student-question-meta").getByRole("button",{name:"How to play "+card.kind,exact:true});
+  const panel=page.locator(".student-question-help-panel");assert.equal(await help.getAttribute("aria-expanded"),"false");assert.equal(await panel.isVisible(),false);
+  const geometry=await help.evaluate(n=>{const b=n.getBoundingClientRect(),g=n.querySelector("span").getBoundingClientRect();return {w:b.width,h:b.height,gw:g.width,gh:g.height};});
+  assert.ok(geometry.w>=43.9&&geometry.h>=43.9&&geometry.gw<=20.5&&geometry.gh<=20.5,"20px glyph inside 44px touch target");
+  assert.equal(await form.getByRole("button",{name:"How to play "+card.kind,exact:true}).count(),0,"no standalone help button row");
+  if(i===0)await page.screenshot({path:"student-demo-evidence/help-"+width+"-closed.png"});
+  await help.press("Enter");assert.equal(await help.getAttribute("aria-expanded"),"true");await panel.waitFor();
+  assert.equal(await panel.getAttribute("id"),await help.getAttribute("aria-controls"));
+  assert.equal(await form.getByRole("button",{name:/practice example/i}).count(),0);
+  if(i===0)await page.screenshot({path:"student-demo-evidence/help-"+width+"-open.png"});
+  await help.press("Escape");assert.equal(await help.getAttribute("aria-expanded"),"false");await panel.waitFor({state:"hidden"});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"no horizontal overflow");
   const tally=page.locator(".student-demo-score");assert.match(await tally.innerText(),new RegExp(score.toLocaleString("en-US").replace(/,/g,",")+" points"));
   if(i===0&&mode==="classic"){

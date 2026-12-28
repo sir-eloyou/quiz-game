@@ -1,6 +1,7 @@
 "use client";
 import {ClassReview} from "./ClassReview";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import {StudentQuestionHelpContext,StudentQuestionHelpButton} from "./StudentQuestionHelp";
 import {WordGrid} from "./WordSearch";
 import {ChallengePanel} from "./ChallengePanel";
 import {active,challenges} from "@/lib/challenges";
@@ -99,6 +100,8 @@ export default function Room({
 }) {
   const simulation = useRef<Rehearsal | null>(null);
   const studentDemo = demo && student;
+  const studentHelpId=useId();
+  const [studentHelpRound,setStudentHelpRound]=useState<number|null>(null);
   const [studentAutoWait, setStudentAutoWait] = useState<number|null>(null);
   const [studentCanContinue, setStudentCanContinue] = useState(false);
   const studentSeen = useRef<number|null>(null);
@@ -456,7 +459,7 @@ export default function Room({
     if(!arena&&!racing&&s?.challenge)engine.play(s.challenge);
     simulation.current = engine;
     engine.save();
-    gate.current=null;raceReviewShown.current=null;racePresentationGate.current=null;review.current=null;setCeremony(null);studentSeen.current=null;setStudentAutoWait(null);setStudentCanContinue(false);acceptState(engine.read());
+    gate.current=null;raceReviewShown.current=null;racePresentationGate.current=null;review.current=null;setCeremony(null);studentSeen.current=null;setStudentHelpRound(null);setStudentAutoWait(null);setStudentCanContinue(false);acceptState(engine.read());
   }
   async function act(
     answer?: string[],
@@ -554,6 +557,8 @@ export default function Room({
     done = s.phase === "finished",
     open = s.phase === "open",
     lobby = s.phase === "lobby";
+  const studentHelpAvailable=studentDemo&&open&&!!mine&&!mine.answered&&!q.skipped&&left>0;
+  const studentHelpOpen=studentHelpAvailable&&studentHelpRound===s.idx;
   const racePending=racePresentationPending(s);
   const racePlayback=racePresentationGate.current;
   const reviewRound=s.host&&!student&&s.phase==="reveal"&&!racePending;
@@ -888,10 +893,10 @@ export default function Room({
         </section>
       ) : (
         <section className={"sheet stack"+(reviewRound?" round-question":"")} aria-label={reviewRound?"Question results":undefined}>
-          <div className="line">
-            <b>
+          <div className={"line"+(studentDemo?" student-question-meta":"")}>
+            {studentDemo?<div className="student-question-type"><b>{s.idx+1} / {s.total} · {q.kind}</b>{studentHelpAvailable&&<StudentQuestionHelpButton kind={q.kind} open={studentHelpOpen} panelId={studentHelpId} toggle={()=>setStudentHelpRound(studentHelpOpen?null:s.idx)}/>}</div>:<b>
               {s.idx + 1} / {s.total} · {q.kind}
-            </b>
+            </b>}
             <span>
               {voted} / {list.length} answered
             </span>
@@ -930,7 +935,7 @@ export default function Room({
           {q.skipped ? (
             <h2>Question skipped · No points or grades</h2>
           ) : open && mine && !mine.answered && left > 0 ? (
-            <Response
+            <StudentQuestionHelpContext.Provider value={studentDemo?{open:studentHelpOpen,panelId:studentHelpId}:null}><Response
               key={[code, s.mine, s.idx, !!s.eliminated].join(":")}
               compactGuide={studentDemo}
               draft={studentDemo?undefined:{ code, seat: s.mine, idx: s.idx }}
@@ -946,7 +951,7 @@ export default function Room({
               }
               send={act}
               locked={pending || queued || s.paused}
-            />
+            /></StudentQuestionHelpContext.Provider>
           ) : (
             <>
               <h2>{q.text}</h2>
