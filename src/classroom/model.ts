@@ -36,6 +36,7 @@ export type Question = {
   bank?: string[];
 };
 export type Quiz = {
+  followUpSource?: { code: string; created: string };
   racing?: boolean;
   teamCount?: number;
   id: string;

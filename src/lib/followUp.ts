@@ -45,6 +45,7 @@ export function buildFollowUp(game: Game, selected: number[]): Quiz {
   const { title, subject, grade, quarter } = game.quiz;
   return {
     id: crypto.randomUUID(),
+    followUpSource: { code: game.code, created: game.created },
     title: title + " · Follow-up",
     subject,
     grade,

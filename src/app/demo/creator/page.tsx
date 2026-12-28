@@ -1,5 +1,7 @@
 "use client";
+import { DEFAULT_LOOK } from "@/lib/characters";
 import { useState } from "react";
+import { QuizProgress } from "@/classroom/QuizProgress";
 import { FollowUp } from "@/classroom/FollowUp";
 import { practiceSet } from "@/classroom/demo";
 import Smart from "@/classroom/Smart";
@@ -35,23 +37,53 @@ const samples: Quiz[] = [
     ],
   },
 ];
-function demoGame() {
+function demoGame(): Game {
   const questions = practiceSet().map((q, i) => ({
     ...q,
     difficulty: ["Easy", "Medium", "Hard", "Medium", "Easy"][i],
   }));
   return {
     phase: "finished",
+    code: "BASE",
+    created: "2026-01-10T09:00:00Z",
+    roster: { id: "demo", name: "Science", students: [] },
+    archived: false,
     quiz: { ...samples[0], questions },
     players: Array.from({ length: 10 }, (_, i) => ({
+      student: String(i + 1),
+      id: String(i + 1),
+      score: 0,
+      streak: 0,
+      look: DEFAULT_LOOK,
+      name: "Player " + (i + 1),
       answers: Object.fromEntries(
-        [9, 6, 3, 5, 10].map((hits, n) => [n, { correct: i < hits }]),
+        [9, 6, 3, 5, 10].map((hits, n) => [
+          n,
+          { correct: i < hits, value: [], ms: 0, points: 0, streak: 0 },
+        ]),
       ),
     })),
-  } as Game;
+  };
 }
 export default function Demo() {
   const [game] = useState(demoGame);
+  const [retry] = useState<Game>(() => ({
+    ...game,
+    code: "RETRY",
+    created: "2026-01-12T09:00:00Z",
+    quiz: {
+      ...game.quiz,
+      followUpSource: { code: game.code, created: game.created },
+      questions: game.quiz.questions.slice(2, 4),
+    },
+    players: game.players.map((p, i) => ({
+      ...p,
+      answers: {
+        0: { ...p.answers[2], correct: i < 8 },
+        1: { ...p.answers[3], correct: i < 6 },
+      },
+    })),
+  }));
   const [list, set] = useState<Question[]>([]);
   return (
     <main className="desk stack">
@@ -69,6 +101,13 @@ export default function Demo() {
         create={(q) => set((prev) => [...prev, ...q.questions])}
         demo
       />
+      <details className="sheet follow-up">
+        <summary>
+          Compare sample results{" "}
+          <small>See progress after a follow-up quiz</small>
+        </summary>
+        <QuizProgress game={retry} games={[game, retry]} />
+      </details>
       <Smart
         library={[...samples, game.quiz]}
         existing={list}
