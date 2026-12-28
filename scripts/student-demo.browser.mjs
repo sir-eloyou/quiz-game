@@ -138,7 +138,11 @@ try{
   await page.keyboard.press("Escape");await secondary.waitFor({state:"hidden"});assert.equal(await more.getAttribute("aria-expanded"),"false");assert.ok(await more.evaluate(n=>n===document.activeElement),"Escape returns focus to overflow control");
   await more.click();await secondary.waitFor();await toolbar.getByText("Scripture Quest",{exact:true}).click();await secondary.waitFor({state:"hidden"});
   // Pointer outside the header closes the panel without selecting an answer.
-  await more.click();await secondary.waitFor();await page.locator(".student-demo-score").click();await secondary.waitFor({state:"hidden"});
+  await more.click();await secondary.waitFor();
+  const menuBox=await secondary.boundingBox();assert.ok(menuBox);
+  const outsidePoint={x:Math.max(1,menuBox.x-8),y:menuBox.y+16};
+  assert.ok(await page.evaluate(({x,y})=>{const hit=document.elementFromPoint(x,y);return !!hit&&!hit.closest(".student-demo-toolbar")&&!hit.closest("button")},outsidePoint),"actual pointer target is visible outside overlay and not an answer");
+  await page.mouse.click(outsidePoint.x,outsidePoint.y);await secondary.waitFor({state:"hidden"});
   assert.equal(await page.getByRole("button",{name:"Submit answer",exact:true}).isDisabled(),true);
   await more.click();await secondary.waitFor();
  }else{
