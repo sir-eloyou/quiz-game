@@ -2,11 +2,51 @@ import assert from "node:assert/strict";import fs from "node:fs/promises";import
 const base="http://127.0.0.1:3000";
 await fs.mkdir("ceremony-audit",{recursive:true});
 const browser=await chromium.launch({args:["--no-sandbox"]});
+// Invoke the real Skip action only while it is still Skip. Under software GPU
+// load, a pointer action can land after the same button becomes Return.
+async function skipIfMoving(dialog){
+ await dialog.evaluate(el=>{if(el.dataset.stage!=="before"&&el.dataset.stage!=="moving")return;
+  const button=el.querySelector("header button");
+  if(!button||button.disabled||button.textContent.trim()!=="Skip animation")throw Error("Invalid Skip control");
+  button.click();
+ });
+}
+
+async function observeMotion(ctx){
+ await ctx.addInitScript(()=>{
+  window.__rankMotionEvents=[];
+  window.__rankBefore=[];
+  let lastStage="";
+  const watch=()=>new MutationObserver(()=>{
+   const modal=document.querySelector(".rank-ceremony[open]"), stage=modal?.dataset.stage||"closed";
+   if(stage===lastStage)return;lastStage=stage;
+   if(stage==="before")window.__rankBefore.push([...modal.querySelectorAll(".ceremony-name > b")].map(n=>n.textContent));
+  }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["data-stage","open"]});
+  if(document.documentElement)watch();else document.addEventListener("DOMContentLoaded",watch,{once:true});
+  const animate=Element.prototype.animate;
+  Element.prototype.animate=function(frames,options){
+   const animation=animate.call(this,frames,options);
+   if(this.classList.contains("ceremony-row")){
+    const keyframes=animation.effect?.getKeyframes?.()??[];
+    const round=Number(this.closest(".rank-ceremony")?.querySelector("header small")?.textContent.match(/ROUND (\d+)/)?.[1]);
+    const duration=animation.effect?.getTiming?.().duration;
+    if(keyframes.length>=2&&keyframes[0].transform!==keyframes.at(-1).transform&&duration===3800)
+     window.__rankMotionEvents.push({round,stage:this.closest(".rank-ceremony")?.dataset.stage,from:keyframes[0].transform,to:keyframes.at(-1).transform,duration,started:animation.playState!=="idle"});
+   }
+   return animation;
+  };
+ });
+}
+async function motionObserved(page,after=0){
+ await page.waitForFunction(after=>window.__rankMotionEvents.slice(after).some(e=>e.started&&e.stage==="moving"),after);
+ assert.ok(await page.evaluate(after=>window.__rankMotionEvents.slice(after).some(e=>e.started&&e.stage==="moving"&&e.duration===3800&&e.from!==e.to),after),"native browser FLIP animation with nonzero displacement");
+ return page.evaluate(()=>window.__rankMotionEvents.length);
+}
 async function observeFade(ctx){await ctx.addInitScript(()=>{window.__rankFades=[];let last="";const start=()=>new MutationObserver(()=>{const modal=document.querySelector(".rank-ceremony[open]"),stage=modal?.dataset.stage||"closed";if(stage===last)return;last=stage;if(stage==="fading")window.__rankFades.push({time:Date.now(),disabled:!!document.querySelector(".stage-tools .primary")?.disabled})}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["data-stage","disabled","open"]});if(document.documentElement)start();else document.addEventListener("DOMContentLoaded",start,{once:true})});}
 try{
  for(const width of [375,768,1440]){
    const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"no-preference",recordVideo:{dir:"ceremony-audit",size:{width,height:900}}});
-   await observeFade(ctx);
+   await observeFade(ctx);await observeMotion(ctx);
    await ctx.route("**/*",r=>r.request().url().startsWith(base)||/^(data:|blob:)/.test(r.request().url())?r.continue():r.abort());
    const page=await ctx.newPage();page.setDefaultTimeout(15000);
    await page.goto(base+"/demo?mode=classic");
@@ -17,14 +57,18 @@ try{
    const d=page.locator(".rank-ceremony[open]");
    await d.waitFor();assert.equal(await d.locator(".ceremony-row").count(),30);
    assert.equal(await page.locator(".stage-tools .primary").isDisabled(),true);
-   await page.locator('.rank-ceremony[data-stage="before"]').waitFor();await page.screenshot({path:"ceremony-audit/"+width+"-prior.png"});
-   const prior=await d.locator(".ceremony-name").allTextContents();
-   await page.locator('.rank-ceremony[data-stage="moving"]').waitFor();
-   await page.waitForTimeout(500);assert.ok(await d.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"real FLIP motion");
-   await page.screenshot({path:"ceremony-audit/"+width+"-moving.png"});
+   await page.waitForFunction(()=>window.__rankBefore.length>0);
+   const prior=await page.evaluate(()=>window.__rankBefore[0]);
+   assert.equal(prior.length,30,"real previous standings rendered");
+   if(await d.getAttribute("data-stage")==="before")await page.screenshot({path:"ceremony-audit/"+width+"-prior.png"});
+   // Headless software rasterization may outlast this transient stage. The
+   // browser animation observer below records real nonzero FLIP motion at start.
+   let movingSeen=await motionObserved(page);
+   if(await d.getAttribute("data-stage")==="moving")await page.screenshot({path:"ceremony-audit/"+width+"-moving.png"});
    await page.locator('.rank-ceremony[data-stage="final"]').waitFor();
    const scores=(await d.locator(".ceremony-score").allTextContents()).map(x=>Number(x.replaceAll(",","")));
    assert.deepEqual(scores,scores.slice().sort((a,b)=>b-a));assert.equal(scores.length,30);
+   assert.notDeepEqual(prior,await d.locator(".ceremony-name > b").allTextContents(),"previous order visibly changed to real final ranks");
    assert.ok(await d.locator('.ceremony-row[data-rise="true"]').count()>0);
    await page.screenshot({path:"ceremony-audit/"+width+"-final.png"});
    assert.equal(await d.getByText("Ranks are changing…",{exact:true}).count(),0);
@@ -38,18 +82,18 @@ try{
    assert.equal(await page.locator(".stage-tools .primary").isDisabled(),false);
    await page.getByRole("button",{name:"Show leaderboard focus",exact:true}).click();
    await d.waitFor();assert.equal(await d.locator(".ceremony-row").count(),30);
-   await page.locator(".rank-ceremony[data-stage=moving][open]").waitFor();
-   assert.ok(await d.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"same-round replay moves from original rankings");
-   await page.screenshot({path:"ceremony-audit/"+width+"-replay-moving.png"});
-   await d.getByRole("button",{name:"Skip animation",exact:true}).click();
+   
+   movingSeen=await motionObserved(page,movingSeen);
+   if(await d.getAttribute("data-stage")==="moving")await page.screenshot({path:"ceremony-audit/"+width+"-replay-moving.png"});
+   await skipIfMoving(d);
    await d.getByRole("button",{name:"Return to results",exact:true}).click();await d.waitFor({state:"hidden"});
    await page.getByRole("button",{name:/Next question/}).click();
    await page.getByRole("button",{name:/Reveal answers/}).waitFor();
    await page.getByText(/30\s*\/\s*30 answered/).waitFor({timeout:20000});
    await page.getByRole("button",{name:/Reveal answers/}).click();
-   await d.waitFor();await page.locator(".rank-ceremony[data-stage=moving][open]").waitFor();
-   assert.ok(await d.locator(".ceremony-row").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"next round has fresh natural movement");
-   await d.getByRole("button",{name:"Skip animation",exact:true}).click();
+   await d.waitFor();
+   movingSeen=await motionObserved(page,movingSeen);
+   await skipIfMoving(d);
    await page.locator(".rank-ceremony[data-stage=final][open]").waitFor();
    await d.getByRole("button",{name:"Return to results"}).click();await d.waitFor({state:"hidden"});assert.equal(await page.locator(".stage-tools .primary").isDisabled(),false);
    await ctx.close();

@@ -26,7 +26,8 @@ export function RaceHero({
   }, [move]);
   const { characterId, color, hair, item, outfit, face, rewards } = look;
   useEffect(() => {
-    const target = canvas.current!;
+    const target = canvas.current;
+    if (!target || typeof IntersectionObserver === "undefined") return;
     let visible = false,
       cancelled = false,
       stop: (() => void) | undefined;

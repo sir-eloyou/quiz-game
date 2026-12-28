@@ -16,7 +16,7 @@
 .rank-standings .rank-points{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;flex:none}
 .rank-standings .rank-points small{display:block}
 .rank-standings .rank-overview-label{color:#b6fbdc;font-weight:700}
-.desk .rank-standings .rank-grid[data-overview=true] .rank-row{height:56px;padding:6px 10px;font-size:.95rem;gap:7px;animation:none}
+.desk .rank-standings .rank-grid[data-overview=true] .rank-row{height:60px;padding:5px 10px;font-size:.95rem;gap:7px;animation:none}
 .rank-grid[data-overview=true] .rank-name small:empty{display:none}
 @keyframes rank-settle{from{transform:translateY(var(--rank-offset,0px))}to{transform:translateY(0)}}
 @media(max-width:480px){.desk .rank-standings .rank-row{padding:7px;gap:5px;font-size:.9rem}.rank-standings .rank-heading button{min-height:44px}.rank-standings .rank-rise span{display:none}.classic-rank-row{gap:.4rem!important;padding-inline:.5rem!important}}

@@ -90,6 +90,9 @@ const key = new T.DirectionalLight(0xffffff, 2.15);
 key.position.set(2.5, 5, 4);
 scene.add(key, new T.AmbientLight(0xffffff, 1.18));
 let renderer: T.WebGLRenderer | undefined;
+// A genuinely unsupported GPU should not trigger a WebGL creation attempt for
+// every newly visible row. The existing picture and CSS motion remain usable.
+let rendererUnavailable = false;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 type Slot = {
   target: HTMLCanvasElement;
@@ -101,6 +104,10 @@ const active = new Set<Slot>();
 let frame = 0,
   last = 0,
   offset = 0;
+// Compact Everyone may have more than sixteen visible rows on a projector.
+// Keep atlas work within a soft CPU budget on slower/software GPUs instead
+// of letting a large batch monopolize the rank-animation/UI thread.
+let tileCostMs = 0;
 function schedule() {
   if (!frame && active.size && !document.hidden)
     frame = requestAnimationFrame(render);
@@ -122,20 +129,26 @@ function render(now: number) {
   last = now;
   const slots = [...active].filter((s) => s.stale || !reduced.matches);
   if (!slots.length) return;
-  const batch = Array.from(
-    { length: Math.min(slots.length, capacity) },
-    (_, i) => slots[(offset + i) % slots.length],
-  );
-  offset = (offset + batch.length) % slots.length;
+  const crowded = slots.length > 10;
+  const wanted = Math.min(slots.length, capacity,
+    crowded && tileCostMs ? Math.max(2, Math.floor(20 / tileCostMs)) : capacity);
+  const batch: Slot[] = [];
+  const started = performance.now();
   gl.setScissorTest(true);
-  batch.forEach((slot, i) => {
+  for (let i = 0; i < wanted; i++) {
+    // The first sample is uncalibrated; bound it too. At least two tiles
+    // progress on each turn, preserving round-robin fairness.
+    if (crowded && i >= 2 && performance.now() - started >= 18) break;
+    const slot = slots[(offset + i) % slots.length];
     const x = (i % cols) * tile,
       y = Math.floor(i / cols) * tile;
     gl.setViewport(x, y, tile, tile);
     gl.setScissor(x, y, tile, tile);
     gl.clear(true, true, true);
     slot.draw(now);
-  });
+    batch.push(slot);
+  }
+  offset = (offset + batch.length) % slots.length;
   batch.forEach(({ ctx, target }, i) => {
     ctx.clearRect(0, 0, tile, tile);
     ctx.drawImage(
@@ -151,7 +164,9 @@ function render(now: number) {
     );
     if (!target.dataset.ready) target.dataset.ready = "true";
   });
-  if (!reduced.matches || slots.length > capacity) schedule();
+  const sample = (performance.now() - started) / Math.max(1, batch.length);
+  tileCostMs = tileCostMs ? tileCostMs * 0.8 + sample * 0.2 : sample;
+  if (!reduced.matches || slots.length > batch.length) schedule();
 }
 export function mount(
   target: HTMLCanvasElement,
@@ -161,17 +176,29 @@ export function mount(
   podium: boolean,
   manual: () => string,
 ) {
+  if (rendererUnavailable) {
+    target.dataset.failed = "true";
+    return;
+  }
+  if (!renderer) {
+    try {
+      renderer = new T.WebGLRenderer({
+        alpha: true,
+        antialias: true,
+        powerPreference: "low-power",
+      });
+      renderer.setSize(tile * cols, tile * cols, false);
+      renderer.setClearColor(0x000000, 0);
+    } catch {
+      renderer?.dispose();
+      renderer = undefined;
+      rendererUnavailable = true;
+      target.dataset.failed = "true";
+      return;
+    }
+  }
   const ctx = target.getContext("2d");
   if (!ctx) return;
-  if (!renderer) {
-    renderer = new T.WebGLRenderer({
-      alpha: true,
-      antialias: true,
-      powerPreference: "low-power",
-    });
-    renderer.setSize(tile * cols, tile * cols, false);
-    renderer.setClearColor(0x000000, 0);
-  }
   const url = characterModelUrl(look.characterId);
   if (!models.has(url)) models.set(url, loader.loadAsync(url));
   let closed = false,
