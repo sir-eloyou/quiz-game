@@ -1,6 +1,6 @@
 "use client";
-import {WordGrid} from "./WordSearch";
-import {useId,useState} from "react";
+import {useId,useLayoutEffect,useRef,useState} from "react";
+import {createPortal} from "react-dom";
 import type {Kind} from "./model";
 import "./question-guide.css";
 
@@ -18,43 +18,41 @@ export const questionGuides:Record<Kind,Guide>={
  "Word search":{title:"Trace the answer",learner:"Drag across the letters, then submit. For multiple words, find them in any order.",teacher:"Add comma-separated answers. Easy is 6×6 across and down, Medium adds diagonals at 8×8. Hard and Expert allow reverse words at 10×10 and 12×12.",prompt:"Find the red planet.",correct:["MARS"]},
  "Word cloud":{title:"Share a word",learner:"Type a short word or phrase and submit. Responses build a shared word cloud.",teacher:"Write an open-ended prompt. Word cloud responses are ungraded.",prompt:"Name a favorite color."}
 };
-function Practice({kind}: {kind:Kind}){
- const g=questionGuides[kind], [values,set]=useState<string[]>([]),[feedback,result]=useState("");
- const uid=useId();
- const puzzle=kind==="Puzzle",multi=kind==="Multiple select",match=kind==="Matching",typed=kind==="Type answer"||kind==="Word cloud",pin=kind==="Pin image";
- const ready=match?values.filter(Boolean).length===g.pairs?.length:puzzle?values.length===g.choices?.length:!!values[0]?.trim();
- function change(next:string[]){set(next);result("");}
- function submit(){
-  if(!ready)return;
-  let good=true;
-  if(pin)good=values[0]==="star";
-  else if(match)good=g.pairs?.every((p,i)=>values[i]===p[1])??false;
-  else if(kind==="Type answer")good=g.correct?.includes(values[0].trim().toLowerCase())??false;
-  else if(g.correct)good=puzzle?values.join("|")===g.correct.join("|"):values.length===g.correct.length&&g.correct.every(x=>values.includes(x));
-  result(good?(kind==="Poll"||kind==="Word cloud"?"Practice response recorded!":"Correct! You’re ready to try the real question."):"Not quite. Try again — this is only practice.");
- }
- return <div className="qguide-practice">
-   <strong className="qguide-example">Practice only · no score</strong><p className="qguide-prompt">{g.prompt}</p>
-   {kind==="Image quiz"&&<svg className="qguide-shape" viewBox="0 0 120 78" role="img" aria-label="A geometric shape"><path d="M60 8L108 69H12Z" fill="#D6F783" stroke="#E7FBB5" strokeWidth="3"/></svg>}
-   {kind==="Word search"&&<WordGrid board={{size:6,count:1,letters:"PLANETXMARSQFLOWERBRIGHTROCKETSATURN"}} selected={values} change={change}/>}
-   {typed&&<label htmlFor={uid}>Practice response<input id={uid} value={values[0]||""} maxLength={120} onChange={e=>change([e.target.value])} placeholder="Type here"/></label>}
-   {pin&&<div className="qguide-pin" role="group" aria-label="Practice picture: select a location">
-    {[["circle","●"],["star","★"],["square","■"]].map(([key,icon])=><button key={key} type="button" aria-label={"Select "+key} aria-pressed={values[0]===key} onClick={()=>change([key])}><span className={"pin-"+key}>{icon}</span></button>)}
-   </div>}
-   {match&&<div className="qguide-match">{g.pairs?.map(([left],i)=><label key={left}>{left}<select aria-label={"Match "+left} value={values[i]||""} onChange={e=>{const n=[...values];n[i]=e.target.value;change(n);}}><option value="">Choose pair</option>{g.pairs?.slice().reverse().map(([,right])=><option key={right} disabled={values.includes(right)&&values[i]!==right}>{right}</option>)}</select></label>)}</div>}
-   {g.choices&&<div className="qguide-options" data-kind={kind} role="group" aria-label="Practice choices">{g.choices.map(item=><button type="button" key={item} aria-pressed={values.includes(item)} onClick={()=>change(puzzle||multi?values.includes(item)?values.filter(x=>x!==item):[...values,item]:[item])}>{puzzle&&values.includes(item)&&<span className="qguide-number">{values.indexOf(item)+1}</span>}{item}</button>)}</div>}
-   {puzzle&&<p className="qguide-order">Your sequence: {values.join(" → ")||"Tap the first item"}</p>}
-   <div className="qguide-actions"><button type="button" className="primary" disabled={!ready} onClick={submit}>Check practice</button><button type="button" onClick={()=>change([])}>Reset practice</button></div>
-   {feedback&&<p role="status" className="qguide-feedback">{feedback}</p>}
- </div>;
-}
-export default function QuestionGuide({kind,teacher=false,timed=false,compact=false}:{kind:Kind;teacher?:boolean;timed?:boolean;compact?:boolean}){
+
+export default function QuestionGuide({kind,teacher=false,timed=false,host=false,instant=false}:{kind:Kind;teacher?:boolean;timed?:boolean;host?:boolean;instant?:boolean}) {
  const [open,setOpen]=useState(false),uid=useId(),g=questionGuides[kind];
- if(compact)return <div className="student-question-guide"><button type="button" aria-label={"How to play "+kind} title={"How to play "+kind} aria-expanded={open} aria-controls={uid} onClick={()=>setOpen(!open)}>?</button>{open&&<div id={uid} role="status"><strong>{g.title}</strong><p>{g.learner}</p></div>}</div>;
- return <section className="qguide" aria-label={"How to play "+kind}>
-   <div className="qguide-summary"><div className="qguide-step" aria-hidden="true">?</div><div><small>{teacher?"Question type guide":"How to play"}</small><strong>{g.title}</strong><p>{teacher?g.teacher:g.learner}</p></div></div>
-   <button className="qguide-toggle" type="button" aria-expanded={open} aria-controls={uid} onClick={()=>setOpen(!open)}>{open?"Close practice example":"Try a practice example"}</button>
-   {timed&&open&&<small>The live timer continues while you practise.</small>}
-   {open&&<div id={uid}><Practice key={kind} kind={kind}/></div>}
- </section>;
+ const button=useRef<HTMLButtonElement>(null),popup=useRef<HTMLDivElement>(null),close=useRef<HTMLButtonElement>(null);
+ const [position,setPosition]=useState<{left:number;top:number;maxHeight:number}>({left:8,top:8,maxHeight:200});
+ const accessibleName=(teacher?"Question type guide ":"How to play ")+kind;
+ function dismiss(restore=true){setOpen(false);if(restore)button.current?.focus();}
+ useLayoutEffect(()=>{
+   if(!open)return;
+   function positionPopup(){
+     const anchor=button.current;if(!anchor||!popup.current)return;
+     const a=anchor.getBoundingClientRect();
+     if(a.bottom<0||a.top>innerHeight){setOpen(false);return;}
+     const row=anchor.closest(".qguide-anchor-row")?.getBoundingClientRect()||a;
+     const width=Math.min(310,innerWidth-16);
+     const above=Math.max(0,row.top-14),below=Math.max(0,innerHeight-row.bottom-14);
+     const desired=popup.current.scrollHeight+4;
+     const showAbove=below<desired&&above>below;
+     const height=Math.min(desired,showAbove?above:below);
+     const top=showAbove?Math.max(8,row.top-8-height):Math.max(8,Math.min(row.bottom+6,innerHeight-8-height));
+     setPosition({left:Math.max(8,Math.min(a.left,innerWidth-width-8)),top,maxHeight:Math.max(70,showAbove?above:below)});
+   }
+   positionPopup();close.current?.focus({preventScroll:true});
+   const key=(event:KeyboardEvent)=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();dismiss();}else if(event.key==="Tab"&&popup.current?.contains(document.activeElement)){event.preventDefault();dismiss();}};
+   const outside=(event:PointerEvent)=>{const target=event.target as Node|null;if(target&&!popup.current?.contains(target)&&!button.current?.contains(target))dismiss(false);};
+   document.addEventListener("keydown",key,true);document.addEventListener("pointerdown",outside,true);
+   window.addEventListener("resize",positionPopup);window.addEventListener("scroll",positionPopup,true);
+   return()=>{document.removeEventListener("keydown",key,true);document.removeEventListener("pointerdown",outside,true);window.removeEventListener("resize",positionPopup);window.removeEventListener("scroll",positionPopup,true);};
+ },[open]);
+ return <span className="qguide-inline"><button ref={button} type="button" className="qguide-icon" aria-label={accessibleName} title={accessibleName} aria-haspopup="dialog" aria-expanded={open} aria-controls={open?uid:undefined} onClick={()=>open?dismiss():setOpen(true)}><span aria-hidden="true">?</span></button>
+   {open&&createPortal(<div ref={popup} id={uid} className="qguide-popup" role="dialog" aria-label={accessibleName} style={position}>
+      <div className="qguide-popup-header"><strong>{teacher?"Question type guide":host?"Host guidance":"How to play"}</strong><button ref={close} type="button" aria-label="Close guide" onClick={()=>dismiss()}>×</button></div>
+      <b>{g.title}</b><p>{teacher?g.teacher:instant?"Tap one answer. Your choice is submitted immediately.":g.learner}</p>
+      {host&&<small>Participants answer on their own devices. Reveal answers only when ready.</small>}
+      {timed&&<small>The timer keeps running while this guide is open.</small>}
+   </div>,document.body)}
+ </span>;
 }

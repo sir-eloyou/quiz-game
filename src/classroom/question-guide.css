@@ -88,3 +88,15 @@ body .desk .qguide-order{margin:0;line-height:1.5}
  body .desk .question-response .question-choices[data-kind="True / false"] .question-number{left:4px;width:21px;min-width:21px;height:21px}
 }
 @media(max-width:340px){body .desk .qguide-actions{grid-template-columns:minmax(0,1fr)}}
+/* Shared help: unobtrusive visible glyph inside a generous real touch target.
+   Portal escapes clipped teacher/room panels and does not reflow answer tiles. */
+.qguide-label{display:inline-flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}
+.qguide-inline{display:inline-flex;align-items:center;flex:none;vertical-align:middle;line-height:1}
+button.qguide-icon{display:inline-grid!important;place-items:center!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;transform:none!important;color:#a8eedc!important;cursor:pointer;line-height:1!important}
+button.qguide-icon>span{display:grid;place-items:center;border:1px solid #85d8c8;border-radius:50%;background:#173a3c;color:#b7ffeb;width:20px;height:20px;font-size:13px;font-weight:800;line-height:1}
+button.qguide-icon:focus-visible{outline:2px solid #e8fba6!important;outline-offset:-3px}
+.qguide-popup{position:fixed;z-index:10000;width:min(310px,calc(100vw - 16px));box-sizing:border-box;overflow:auto;overscroll-behavior:contain;display:grid;gap:7px;padding:11px 13px;border:1px solid #85d8c8;border-radius:14px;background:#17343b;box-shadow:0 10px 35px #071225c0;color:#f4fafc;text-align:left;font-size:14px;line-height:1.45}
+.qguide-popup-header{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#b3ffeb}
+.qguide-popup-header button{width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;background:transparent;border:1px solid #699f96;border-radius:10px;font-size:24px;line-height:1;color:#d3fff4;padding:0;cursor:pointer}
+.qguide-popup-header button:focus-visible{outline:2px solid #e8fba6;outline-offset:2px}
+.qguide-popup p{margin:0;color:#ebf7fc}.qguide-popup small{font-size:12px;color:#d2e5ad}.qguide-popup b{font-size:15px}
