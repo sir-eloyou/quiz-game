@@ -118,3 +118,4 @@ main.desk.duel {
 .tv-share svg {
   display: block;
 }
+.match-random{width:min(100%,115px);aspect-ratio:1;display:grid;place-items:center;font-size:3rem;border:1px solid #81eed6;border-radius:20px;background:#142f48;color:#ffda76}.match-gallery{min-width:0;padding:10px;border:1px solid #ffffff35;border-radius:18px}.match-gallery .hero-roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.match-gallery .hero-tile{min-width:0}.match-gallery .picker-stage{min-height:160px;position:relative}.match-gallery .picker-stage button.hero-model{min-height:160px;width:100%}
