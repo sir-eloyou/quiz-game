@@ -1,4 +1,5 @@
 "use client";
+import { Standings } from "./Standings";
 import TVLink from "./TVLink";
 import { useEffect, useRef, useState } from "react";
 import { db, type Question } from "@/classroom/model";
@@ -64,6 +65,8 @@ export default function Match() {
     [error, warn] = useState(""),
     [busy, lock] = useState(false),
     [loaded, load] = useState(false);
+  const [group, setGroup] = useState(true),
+    isGroup = useRef(true);
   const token = useRef(""),
     timer = useRef<number>(0),
     seq = useRef(0),
@@ -79,7 +82,10 @@ export default function Match() {
     let delay = 1050;
     try {
       const { data, error } = await db()
-        .rpc("quest_match", { op, args: { token: token.current, ...params } })
+        .rpc(isGroup.current ? "quest_group" : "quest_match", {
+          op,
+          args: { token: token.current, ...params },
+        })
         .abortSignal(AbortSignal.timeout(8000));
       if (serial !== seq.current) return;
       const state = data as State;
@@ -125,7 +131,9 @@ export default function Match() {
       try {
         const stored = sessionStorage.getItem(sessionKey);
         if (stored) {
-          token.current = stored;
+          isGroup.current = stored.startsWith("group:");
+          setGroup(isGroup.current);
+          token.current = stored.replace(/^group:/, "");
           void sync("state");
           return;
         }
@@ -169,7 +177,11 @@ export default function Match() {
     if (!code || busy) return;
     try {
       token.current = crypto.randomUUID();
-      sessionStorage.setItem(sessionKey, token.current);
+      isGroup.current = group;
+      sessionStorage.setItem(
+        sessionKey,
+        (group ? "group:" : "") + token.current,
+      );
     } catch {
       token.current = "";
       warn("Enable tab storage to play and reconnect.");
@@ -179,15 +191,14 @@ export default function Match() {
   }
   const phase = game?.phase,
     players = game?.players ?? [],
-    mine = game && players[game.seat],
-    other = game && players[1 - game.seat];
+    mine = game && players[game.seat];
   const seconds = Math.ceil((game?.left || 0) / 1000);
   const solo = "/library#quiz=" + code;
   return (
     <main className="desk stack duel">
       <section className="sheet stack">
         <div className="duel-head">
-          <small>LIVE · 1 V 1</small>
+          <small>LIVE · {group ? "GROUP · 2–50" : "1 V 1"}</small>
           <a href="/library">Quiz library →</a>
         </div>
         <h1>{game?.title || "Find Match"}</h1>
@@ -208,10 +219,24 @@ export default function Match() {
           ) : (
             <>
               <p>
-                Play against another person on the same quiz and mode. No
-                account or chat. Scores stay out of class grades.
+                Join real players on the same quiz and mode. No account or chat.
+                Scores stay out of class grades.
               </p>
               <fieldset disabled={busy} className="stack">
+                <div className="duel-pair">
+                  <button aria-pressed={group} onClick={() => setGroup(true)}>
+                    Group · 2–50
+                  </button>
+                  <button aria-pressed={!group} onClick={() => setGroup(false)}>
+                    1 vs 1
+                  </button>
+                </div>
+                {group && (
+                  <p>
+                    Tap ready in the 20-second lobby. Two or more ready players
+                    start together.
+                  </p>
+                )}
                 <label>
                   Public quiz
                   <select value={code} onChange={(e) => choose(e.target.value)}>
@@ -271,7 +296,7 @@ export default function Match() {
                   </div>
                 </div>
                 <button className="primary" onClick={find}>
-                  Find opponent
+                  {group ? "Find group" : "Find opponent"}
                 </button>
               </fieldset>
               <a href={solo}>Play solo instead →</a>
@@ -279,7 +304,7 @@ export default function Match() {
           ))}
         {game && (
           <>
-            {players.length > 0 && (
+            {!group && phase !== "finished" && players.length > 0 && (
               <div className="duel-pair">
                 {players.map((p, i) => (
                   <div key={i} className="duel-seat">
@@ -316,7 +341,16 @@ export default function Match() {
                 <p>Searching · {seconds}s left. Keep this tab open.</p>
               )}
               {phase === "ready" && (
-                <p>Opponent found · {seconds}s to confirm.</p>
+                <p>
+                  {group
+                    ? players.length +
+                      " / 50 joined · " +
+                      players.filter((p) => p.ready).length +
+                      " ready · " +
+                      seconds +
+                      "s left"
+                    : "Opponent found · " + seconds + "s to confirm."}
+                </p>
               )}
               {phase === "countdown" && <h2>Starting in {seconds}</h2>}
               {phase === "open" && (
@@ -334,17 +368,12 @@ export default function Match() {
                   {seconds}s
                 </h2>
               )}
-              {phase === "finished" && mine && other && (
-                <h2>
-                  {mine.score === other.score
-                    ? "It’s a tie!"
-                    : mine.score > other.score
-                      ? "You won!"
-                      : other.name + " wins!"}
-                </h2>
-              )}
               {phase === "cancelled" && (
-                <p>The search ended or a player left.</p>
+                <p>
+                  {group
+                    ? "You left or the lobby closed without enough ready players."
+                    : "The search ended or a player left."}
+                </p>
               )}
               {phase === "expired" && (
                 <p>This session expired. Start a new search.</p>
@@ -359,13 +388,17 @@ export default function Match() {
                 disabled={busy || mine?.ready}
                 onClick={() => sync("ready")}
               >
-                {mine?.ready ? "Waiting for opponent" : "I’m ready"}
+                {mine?.ready
+                  ? group
+                    ? "Ready · Waiting for start"
+                    : "Waiting for opponent"
+                  : "I’m ready"}
               </button>
             )}
             {phase === "open" &&
               game.question &&
               (game.submitted ? (
-                <p>Answer locked · Waiting for the other player</p>
+                <p>Answer locked · Waiting for results</p>
               ) : (
                 <Response
                   key={game.round}
@@ -387,7 +420,7 @@ export default function Match() {
                     ? "Cancel"
                     : "Leave match"}
                 </button>
-                {phase === "waiting" && (
+                {(phase === "waiting" || (group && phase === "ready")) && (
                   <button
                     disabled={busy}
                     onClick={() => sync("leave", {}, true)}
@@ -397,7 +430,17 @@ export default function Match() {
                 )}
               </div>
             )}
-            {!done(game.phase) && <TVLink token={token.current} />}
+            {!done(game.phase) && (
+              <TVLink token={token.current} group={group} />
+            )}
+            {players.length > 0 && (group || phase === "finished") && (
+              <Standings
+                players={players}
+                me={mine?.name}
+                phase={game.phase}
+                last={game.round + 1 === game.total}
+              />
+            )}
             {done(game.phase) && game.code && phase !== "unavailable" && (
               <a href={solo}>Practice this quiz →</a>
             )}

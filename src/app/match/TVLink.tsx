@@ -3,7 +3,13 @@ import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import { db } from "@/classroom/model";
 
-export default function TVLink({ token }: { token: string }) {
+export default function TVLink({
+  token,
+  group,
+}: {
+  token: string;
+  group: boolean;
+}) {
   const [link, setLink] = useState(""),
     [busy, setBusy] = useState(false),
     [message, say] = useState("");
@@ -12,10 +18,17 @@ export default function TVLink({ token }: { token: string }) {
     say("");
     try {
       const { data, error } = await db()
-        .rpc("quest_tv_link", { player_token: token, enabled })
+        .rpc(group ? "quest_group_link" : "quest_tv_link", {
+          player_token: token,
+          enabled,
+        })
         .abortSignal(AbortSignal.timeout(8000));
       if (error || (enabled && !data)) throw Error();
-      setLink(enabled ? location.origin + "/watch#" + data : "");
+      setLink(
+        enabled
+          ? location.origin + "/watch#" + (group ? "group:" : "") + data
+          : "",
+      );
       say(enabled ? "" : "Link disabled.");
     } catch {
       say("Could not confirm the change. Try again.");

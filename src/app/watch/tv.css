@@ -3,13 +3,13 @@
   color: white;
   background:
     radial-gradient(ellipse at top, #432973, transparent 70%), #100e27;
-  padding: clamp(14px, 3vw, 48px);
+  padding: clamp(12px, 2vw, 26px);
   text-align: center;
   display: grid;
   grid-template-rows: auto 1fr;
-  align-items: center;
+  align-items: start;
 }
-.quest-tv header {
+.quest-tv > header {
   display: flex;
   gap: 14px;
   flex-wrap: wrap;
@@ -18,20 +18,20 @@
   font-size: clamp(0.75rem, 1.4vw, 1.35rem);
   letter-spacing: 0.075em;
 }
-.quest-tv header span,
+.quest-tv > header span,
 .tv-kicker,
 .quest-tv a {
   color: #69ffdb;
   font-weight: 900;
 }
-.quest-tv button:not(.hero-model) {
+.quest-tv > header button {
   background: #ffffff12;
   border: 1px solid #ffffff60;
   padding: 10px 18px;
   border-radius: 30px;
   cursor: pointer;
 }
-.quest-tv section {
+.quest-tv .tv-panel {
   margin: 2vh auto;
   width: min(100%, 1100px);
   min-width: 0;
@@ -41,136 +41,72 @@
   letter-spacing: 0.15em;
   font-size: clamp(0.85rem, 1.5vw, 1.6rem);
 }
-.quest-tv h1,
-.quest-tv h2,
-.quest-tv h3,
-.tv-points {
+
+.tv-panel > h1 {
   font-weight: 950;
-  line-height: 1.12;
+  font-size: clamp(1.4rem, 4vmin, 3rem);
   overflow-wrap: anywhere;
-}
-.quest-tv h1 {
-  font-size: clamp(1.6rem, 5vmin, 5rem);
-  margin: 1vh 0;
+  line-height: 1.2;
 }
 .tv-meter {
-  max-width: 580px;
-  margin: 2vh auto;
-  background: #ffffff20;
-  border-radius: 1rem;
+  background: #ffffff24;
+  border-radius: 10px;
+  margin: 1vh auto;
+  max-width: 560px;
 }
 .tv-meter i {
   display: block;
-  background: #66ebd4;
-  border-radius: 1rem;
-  height: 7px;
-}
-.quest-tv h2 {
-  font-size: clamp(1.3rem, 4vmin, 4rem);
-  color: #ffda64;
+  height: 6px;
+  background: #6cffe0;
+  border-radius: 10px;
 }
 .tv-clock {
-  font-weight: 800;
-  font-size: clamp(1.2rem, 3.4vmin, 3rem);
-  font-variant-numeric: tabular-nums;
-}
-.tv-board {
-  display: flex;
-  justify-content: center;
-  gap: clamp(10px, 2vw, 36px);
-  align-items: end;
-  margin-top: 3vh;
-}
-.tv-board article {
-  width: 48%;
-  padding: 2vh 6px;
-  border: 2px solid #9395ff77;
-  border-radius: 26px;
-  background: linear-gradient(#51419c88, #24204e);
-  box-shadow: 0 10px 0 #09081f66;
-}
-.tv-board .tv-top {
-  background: linear-gradient(#0b646e99, #142950);
-  border-color: #69ffdb88;
-}
-.tv-board strong {
-  letter-spacing: 0.1em;
-  font-size: clamp(0.8rem, 2vmin, 2rem);
-}
-.tv-avatar {
-  width: min(100%, 27vmin);
-  aspect-ratio: 1;
-  margin: auto;
-}
-.tv-avatar button.hero-model {
-  display: block;
-  position: relative;
-  width: 100%;
-  height: 100%;
-  background: none;
-  border: none;
-  padding: 0;
-}
-.tv-board h3 {
-  font-size: clamp(1rem, 3.6vmin, 3rem);
-}
-.tv-points {
   color: #ffda64;
-  font-size: clamp(1.6rem, 6vmin, 6rem);
-  margin-top: 1vh;
-}
-.tv-points small {
-  font-size: 0.5em;
-}
-.tv-final .tv-top {
-  border-color: #ffda64;
-  padding-bottom: 6vh;
-  box-shadow: 0 0 45px #ffd96733;
-  background: linear-gradient(#91602488, #36264c);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .tv-final article {
-    animation: tv-rise 0.65s ease-out both;
-  }
-  .tv-final .tv-top {
-    animation-delay: 0.22s;
-  }
-  .tv-meter i {
-    transition: width 0.5s;
-  }
-}
-@keyframes tv-rise {
-  from {
-    transform: translateY(30px);
-    opacity: 0;
-  }
+  font-weight: 900;
+  font-size: clamp(1rem, 2.8vmin, 2rem);
+  font-variant-numeric: tabular-nums;
 }
 body:has(.quest-tv) > footer.quest-credits {
   display: none;
 }
-@media (max-height: 540px) and (orientation: landscape) {
-  .quest-tv {
-    padding: 8px 3vw;
+@media (max-height: 800px) and (min-width: 800px) {
+  .quest-tv .match-board li {
+    font-size: clamp(1rem, 3.55vh, 1.8rem);
   }
-  .quest-tv section {
+  .quest-tv .tv-panel {
+    margin: 6px auto;
+  }
+}
+@media (max-height: 500px) {
+  .quest-tv .tv-panel {
     margin: 0 auto;
   }
-  .quest-tv h1 {
-    font-size: 1.25rem;
+  .quest-tv .match-board li {
+    font-size: 0.92rem;
   }
-  .tv-avatar {
-    width: 19vmin;
+  .tv-panel > h1,
+  .tv-kicker,
+  .tv-clock {
+    display: inline-block;
+    margin: 0 6px;
+    font-size: 1rem;
   }
-  .tv-board {
-    margin-top: 1vh;
+  .quest-tv > header {
+    font-size: 0.74rem;
+    align-items: center;
   }
-  .tv-kicker {
-    font-size: 0.75rem;
+  .quest-tv > header button {
+    padding: 6px 10px;
   }
-  .tv-board article {
-    padding: 1vh 5px;
+}
+@media (max-height: 500px) {
+  .quest-tv {
+    padding-block: 5px;
   }
-  .tv-final .tv-top {
-    padding-bottom: 3vh;
+  .quest-tv .match-board {
+    margin-block: 4px;
+  }
+  .quest-tv .board-tools {
+    margin-bottom: 4px;
   }
 }

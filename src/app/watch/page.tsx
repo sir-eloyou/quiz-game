@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { db } from "@/classroom/model";
-import { HeroModel } from "@/components/CharacterPicker";
-import { CHARACTERS } from "@/lib/characters";
+import { Standings } from "../match/Standings";
+import "@/classroom/style.css";
 import "./tv.css";
 type Feed = {
   title: string;
@@ -29,7 +29,8 @@ export default function Watch() {
       clearTimeout(timer);
       request?.abort();
       if (document.hidden) return;
-      const ticket = location.hash.slice(1);
+      const group = location.hash.startsWith("#group:");
+      const ticket = location.hash.slice(1).replace(/^group:/, "");
       if (!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(ticket)) {
         set(undefined);
         say(closed);
@@ -39,7 +40,9 @@ export default function Watch() {
       let delay = 3000;
       try {
         const { data, error } = await db()
-          .rpc("quest_watch", { ticket_id: ticket })
+          .rpc(group ? "quest_group_watch" : "quest_watch", {
+            ticket_id: ticket,
+          })
           .abortSignal(
             AbortSignal.any([current.signal, AbortSignal.timeout(8000)]),
           );
@@ -79,9 +82,7 @@ export default function Watch() {
       document.removeEventListener("fullscreenchange", screen);
     };
   }, []);
-  const final = feed?.phase === "finished",
-    players = [...(feed?.players || [])].sort((a, b) => b.score - a.score);
-  const tied = players.length === 2 && players[0].score === players[1].score;
+  const final = feed?.phase === "finished";
   const label =
     feed &&
     (
@@ -117,7 +118,7 @@ export default function Watch() {
       {notice && <p role="status">{notice}</p>}
       {!feed && notice === closed && <a href="/">Back home</a>}
       {feed && (
-        <section>
+        <section className="tv-panel">
           <div className="tv-kicker">
             {feed.mode} · Round {feed.round} / {feed.total}
           </div>
@@ -125,59 +126,19 @@ export default function Watch() {
           <div className="tv-meter">
             <i style={{ width: (100 * feed.round) / feed.total + "%" }} />
           </div>
-          <h2 aria-live="polite">
-            {final
-              ? tied
-                ? "It’s a tie!"
-                : players[0].name + " wins!"
-              : label}
-          </h2>
-          <div className="tv-clock">
-            {final
-              ? label
-              : notice
-                ? "—"
-                : feed.left
-                  ? Math.ceil(feed.left / 1000) + "s"
-                  : "Waiting for player update…"}
+          <div className="tv-clock" role="status">
+            {label}{" "}
+            {!final &&
+              !notice &&
+              (feed.left
+                ? "· " + Math.ceil(feed.left / 1000) + "s"
+                : "· Syncing…")}
           </div>
-          <div className={"tv-board" + (final ? " tv-final" : "")}>
-            {players.map((p, i) => {
-              const hero =
-                CHARACTERS.find((c) => c.id === p.hero) ?? CHARACTERS[0];
-              return (
-                <article
-                  key={p.name}
-                  className={i === 0 || tied ? "tv-top" : ""}
-                >
-                  <strong>
-                    {players.length === 1
-                      ? "PLAYER"
-                      : tied
-                        ? "TIED"
-                        : i === 0
-                          ? final
-                            ? "★ FIRST"
-                            : "#1"
-                          : "#2"}
-                  </strong>
-                  <div className="tv-avatar">
-                    <HeroModel
-                      value={{
-                        characterId: hero.id,
-                        color: hero.defaultColor,
-                        item: "none",
-                      }}
-                    />
-                  </div>
-                  <h3>{p.name}</h3>
-                  <div className="tv-points">
-                    {p.score.toLocaleString()} <small>pts</small>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <Standings
+            players={feed.players}
+            phase={feed.phase}
+            last={feed.round === feed.total}
+          />
         </section>
       )}
     </main>
