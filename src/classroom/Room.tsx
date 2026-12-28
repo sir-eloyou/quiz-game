@@ -27,6 +27,7 @@ import {
   type Row,
 } from "./model";
 import { Response, Picture } from "./Question";
+import QuestionGuide from "./QuestionGuide";
 import { rankGains } from "@/lib/rankMovement";
 import "./rank-movement.css";
 import {PodiumReveal,prewarmPodium} from "./PodiumReveal";
@@ -888,10 +889,10 @@ export default function Room({
         </section>
       ) : (
         <section className={"sheet stack"+(reviewRound?" round-question":"")} aria-label={reviewRound?"Question results":undefined}>
-          <div className="line">
-            <b>
-              {s.idx + 1} / {s.total} · {q.kind}
-            </b>
+          <div className="line qguide-anchor-row">
+            <span className="qguide-label"><b>{s.idx + 1} / {s.total} · {q.kind}</b>
+              {open&&<QuestionGuide key={s.idx+":"+q.kind} kind={q.kind} host={!student} timed/>}
+            </span>
             <span>
               {voted} / {list.length} answered
             </span>
@@ -932,7 +933,7 @@ export default function Room({
           ) : open && mine && !mine.answered && left > 0 ? (
             <Response
               key={[code, s.mine, s.idx, !!s.eliminated].join(":")}
-              compactGuide={studentDemo}
+              headerGuide
               draft={studentDemo?undefined:{ code, seat: s.mine, idx: s.idx }}
               q={
                 s.eliminated
