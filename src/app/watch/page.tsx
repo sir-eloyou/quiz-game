@@ -13,7 +13,7 @@ type Feed = {
   left: number;
   players: { name: string; hero: string; score: number }[];
 };
-const closed = "This TV link is unavailable. Ask a player for a new link.";
+const closed = "This TV link is unavailable. Ask the person sharing for a new link.";
 export default function Watch() {
   const [feed, set] = useState<Feed>(),
     [notice, say] = useState("Connecting to the match…"),
@@ -25,24 +25,57 @@ export default function Watch() {
       active = true;
     const screen = () => toggle(!!document.fullscreenElement);
     allow(!!document.fullscreenEnabled);
+    let demo: BroadcastChannel | undefined;
+    function stopDemo() {
+      demo?.close();
+      demo = undefined;
+    }
     async function poll() {
       clearTimeout(timer);
       request?.abort();
       if (document.hidden) return;
       const group = location.hash.startsWith("#group:");
-      const ticket = location.hash.slice(1).replace(/^group:/, "");
+      const room = location.hash.startsWith("#room:");
+      const local = location.hash.startsWith("#demo:");
+      const ticket = location.hash.slice(1).replace(/^(group|room|demo):/, "");
       if (!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(ticket)) {
         set(undefined);
         say(closed);
+        return;
+      }
+      if (local) {
+        stopDemo();
+        const channel = (demo = new BroadcastChannel("cq.demo." + ticket));
+        function stale() {
+          set(undefined);
+          say("Waiting for the demo tab…");
+        }
+        timer = window.setTimeout(stale, 5000);
+        channel.onmessage = ({ data }) => {
+          if (!active || demo !== channel) return;
+          if (data === "sync") return;
+          clearTimeout(timer);
+          set(data || undefined);
+          say(data ? "" : closed);
+          if (!data) {
+            stopDemo();
+            return;
+          }
+          timer = window.setTimeout(stale, 5000);
+        };
+        channel.postMessage("sync");
         return;
       }
       const current = (request = new AbortController());
       let delay = 3000;
       try {
         const { data, error } = await db()
-          .rpc(group ? "quest_group_watch" : "quest_watch", {
-            ticket_id: ticket,
-          })
+          .rpc(
+            room ? "room_watch" : group ? "quest_group_watch" : "quest_watch",
+            {
+              ticket_id: ticket,
+            },
+          )
           .abortSignal(
             AbortSignal.any([current.signal, AbortSignal.timeout(8000)]),
           );
@@ -58,11 +91,13 @@ export default function Watch() {
         if (!data.left && data.phase !== "finished") delay = 1800;
       } catch {
         if (!active || current.signal.aborted) return;
+        if (room) set(undefined);
         say("Connection interrupted · Reconnecting…");
       }
       timer = window.setTimeout(poll, delay);
     }
     function change() {
+      stopDemo();
       set(undefined);
       say("Connecting to the match…");
       void poll();
@@ -74,6 +109,7 @@ export default function Watch() {
     void poll();
     return () => {
       active = false;
+      stopDemo();
       request?.abort();
       clearTimeout(timer);
       window.removeEventListener("hashchange", change);
@@ -87,6 +123,8 @@ export default function Watch() {
     feed &&
     (
       {
+        lobby: "Waiting for players",
+        paused: "Paused",
         waiting: "Finding an opponent",
         ready: "Players getting ready",
         countdown: "Starting in",
@@ -120,19 +158,30 @@ export default function Watch() {
       {feed && (
         <section className="tv-panel">
           <div className="tv-kicker">
-            {feed.mode} · Round {feed.round} / {feed.total}
+            {feed.mode} ·{" "}
+            {feed.phase === "lobby"
+              ? "Lobby"
+              : "Round " + feed.round + " / " + feed.total}
           </div>
           <h1>{feed.title}</h1>
           <div className="tv-meter">
-            <i style={{ width: (100 * feed.round) / feed.total + "%" }} />
+            <i
+              style={{
+                width: (100 * feed.round) / Math.max(1, feed.total) + "%",
+              }}
+            />
           </div>
           <div className="tv-clock" role="status">
             {label}{" "}
             {!final &&
+              feed.phase !== "lobby" &&
+              feed.phase !== "reveal" &&
               !notice &&
               (feed.left
                 ? "· " + Math.ceil(feed.left / 1000) + "s"
-                : "· Syncing…")}
+                : feed.phase === "open"
+                  ? "· Time up"
+                  : "· Syncing…")}
           </div>
           <Standings
             players={feed.players}

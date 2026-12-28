@@ -1,11 +1,11 @@
 "use client";
+import {DemoTV,RoomShare} from "@/components/tv/Share";
 import {ClassReview} from "./ClassReview";
 import { useEffect, useRef, useState } from "react";
 import {WordGrid} from "./WordSearch";
 import {ChallengePanel} from "./ChallengePanel";
 import {active,challenges} from "@/lib/challenges";
 import {LobbyShow,Signal,Intro,RoundShow,Awards,modes} from "./Show";
-import { QRCodeSVG } from "qrcode.react";
 import { ArenaStage } from "./ArenaStage";
 import { Battle, TeamLabel } from "./Battle";
 import { Circuit, PowerBar } from "./Circuit";
@@ -672,6 +672,7 @@ export default function Room({
         )}
         {s.host&&!student&&fullscreenNote&&<span role="status" className="fullscreen-note">{fullscreenNote}</span>}
       </div>}
+      {s.host&&!student&&(demo?<DemoTV state={s}/>:<RoomShare key={code} pin={code} lobby={lobby}/>)}
       {!online && <p>Reconnecting…</p>}
       {error && <p role="alert">{error}</p>}
       {reviewRound&&<div className="round-review-banner"><div><small>ROUND {s.idx+1} · REVIEW RESULTS</small><h2>Review before continuing</h2><p>See the question, answer breakdown and updated leaderboard below.</p></div><strong>{s.autoNext?(Number.isFinite(waitForReview)?"Auto Next in "+Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"Auto Next waits for the review"):"Manual · Next when ready"}</strong>{racePlayback?.complete&&racePresentationKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayRace}>Replay race</button>}{!ceremony&&stateCeremonyKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayCeremony}>{s.arena==="tug"?"Show Tug of War":s.arena==="boss"?"Show Boss Battle standings":"Show leaderboard focus"}</button>}</div>}
@@ -717,20 +718,12 @@ export default function Room({
                 ))}
               </div>
             </>
-          ) : (
+          ) : s.host ? null : (
             <div className="join-sign">
               <div>
                 <h2>Join at {location.host}/join</h2>
                 <h1>{code}</h1>
               </div>
-              {s.host && (
-                <QRCodeSVG
-                  value={location.origin + "/join?code=" + code}
-                  size={168}
-                  marginSize={4}
-                  title="Scan to join this room"
-                />
-              )}
             </div>
           )}
           <p>

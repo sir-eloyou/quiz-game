@@ -1,4 +1,5 @@
 "use client";
+import {CopyButton,PracticeDisplay} from "@/components/tv/Share";
 import { useEffect, useRef, useState } from "react";
 import {
   db,
@@ -66,7 +67,6 @@ function CopyCode({
   code: string;
   invite?: boolean;
 }) {
-  const [msg, set] = useState("");
   const link =
     location.origin + "/library#" + (invite ? "invite" : "quiz") + "=" + code;
   return (
@@ -78,22 +78,8 @@ function CopyCode({
         value={code}
         onFocus={(e) => e.target.select()}
       />
-      {["Copy link", "Copy code"].map((label, i) => (
-        <button
-          key={label}
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(i ? code : link);
-              set(label + " ✓");
-            } catch {
-              set("Select and copy the code above.");
-            }
-          }}
-        >
-          {label}
-        </button>
-      ))}
-      <small role="status">{msg}</small>
+      <CopyButton value={link} label={invite?"Copy class invite":"Copy quiz link"} primary/>
+      <CopyButton value={code} label={invite?"Copy class code":"Copy quiz code"}/>
     </div>
   );
 }
@@ -477,6 +463,7 @@ export function Library({
                     {result.points.toLocaleString()} /{" "}
                     {result.total.toLocaleString()} points
                   </h2>
+                  <PracticeDisplay score={result.points.toLocaleString()+" / "+result.total.toLocaleString()+" points"}/>
                   <p>
                     {result.guest
                       ? "Guest attempt · " + name

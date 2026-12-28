@@ -96,25 +96,3 @@ main.desk.duel {
     max-width: 95px;
   }
 }
-.tv-share {
-  border-top: 1px solid #ffffff30;
-  padding-top: 12px;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-.tv-share summary {
-  cursor: pointer;
-  color: #81eed6;
-  font-weight: 800;
-  padding: 10px 0;
-}
-.tv-share > * {
-  margin: 8px auto;
-}
-.tv-share input {
-  width: 100%;
-  min-width: 0;
-}
-.tv-share svg {
-  display: block;
-}

@@ -1,4 +1,5 @@
 "use client";
+import {PracticeDisplay} from "@/components/tv/Share";
 import { useState } from "react";
 import { prepare, question, type Question } from "@/classroom/model";
 import { Response } from "@/classroom/Question";
@@ -62,6 +63,7 @@ export default function WordDemo() {
               <h2 role="status">
                 {result ? "Correct!" : "Let’s review"} · {q.key.join(" · ")}
               </h2>
+              <PracticeDisplay score={result?"Correct!":"Try again"}/>
               <WordGrid board={q.grid} selected={q.key} />
               <p>{q.note}</p>
               <button

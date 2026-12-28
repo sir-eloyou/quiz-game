@@ -1,4 +1,5 @@
 "use client";
+import {PracticeDisplay} from "@/components/tv/Share";
 import { useState, useEffect, useRef } from "react";
 import { games, huntScore } from "@/lib/learningGames";
 import { checkPractice } from "@/lib/classReview";
@@ -129,6 +130,7 @@ export default function Practice() {
                       : "Try again"}{" "}
                 · {score} points
               </h2>
+              <PracticeDisplay score={score+" points"}/>
               <p>{q.text}</p>
               <strong>{q.key.join(" · ")}</strong>
               {q.grid && <WordGrid speed board={q.grid} selected={q.key} />}

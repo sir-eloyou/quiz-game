@@ -1,4 +1,5 @@
 "use client";
+import {RoomShare} from "@/components/tv/Share";
 
 import { useEffect, useState, useRef, useCallback, useLayoutEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -442,11 +443,7 @@ export function HostLobby({
       ) : null}
 
       <div className="mt-3 rounded-[2rem] border border-white/10 bg-stage-800/70 p-5 text-center shadow-2xl shadow-black/40 sm:p-10">
-        <p className="font-display text-sm font-semibold tracking-[0.2em] text-sun-400 uppercase">Join code</p>
-        <p className="mt-2 font-display text-5xl font-bold tracking-[0.12em] text-white sm:text-7xl sm:tracking-[0.25em]">
-          {joinCode}
-        </p>
-        <p className="mt-3 text-white/65">Players enter this code on their phone to join.</p>
+        <RoomShare pin={joinCode} lobby={status==="lobby"}/>
         <p className="mt-1 text-sm text-white/50">{quizTitle}</p>
       </div>
 

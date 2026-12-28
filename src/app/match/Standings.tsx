@@ -25,7 +25,7 @@ export function Standings({
   const audio = useQuizSounds();
   const prev = useRef(new Map<string, number>());
   const [gains, update] = useState(new Map<string, number>());
-  const lobby = phase === "ready";
+  const lobby = phase === "ready" || phase === "lobby";
   const sorted = [...players].sort((a, b) => b.score - a.score);
   const rows: Row[] = sorted.map((p) => {
     const c = character(p.hero);
@@ -78,13 +78,13 @@ export function Standings({
           </b>
           {players.length > 5 && (
             <div role="group" aria-label="Leaderboard size">
-              {[5, 10, 50].map((n) => (
+              {[5, 10, Math.max(50, players.length)].map((n) => (
                 <button
                   key={n}
                   aria-pressed={limit === n}
                   onClick={() => select(n)}
                 >
-                  {n === 50 ? "Everyone" : "Top " + n}
+                  {n >= 50 ? "Everyone" : "Top " + n}
                 </button>
               ))}
             </div>
