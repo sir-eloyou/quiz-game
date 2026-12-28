@@ -39,6 +39,20 @@ try{
    await p.getByRole("button",{name:i===4?/Show podium/:/Next question/}).click();
    if(i===4)await podium(p,rows,"combined-manual");
  }
+ // Phase 4 Class Review remains available after closing the podium. A review
+ // reveal is local practice, never an update to the authoritative scores.
+ const originalScores=await p.locator(".reveal-podium:not(.modal-podium) .reveal-podium-seat[data-visible=true]").allTextContents();
+ assert.equal(originalScores.length,3,"three authoritative podium scores before review");
+ const review=p.getByRole("button",{name:"Review with class",exact:true});await review.click();
+ const practice=p.getByRole("dialog",{name:"Class review"});await practice.waitFor();
+ await practice.getByText(/Practice together without changing grades or rankings/).waitFor();
+ const missed=practice.getByRole("button",{name:/Practice missed questions/});
+ if(await missed.count())await missed.click();else await practice.getByRole("button",{name:/Practice all/}).click();
+ await practice.getByRole("button",{name:"Reveal answer",exact:true}).click();
+ await practice.getByText("Answer revealed",{exact:true}).waitFor();
+ await p.screenshot({path:"ceremony-audit/phase4-class-review.png"});
+ await practice.getByRole("button",{name:"Close",exact:true}).click();await practice.waitFor({state:"hidden"});
+ assert.deepEqual(await p.locator(".reveal-podium:not(.modal-podium) .reveal-podium-seat[data-visible=true]").allTextContents(),originalScores,"Phase 4 practice cannot modify original rankings");
  await ctx.close();
  // Authoritative RPC-style synthetic fixture: 30 fake players, two questions,
  // ready immediately after answer reveal to stress the minimum Auto Next delay.
