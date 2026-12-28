@@ -77,7 +77,9 @@ try{
    if(!correct)wrongDone=true;
    const submit=page.getByRole("button",{name:"Submit answer",exact:true});assert.equal(await submit.isEnabled(),true);
    await page.screenshot({path:"student-demo-evidence/"+(i+1)+"-"+card.kind.replaceAll(/[^a-zA-Z]/g,"-")+"-answer.png"});
-   await submit.click();await page.getByText(/Answer saved · Locked in/).waitFor({timeout:20000});
+   await submit.click();
+   // A user who submits after the last bot can see the actual result immediately.
+   await page.getByText(/Answer saved · Locked in/).or(page.getByRole("heading",{name:correct?/^Correct! \+/: "Try again next round",exact:!correct})).first().waitFor({timeout:60000});
    assert.equal(await page.getByRole("button",{name:"Submit answer",exact:true}).count(),0,"only one submission is possible");
    if(correct){const h=page.getByRole("heading",{name:/^Correct! \+/});await h.waitFor({timeout:60000});score+=Number((await h.innerText()).replace(/[^0-9]/g,""));}
    else await page.getByRole("heading",{name:"Try again next round",exact:true}).waitFor({timeout:60000});
@@ -106,6 +108,8 @@ try{
   await page.screenshot({path:"student-demo-evidence/podium.png"});await podium.getByRole("button",{name:"Return to results",exact:true}).click();
  }
  await page.getByRole("heading",{name:new RegExp("You finished #\\d+ · "+score+" points")}).waitFor();
+ assert.equal(await page.getByText("You wins!",{exact:true}).count(),0);
+ if(await page.getByRole("heading",{name:/You finished #1 ·/}).count() && !(await page.getByText("Joint highest score",{exact:true}).count()))await page.getByText("You win!",{exact:true}).waitFor();
  await page.screenshot({path:"student-demo-evidence/final.png"});
  assert.equal(await page.getByText("View my quiz history →",{exact:true}).count(),0);
  await page.getByRole("button",{name:"Play demo again",exact:true}).click();

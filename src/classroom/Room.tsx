@@ -862,7 +862,7 @@ export default function Room({
           </h1>
           {mine && !demo && <a href={"/student?code=" + code}>View my quiz history →</a>}
           {s.profile && <Progress profile={s.profile} />}
-          <PodiumReveal players={list} animate={(studentDemo||s.host&&!student)&&s.presentation!=="quick"} audio={audio}
+          <PodiumReveal players={list} personalWinnerId={studentDemo?s.mine:undefined} animate={(studentDemo||s.host&&!student)&&s.presentation!=="quick"} audio={audio}
             onStart={()=>setPodiumDone(false)} onComplete={()=>{stopEffects();setPodiumDone(true);}}/>
           {s.host&&podiumDone&&(!demo||s.presentation)&&<Awards s={s} play={play}/>}
           {s.host&&!student&&podiumDone&&!!s.gradedRounds?.length&&<ClassReview room={s} code={code} demo={demo} demoQuestions={demo?simulation.current?.questionsForReview():undefined}/>}
