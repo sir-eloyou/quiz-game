@@ -590,6 +590,7 @@ export function Library({
                   {v.count} {v.count === 1 ? "question" : "questions"}
                 </small>
                 <h2>{v.title}</h2>
+                {v.access==="public" && <a href={"/match?quiz="+v.code}>Find Match →</a>}
               </div>
               <button
                 className="primary"

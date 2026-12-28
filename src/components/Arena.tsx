@@ -84,6 +84,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
           Choose a hero, explore new ideas, and turn every question into an adventure. Practice alone or play together on the big screen.
         </p>
         <div className="actions">
+          <Link href="/match">Find Match</Link>
           <Link
             href={
               chosen && freeHeroes.some(c=>c.id===hero.id) ? `/join?hero=${hero.id}` : "/join"

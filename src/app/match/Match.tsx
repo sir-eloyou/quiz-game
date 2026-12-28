@@ -1,0 +1,407 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { db, type Question } from "@/classroom/model";
+import { Response } from "@/classroom/Question";
+import { HeroModel } from "@/components/CharacterPicker";
+import { CHARACTERS, type CharacterId } from "@/lib/characters";
+import "./match.css";
+
+type Quiz = { code: string; title: string; access: string; count: number };
+type Player = {
+  name: string;
+  hero: CharacterId;
+  score: number;
+  ready: boolean;
+};
+type State = {
+  phase:
+    | "waiting"
+    | "ready"
+    | "countdown"
+    | "open"
+    | "reveal"
+    | "finished"
+    | "cancelled"
+    | "expired"
+    | "unavailable";
+  players: Player[];
+  seat: number;
+  title: string;
+  mode: string;
+  code: string;
+  round: number;
+  total: number;
+  left: number;
+  question?: Question;
+  submitted: boolean;
+  points?: number;
+  error?: string;
+};
+const sessionKey = "quest.duel.v1";
+const done = (phase: string) =>
+  ["finished", "cancelled", "expired", "unavailable"].includes(phase);
+const heroes = CHARACTERS.filter((c) =>
+  ["fox", "panda", "robot", "ot-deborah"].includes(c.id),
+);
+function Avatar({ id }: { id: CharacterId }) {
+  const hero = heroes.find((c) => c.id === id) ?? heroes[0];
+  return (
+    <div className="duel-hero">
+      <HeroModel
+        value={{ characterId: hero.id, color: hero.defaultColor, item: "none" }}
+      />
+    </div>
+  );
+}
+export default function Match() {
+  const [quizzes, list] = useState<Quiz[]>([]),
+    [code, choose] = useState(""),
+    [mode, setMode] = useState("classic"),
+    [nickname, setName] = useState("Blue Comet"),
+    [hero, pick] = useState<CharacterId>("fox");
+  const [game, show] = useState<State>(),
+    [error, warn] = useState(""),
+    [busy, lock] = useState(false),
+    [loaded, load] = useState(false);
+  const token = useRef(""),
+    timer = useRef<number>(0),
+    seq = useRef(0),
+    pending = useRef(false);
+  async function sync(op: string, params: object = {}, solo = false) {
+    if (pending.current || !token.current) return;
+    const serial = ++seq.current;
+    window.clearTimeout(timer.current);
+    if (op !== "state") {
+      pending.current = true;
+      lock(true);
+    }
+    let delay = 1050;
+    try {
+      const { data, error } = await db()
+        .rpc("quest_match", { op, args: { token: token.current, ...params } })
+        .abortSignal(AbortSignal.timeout(8000));
+      if (serial !== seq.current) return;
+      const state = data as State;
+      if (error || !state || state.error)
+        throw Error(state?.error || error?.message || "Connection interrupted");
+      warn("");
+      show(state);
+      if (done(state.phase)) {
+        sessionStorage.removeItem(sessionKey);
+        token.current = "";
+        if (solo && code) location.assign("/library#quiz=" + code);
+      } else {
+        choose(state.code);
+        delay = Math.max(
+          180,
+          Math.min(state.left + 50, state.phase === "waiting" ? 1800 : 1050),
+        );
+      }
+    } catch (e) {
+      if (serial !== seq.current) return;
+      const message = e instanceof Error ? e.message : "Connection interrupted";
+      if (op === "find") {
+        sessionStorage.removeItem(sessionKey);
+        token.current = "";
+        warn(message + ". Try again.");
+      } else {
+        warn(message + ". Reconnecting…");
+        delay = 3000;
+      }
+    } finally {
+      if (serial === seq.current) {
+        pending.current = false;
+        lock(false);
+        load(true);
+        if (token.current)
+          timer.current = window.setTimeout(() => void sync("state"), delay);
+      }
+    }
+  }
+  useEffect(() => {
+    let live = true;
+    async function init() {
+      try {
+        const stored = sessionStorage.getItem(sessionKey);
+        if (stored) {
+          token.current = stored;
+          void sync("state");
+          return;
+        }
+        const { data, error } = await db().rpc("quest_access", {
+          op: "library",
+          args: {},
+        });
+        if (!live) return;
+        if (error) throw Error(error.message);
+        const allowed = (data as Quiz[]).filter((q) => q.access === "public");
+        list(allowed);
+        const selected = new URLSearchParams(location.search).get("quiz");
+        choose(
+          allowed.find((q) => q.code === selected)?.code ||
+            allowed[0]?.code ||
+            "",
+        );
+      } catch {
+        if (live)
+          warn(
+            "Could not load matches. Check your connection and enable tab storage.",
+          );
+      }
+      if (live) load(true);
+    }
+    void init();
+    const reconnect = () => {
+      if (token.current && !document.hidden) void sync("state");
+    };
+    window.addEventListener("online", reconnect);
+    document.addEventListener("visibilitychange", reconnect);
+    return () => {
+      live = false;
+      seq.current++;
+      window.clearTimeout(timer.current);
+      window.removeEventListener("online", reconnect);
+      document.removeEventListener("visibilitychange", reconnect);
+    };
+  }, []);
+  function find() {
+    if (!code || busy) return;
+    try {
+      token.current = crypto.randomUUID();
+      sessionStorage.setItem(sessionKey, token.current);
+    } catch {
+      token.current = "";
+      warn("Enable tab storage to play and reconnect.");
+      return;
+    }
+    void sync("find", { code, mode, nickname, hero });
+  }
+  const phase = game?.phase,
+    players = game?.players ?? [],
+    mine = game && players[game.seat],
+    other = game && players[1 - game.seat];
+  const seconds = Math.ceil((game?.left || 0) / 1000);
+  const solo = "/library#quiz=" + code;
+  return (
+    <main className="desk stack duel">
+      <section className="sheet stack">
+        <div className="duel-head">
+          <small>LIVE · 1 V 1</small>
+          <a href="/library">Quiz library →</a>
+        </div>
+        <h1>{game?.title || "Find Match"}</h1>
+        {error && (
+          <div role="alert">
+            {error} <button onClick={() => location.reload()}>Retry</button>
+          </div>
+        )}
+        {!loaded && <p role="status">Connecting…</p>}
+        {loaded &&
+          !game &&
+          !error &&
+          (!quizzes.length ? (
+            <>
+              <p>No approved public quizzes are available yet.</p>
+              <a href="/demo/learning-games">Practice solo →</a>
+            </>
+          ) : (
+            <>
+              <p>
+                Play against another person on the same quiz and mode. No
+                account or chat. Scores stay out of class grades.
+              </p>
+              <fieldset disabled={busy} className="stack">
+                <label>
+                  Public quiz
+                  <select value={code} onChange={(e) => choose(e.target.value)}>
+                    {quizzes.map((q) => (
+                      <option key={q.code} value={q.code}>
+                        {q.title} · {q.count}{" "}
+                        {q.count === 1 ? "round" : "rounds"}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="duel-pair">
+                  {["classic", "racing"].map((m) => (
+                    <button
+                      key={m}
+                      aria-pressed={mode === m}
+                      onClick={() => setMode(m)}
+                    >
+                      {m === "classic" ? "Classic · 30s" : "Racing · 20s"}
+                    </button>
+                  ))}
+                </div>
+                <div className="duel-profile">
+                  <Avatar id={hero} />
+                  <div className="stack">
+                    <label>
+                      Nickname
+                      <select
+                        value={nickname}
+                        onChange={(e) => setName(e.target.value)}
+                      >
+                        {[
+                          "Blue Comet",
+                          "Sunny Owl",
+                          "Mint Fox",
+                          "Gold Star",
+                          "Sky Panda",
+                          "Red Rocket",
+                        ].map((n) => (
+                          <option key={n}>{n}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Hero (optional)
+                      <select
+                        value={hero}
+                        onChange={(e) => pick(e.target.value as CharacterId)}
+                      >
+                        {heroes.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                </div>
+                <button className="primary" onClick={find}>
+                  Find opponent
+                </button>
+              </fieldset>
+              <a href={solo}>Play solo instead →</a>
+            </>
+          ))}
+        {game && (
+          <>
+            {players.length > 0 && (
+              <div className="duel-pair">
+                {players.map((p, i) => (
+                  <div key={i} className="duel-seat">
+                    <Avatar id={p.hero} />
+                    <b>
+                      {p.name}
+                      {i === game.seat ? " · You" : ""}
+                    </b>
+                    <strong>
+                      {phase === "ready"
+                        ? p.ready
+                          ? "Ready"
+                          : "Waiting"
+                        : p.score.toLocaleString() + " pts"}
+                    </strong>
+                    {game.mode === "racing" && (
+                      <progress
+                        aria-label={p.name + " race progress"}
+                        value={p.score}
+                        max={game.total * 1000}
+                      />
+                    )}
+                  </div>
+                ))}
+                {phase === "waiting" && (
+                  <div className="duel-seat">
+                    <h2>…</h2>Looking for a player
+                  </div>
+                )}
+              </div>
+            )}
+            <div role="status">
+              {phase === "waiting" && (
+                <p>Searching · {seconds}s left. Keep this tab open.</p>
+              )}
+              {phase === "ready" && (
+                <p>Opponent found · {seconds}s to confirm.</p>
+              )}
+              {phase === "countdown" && <h2>Starting in {seconds}</h2>}
+              {phase === "open" && (
+                <div className="duel-head">
+                  <b>
+                    Round {game.round + 1} / {game.total}
+                  </b>
+                  <strong>{seconds}s</strong>
+                </div>
+              )}
+              {phase === "reveal" && (
+                <h2>
+                  +{game.points} points ·{" "}
+                  {game.round + 1 === game.total ? "Results" : "Next round"} in{" "}
+                  {seconds}s
+                </h2>
+              )}
+              {phase === "finished" && mine && other && (
+                <h2>
+                  {mine.score === other.score
+                    ? "It’s a tie!"
+                    : mine.score > other.score
+                      ? "You won!"
+                      : other.name + " wins!"}
+                </h2>
+              )}
+              {phase === "cancelled" && (
+                <p>The search ended or a player left.</p>
+              )}
+              {phase === "expired" && (
+                <p>This session expired. Start a new search.</p>
+              )}
+              {phase === "unavailable" && (
+                <p>This quiz is no longer available.</p>
+              )}
+            </div>
+            {phase === "ready" && (
+              <button
+                className="primary"
+                disabled={busy || mine?.ready}
+                onClick={() => sync("ready")}
+              >
+                {mine?.ready ? "Waiting for opponent" : "I’m ready"}
+              </button>
+            )}
+            {phase === "open" &&
+              game.question &&
+              (game.submitted ? (
+                <p>Answer locked · Waiting for the other player</p>
+              ) : (
+                <Response
+                  key={game.round}
+                  q={game.question}
+                  compactGuide
+                  locked={busy || !!error}
+                  left={game.left}
+                  send={(answer) =>
+                    sync("answer", { round: game.round, answer })
+                  }
+                />
+              ))}
+            {done(game.phase) ? (
+              <a href="/match">Find another match →</a>
+            ) : (
+              <div className="line">
+                <button disabled={busy} onClick={() => sync("leave")}>
+                  {phase === "waiting" || phase === "ready"
+                    ? "Cancel"
+                    : "Leave match"}
+                </button>
+                {phase === "waiting" && (
+                  <button
+                    disabled={busy}
+                    onClick={() => sync("leave", {}, true)}
+                  >
+                    Play solo instead
+                  </button>
+                )}
+              </div>
+            )}
+            {done(game.phase) && game.code && phase !== "unavailable" && (
+              <a href={solo}>Practice this quiz →</a>
+            )}
+          </>
+        )}
+      </section>
+    </main>
+  );
+}
