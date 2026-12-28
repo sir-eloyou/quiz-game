@@ -4,28 +4,11 @@ import { games, huntScore } from "@/lib/learningGames";
 import { checkPractice } from "@/lib/classReview";
 import { useQuizSounds } from "@/lib/sounds";
 import { SoundToggle } from "@/components/SoundToggle";
-import { prepare, question, type Question } from "@/classroom/model";
+import { learningRound } from "@/classroom/learningDemo";
+import type { Question } from "@/classroom/model";
 import { Response } from "@/classroom/Question";
 import { WordGrid } from "@/classroom/WordSearch";
 import "@/classroom/style.css";
-
-const examples = [
-  {
-    text: "Find three states of matter.",
-    key: ["SOLID", "LIQUID", "GAS"],
-    wordHint: "Think of ice, water and steam.",
-  },
-  {
-    text: "I have rings and orbit the Sun. Which planet am I?",
-    key: ["SATURN"],
-    wordHint: "My name starts with S.",
-  },
-  { text: "Unscramble the name of our home planet.", key: ["EARTH"] },
-  {
-    text: "Find four matching planet pairs.",
-    key: ["Mars", "Venus", "Earth", "Jupiter"],
-  },
-];
 
 export default function Practice() {
   const [q, questionFor] = useState<Question>();
@@ -37,14 +20,7 @@ export default function Practice() {
   const audio = useQuizSounds();
   const { play } = audio;
   function start(i: number) {
-    questionFor(
-      prepare({
-        ...question(games[i]),
-        ...examples[i],
-        difficulty: "Easy",
-        seconds,
-      }),
-    );
+    questionFor(learningRound(i, seconds));
     end.current = Date.now() + seconds * 1000;
     tick(seconds * 1000);
     result(undefined);

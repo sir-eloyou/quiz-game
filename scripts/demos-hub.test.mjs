@@ -10,7 +10,8 @@ const routes=[
  ["/demo?mode=boss","Boss Battle","room"],
  ["/demo?mode=tug","Tug of War","room"],
  ["/demo/local-play","Solo practice","solo"],
- ["/demo/learning-games","Learning games","learning"],
+ ["/demo?set=learning","Learning games","learningHost"],
+ ["/demo/learning-games","Learning games practice","learning"],
  ["/demo/word-search","Word Search","grid"],
  ["/demo/creator","Smart quiz creator","creator"],
  ["/demo/classes","Student cards","roster"],
@@ -52,7 +53,7 @@ try{
   await demos.click();await page.waitForURL(base+"/demos");await page.getByRole("heading",{name:"Demo library",exact:true}).waitFor();
   await fits();assert(await page.getByText("Practice only",{exact:true}).isVisible());
   const list=await page.locator("main a").evaluateAll(links=>links.map(a=>a.getAttribute("href")).filter(h=>h!=="/"));
-  assert.deepEqual([...list].sort(),routes.map(r=>r[0]).sort(),"All actual demos exactly once");
+  assert.deepEqual([...list].sort(),[...routes.map(r=>r[0]),"/demo/student?set=learning"].sort(),"All actual demos exactly once");
   await page.locator("main").screenshot({path:"covenant-demo-hub-"+width+".png"});
   // Exercise every actual link at mobile and desktop. The mid-width is a
   // layout/interaction check matching the annotated viewport.
@@ -60,7 +61,13 @@ try{
    await page.goto(base+"/demos");
    await page.locator("main").locator('a[href="'+path+'"]').click();
    await page.waitForURL(base+path);
-   if(type==="presentation"){
+   if(type==="learningHost"){
+    await page.getByText(/Four learning games with simulated students/).waitFor();
+    await page.goto(base+"/demos");
+    await page.getByRole("link",{name:"Play as Student · Learning games"}).click();
+    await page.getByRole("heading",{name:"Play as Student"}).waitFor();
+    await page.getByText(/Play Speed Hunt, Mystery Word/).waitFor();
+   }else if(type==="presentation"){
     await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();
     assert.equal(await page.getByRole("region",{name:"Presentation"}).getByRole("button",{name:new RegExp("^"+title+"\\b")}).getAttribute("aria-pressed"),"true");
     await page.getByText("Demo · no grades saved",{exact:true}).waitFor();

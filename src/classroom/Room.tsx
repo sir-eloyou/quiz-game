@@ -686,7 +686,7 @@ export default function Room({
           {studentDemo ? (
             <>
               <h2>Play as Student</h2>
-              <p>Five scripture questions. You choose and submit your own answers, competing with simulated heroes. No account or real grades.</p>
+              <p>{s.title==="Learning games" ? "Play Speed Hunt, Mystery Word, Word Scramble and Memory Match." : "Five scripture questions."} You choose and submit your own answers, competing with simulated heroes. No account or real grades.</p>
               <div className="line seat-count" role="group" aria-label="Number of simulated opponents">
                 {[10,30].map(n=><button key={n} aria-pressed={list.length===n+1} onClick={()=>resetDemo(n+1,teamCount,!!s.racing)}>{n} opponents</button>)}
               </div>
@@ -702,7 +702,7 @@ export default function Room({
                 <a href="/demo/analytics">Class analytics →</a>
               </div>
               <p>
-                Five randomized scripture questions with simulated students. Choose your class size,
+                {s.title==="Learning games" ? "Four learning games with simulated students." : "Five randomized scripture questions with simulated students."} Choose your class size,
                 then start.
               </p>
               <div className="line seat-count">
@@ -960,6 +960,9 @@ export default function Room({
                 <div className="show-note" aria-label="Match choices"><b>Match choices</b> · {q.bank.join(" · ")}</div>
               )}
               {demo&&!studentDemo&&open&&q.kind==="Type answer"&&<p className="show-note">Students type a short answer.</p>}
+              {demo && !studentDemo && open && q.kind==="Word Scramble" && <p className="show-note">{q.bank?.join(" · ")}</p>}
+              {demo && !studentDemo && open && q.kind==="Mystery Word" && <p className="show-note">{q.wordLength} letters · {q.wordHint}</p>}
+              {demo && !studentDemo && open && q.kind==="Memory Match" && <p className="show-note">Match all {(q.bank?.length ?? 0)/2} pairs on your device.</p>}
               {["Word search","Speed Hunt"].includes(q.kind)&&q.grid&&<WordGrid speed={q.kind==="Speed Hunt"} board={q.grid} selected={open?[]:q.key} hint={q.wordHint}/>}
               {open && mine ? (
                 <p role="status" className={mine.answered?"show-lock":undefined}>

@@ -1,6 +1,8 @@
 import {active,bonusFor,challengePoints,challenges,type Challenge} from "@/lib/challenges";
 import { readSession, writeSession } from "./recovery";
-import { buildScriptureQuestions, demoAnswer } from "@/lib/scriptureDemo";
+import { games, huntScore } from "@/lib/learningGames";
+import { learningRound } from "./learningDemo";
+import { buildScriptureQuestions, demoAnswer, demoRandom } from "@/lib/scriptureDemo";
 import { generateBoard } from "@/lib/wordSearch";
 import { checkPractice } from "@/lib/classReview";
 import { CHARACTERS, CHARACTER_ITEMS } from "@/lib/characters";
@@ -83,16 +85,26 @@ function demoPresentation(): State["presentation"] {
   const value = new URLSearchParams(location.search).get("presentation");
   return value === "quick" || value === "show" || value === "learn" ? value : undefined;
 }
+function learningDemo() {
+  return typeof location !== "undefined" && new URLSearchParams(location.search).get("set") === "learning";
+}
 function demoKey() {
   const presentation=demoPresentation();
   // Do not replay old generic-demo events against a different question bank.
-  return "quiz.demo.scripture.v2:" + demoMode() + (presentation ? ":" + presentation : "");
+  return (learningDemo() ? "quiz.demo.learning.v1:" : "quiz.demo.scripture.v2:") + demoMode() + (presentation ? ":" + presentation : "");
 }
 // The local student follows the same input formats as the real student view.
 export function validStudentAnswer(q: Question, value: string[]) {
   if (!value.length || value.length > 12 || value.some(v => typeof v !== "string" || !v.trim() || v.length > 120)) return false;
   if (q.kind === "Type answer") return value.length === 1;
+  if (q.kind === "Mystery Word" || q.kind === "Word Scramble") {
+    const word = value[0];
+    return value.length === 1 && word.length === q.wordLength && /^[A-ZÑ]+$/.test(word)
+      && (q.kind !== "Word Scramble" || [...word].sort().join("") === q.bank?.slice().sort().join(""));
+  }
   if (new Set(value).size !== value.length) return false;
+  if (q.kind === "Speed Hunt") return value.length <= q.key.length && value.every(v => /^[A-ZÑ]+$/.test(v));
+  if (q.kind === "Memory Match") return value.length === q.key.length && value.every(v => q.bank?.includes(v));
   if (q.kind === "Word search") return value.length === q.grid?.count && value.every(v => /^[A-Z]+$/i.test(v));
   if (q.kind === "Matching") return value.length === q.options.length && value.every(v => q.bank?.includes(v));
   if (!value.every(v => q.options.some(o => o.id === v))) return false;
@@ -257,7 +269,11 @@ export class Rehearsal {
       racing = false;
     }
     this.randomState = seed;
-    this.rounds = buildScriptureQuestions(seed, generateBoard).map(q => personal ? {...q, seconds:30} : q);
+    const learning = learningDemo();
+    const random = demoRandom(seed);
+    this.rounds = learning
+      ? games.map((_, i) => learningRound(i, 30, random))
+      : buildScriptureQuestions(seed, generateBoard).map(q => personal ? {...q, seconds:30} : q);
     const board: Row[] = names.slice(0, count).map((name, i) => {
       const hero = CHARACTERS[i % CHARACTERS.length];
       return {
@@ -295,7 +311,7 @@ export class Rehearsal {
       mine: personal ? "0" : "",
       idx: -1,
       phase: "lobby",
-      title: "Scripture Quest",
+      title: learning ? "Learning games" : "Scripture Quest",
       total: this.rounds.length,
       left: 0,
       q: this.rounds[0],
@@ -403,7 +419,11 @@ export class Rehearsal {
                   : undefined
             : undefined;
           const ms=power==="freeze"?this.freezeMs:a.ms;
-          const points=a.correct&&lives>0?challengePoints(Math.round(1000-500*ms/(s.q.seconds*1000)),s.roundBonus,s.board.some(r=>r.previous>p.previous),power==="double"):0;
+          const partial = s.q.kind === "Speed Hunt" && !a.correct && lives > 0
+            ? huntScore(s.q.key, a.value, s.q.points) : 0;
+          const doubled = power === "double" || s.roundBonus === "double" || s.roundBonus === "final";
+          const points=a.correct&&lives>0?challengePoints(Math.round(1000-500*ms/(s.q.seconds*1000)),s.roundBonus,s.board.some(r=>r.previous>p.previous),power==="double")
+            : Math.round(partial * (1 - 0.5 * ms / (s.q.seconds * 1000))) * (doubled ? 2 : 1);
           const streak = a.correct
             ? p.streak + 1
             : power === "shield"
@@ -434,7 +454,11 @@ export class Rehearsal {
     this.answers = s.board.map((_, i) => {
       if (this.personal && i === 0) return {ms: Infinity, correct: false, value: []};
       const intendedCorrect = this.random() < 0.68;
-      const value = demoAnswer(q, intendedCorrect, () => this.random());
+      const value = !intendedCorrect && games.some(kind => kind === q.kind)
+        ? q.kind === "Speed Hunt" ? q.key.slice(0, 1 + Math.floor(this.random() * (q.key.length - 1)))
+          : q.kind === "Memory Match" ? q.key.slice(0, -1)
+          : q.kind === "Word Scramble" ? [q.bank!.join("")] : ["URANUS"]
+        : demoAnswer(q, intendedCorrect, () => this.random());
       const correct = checkPractice(q, value);
       return {
         ms:

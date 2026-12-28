@@ -198,26 +198,26 @@ export function issue(q: Question) {
     return "Select at least two correct answers.";
   return "";
 }
-function shuffled<T>(items: T[]) {
+function shuffled<T>(items: T[], random = Math.random) {
   const list = [...items];
   for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [list[i], list[j]] = [list[j], list[i]];
   }
   return list;
 }
-export function prepare(q: Question, mix = true): Question {
+export function prepare(q: Question, mix = true, random = Math.random): Question {
   if(q.kind==="Memory Match"){
     const key=words(q.key).sort();
-    return {...q,key,bank:shuffled([...key,...key]),options:[]};
+    return {...q,key,bank:shuffled([...key,...key], random),options:[]};
   }
   if(q.kind==="Mystery Word"||q.kind==="Word Scramble"){
     const key=words(q.key);
-    return {...q,key,wordLength:key[0].length,bank:q.kind==="Word Scramble"?shuffleLetters(key[0]):[],options:[]};
+    return {...q,key,wordLength:key[0].length,bank:q.kind==="Word Scramble"?shuffleLetters(key[0], random):[],options:[]};
   }
   if(q.kind==="Word search"||q.kind==="Speed Hunt"){
     const {distractors, ...safe}=q;
-    return {...safe,key:words(q.key).sort(),grid:generateBoard(q.key,distractors,q.difficulty),options:[]};
+    return {...safe,key:words(q.key).sort(),grid:generateBoard(q.key,distractors,q.difficulty,random),options:[]};
   }
   const options = q.options;
   const key =
