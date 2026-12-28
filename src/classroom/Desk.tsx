@@ -15,6 +15,7 @@ import {
   type Group,
 } from "./model";
 import { Roster } from "./Roster";
+import { FollowUp } from "./FollowUp";
 import { Editor } from "./Question";
 import { Insights } from "./Insights";
 import "./insights.css";
@@ -537,6 +538,7 @@ export default function Desk({
             </button>
           </div>
           <div className="line noPrint">{deleteResult(session)}</div>
+          <FollowUp key={session.code} game={session} create={draft=>{edit(draft);window.scrollTo(0,0)}}/>
           <Report g={session} />
         </>
       ) : (

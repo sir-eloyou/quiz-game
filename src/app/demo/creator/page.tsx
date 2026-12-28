@@ -1,7 +1,14 @@
 "use client";
 import { useState } from "react";
+import { FollowUp } from "@/classroom/FollowUp";
+import { practiceSet } from "@/classroom/demo";
 import Smart from "@/classroom/Smart";
-import { describe, type Question, type Quiz } from "@/classroom/model";
+import {
+  describe,
+  type Question,
+  type Quiz,
+  type Game,
+} from "@/classroom/model";
 import "@/classroom/style.css";
 const samples: Quiz[] = [
   {
@@ -18,6 +25,7 @@ const samples: Quiz[] = [
       {
         kind: "Type answer",
         text: "Which planet is closest to the Sun?",
+        difficulty: "Easy",
         note: "Mercury follows the innermost orbit.",
         key: ["Mercury"],
         options: [],
@@ -27,7 +35,23 @@ const samples: Quiz[] = [
     ],
   },
 ];
+function demoGame() {
+  const questions = practiceSet().map((q, i) => ({
+    ...q,
+    difficulty: ["Easy", "Medium", "Hard", "Medium", "Easy"][i],
+  }));
+  return {
+    phase: "finished",
+    quiz: { ...samples[0], questions },
+    players: Array.from({ length: 10 }, (_, i) => ({
+      answers: Object.fromEntries(
+        [9, 6, 3, 5, 10].map((hits, n) => [n, { correct: i < hits }]),
+      ),
+    })),
+  } as Game;
+}
 export default function Demo() {
+  const [game] = useState(demoGame);
   const [list, set] = useState<Question[]>([]);
   return (
     <main className="desk stack">
@@ -40,8 +64,13 @@ export default function Demo() {
       <small>
         Demo · Your lesson stays on this device. Drafts disappear on refresh.
       </small>
+      <FollowUp
+        game={game}
+        create={(q) => set((prev) => [...prev, ...q.questions])}
+        demo
+      />
       <Smart
-        library={samples}
+        library={[...samples, game.quiz]}
         existing={list}
         grade="Grade 6"
         demo

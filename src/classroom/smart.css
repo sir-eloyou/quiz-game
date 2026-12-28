@@ -69,3 +69,5 @@
 .smart .assistant-choice .stack {
   margin-top: 14px;
 }
+.bank-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:12px}
+.bank-filters select{width:100%;min-width:0}
