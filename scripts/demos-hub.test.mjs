@@ -20,6 +20,7 @@ const routes=[
  ["/design-preview?track=verse","Verse Mastery","study"],
  ["/design-preview?track=ponder","Ponder & Apply","study"],
 ];
+routes.push(...routes.filter(r=>r[2]==="presentation"||r[2]==="room").map(([path,title])=>[path.replace("/demo?","/demo/student?"),title,"student-play"]));
 const browser=await chromium.launch({args:["--no-sandbox","--disable-webgl"]});
 try{
  for(const width of [390,635,1440]){
@@ -66,6 +67,11 @@ try{
     await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();
     assert.equal(await page.getByRole("button",{name:title,exact:true}).getAttribute("aria-pressed"),"true");
     await page.getByText("Demo · no grades saved",{exact:true}).waitFor();
+   }else if(type==="student-play"){
+    await page.getByRole("heading",{name:"Play as Student",exact:true}).waitFor();
+    await page.getByText("Student demo · no grades saved",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"10 opponents",exact:true}).waitFor();
+    await page.getByRole("button",{name:/Start playing/}).waitFor();
    }else if(type==="solo"){
     await page.getByRole("button",{name:"Start Classic",exact:true}).waitFor();
     for(const mode of ["Classic","Racing Mode","Boss Battle","Tug of War"])assert(await page.getByRole("button",{name:new RegExp("^"+mode+"\\b")}).first().isVisible());

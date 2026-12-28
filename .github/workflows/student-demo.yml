@@ -1,0 +1,42 @@
+name: Interactive student demo browser proof
+on:
+  pull_request:
+    paths:
+      - 'src/app/demo/student/**'
+      - 'src/app/demos/**'
+      - 'src/classroom/demo.ts'
+      - 'src/classroom/Room.tsx'
+      - 'src/lib/scriptureDemo.ts'
+      - 'scripts/student-demo.browser.mjs'
+      - '.github/workflows/student-demo.yml'
+  workflow_dispatch:
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [classic,racing,boss,tug,quick,show,learn]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+      STUDENT_DEMO_MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/student-demo.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          node scripts/student-demo.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: student-demo-${{ matrix.mode }}
+          path: student-demo-evidence/

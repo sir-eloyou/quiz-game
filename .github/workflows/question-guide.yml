@@ -25,7 +25,11 @@ jobs:
           fetch-depth: 0
       - name: Reproduce released UI
         if: matrix.phase == 'before'
-        run: git checkout 65e1449cca10bef61f5e5bebcb2e5761a039ef7f -- src/classroom/Question.tsx
+        run: |
+          git checkout 65e1449cca10bef61f5e5bebcb2e5761a039ef7f -- src/classroom/Question.tsx
+          # The historical Response does not support the new student-demo-only prop.
+          # Preserve the exact old question component in this before-only fixture.
+          sed -i '/^[[:space:]]*compactGuide={studentDemo}$/d' src/classroom/Room.tsx
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

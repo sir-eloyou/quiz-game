@@ -123,8 +123,10 @@ export function Response({
   send,
   locked = false,
   draft,
+  compactGuide = false,
 }: {
   draft?: Draft;
+  compactGuide?: boolean;
   q: Question;
   send: (v: string[]) => void;
   locked?: boolean;
@@ -147,7 +149,7 @@ export function Response({
   return (
     <fieldset disabled={locked} className="stack question-response">
       <h2>{q.text}</h2>
-      <QuestionGuide key={q.kind} kind={q.kind} timed={!!draft}/>
+      <QuestionGuide key={q.kind} kind={q.kind} timed={!!draft} compact={compactGuide}/>
       {q.image && (
         <Picture
           src={q.image}

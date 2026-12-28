@@ -11,3 +11,9 @@
 @media(max-width:650px){.hub{padding:8px 15px 44px}.intro{grid-template-columns:1fr;gap:14px}.safe{padding:14px}.section{margin-top:24px}.card{padding:14px;min-height:208px}.solo{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:start;gap:10px 12px}.solo>div{grid-column:2}.soloAction{grid-column:2;margin:0;justify-self:start}.cardTitle{font-size:1.12rem}.description{font-size:.86rem}.tag{font-size:.68rem}.icon{width:36px;height:36px}}
 @media(max-width:360px){.grid{grid-template-columns:minmax(0,1fr)}.card{min-height:0}.solo{gap:10px}.soloAction{margin-left:0}.intro h1{font-size:2.2rem}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
+
+.playCard{display:flex;flex-direction:column;min-width:0;gap:8px}
+.playCard>.card{flex:1}
+.studentAction{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:10px 16px;border:1px solid #8debd0;border-radius:14px;color:#a9ffda;background:#17362e;font-weight:800;text-decoration:none;box-sizing:border-box}
+.studentAction:hover{background:#21483b;color:white}
+.studentAction:focus-visible{outline:3px solid #ffdc78;outline-offset:3px}

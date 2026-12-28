@@ -17,7 +17,7 @@ export function prewarmPodium(players:Row[]){
   void import("@/components/Character3D").catch(()=>{});
   void import("@react-three/drei").then(({useGLTF})=>{players.slice(0,3).forEach(p=>useGLTF.preload(characterModelUrl(p.look.characterId)));}).catch(()=>{});
 }
-export function PodiumReveal({players,animate,audio,onStart,onComplete}:{players:Row[];animate:boolean;audio:ReturnType<typeof useQuizSounds>;onStart:()=>void;onComplete:()=>void}){
+export function PodiumReveal({players,animate,audio,onStart,onComplete,personalWinnerId}:{players:Row[];animate:boolean;personalWinnerId?:string;audio:ReturnType<typeof useQuizSounds>;onStart:()=>void;onComplete:()=>void}){
   const order=podiumOrder(players.length),count=order.length;
   const [modal,setModal]=useState(animate&&count>0),[revealed,setRevealed]=useState(animate?0:count);
   const [active,setActive]=useState<number|null>(null),[lighting,setLighting]=useState<number|null>(null),[still,setStill]=useState(false),[replay,setReplay]=useState(0),[size,setSize]=useState(120),[trophySize,setTrophySize]=useState(48);
@@ -80,7 +80,8 @@ export function PodiumReveal({players,animate,audio,onStart,onComplete}:{players
   },[modal,revealed,count]);
   const complete=revealed>=count,visible=new Set(order.slice(0,revealed)),champion=players[0];
   const displayRank=active??order[Math.max(0,revealed-1)];
-  const heading=!count?"No players finished":complete?(hasEqualScore(players,0)?"Joint highest score":champion.name+" wins!"):revealed?"Rank "+(displayRank+1)+": "+players[displayRank].name:"And the champions are…";
+  const winnerHeading=champion?.id===personalWinnerId?"You win!":champion?.name+" wins!";
+  const heading=!count?"No players finished":complete?(hasEqualScore(players,0)?"Joint highest score":winnerHeading):revealed?"Rank "+(displayRank+1)+": "+players[displayRank].name:"And the champions are…";
   function seatsView(inModal:boolean){
     return <div className={"podium reveal-podium"+(inModal?" modal-podium direct-podium":"")}>
       {[1,0,2].filter(i=>players[i]).map(i=>{
@@ -100,7 +101,7 @@ export function PodiumReveal({players,animate,audio,onStart,onComplete}:{players
     {animate&&count>0&&<dialog ref={dialog} className="podium-cinema direct-cinema grounded-podium-cinema" data-still={still} style={{"--stadium-trophy-size":trophySize+"px"} as CSSProperties} aria-labelledby="podium-cinema-heading" data-stage={stage} data-lighting={lighting===null?undefined:lighting+1} onCancel={e=>{e.preventDefault();if(complete)close();else finishNow();}}>
       <StadiumBackdrop champion={complete} activeRank={lighting!==null?lighting+1:active===null?null:active+1} shownRanks={[...visible].map(i=>i+1)}/>
       <header className="podium-cinema-header" data-champion={complete}><div><small>FINAL PODIUM · CLASS CHAMPIONS</small><h2 id="podium-cinema-heading" aria-live="polite">{heading}</h2></div><div className="podium-header-actions"><button type="button" onClick={complete?close:finishNow}>{complete?"Return to results":"Skip reveal"}</button>{complete&&<div className="podium-audio-controls"><button type="button" aria-pressed={music} onClick={toggleMusic}>Music {music?"on":"off"}</button><button type="button" aria-pressed={effectsEnabled} onClick={onToggleEffects}>{effectsEnabled?"Effects on":"Effects off"}</button><button type="button" disabled={!effectsEnabled||soundStatus==="pending"} onClick={requestApplause}>{soundStatus==="played"?"Replay applause":soundStatus==="pending"?"Starting applause…":"Play applause"}</button><span role="status">{effectsEnabled&&soundStatus==="blocked"?"Tap Play applause to enable sound.":!effectsEnabled?"Effects muted.":""}</span></div>}</div></header>
-      <div className="direct-stage-banner" data-champion={complete}>{complete&&champion?<><h2>{hasEqualScore(players,0)?"Joint highest score":champion.name+" wins!"}</h2><p>{champion.score.toLocaleString()} points</p></>:<p>{revealed?"Rank "+(displayRank+1)+" revealed":"The final three…"}</p>}</div>
+      <div className="direct-stage-banner" data-champion={complete}>{complete&&champion?<><h2>{hasEqualScore(players,0)?"Joint highest score":winnerHeading}</h2><p>{champion.score.toLocaleString()} points</p></>:<p>{revealed?"Rank "+(displayRank+1)+" revealed":"The final three…"}</p>}</div>
       {seatsView(true)}
       {!still&&complete&&<Confetti/>}
     </dialog>}

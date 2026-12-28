@@ -88,6 +88,19 @@ function demoKey() {
   // Do not replay old generic-demo events against a different question bank.
   return "quiz.demo.scripture.v2:" + demoMode() + (presentation ? ":" + presentation : "");
 }
+// The local student follows the same input formats as the real student view.
+export function validStudentAnswer(q: Question, value: string[]) {
+  if (!value.length || value.length > 12 || value.some(v => typeof v !== "string" || !v.trim() || v.length > 120)) return false;
+  if (q.kind === "Type answer") return value.length === 1;
+  if (new Set(value).size !== value.length) return false;
+  if (q.kind === "Word search") return value.length === q.grid?.count && value.every(v => /^[A-Z]+$/i.test(v));
+  if (q.kind === "Matching") return value.length === q.options.length && value.every(v => q.bank?.includes(v));
+  if (!value.every(v => q.options.some(o => o.id === v))) return false;
+  if (q.kind === "Puzzle") return value.length === q.options.length;
+  if (q.kind === "Multiple select") return true;
+  return value.length === 1;
+}
+
 type Event = { op: string; at: number };
 export class Rehearsal {
   private events: Event[] = [];
@@ -98,6 +111,7 @@ export class Rehearsal {
     return this.randomState / 4294967296;
   }
   save() {
+    if (this.personal) return true; // Student responses stay in memory only.
     const { board, teamCount, racing } = this.state;
     return writeSession(demoKey(), {
       count: board.length,
@@ -107,6 +121,14 @@ export class Rehearsal {
       seed: this.seed,
       events: this.events,
     });
+  }
+  static student(count = 11, seed?: number) {
+    const mode = demoMode();
+    const engine = new Rehearsal(count, 0, mode === "racing", seed,
+      mode === "boss" || mode === "tug" ? mode : null, true);
+    const presentation = demoPresentation();
+    if (presentation) engine.play(presentation);
+    return engine;
   }
   static restore() {
     const saved = readSession(demoKey());
@@ -185,6 +207,37 @@ export class Rehearsal {
     return true;
   }
   private rounds: Question[];
+  private studentReviewStarted: number | null = null;
+  private studentRaceReady = -1;
+  resetStudentHold() { this.studentReviewStarted = null; }
+  settleStudentRace(idx: number) { if (this.personal && this.state.phase === "reveal" && this.state.idx === idx) this.studentRaceReady = idx; }
+  studentCanContinue() { return this.state.phase === "reveal" && (!this.state.racing || this.studentRaceReady === this.state.idx); }
+  studentAdvance(now = Date.now()) {
+    if (!this.personal || !(this.state.phase === "lobby" || this.studentCanContinue())) return false;
+    this.studentReviewStarted = null;
+    return this.play("advance", now);
+  }
+  studentHold(now = Date.now()) {
+    return this.studentCanContinue() && this.studentReviewStarted !== null && this.state.autoNext
+      ? Math.max(0, (this.state.autoDelay || 8) * 1000 - (now - this.studentReviewStarted)) : null;
+  }
+  tickStudent(now = Date.now(), visible = true, resultSeen = false) {
+    if (!this.personal) return false;
+    if (!visible) { this.resetStudentHold(); return false; }
+    const s = this.read(now);
+    if (s.phase === "open" && !s.paused && !s.countdown && (s.left <= 0 || s.board.every(p => p.answered))) {
+      this.resetStudentHold(); return this.play("advance", now);
+    }
+    if (!resultSeen || !this.studentCanContinue() || !s.autoNext) { this.resetStudentHold(); return false; }
+    if (this.studentReviewStarted === null) this.studentReviewStarted = now;
+    return this.studentHold(now) === 0 ? this.studentAdvance(now) : false;
+  }
+  submitStudent(idx: number, value: string[], now = Date.now()) {
+    const s = this.read(now);
+    if (!this.personal || s.phase !== "open" || idx !== s.idx || s.paused || s.countdown || !s.left || s.board[0].answered || !Array.isArray(value) || !validStudentAnswer(s.q, value)) return false;
+    this.answers[0] = { ms: Math.max(0, now - this.started), value: [...value], correct: checkPractice(s.q, value) };
+    return true;
+  }
   questionsForReview() { return this.rounds.slice(); }
   private started = 0;
   private frozen = 0;
@@ -197,19 +250,20 @@ export class Rehearsal {
     racing = false,
     private seed = Math.floor(Math.random() * 4294967296),
     arena: State["arena"] = null,
+    private personal = false,
   ) {
     if (arena) {
       teamCount = arena === "boss" ? 0 : 2;
       racing = false;
     }
     this.randomState = seed;
-    this.rounds = buildScriptureQuestions(seed, generateBoard);
+    this.rounds = buildScriptureQuestions(seed, generateBoard).map(q => personal ? {...q, seconds:30} : q);
     const board: Row[] = names.slice(0, count).map((name, i) => {
       const hero = CHARACTERS[i % CHARACTERS.length];
       return {
         id: String(i),
         team: teamCount ? i % teamCount : null,
-        name,
+        name: personal && i===0 ? "You" : name,
         look: {
           characterId: hero.id,
           color: hero.defaultColor,
@@ -227,10 +281,10 @@ export class Rehearsal {
       // Existing mode-only demos keep their approved presentation and storage.
       // Explicit style links start with a separate recorded presentation event.
       challenge:"standard",speedScoring:true,gradedRounds:[],
-      host: true,
+      host: !personal,
       // Rehearsal automation is opt-in for the current open tab, not restored
       // from a previous demo or shared with a real classroom.
-      autoNext: false,
+      autoNext: personal,
       autoDelay: 8,
       arena,
       gradedTotal: this.rounds.length,
@@ -238,7 +292,7 @@ export class Rehearsal {
       distance: this.rounds.length * 1000,
       powers: {},
       teamCount,
-      mine: "",
+      mine: personal ? "0" : "",
       idx: -1,
       phase: "lobby",
       title: "Scripture Quest",
@@ -252,6 +306,7 @@ export class Rehearsal {
     if (seconds !== 0 && seconds !== 5 && seconds !== 8 && seconds !== 12) return false;
     if (this.state.phase === "finished") return false;
     this.state = { ...this.state, autoNext: seconds !== 0, autoDelay: seconds || this.state.autoDelay || 8 };
+    this.resetStudentHold();
     return true;
   }
   // The presentation and reading gates are owned by the host UI, which may
@@ -373,8 +428,11 @@ export class Rehearsal {
       this.state = { ...s, phase: "finished" };
       return;
     }
+    this.studentReviewStarted = null;
+    this.studentRaceReady = -1;
     this.started = now + this.readTime() + (idx === 0 && s.presentation!=="quick" ? 3000 : 0);
     this.answers = s.board.map((_, i) => {
+      if (this.personal && i === 0) return {ms: Infinity, correct: false, value: []};
       const intendedCorrect = this.random() < 0.68;
       const value = demoAnswer(q, intendedCorrect, () => this.random());
       const correct = checkPractice(q, value);

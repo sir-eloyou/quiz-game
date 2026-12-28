@@ -44,19 +44,21 @@ const study:DemoLink[]=[
 {title:"Verse Mastery",description:"Match a scripture passage with its meaning and review your understanding.",href:"/design-preview?track=verse",tag:"Temporary trial",accent:"#8cccf7",icon:icons.verse},
 {title:"Ponder & Apply",description:"Read a passage and reflect privately. Your reflection is not stored or submitted.",href:"/design-preview?track=ponder",tag:"Private trial",accent:"#ff9db3",icon:icons.ponder},
 ];
-function DemoCard({item}:{item:DemoLink}){
+function DemoCard({item,studentPlayable=false}:{item:DemoLink;studentPlayable?:boolean}){
  const descriptionId="demo-"+item.href.replace(/[^a-z0-9]+/gi,"-");
- return <Link href={item.href} aria-label={item.title+" · "+item.tag} aria-describedby={descriptionId} className={styles.card} style={{"--demo-accent":item.accent} as React.CSSProperties}>
+ const card=<Link href={item.href} aria-label={item.title+" · "+item.tag} aria-describedby={descriptionId} className={styles.card} style={{"--demo-accent":item.accent} as React.CSSProperties}>
    <div className={styles.cardIconRow}><span className={styles.icon}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={item.icon}/></svg></span><span className={styles.tag}>{item.tag}</span></div>
-   <strong className={styles.cardTitle}>{item.title}</strong><span className={styles.description} id={descriptionId}>{item.description}</span><span className={styles.action}>Open demo</span>
+   <strong className={styles.cardTitle}>{item.title}</strong><span className={styles.description} id={descriptionId}>{item.description}</span><span className={styles.action}>{studentPlayable?"Host Demo":"Open demo"}</span>
  </Link>;
+ if(!studentPlayable)return card;
+ return <div className={styles.playCard}>{card}<Link className={styles.studentAction} href={item.href.replace("/demo?","/demo/student?")} prefetch={false} aria-label={"Play as Student · "+item.title}>Play as Student <span aria-hidden="true">→</span></Link></div>;
 }
 export default function Demos(){
  return <><Header/><main className={styles.hub}>
    <Link className={styles.back} href="/">← Back to Covenant Quest</Link>
    <header className={styles.intro}><div><p className={styles.eyebrow}>TRY BEFORE YOU PLAY</p><h1>Demo library</h1><p>Explore Covenant Quest at your own pace. Try a game mode, classroom tools, and scripture study without using real learner records.</p></div><aside className={styles.safe}><strong>Practice only</strong><span>No live room codes, no real student grades. Sample results and temporary practice stay separate from your actual classroom.</span></aside></header>
-   <section className={styles.section} aria-labelledby="presentation-demos"><div className={styles.sectionTitle}><h2 id="presentation-demos">Presentation styles</h2><span>Choose how the quiz flows</span></div><div className={styles.grid}>{presentations.map(item=><DemoCard key={item.href} item={item}/>)}</div></section>
-   <section className={styles.section} aria-labelledby="game-demos"><div className={styles.sectionTitle}><h2 id="game-demos">Game modes</h2><span>Four simulated classroom modes</span></div><div className={styles.grid}>{modes.map(item=><DemoCard key={item.href} item={item}/>)}</div>
+   <section className={styles.section} aria-labelledby="presentation-demos"><div className={styles.sectionTitle}><h2 id="presentation-demos">Presentation styles</h2><span>Choose how the quiz flows</span></div><div className={styles.grid}>{presentations.map(item=><DemoCard key={item.href} item={item} studentPlayable/>)}</div></section>
+   <section className={styles.section} aria-labelledby="game-demos"><div className={styles.sectionTitle}><h2 id="game-demos">Game modes</h2><span>Four simulated classroom modes</span></div><div className={styles.grid}>{modes.map(item=><DemoCard key={item.href} item={item} studentPlayable/>)}</div>
      <Link href="/demo/local-play" className={styles.solo}><span className={styles.soloIcon}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={icons.solo}/></svg></span><div><strong>Solo practice</strong><p>Play Classic, Racing, Boss Battle or take turns in Tug of War on this device. No room code or grades submitted.</p></div><span className={styles.soloAction}>Open practice</span></Link>
    </section>
    <section className={styles.section} aria-labelledby="teacher-demos"><div className={styles.sectionTitle}><h2 id="teacher-demos">Classroom & learner tools</h2><span>Fictional or temporary examples</span></div><div className={styles.grid}>{teacher.map(item=><DemoCard key={item.href} item={item}/>)}</div></section>
