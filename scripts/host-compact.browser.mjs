@@ -27,7 +27,11 @@ try{
   assert.equal(await more.isVisible(),width<1080);
   assert.equal(await focus.isVisible(),width>=1080);
   for(const l of [auto,fullscreen,...(width<1080?[more]:[])])assert.ok(fits(await l.boundingBox(),width),"host target must fit and be >=44px");
-  const lobby=await toolbar.boundingBox();assert.ok(lobby.height<=130,"compact host header");
+  const lobby=await toolbar.boundingBox();assert.ok(lobby.height<=65,"single-row compact host header");
+  const identity=await toolbar.locator(".host-room-identity").boundingBox(),back=await toolbar.locator(".host-room-identity a").boundingBox(),tools=await toolbar.locator(".host-room-tools").boundingBox();
+  assert.ok(Math.abs(back.x-lobby.x)<=2&&Math.abs(identity.x-lobby.x)<=2,"back/identity begin at the host header left edge");
+  assert.ok(Math.abs(back.y-tools.y)<=3&&Math.abs(tools.x+tools.width-lobby.x-lobby.width)<=2,"identity and controls share one aligned top row");
+  if(width<1080){const menu=await more.boundingBox();assert.ok(Math.abs(menu.x+menu.width-lobby.x-lobby.width)<=2,"More aligns with the right edge");}
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await shot(p,"after-host-"+width+"-lobby");
   if(width<1080){
@@ -58,7 +62,7 @@ try{
   await p.getByRole("button",{name:"Resume",exact:true}).waitFor();
   await shot(p,"after-host-"+width+"-playing");
   const play=await toolbar.boundingBox();const stage=await p.locator(".stage-tools").boundingBox();
-  assert.ok(play.height<=130);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  assert.ok(play.height<=65);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   if(width<1080)await more.click();
   await toolbar.getByRole("button",{name:"Restart demo",exact:true}).click();
   await p.getByRole("button",{name:/Start game/}).waitFor();
@@ -90,7 +94,7 @@ try{
   });
   const p=await ctx.newPage();p.setDefaultTimeout(30000);await p.goto(base+"/room/1000001");
   const t=p.locator(".host-room-toolbar"),more=t.getByRole("button",{name:"More host controls"});await t.waitFor();
-  assert.match(await t.innerText(),/Room 1000001/);
+  await p.getByText("Room 1000001",{exact:true}).waitFor();
   const invitation=p.getByRole("region",{name:"Live game invitation"});await invitation.waitFor();
   assert.match(await invitation.innerText(),/1000001/);
   for(const name of ["Copy live game PIN","Copy invite link"])assert.ok(fits(await invitation.getByRole("button",{name,exact:true}).boundingBox(),width));

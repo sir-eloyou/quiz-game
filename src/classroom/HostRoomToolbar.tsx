@@ -5,7 +5,7 @@ import type {AudioControls,MusicPhase} from "@/lib/sounds";
 import "./host-room-toolbar.css";
 
 type Props={
- title:string;homeHref:string;homeLabel:string;badge:string;team?:ReactNode;
+ title:string;homeHref:string;homeLabel:string;
  autoNext?:ReactNode;fullscreenLabel:string;toggleFullscreen:()=>void;
  cinematic?:boolean;toggleCinematic:()=>void;restart?:()=>void;
  audio:AudioControls;phase:MusicPhase;urgency:number;fullscreenNote?:string;
@@ -15,7 +15,7 @@ function Icon({name}:{name:"more"|"view"}){
 }
 
 /** Only hosts see these controls. The audio controller stays mounted when the menu is hidden. */
-export function HostRoomToolbar({title,homeHref,homeLabel,badge,team,autoNext,fullscreenLabel,toggleFullscreen,cinematic,toggleCinematic,restart,audio,phase,urgency,fullscreenNote}:Props){
+export function HostRoomToolbar({title,homeHref,homeLabel,autoNext,fullscreenLabel,toggleFullscreen,cinematic,toggleCinematic,restart,audio,phase,urgency,fullscreenNote}:Props){
  const [open,setOpen]=useState(false),id=useId();
  const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),secondary=useRef<HTMLDivElement>(null);
  useEffect(()=>{
@@ -30,12 +30,12 @@ export function HostRoomToolbar({title,homeHref,homeLabel,badge,team,autoNext,fu
  },[open]);
  return <div className="room-header host-room-toolbar" ref={root} onBlur={e=>{if(open&&e.relatedTarget instanceof Node&&!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}>
   <div className="host-room-identity">
-   <a href={homeHref}>← {homeLabel}</a><b>{title}</b><span className="host-room-badge">{badge}</span>{team&&<b className="host-room-team">{team}</b>}
+   <a href={homeHref} aria-label={"Back to "+homeLabel} title={"Back to "+homeLabel}><span aria-hidden="true">←</span><span className="host-room-back-label" aria-hidden="true">{homeLabel}</span></a><b title={title}>{title}</b>
   </div>
   <div className="host-room-tools" role="group" aria-label="Host game controls">
    {autoNext}
-   <button type="button" className="host-room-fullscreen" onClick={toggleFullscreen}><Icon name="view"/><span>{fullscreenLabel}</span></button>
-   <button ref={trigger} type="button" className="host-room-more" aria-label="More host controls" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(v=>!v)}><Icon name="more"/></button>
+   <button type="button" className="host-room-fullscreen" aria-label={fullscreenLabel} title={fullscreenLabel} onClick={toggleFullscreen}><Icon name="view"/><span>{fullscreenLabel}</span></button>
+   <button ref={trigger} type="button" className="host-room-more" aria-label="More host controls" title="More host controls" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(v=>!v)}><Icon name="more"/></button>
    <div ref={secondary} id={id} className="host-room-secondary" data-open={open} role="group" aria-label="Display, audio and demo controls">
     <strong className="host-room-menu-heading">Host controls</strong>
     {typeof cinematic==="boolean"&&<button type="button" className="host-room-focus" aria-label={"Automatic round focus "+(cinematic?"on":"off")} aria-pressed={cinematic} onClick={toggleCinematic}><span>Round focus</span><small>{cinematic?"On":"Off"}</small></button>}
