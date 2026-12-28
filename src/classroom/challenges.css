@@ -1,0 +1,93 @@
+.challenge-choice,
+.challenge-stage {
+  padding: clamp(14px, 2vw, 22px);
+  border-radius: 18px;
+  border: 1px solid #415b80;
+  background: linear-gradient(120deg, #1a3048, #1f2442);
+  color: #f0f6fc;
+  overflow-wrap: anywhere;
+}
+.challenge-choice h3,
+.challenge-stage h2,
+.challenge-choice p,
+.challenge-stage p {
+  margin: 0;
+}
+.challenge-choice,
+.challenge-copy {
+  display: grid;
+  gap: 10px;
+}
+.challenge-list,
+.life-strip,
+.challenge-stage {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.challenge-list,
+.life-strip {
+  justify-content: center;
+}
+.challenge-stage {
+  justify-content: space-between;
+}
+.challenge-copy {
+  flex: 1;
+  min-width: 0;
+}
+.challenge-choice small,
+.challenge-copy small {
+  color: #9debdc;
+  font-weight: bold;
+}
+.life-strip span {
+  background: #0b1f33;
+  border-radius: 10px;
+  padding: 7px 12px;
+}
+.challenge-copy strong {
+  font-size: 1.15rem;
+}
+.challenge-stage[data-final="true"] {
+  background: linear-gradient(110deg, #412853, #462d28);
+  border-color: #ffc760;
+  color: #ffe28b;
+}
+.quest-beacon {
+  width: clamp(64px, 14vw, 120px);
+}
+.challenge-copy progress {
+  width: 100%;
+  accent-color: #73e8c2;
+}
+@media (max-width: 550px) {
+  .challenge-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .challenge-list button {
+    height: 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .challenge-copy h2,
+  .quest-beacon {
+    animation: challenge-in 0.38s ease-out;
+  }
+}
+@keyframes challenge-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quest-guard {
+    animation: guard-hover 1.6s ease-in-out infinite alternate;
+  }
+}
+@keyframes guard-hover {
+  to { transform: translateY(-5px); }
+}

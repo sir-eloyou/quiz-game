@@ -18,7 +18,7 @@ const levels = {
 };
 export type SoundName = keyof typeof levels;
 export type PlaybackStatus = "played" | "muted" | "blocked";
-export type MusicPhase = "off" | "lobby" | "question" | "board" | "victory";
+export type MusicPhase = "off" | "lobby" | "question" | "final" | "board" | "victory";
 type Clip = SoundName | "loop" | "board" | "victory" | "stadium-applause";
 let ctx: AudioContext | undefined;
 let mix: DynamicsCompressorNode;
@@ -205,11 +205,11 @@ export type AudioControls = Pick<
 export function useMusic(music: boolean, phase: MusicPhase, urgency = 0) {
   const track = useRef<AudioBufferSourceNode | null>(null);
   const speed =
-    phase === "question" ? 1 + 0.09 * Math.min(1, Math.max(0, urgency)) : 1;
+    phase === "final" ? 1.14 : phase === "question" ? 1 + 0.09 * Math.min(1, Math.max(0, urgency)) : 1;
   useEffect(() => {
     if (!music || phase === "off") return;
-    const clip = phase === "board" || phase === "victory" ? phase : "loop";
-    const level = { lobby: 0.28, question: 0.52, board: 0.63, victory: 0.8 }[
+    const clip = phase==="final"?"board":phase === "board" || phase === "victory" ? phase : "loop";
+    const level = { lobby: 0.28, question: 0.52, final:0.55, board: 0.63, victory: 0.8 }[
       phase
     ];
     let source: AudioBufferSourceNode | undefined;

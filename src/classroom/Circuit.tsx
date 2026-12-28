@@ -6,6 +6,7 @@ import type { Power, State, Row } from "./model";
 import "./circuit.css";
 
 const powers = [
+  ["freeze","❄","Freeze","Lock your speed bonus now. The deadline stays the same."],
   ["double", "2×", "Double points", "Double the points of a correct answer."],
   ["shield", "◆", "Shield", "Keep your streak if your answer is wrong."],
   ["hint", "−2", "Hint", "Remove two incorrect choices."],
@@ -32,13 +33,14 @@ export function PowerBar({
         {demo ? "Try a power for Ari" : "Power-ups"} · One use each
       </strong>
       <div>
-        {powers.map(([key, icon, label, info]) => (
+        {powers.filter(([key])=>key!=="freeze"||(!s.racing&&s.speedScoring)).map(([key, icon, label, info]) => (
           <button
             type="button"
             key={key}
             title={info}
             aria-pressed={selected?.[0] === key}
             disabled={
+              (key==="double"&&(s.roundBonus==="double"||s.roundBonus==="final")) ||
               locked ||
               !!selected ||
               used[key] !== undefined ||
@@ -54,8 +56,8 @@ export function PowerBar({
       </div>
       <small role="status">
         {selected
-          ? selected[2] + " active · " + selected[3]
-          : "Choose one before answering. Shield protects your streak. Hint needs 4+ single-choice options."}
+          ? selected[2] + " active · " + (selected[0] === "shield" && s.challenge === "survival" ? "Protect your life on a miss or timeout and your streak on a wrong answer." : selected[3])
+          : "Choose one before answering. Hint needs 4+ choices."}
       </small>
     </div>
   );

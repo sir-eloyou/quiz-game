@@ -1,3 +1,4 @@
+import {active,bonusFor,challengePoints,challenges,type Challenge} from "@/lib/challenges";
 import { readSession, writeSession } from "./recovery";
 import { CHARACTERS, CHARACTER_ITEMS } from "@/lib/characters";
 import {
@@ -154,9 +155,11 @@ export class Rehearsal {
   play(op: string, at = Date.now()) {
     const { phase } = this.state;
     if (phase === "finished") return false;
-    if (["quick","show","learn"].includes(op) && phase==="lobby") {
+    if(challenges.includes(op as Challenge)&&phase==="lobby"&&!this.state.arena&&!this.state.racing){
+      this.state={...this.state,challenge:op as Challenge,board:this.state.board.map(p=>({...p,lives:op==="survival"?3:undefined}))};
+    }else if (["quick","show","learn"].includes(op) && phase==="lobby") {
       this.state={...this.state,presentation:op as State["presentation"]};
-    } else if (op === "hint" || op === "double" || op === "shield") {
+    } else if (op === "freeze" || op === "hint" || op === "double" || op === "shield") {
       this.usePower(op, at);
     } else {
       if (
@@ -177,6 +180,7 @@ export class Rehearsal {
   private rounds = practiceSet();
   private started = 0;
   private frozen = 0;
+  private freezeMs=0;
   private answers: { ms: number; value: string[]; correct: boolean }[] = [];
   private state: State;
   constructor(
@@ -213,7 +217,7 @@ export class Rehearsal {
     this.state = {
       // Existing mode-only demos keep their approved presentation and storage.
       // Explicit style links start with a separate recorded presentation event.
-      gradedRounds:[],
+      challenge:"standard",speedScoring:true,gradedRounds:[],
       host: true,
       arena,
       gradedTotal: this.rounds.length,
@@ -251,7 +255,10 @@ export class Rehearsal {
   private usePower(power: Power, now: number) {
     const s = this.read(now);
     if (
-      !s.racing ||
+      (!s.racing&&!active(s.challenge)) ||
+      (power==="freeze"&&!active(s.challenge)) ||
+      (power==="double"&&(s.roundBonus==="double"||s.roundBonus==="final")) ||
+      (power==="hint"&&(s.q.options.length<4||s.q.key.length!==1)) ||
       s.phase !== "open" ||
       s.paused ||
       s.countdown ||
@@ -261,6 +268,7 @@ export class Rehearsal {
       Object.values(s.powers || {}).includes(s.idx)
     )
       return;
+    if(power==="freeze")this.freezeMs=now-this.started;
     this.state.powers = { ...s.powers, [power]: s.idx };
     if (power === "hint") {
       const wrong = s.q.options.filter((o) => !s.q.key.includes(o.id));
@@ -299,23 +307,22 @@ export class Rehearsal {
         q: { ...s.q, skipped: skip },
         board: s.board.map((p, i) => {
           if (skip) return { ...p, answered: false };
-          if (!p.answered) return { ...p, streak: 0 };
+          const lives=p.lives??3;
+          if (!p.answered) return { ...p, streak: 0,lives:s.challenge==="survival"&&!(i===0&&s.powers?.shield===s.idx)?Math.max(0,lives-1):p.lives };
           const a = this.answers[i];
-          const power = s.racing
+          const power = s.racing||active(s.challenge)
             ? i === 0
               ? (Object.keys(s.powers || {}) as Power[]).find(
                   (k) => s.powers?.[k] === s.idx,
                 )
-              : s.idx === i % 5
+              : !s.racing ? undefined : s.idx === i % 5
                 ? "double"
                 : s.idx === (i + 1) % 5
                   ? "shield"
                   : undefined
             : undefined;
-          const points = a.correct
-            ? Math.round(1000 - (500 * a.ms) / (s.q.seconds * 1000)) *
-              (power === "double" ? 2 : 1)
-            : 0;
+          const ms=power==="freeze"?this.freezeMs:a.ms;
+          const points=a.correct&&lives>0?challengePoints(Math.round(1000-500*ms/(s.q.seconds*1000)),s.roundBonus,s.board.some(r=>r.previous>p.previous),power==="double"):0;
           const streak = a.correct
             ? p.streak + 1
             : power === "shield"
@@ -323,6 +330,7 @@ export class Rehearsal {
               : 0;
           return {
             ...p,
+            lives:s.challenge==="survival"?(a.correct?Math.max(lives,1):power==="shield"?lives:Math.max(0,lives-1)):undefined,
             hits: (p.hits ?? 0) + Number(a.correct),
             rounds:{...p.rounds,[s.idx]:[a.correct,a.ms,points]},
             score: p.score + points,
@@ -345,7 +353,7 @@ export class Rehearsal {
       const correct = this.random() < 0.68;
       return {
         ms:
-          s.racing && i === 0
+          (s.racing||active(s.challenge)) && i === 0
             ? 6500
             : Math.round(600 + this.random() * q.seconds * 740),
         correct,
@@ -357,6 +365,7 @@ export class Rehearsal {
     this.state = {
       ...s,
       idx,
+      roundBonus:bonusFor(s.challenge,idx,s.total,()=>this.random()),
       q,
       phase: "open",
       board: s.board.map((p) => ({

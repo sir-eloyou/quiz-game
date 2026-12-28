@@ -65,6 +65,7 @@ await db.exec(
 );
 await db.exec(readFileSync("supabase/migrations/20261227170000_quiz_auto_next.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/20261228110000_quiz_show.sql", "utf8"));
+await db.exec(readFileSync("supabase/migrations/20261228120000_quiz_challenges.sql","utf8"));
 const as = (uid) =>
   db.exec(`set role ${uid ? "authenticated" : "anon"}; set test.uid='${uid}'`);
 const rpc = async (op, args) =>
@@ -111,6 +112,72 @@ await db.query("insert into desk_docs(id,kind,data) values($1,'quiz',$2)", [
   JSON.stringify(quiz),
 ]);
 // Synthetic Auto Next fixtures: no real classrooms, no sleeps or remote DB.
+// Challenge fixtures use isolated students so they cannot alter progression tests.
+for(const [count,challenge] of [[1,"remix"],[2,"survival"],[3,"quest"]]){
+ await as(teacher);
+ const c=crypto.randomUUID();
+ const students=["001","002"].map(id=>({id,name:id}));
+ await rpc("roster",{id:c,name:"Challenges",students,pins:students.map(({id})=>({id,pin:"123456"}))});
+ const question={kind:"Multiple choice",seconds:90,points:1000,options:["a","b","c","d"].map(id=>({id,text:id})),key:["a"]};
+ const code=await rpc("host",{classId:c,quiz:{...quiz,speed:true,bonus:false,questions:Array(5).fill(question)}});
+ const host=async(op,args={})=>{await as(teacher);return rpc(op,{code,...args})};
+ const seats=[];
+ await as("");
+ for(const {id} of students)seats.push({code,token:await rpc("join",{code,name:id,student:id,pin:"123456",look:{characterId:"fox",color:"red",item:"none"}})});
+ await assert.rejects(rpc("challenge",{...seats[0],count}));
+ assert.equal((await host("state")).challenge,"standard");
+ await host("challenge",{count});
+ for(let idx=0;idx<5;idx++){
+  await host("advance",{phase:idx?"reveal":"lobby",idx:idx-1});
+  await assert.rejects(host("challenge",{count:0}));
+  const state=await host("state");
+  assert.equal(state.challenge,challenge);
+  const bonus=state.roundBonus;
+  assert.equal(bonus,(await host("state")).roundBonus);
+  if(idx===4)assert.equal(bonus,"final");
+  await as("");
+  const power=(power,i=0)=>rpc("power",{...seats[i],idx,power});
+  const answer=(i,correct)=>rpc("answer",{...seats[i],idx,answer:[correct?"a":"b"]});
+  if(idx===0){
+   await power("freeze");
+   await assert.rejects(power("shield"));
+   await power("hint",1);
+   assert.equal((await rpc("state",seats[1])).eliminated.length,2);
+   assert.ok(!(await rpc("state",seats[0])).eliminated);
+  }
+  if(idx===4||bonus==="double")await assert.rejects(power("double"));
+  if(idx===1&&challenge==="survival")await power("shield",1);
+  if(idx===3&&challenge==="quest"){
+    await power("shield");
+    await host("skip",{idx});
+    await as("");assert.equal((await rpc("state",seats[0])).powers.shield,undefined);
+    continue;
+  }
+  await answer(0,challenge!=="survival"||idx>=3);
+  if(idx!==1||challenge!=="survival")await answer(1,idx>=2);
+  const hidden=await rpc("state",seats[1]);
+  assert.equal(hidden.board[0].score,state.board[0].score);
+  assert.equal(hidden.board[0].lives,state.board[0].lives);
+  assert.equal(hidden.board[0].hits,state.board[0].hits);
+  await host("advance",{idx,phase:"open"});
+  const {board:[a,b]}=await host("state");
+  if(challenge==="remix"){
+    if(idx===0){assert.match(bonus,/^mystery(50|100)$/);assert.ok(a.score>=1040)}
+    if(idx===1)assert.ok(a.last.points>1900);
+    if(idx===2){assert.equal(bonus,"comeback");assert.ok(b.last.points>1200&&a.last.points<=1000)}
+  }
+  if(challenge==="survival"){
+   assert.equal(a.lives,[2,1,0,1,1][idx]);
+   if(idx===1)assert.equal(b.lives,2);
+   if(idx===3)assert.equal(a.last.points,0);
+  }
+  if(challenge==="quest")assert.equal(a.hits,Math.min(4,idx+1));
+  if(idx===4)assert.ok(a.last.points>1900);
+ }
+ await host("advance",{idx:4,phase:"reveal"});
+ assert.equal((await host("state")).phase,"finished");
+}
+console.log("Optional remix, survival, quest, freeze, skip refunds and hidden results passed");
 for(const [count,delay] of [[1,0],[2,3000],[3,5000]]){
  await as(teacher);
  const c=crypto.randomUUID();

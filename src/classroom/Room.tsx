@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import {ChallengePanel} from "./ChallengePanel";
+import {active,challenges} from "@/lib/challenges";
 import {LobbyShow,Signal,Intro,RoundShow,Awards,modes} from "./Show";
 import { QRCodeSVG } from "qrcode.react";
 import { ArenaStage } from "./ArenaStage";
@@ -239,7 +241,7 @@ export default function Room({
     heard.current = cue;
     if (initial) return;
     if (s.phase === "finished" && !s.host) void play("finish");
-    if (s.phase === "open") void play("start");
+    if (s.phase === "open") void play(s.roundBonus==="final"?"finish":"start");
     if (s.phase === "reveal" && !s.q.skipped) {
       if (s.arena && s.board.some((p) => p.last?.correct)) {
         void play(s.arena);
@@ -394,6 +396,7 @@ export default function Room({
   ) {
     const engine = new Rehearsal(count, teams, racing, undefined, arena);
     if(s?.presentation) engine.play(s.presentation);
+    if(!arena&&!racing&&s?.challenge)engine.play(s.challenge);
     simulation.current = engine;
     engine.save();
     gate.current=null;raceReviewShown.current=null;racePresentationGate.current=null;review.current=null;setCeremony(null);acceptState(engine.read());
@@ -428,7 +431,7 @@ export default function Room({
         );
         return;
       }
-      engine.play(op === "presentation" ? modes[count-1] : op === "power" && power ? power : op);
+      engine.play(op==="challenge"?challenges[count]:op === "presentation" ? modes[count-1] : op === "power" && power ? power : op);
       engine.save();
       refresh.current();
       return;
@@ -573,7 +576,7 @@ export default function Room({
         )}
         <SoundToggle
           audio={audio}
-          phase={done || s.paused ? "off" : lobby || s.countdown ? "lobby" : open ? "question" : "board"}
+          phase={done || s.paused ? "off" : lobby || s.countdown ? "lobby" : open ? s.roundBonus==="final"?"final":"question" : "board"}
           urgency={
             open && !s.countdown && !s.paused
               ? Math.max(0, 1 - left / 10000)
@@ -593,6 +596,7 @@ export default function Room({
       {!reviewRound&&stageTools}
       {!reviewRound&&modeResults}
       {s.racing&&s.phase==="reveal"&&<div className="race-reveal-track"><Circuit key={s.idx+":"+(racePlayback?.cycle??0)} s={s} list={list} presentationActive={racePlayback?racePending:undefined} presentationSettled={racePlayback?.settled} onPresentationComplete={racePlayback?()=>settleRace(racePlayback.key,racePlayback.cycle):undefined} onReturn={racePlayback?()=>completeRacePresentation(racePlayback.key,racePlayback.cycle):undefined}/></div>}
+      {!lobby&&!s.countdown&&active(s.challenge)&&<ChallengePanel s={s}/>}
       {s.countdown ? (
         s.presentation ? <Intro s={s}/> : <div className="count-in center sheet" role="status"><p>Get ready</p><strong key={Math.ceil(s.countdown / 1000)}>{Math.ceil(s.countdown / 1000)}</strong></div>
       ) : lobby ? (
@@ -670,7 +674,7 @@ export default function Room({
                   ? "Battle results are separate from individual scores and grades."
                   : s.racing
                     ? "Race after each reveal. Power-ups change game points. Grades still use accuracy."
-                    : "Standard scoring without power-ups."}
+                    : active(s.challenge)?"Challenge rules change points only. Grades still use accuracy.":"Standard scoring without power-ups."}
               </p>
             </div>
           )}
@@ -681,6 +685,7 @@ export default function Room({
               Once each per game, one per question.
             </p>
           )}
+          {!s.racing&&!s.arena&&s.challenge&&<ChallengePanel s={s} busy={pending} choose={n=>void act(undefined,"challenge",n)}/>}
           {s.presentation&&<LobbyShow s={s} busy={pending} send={(op,count)=>void act(undefined,op,count)}/>}
           {s.arena && <ArenaStage s={s} />}
           {s.host && !s.arena && (
@@ -813,7 +818,7 @@ export default function Room({
             </b>
           )}
           {open && <progress max={q.seconds * 1000} value={left} />}
-          {open && s.racing && graded(q) && (demo || mine) && left > 0 && (
+          {open && (s.racing||active(s.challenge)) && graded(q) && (demo || mine) && left > 0 && (
             <PowerBar
               demo={demo}
               s={s}
@@ -947,7 +952,9 @@ export default function Room({
                               : !graded(q)
                                 ? "Response saved"
                                 : mine.last.correct
-                                  ? "Correct! +" + mine.last.points
+                                  ? s.challenge === "survival" && mine.last.points === 0
+                                    ? "Revived! Score again next round"
+                                    : "Correct! +" + mine.last.points
                                   : "Try again next round"}
                           </h2>
                           {mine.last?.power === "shield" &&
