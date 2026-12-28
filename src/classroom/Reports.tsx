@@ -1,4 +1,5 @@
 "use client";
+import {ClassReview} from "./ClassReview";
 import { useState, useEffect } from "react";
 import { Battle } from "./Battle";
 import { teams } from "./teams";
@@ -195,6 +196,7 @@ export function Report({ g }: { g: Game }) {
           {date(g)} · {g.roster.name} · {g.phase}
         </small>
         <h2>{g.quiz.title}</h2>
+        {g.phase==="finished"&&!selected&&size(g)>0&&<ClassReview key={g.code} game={g}/>}
         {!!g.quiz.teamCount && g.phase === "finished" && (
           <Battle
             count={g.quiz.teamCount}
