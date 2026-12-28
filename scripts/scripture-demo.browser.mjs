@@ -58,8 +58,14 @@ try{
   await page.screenshot({path:"scripture-demo-evidence/"+mode+"-"+(i+1)+"-"+id+"-results.png"});
   console.log("PASS",mode,"round",i+1,q.kind,q.text,q.note);
  }
- const podium=page.locator(".podium-cinema[data-stage=complete][open]");await podium.waitFor({timeout:45000});
- await podium.getByRole("button",{name:"Return to results",exact:true}).click();await podium.waitFor({state:"hidden"});
+ if(mode==="quick"){
+  const seats=page.locator(".reveal-podium:not(.modal-podium) .reveal-podium-seat[data-visible=true]");
+  await seats.nth(2).waitFor({timeout:45000});assert.equal(await seats.count(),3);
+  assert.equal(await page.locator(".podium-cinema[open]").count(),0,"Quick Play keeps its inline podium");
+ }else{
+  const podium=page.locator(".podium-cinema[data-stage=complete][open]");await podium.waitFor({timeout:45000});
+  await podium.getByRole("button",{name:"Return to results",exact:true}).click();await podium.waitFor({state:"hidden"});
+ }
  await page.getByRole("button",{name:"Review with class",exact:true}).click();
  const review=page.getByRole("dialog",{name:"Class review",exact:true});await review.waitFor();
  const rows=review.locator(".review-row");await rows.nth(4).waitFor();
