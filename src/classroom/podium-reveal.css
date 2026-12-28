@@ -141,3 +141,64 @@
  .podium-cinema-header[data-champion=true]>div:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .podium-cinema-header .podium-header-actions,.podium-cinema-header .podium-audio-controls{flex-wrap:wrap;justify-content:center}
 }
+
+/* The full-screen ceremony's podium is a floor-mounted stage, not a floating
+   card. Keep the old embedded final-results podium unchanged. All three
+   pedestals share the dialog's actual viewport floor, even on phones with a
+   safe-area inset. The height animation moves the entire seat's hero/name
+   upward in normal flow, so the figure never separates from its own step. */
+.desk .podium-cinema.direct-cinema.grounded-podium-cinema{
+ padding-top:max(5px,env(safe-area-inset-top,0px));
+ padding-left:max(clamp(8px,2vw,24px),env(safe-area-inset-left,0px));
+ padding-right:max(clamp(8px,2vw,24px),env(safe-area-inset-right,0px));
+ padding-bottom:0;
+}
+.desk .podium-cinema.direct-cinema.grounded-podium-cinema .direct-podium{
+ margin-top:auto;
+ margin-bottom:0;
+ flex:0 0 auto;
+}
+.desk .podium-cinema.grounded-podium-cinema .direct-podium .reveal-podium-seat{
+ overflow:visible;
+ align-self:end;
+}
+.desk .podium-cinema.grounded-podium-cinema .direct-podium .podium-pedestal{
+ --step-base:clamp(70px,10dvh,105px);
+ --step-height:calc(var(--step-base) + env(safe-area-inset-bottom,0px));
+ height:var(--step-height);
+ min-height:0;
+ box-sizing:border-box;
+ padding:3px 3px calc(3px + env(safe-area-inset-bottom,0px));
+ border-bottom:0;
+ border-radius:12px 12px 0 0;
+ overflow:hidden;
+}
+.desk .podium-cinema.grounded-podium-cinema .direct-podium [data-rank="1"] .podium-pedestal{--step-base:clamp(95px,13dvh,128px)}
+.desk .podium-cinema.grounded-podium-cinema .direct-podium [data-rank="3"] .podium-pedestal{--step-base:clamp(52px,8dvh,84px)}
+.desk .podium-cinema.grounded-podium-cinema .direct-podium [data-visible=false] .podium-pedestal{
+ height:7px;
+ padding:0;
+ color:transparent;
+ border-radius:5px 5px 0 0;
+}
+.desk .podium-cinema.grounded-podium-cinema[data-still=false] .direct-podium [data-visible=true] .podium-pedestal{
+ animation:grounded-podium-rise .95s cubic-bezier(.2,.72,.25,1) both;
+}
+.desk .podium-cinema.grounded-podium-cinema .direct-podium-pop{
+ animation:grounded-hero-reveal .72s ease-out both;
+}
+@keyframes grounded-podium-rise{
+ from{height:7px}
+ to{height:var(--step-height)}
+}
+@keyframes grounded-hero-reveal{from{opacity:0}to{opacity:1}}
+@media(max-height:580px){
+ .desk .podium-cinema.direct-cinema.grounded-podium-cinema{padding-bottom:0}
+ .desk .podium-cinema.grounded-podium-cinema .direct-podium .podium-pedestal{--step-base:54px}
+ .desk .podium-cinema.grounded-podium-cinema .direct-podium [data-rank="1"] .podium-pedestal{--step-base:64px}
+ .desk .podium-cinema.grounded-podium-cinema .direct-podium [data-rank="3"] .podium-pedestal{--step-base:44px}
+}
+@media(prefers-reduced-motion:reduce){
+ .desk .podium-cinema.grounded-podium-cinema .direct-podium .podium-pedestal,
+ .desk .podium-cinema.grounded-podium-cinema .direct-podium-pop{animation:none!important}
+}
