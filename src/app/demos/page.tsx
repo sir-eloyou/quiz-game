@@ -32,6 +32,8 @@ const presentations:DemoLink[]=[
 {title:"Learning Mode",description:"Take five seconds to read, then review explanations at your own pace before the leaderboard.",href:"/demo?mode=classic&presentation=learn",tag:"Simulated classroom",accent:"#8cccf7",icon:icons.scripture},
 ];
 const teacher:DemoLink[]=[
+{title:"Learning games",description:"Play Speed Hunt, Mystery Word, Word Scramble and Memory Match.",href:"/demo?set=learning",tag:"4 rounds",accent:"#ffdc80",icon:icons.creator},
+{title:"Learning games practice",description:"Pick one game and adjust the timer for solo practice.",href:"/demo/learning-games",tag:"Local demo",accent:"#ffdc80",icon:icons.creator},
 {title:"Word Search",description:"Trace hidden answers or find several words in one puzzle.",href:"/demo/word-search",tag:"Local demo",accent:"#85e8d4",icon:icons.creator},
 {title:"Smart quiz creator",description:"Try the question-drafting workflow with sample material and temporary drafts.",href:"/demo/creator",tag:"Local demo",accent:"#e1d2ff",icon:icons.creator},
 {title:"Student cards",description:"Make fictional learner cards and test the roster interface. Demo IDs cannot join real games.",href:"/demo/classes",tag:"Fictional records",accent:"#91e5ce",icon:icons.roster},
@@ -61,7 +63,7 @@ export default function Demos(){
    <section className={styles.section} aria-labelledby="game-demos"><div className={styles.sectionTitle}><h2 id="game-demos">Game modes</h2><span>Four simulated classroom modes</span></div><div className={styles.grid}>{modes.map(item=><DemoCard key={item.href} item={item} studentPlayable/>)}</div>
      <Link href="/demo/local-play" className={styles.solo}><span className={styles.soloIcon}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={icons.solo}/></svg></span><div><strong>Solo practice</strong><p>Play Classic, Racing, Boss Battle or take turns in Tug of War on this device. No room code or grades submitted.</p></div><span className={styles.soloAction}>Open practice</span></Link>
    </section>
-   <section className={styles.section} aria-labelledby="teacher-demos"><div className={styles.sectionTitle}><h2 id="teacher-demos">Classroom & learner tools</h2><span>Fictional or temporary examples</span></div><div className={styles.grid}>{teacher.map(item=><DemoCard key={item.href} item={item}/>)}</div></section>
+   <section className={styles.section} aria-labelledby="teacher-demos"><div className={styles.sectionTitle}><h2 id="teacher-demos">Classroom & learner tools</h2><span>Fictional or temporary examples</span></div><div className={styles.grid}>{teacher.map(item=><DemoCard key={item.href} item={item} studentPlayable={item.href==="/demo?set=learning"}/>)}</div></section>
    <section className={styles.section} aria-labelledby="study-demos"><div className={styles.sectionTitle}><h2 id="study-demos">Scripture study</h2><span>Private, interactive previews</span></div><div className={styles.grid}>{study.map(item=><DemoCard key={item.href} item={item}/>)}</div></section>
  </main></>
 }

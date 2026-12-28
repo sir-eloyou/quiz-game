@@ -1,0 +1,123 @@
+.learning-game {
+  display: grid;
+  gap: 15px;
+  width: min(100%, 560px);
+  margin: auto;
+  padding: 14px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #192743, #28204c);
+  border: 1px solid #524a89;
+  min-width: 0;
+}
+.game-label,
+.letter-deck,
+.letter-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+.game-label {
+  color: #91f6df;
+  justify-content: space-between;
+}
+.memory-deck {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(98px, 100%), 1fr));
+}
+body .desk .learning-game .memory-deck button:not(.hero-model) {
+  min-width: 0;
+  min-height: 82px;
+  padding: 5px;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+  font-size: 16px;
+  opacity: 1;
+  background: #784bd9;
+  color: white;
+  border: 2px solid #b299fa;
+  box-shadow: 0 4px #37216b;
+}
+body .desk .learning-game .memory-deck button:not(.hero-model)[data-face="down"] {
+  background: repeating-linear-gradient(45deg, #5542ad 0 7px, #5949b7 7px 14px);
+  color: #ffe68a;
+  font-size: 26px;
+}
+body .desk .learning-game .memory-deck button:not(.hero-model)[data-face="paired"] {
+  color: #123839;
+  background: #83eed9;
+  border-color: #b6f8ee;
+  box-shadow: 0 4px #347473;
+}
+body .desk .learning-game .letter-deck button:not(.hero-model) {
+  min-width: 46px;
+  min-height: 50px;
+  padding: 6px;
+  font-size: 22px;
+  background: #ffe392;
+  color: #372457;
+  box-shadow: 0 4px #c38237;
+}
+.letter-slots span {
+  font-size: 24px;
+  font-weight: bold;
+  text-align: center;
+  min-width: 27px;
+  line-height: 1.6;
+  color: #aff6ef;
+  border-bottom: 3px solid #81e3cb;
+}
+.learning-game summary {
+  cursor: pointer;
+  color: #ffe392;
+}
+.learning-game input {
+  width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .memory-deck button[data-face="up"],
+  .letter-slots span[data-filled="true"] {
+    animation: tile-turn 0.22s ease-out;
+  }
+  .memory-deck button[data-face="paired"] {
+    animation: tile-win 0.35s ease-out;
+  }
+  @keyframes tile-turn {
+    from {
+      transform: perspective(350px) rotateY(85deg);
+    }
+  }
+  @keyframes tile-win {
+    50% {
+      transform: scale(0.91);
+    }
+  }
+}
+.game-menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 14px;
+}
+body .desk .sheet .game-menu button:not(.hero-model) {
+  display: grid;
+  text-align: left;
+  justify-content: start;
+  gap: 6px;
+  min-height: 114px;
+  padding: 18px;
+  border: 1px solid #827de2;
+  background: linear-gradient(130deg, #3a3984, #242759);
+}
+body .desk .sheet .game-menu button:not(.hero-model):nth-child(even) {
+  background: linear-gradient(130deg, #11515e, #1e3053);
+  border-color: #51b2ab;
+}
+.game-menu strong {
+  font-size: 22px;
+  color: #ffe087;
+}
+.game-menu small {
+  font: 500 15px/1.3 var(--font-body, sans-serif);
+}

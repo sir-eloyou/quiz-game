@@ -1,6 +1,8 @@
 "use client";
 import { readDraft, writeDraft, type Draft } from "./recovery";
 import { DeleteAction } from "@/components/DeleteAction";
+import {LearningGame,GameSettings} from "./LearningGames";
+import type {SoundName} from "@/lib/sounds";
 import {WordGrid,WordSettings} from "./WordSearch";
 import Smart from "./Smart";
 import QuestionGuide from "./QuestionGuide";
@@ -122,9 +124,10 @@ export function Response({
   q,
   send,
   locked = false,
-  draft,
   compactGuide = false,
+  draft,play,left,
 }: {
+  play?:(sound:SoundName)=>void;left?:number;
   draft?: Draft;
   compactGuide?: boolean;
   q: Question;
@@ -142,7 +145,15 @@ export function Response({
   const puzzle = q.kind === "Puzzle",
     match = q.kind === "Matching",
     multi = q.kind === "Multiple select";
-  const valid = q.kind==="Word search"?v.length===q.grid?.count:
+  const autoSent=useRef(false);
+  useEffect(()=>{
+    if(q.kind==="Speed Hunt"&&left!==undefined&&left>0&&left<=1800&&!locked&&v.length&&!autoSent.current){
+      autoSent.current=true;send([...v].sort());
+    }
+  },[q.kind,left,locked,v,send]);
+  const valid = q.kind==="Memory Match"?v.length*2===q.bank?.length:
+    q.kind==="Mystery Word"||q.kind==="Word Scramble"?v[0]?.length===q.wordLength:
+    q.kind==="Word search"?v.length===q.grid?.count:
     match || puzzle
       ? v.filter(Boolean).length === q.options.length
       : !!v[0]?.trim();
@@ -164,7 +175,9 @@ export function Response({
         </label>
       )}
 
-      {q.kind==="Word search"&&q.grid&&<WordGrid board={q.grid} selected={v} change={set} hint={q.wordHint} locked={locked}/>}
+      {["Memory Match","Mystery Word","Word Scramble"].includes(q.kind)&&<LearningGame q={q} value={v} set={set} play={play}/>}
+      {q.kind==="Speed Hunt"&&<small>Submit as many as you can. {left!==undefined&&"Your selection auto-submits with about 2 seconds left."}</small>}
+      {["Word search","Speed Hunt"].includes(q.kind)&&q.grid&&<WordGrid speed={q.kind==="Speed Hunt"} board={q.grid} selected={v} change={next=>{set(next);if(next.length>v.length)play?.("tick")}} hint={q.wordHint} locked={locked}/>}
       {puzzle&&<div className="question-progress">
         <div className="question-action-row"><strong>Sequence · {v.length}/{q.options.length}</strong><button type="button" onClick={()=>set([])} disabled={!v.length}>Restart</button></div>
         <div className="question-sequence" aria-live="polite">{v.length?v.map((id,index)=><span key={id}>{index+1}. {q.options.find(o=>o.id===id)?.text||"Picture"}</span>):"Tap the first item."}</div>
@@ -229,7 +242,7 @@ export function Response({
         className="primary question-submit"
         type="button"
         disabled={!valid || locked}
-        onClick={() => send(q.kind==="Word search"?[...v].sort():v)}
+        onClick={() => send(["Word search","Memory Match","Speed Hunt"].includes(q.kind)?[...v].sort():v)}
       >
         Submit answer
       </button>
@@ -443,7 +456,7 @@ export function Editor({
                       return;
                   }
                   const next = question(e.target.value as Kind);
-                  update({kind:next.kind,options:next.options,key:[],grid:undefined,distractors:undefined,wordHint:undefined,difficulty:next.kind==="Word search"?"Medium":q.difficulty==="Expert"?"":q.difficulty});
+                  update({kind:next.kind,options:next.options,key:[],grid:undefined,wordLength:undefined,bank:undefined,distractors:undefined,wordHint:undefined,difficulty:["Word search","Speed Hunt"].includes(next.kind)?"Medium":q.difficulty==="Expert"?"":q.difficulty});
                 }}
               >
                 {kinds.map((k) => (
@@ -461,7 +474,7 @@ export function Editor({
                 <option>Easy</option>
                 <option>Medium</option>
                 <option>Hard</option>
-                {q.kind==="Word search"&&<option>Expert</option>}
+                {["Word search","Speed Hunt"].includes(q.kind)&&<option>Expert</option>}
               </select>
             </label>
             <label>
@@ -511,7 +524,8 @@ export function Editor({
           {src && (
             <Picture src={src} point={q.key} mark={(key) => update({ key })} />
           )}
-          {q.kind==="Word search"&&<WordSettings q={q} update={update}/>}
+          {["Memory Match","Word Scramble","Mystery Word"].includes(q.kind)&&<GameSettings q={q} update={update}/>}
+          {["Speed Hunt","Word search"].includes(q.kind)&&<WordSettings q={q} update={update}/>}
           {q.kind === "Type answer" && (
             <input
               placeholder="Accepted answers separated by |"

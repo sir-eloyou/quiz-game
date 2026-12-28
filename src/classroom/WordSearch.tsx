@@ -39,7 +39,9 @@ export function WordSettings({
       </label>
       <small>
         {error ||
-          "One answer starts Find the Answer. Multiple answers start Word Hunt. Preview generates a fresh grid."}
+          (q.kind === "Speed Hunt"
+            ? "Add 2–6 targets. Each correct word earns points. Find all for full credit."
+            : "One answer starts Find the Answer. Multiple answers start Word Hunt. Preview generates a fresh grid.")}
       </small>
     </section>
   );
@@ -47,12 +49,14 @@ export function WordSettings({
 
 export function WordGrid({
   board,
+  speed = false,
   selected = [],
   change,
   hint,
   locked = false,
 }: {
   board: Board;
+  speed?: boolean;
   selected?: string[];
   change?: (v: string[]) => void;
   hint?: string;
@@ -66,8 +70,10 @@ export function WordGrid({
   const n = board.size,
     interactive = !!change && !locked;
   const pending = start === null ? [] : line(n, start, end ?? start);
-  const traces=useRef(new Map<string,number[]>());
-  const marked = new Set(selected.flatMap((w) => traces.current.get(w)??findWord(board, w)));
+  const traces = useRef(new Map<string, number[]>());
+  const marked = new Set(
+    selected.flatMap((w) => traces.current.get(w) ?? findWord(board, w)),
+  );
   function clear() {
     anchor(null);
     hover(null);
@@ -91,7 +97,7 @@ export function WordGrid({
       return;
     }
     warn("");
-    traces.current.set(w,path);
+    traces.current.set(w, path);
     change?.(board.count === 1 ? [w] : [...selected, w]);
   }
   function tap(i: number) {
@@ -114,7 +120,13 @@ export function WordGrid({
   return (
     <div className="word-game">
       <div className="word-head">
-        <b>{board.count === 1 ? "Find the Answer" : "Word Hunt"}</b>
+        <b>
+          {speed
+            ? "Speed Hunt"
+            : board.count === 1
+              ? "Find the Answer"
+              : "Word Hunt"}
+        </b>
         <span>
           {selected.length} / {board.count}
         </span>

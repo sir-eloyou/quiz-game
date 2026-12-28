@@ -190,7 +190,7 @@ export function RoundShow({ s, next, autoReviewSeconds }: { s: State; next: () =
                   voters.filter((p) => p.last?.correct).length +
                   " correct"}
             </strong>
-            {["Matching", "Puzzle", "Pin image", "Type answer","Word search"].includes(
+            {["Matching", "Puzzle", "Pin image", "Type answer","Word search","Mystery Word","Word Scramble","Speed Hunt","Memory Match"].includes(
               q.kind,
             ) ? (
               <p>

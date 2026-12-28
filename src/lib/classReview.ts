@@ -43,6 +43,8 @@ export function checkPractice(
         (+values[0] - Number(k[0])) ** 2 + (+values[1] - Number(k[1])) ** 2 <=
           64
       );
+    case "Speed Hunt":
+    case "Memory Match":
     case "Word search":
     case "Multiple select":
       return (

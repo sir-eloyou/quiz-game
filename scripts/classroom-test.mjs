@@ -63,9 +63,64 @@ await db.exec(
 await db.exec(
   readFileSync("supabase/migrations/20261226170000_quiz_arena.sql", "utf8"),
 );
+// Classic tables are separate. Replay both actual classroom avatar patches
+// so the function matches the reviewed pre-Speed-Hunt migration chain.
+for (const file of ["20261227130000_quiz_scripture_collection", "20261227140000_quiz_bible_heroes"]) {
+  const sql = readFileSync(`supabase/migrations/${file}.sql`, "utf8");
+  const patch = sql.slice(sql.lastIndexOf("do $patch$"), sql.lastIndexOf("commit;"));
+  assert.match(patch, /classroom_private\.run/);
+  await db.exec(patch);
+}
 await db.exec(readFileSync("supabase/migrations/20261227170000_quiz_auto_next.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/20261228110000_quiz_show.sql", "utf8"));
 await db.exec(readFileSync("supabase/migrations/20261228120000_quiz_challenges.sql","utf8"));
+const applyHunt = readFileSync("supabase/migrations/20261229120000_speed_hunt.sql", "utf8");
+const revertHunt = readFileSync("scripts/rollback/speed-hunt.sql", "utf8");
+const rows = async sql => (await db.query(sql)).rows;
+const routine = async () => (await rows(`select pg_get_functiondef(oid) as ddl,
+  oid, xmin::text as version, proowner, proacl::text, prosecdef, proconfig
+  from pg_proc where oid='classroom_private.run(text,jsonb)'::regprocedure`))[0];
+const security = async () => {
+  const {ddl, version, ...attributes} = await routine();
+  return {
+    attributes,
+    tables: await rows(`select oid,relacl::text,relrowsecurity,relforcerowsecurity
+      from pg_class where relnamespace='public'::regnamespace order by oid`),
+    policies: await rows("select * from pg_policies order by schemaname,tablename,policyname"),
+  };
+};
+const history = () => rows("select to_jsonb(g) as game from desk_games g order by code");
+const blocked = async (sql, reason) => {
+  const before = await routine();
+  await assert.rejects(db.exec(sql), reason);
+  await db.exec("rollback");
+  assert.deepEqual(await routine(),before);
+};
+const original = await routine();
+const permissions = await security();
+await db.query(`insert into desk_games(code,owner,quiz,roster,phase,archived,players)
+  values ('7654321',$1,'{}','[]','lobby',true,'[{"score":876}]')`,[teacher]);
+await blocked(applyHunt, /Unfinished classroom/);
+await db.exec("update desk_games set phase='finished' where code='7654321'");
+const archived = await history();
+const drift = ddl => ddl.replace("declare", "declare\n -- unexpected change");
+await db.exec(drift(original.ddl));
+await blocked(applyHunt, /Unexpected classroom/);
+await db.exec(original.ddl);
+await db.exec(applyHunt);
+const patched = await routine();
+assert.equal(patched.ddl.split("-- phase8:begin-speed-hunt").length,2);
+assert.equal(patched.ddl.replace(/-- phase8:begin-speed-hunt[\s\S]*?-- phase8:end-speed-hunt\n   /, ""), original.ddl);
+await db.exec(applyHunt);
+assert.deepEqual(await routine(),patched); // xmin also unchanged
+assert.deepEqual(await history(),archived);
+assert.deepEqual(await security(),permissions);
+await db.exec(drift(patched.ddl));
+await blocked(applyHunt, /Unexpected classroom/);
+await blocked(revertHunt, /Unexpected classroom/);
+await db.exec(patched.ddl);
+console.log("PASS archived lobby rejection, drift rejection both directions, single insertion, repeat unchanged, grants and RLS");
+
 const as = (uid) =>
   db.exec(`set role ${uid ? "authenticated" : "anon"}; set test.uid='${uid}'`);
 const rpc = async (op, args) =>
@@ -121,27 +176,53 @@ await db.query("insert into desk_docs(id,kind,data) values($1,'quiz',$2)", [
  await db.query("insert into desk_pins(owner,class_id,student,hash) select $1,$2,n::text,extensions.crypt('123456',extensions.gen_salt('bf',4)) from generate_series(0,49) n",[teacher,c]);
  await as(teacher);
  const questions=[["MARS"],["GAS","LIQUID","SOLID"]].map(key=>({kind:"Word search",key,grid:generateBoard(key),options:[],text:"Search",note:"private",points:1000,seconds:120}));
- const code=await rpc("host",{classId:c,quiz:{...quiz,questions}});
+ questions.push(...["Speed Hunt","Mystery Word","Word Scramble","Memory Match"].map((kind,i)=>({...questions[i===0?1:0],kind,key:i===0?["GAS","LIQUID","SOLID"]:i===3?["MARS","VENUS"]:["MARS"]})));
+ const code=await rpc("host",{classId:c,quiz:{...quiz,bonus:false,questions}});
  await as("");
  const seats=[];
  for(const {id,name} of roster)seats.push({code,token:await rpc("join",{code,name,student:id,pin:"123456",look:{characterId:"fox",color:"red",item:"none"}})});
  for(const [idx,q] of questions.entries()){
  await as(teacher);await rpc("advance",{code,phase:idx?"reveal":"lobby",idx:idx-1});
  await as("");
+ if(idx===2){
+   await db.exec("reset role");
+   await blocked(revertHunt, /Unfinished classroom/);
+   await blocked(applyHunt, /Unfinished classroom/);
+   await as("");
+ }
  for(const [i,seat] of seats.entries()){
  const current=(await rpc("state",seat)).q;
  assert.deepEqual(current.grid,q.grid);
  assert.ok(!current.key&&!current.note);
- await rpc("answer",{...seat,idx,answer:i%2?["SUN"]:q.key});
+ await rpc("answer",{...seat,idx,answer:i%2?idx===2?["GAS","GAS"]:["SUN"]:q.key});
+ if(idx===2 && i%2) await rpc("answer",{...seat,idx,answer:q.key});
  }
  await as(teacher);await rpc("advance",{code,phase:"open",idx});
  const result=await rpc("state",{code});
  assert.deepEqual(result.q.key,q.key);
  assert.equal(result.board.filter(p=>p.last.correct).length,25);
  assert.equal(result.board.filter(p=>p.score===1000*(idx+1)).length,25);
+ assert.equal(result.board.filter(p=>!p.last.correct && p.last.points===(idx===2?333:0)
+   && p.score===(idx>=2?333:0)).length,25);
+ if(idx===5) console.log("PASS active room blocks both directions, 25 full-answer retries ignored, 333 points once, non-Hunt misses zero");
  }
- await rpc("advance",{code,idx:1,phase:"reveal"});
- console.log("Word search passed: 50 seats, two grids, hidden keys and 100 answers");
+ await rpc("advance",{code,idx:5,phase:"reveal"});
+ await db.exec("reset role");
+ const finished = await history();
+ assert.equal(finished.length,2);
+ await db.exec(revertHunt);
+ const restored = await routine();
+ assert.equal(restored.ddl, original.ddl);
+ await db.exec(revertHunt);
+ assert.deepEqual(await routine(),restored);
+ assert.deepEqual(await history(),finished);
+ assert.deepEqual(await security(),permissions);
+ await db.exec(applyHunt);
+ assert.equal((await routine()).ddl,patched.ddl);
+ assert.deepEqual(await history(),finished);
+ assert.deepEqual(await security(),permissions);
+ console.log("PASS exact rollback twice and reapply, original function, owner, grants, security, policies and all room data preserved");
+ console.log("Learning games passed: 50 seats, partial credit, hidden keys and 300 answers");
 }
 // Challenge fixtures use isolated students so they cannot alter progression tests.
 for(const [count,challenge] of [[1,"remix"],[2,"survival"],[3,"quest"]]){

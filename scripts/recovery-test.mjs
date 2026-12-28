@@ -15,7 +15,7 @@ Object.defineProperty(globalThis, "sessionStorage", {
   },
 });
 const draft = { code: "1234567", seat: "first", idx: 0 };
-const question = { options: [{ id: "a" }, { id: "b" }], bank: ["one", "two"] };
+const question = { wordLength:6, grid:{count:3}, options: [{ id: "a" }, { id: "b" }], bank: ["one", "two"] };
 for (const [kind, values] of [
   ...["Multiple choice", "True / false", "Poll", "Image quiz"].map((kind) => [
     kind,
@@ -26,6 +26,10 @@ for (const [kind, values] of [
   ["Matching", ["", "two"]],
   ["Pin image", ["32.01", "74.15"]],
   ["Word cloud", ["hello"]],
+  ["Speed Hunt", ["GAS","SOLID"]],
+  ["Memory Match", ["one"]],
+  ["Mystery Word", ["SAT"]],
+  ["Word Scramble", ["EA"]],
   ["Type answer", ["draft text"]],
 ]) {
   const q = { ...question, kind };
