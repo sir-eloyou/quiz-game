@@ -50,13 +50,28 @@ export default function Smart({
     grade,
     count: 5,
   });
+  const [bankGrade, filterGrade] = useState("");
+  const [bankLevel, filterLevel] = useState("");
+  const [bankKind, filterKind] = useState("");
   const used = new Set(existing.map((q) => normalize(q.text)));
-  const bank = (tab === 2 ? library : [])
+  const catalog = (tab === 2 ? library : [])
     .filter((q) => !q.archived)
     .flatMap((q) =>
       q.questions
         .filter((item) => !issue(item))
-        .map((item) => ({ item, title: q.title, subject: q.subject })),
+        .map((item) => ({
+          item,
+          title: q.title,
+          subject: q.subject,
+          grade: q.grade,
+        })),
+    );
+  const bank = catalog
+    .filter(
+      ({ grade, item }) =>
+        (!bankGrade || grade === bankGrade) &&
+        (!bankLevel || (item.difficulty || "Standard") === bankLevel) &&
+        (!bankKind || item.kind === bankKind),
     )
     .filter((x) =>
       normalize(
@@ -65,6 +80,13 @@ export default function Smart({
         ),
       ).includes(normalize(query)),
     );
+  const available = new Map<string, Question>();
+  const staged = new Set(items.map((q) => normalize(q.text)));
+  for (const { item } of bank) {
+    const key = normalize(item.text);
+    if (!used.has(key) && !staged.has(key) && !available.has(key))
+      available.set(key, item);
+  }
   function preview(list: Question[], notes: string[] = []) {
     const seen = new Set(used);
     const unique = list.filter((q) => {
@@ -489,9 +511,80 @@ export default function Smart({
               value={query}
               onChange={(e) => search(e.target.value)}
             />
+            <div className="bank-filters">
+              <label>
+                Grade
+                <select
+                  value={bankGrade}
+                  onChange={(e) => filterGrade(e.target.value)}
+                >
+                  <option value="">All grades</option>
+                  {[...new Set(catalog.map((x) => x.grade).filter(Boolean))]
+                    .sort((a, b) =>
+                      a.localeCompare(b, undefined, { numeric: true }),
+                    )
+                    .map((g) => (
+                      <option key={g}>{g}</option>
+                    ))}
+                </select>
+              </label>
+              <label>
+                Difficulty
+                <select
+                  value={bankLevel}
+                  onChange={(e) => filterLevel(e.target.value)}
+                >
+                  <option value="">All levels</option>
+                  {[...levels, "Standard"].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Question type
+                <select
+                  value={bankKind}
+                  onChange={(e) => filterKind(e.target.value)}
+                >
+                  <option value="">All types</option>
+                  {[...new Set(catalog.map((x) => x.item.kind))]
+                    .sort()
+                    .map((k) => (
+                      <option key={k}>{k}</option>
+                    ))}
+                </select>
+              </label>
+            </div>
+            <div className="line">
+              <span role="status">
+                {bank.length} matching · {available.size} new
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  search("");
+                  filterGrade("");
+                  filterKind("");
+                  filterLevel("");
+                }}
+              >
+                Reset filters
+              </button>
+              <button
+                type="button"
+                disabled={!available.size}
+                onClick={() => {
+                  const batch = structuredClone([...available.values()]);
+                  stage([...items, ...batch]);
+                  pick([...selected, ...batch.map((_, i) => items.length + i)]);
+                }}
+              >
+                Review all new ({available.size})
+              </button>
+            </div>
             <div className="bank-list">
               {bank.length ? (
-                bank.map(({ title, item }, i) => {
+                bank.map(({ title, item, grade }, i) => {
                   const disabled =
                     used.has(normalize(item.text)) ||
                     items.some(
@@ -508,7 +601,9 @@ export default function Smart({
                     >
                       <span>
                         <small>
-                          {title} · {item.kind}
+                          {[title, grade, item.kind, item.difficulty]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </small>
                         {item.text}
                       </span>
