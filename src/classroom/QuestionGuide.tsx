@@ -48,8 +48,9 @@ function Practice({kind}: {kind:Kind}){
    {feedback&&<p role="status" className="qguide-feedback">{feedback}</p>}
  </div>;
 }
-export default function QuestionGuide({kind,teacher=false,timed=false}:{kind:Kind;teacher?:boolean;timed?:boolean}){
+export default function QuestionGuide({kind,teacher=false,timed=false,compact=false}:{kind:Kind;teacher?:boolean;timed?:boolean;compact?:boolean}){
  const [open,setOpen]=useState(false),uid=useId(),g=questionGuides[kind];
+ if(compact)return <div className="student-question-guide"><button type="button" aria-label={"How to play "+kind} title={"How to play "+kind} aria-expanded={open} aria-controls={uid} onClick={()=>setOpen(!open)}>?</button>{open&&<div id={uid} role="status"><strong>{g.title}</strong><p>{g.learner}</p></div>}</div>;
  return <section className="qguide" aria-label={"How to play "+kind}>
    <div className="qguide-summary"><div className="qguide-step" aria-hidden="true">?</div><div><small>{teacher?"Question type guide":"How to play"}</small><strong>{g.title}</strong><p>{teacher?g.teacher:g.learner}</p></div></div>
    <button className="qguide-toggle" type="button" aria-expanded={open} aria-controls={uid} onClick={()=>setOpen(!open)}>{open?"Close practice example":"Try a practice example"}</button>

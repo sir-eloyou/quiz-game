@@ -1,3 +1,5 @@
 .student-demo-score{border:1px solid #526952;border-radius:12px;padding:10px;background:#17322c;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#e6ffe7}
 .student-demo-results{margin-top:8px;gap:12px}
 .student-demo-results .primary{min-height:44px}
+.student-question-guide{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}.student-question-guide>button{width:44px;height:44px;border:1px solid #83dcc8;border-radius:50%;background:#14352f;color:#9cf8dc;font-size:1.2rem;font-weight:900}.student-question-guide>div{flex:1;min-width:160px;border-left:2px solid #83dcc8;padding-inline-start:12px}.student-question-guide p{margin:4px 0 0}.student-question-guide>button:focus-visible{outline:3px solid #ffdc78;outline-offset:2px}
+.student-demo{overflow-anchor:none}.student-demo .question-response{scroll-margin-top:12px;overflow-anchor:none}.student-demo .question-response .question-choice{transform:none!important;transition:background-color .15s,border-color .15s!important}.student-demo-score{font-variant-numeric:tabular-nums}

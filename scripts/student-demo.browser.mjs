@@ -61,11 +61,12 @@ try{
   const prompt=await form.getByRole("heading",{level:2}).innerText(),card=scriptureDemoBank.find(c=>c.prompt===prompt);
   assert.ok(card,"real scripture prompt: "+prompt);types.add(card.kind);
   assert.equal(await page.getByRole("button",{name:"Submit answer",exact:true}).isDisabled(),true);
+  const help=form.getByRole("button",{name:"How to play "+card.kind,exact:true});assert.equal(await help.getAttribute("aria-expanded"),"false");await help.click();assert.equal(await help.getAttribute("aria-expanded"),"true");assert.equal(await form.getByRole("button",{name:/practice example/i}).count(),0);await help.click();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"no horizontal overflow");
   const tally=page.locator(".student-demo-score");assert.match(await tally.innerText(),new RegExp(score.toLocaleString("en-US").replace(/,/g,",")+" points"));
   if(i===0&&mode==="classic"){
    await page.getByRole("button",{name:"Pause timer",exact:true}).click();await page.getByText(/Paused · Your timer is frozen/).waitFor();
-   const bar=await page.locator("progress").getAttribute("value");await page.waitForTimeout(1300);assert.equal(await page.locator("progress").getAttribute("value"),bar);
+   await page.waitForTimeout(300);const bar=await page.locator("progress").getAttribute("value");await page.waitForTimeout(1300);assert.equal(await page.locator("progress").getAttribute("value"),bar);
    await page.getByRole("button",{name:"Resume timer",exact:true}).click();
   }
   const timeout=mode==="tug"&&!timeoutDone&&i===1;

@@ -310,6 +310,8 @@ export default function Room({
     const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>=0.25)){studentSeen.current=s.idx;refresh.current();}},{threshold:0.25});
     observer.observe(node);return()=>observer.disconnect();
   },[studentDemo,s?.phase,s?.idx]);
+  const studentQuestionVisible=studentDemo&&s?.phase==="open"&&!s.countdown;
+  useEffect(()=>{if(studentQuestionVisible)document.querySelector(".student-demo .question-response")?.scrollIntoView({block:"start",behavior:"instant"});},[studentQuestionVisible,s?.idx]);
   const [editing, edit] = useState(false);
   const refresh = useRef(() => {}),
     key = "pending:" + code;
@@ -618,6 +620,7 @@ export default function Room({
     <main
       className={
         "desk stack show-room" +
+        (studentDemo?" student-demo":"") +
         (wide||projectorFallback ? " projector" : "") +
         (racePending?" race-focus-pending":"")+
         (reviewRound?" round-review":"")+
@@ -926,6 +929,7 @@ export default function Room({
           ) : open && mine && !mine.answered && left > 0 ? (
             <Response
               key={[code, s.mine, s.idx, !!s.eliminated].join(":")}
+              compactGuide={studentDemo}
               draft={studentDemo?undefined:{ code, seat: s.mine, idx: s.idx }}
               q={
                 s.eliminated
