@@ -60,10 +60,10 @@ try{
  const selected=choices.nth(1),heroName=(await selected.getAttribute("aria-label")).replace("Character ","");
  await selected.click();assert.equal(await selected.getAttribute("aria-pressed"),"true");
  await picker.getByRole("button",{name:"Use selected hero",exact:true}).click();await picker.waitFor({state:"hidden"});
- await page.locator(".student-demo-hero").getByText(heroName,{exact:true}).waitFor();
+ await page.locator(".student-demo-hero-label strong").filter({hasText:heroName}).waitFor();
  await chooser.click();await picker.waitFor();await page.keyboard.press("Escape");await picker.waitFor({state:"hidden"});
  await page.getByRole("button",{name:ordinal%2?"10 opponents":"30 opponents",exact:true}).click();
- await page.locator(".student-demo-hero").getByText(heroName,{exact:true}).waitFor();
+ await page.locator(".student-demo-hero-label strong").filter({hasText:heroName}).waitFor();
  await page.getByRole("button",{name:ordinal%2?"30 opponents":"10 opponents",exact:true}).click();
  await page.screenshot({path:"student-demo-evidence/lobby.png"});
  const start=page.getByRole("button",{name:/Start playing/});await start.click();
@@ -71,7 +71,7 @@ try{
  const types=new Set();
  for(let i=0;i<5;i++){
   const form=page.locator(".question-response");await form.waitFor({timeout:60000});
-  await page.locator(".student-demo-score-hero").getByText(heroName,{exact:true}).waitFor();
+  await page.locator(".student-demo-score-hero small").filter({hasText:heroName}).waitFor();
   const prompt=await form.getByRole("heading",{level:2}).innerText(),card=scriptureDemoBank.find(c=>c.prompt===prompt);
   assert.ok(card,"real scripture prompt: "+prompt);types.add(card.kind);
   assert.equal(await page.getByRole("button",{name:"Submit answer",exact:true}).isDisabled(),true);
