@@ -120,7 +120,13 @@ try {
       await wait(page, "tick");
     }
     await click(page, "Reveal answers");
-    if (i < 4) await click(page, "Next question");
+    if (i < 4) {
+      // The demo now exposes the same Auto Next Questions header control as
+      // hosted rooms. Match the actual stage action, never the header menu.
+      await page.locator(".stage-tools").getByRole("button", {name: /^Next question/}).click();
+      await page.getByRole("button", {name: /^Reveal answers/}).waitFor();
+      assert.match(await page.locator(".desk").innerText(), new RegExp((i + 2) + " / 5"));
+    }
   }
   const board = page.locator(".rank-ceremony[open]");
   await page.locator(".show-recap[open] .show-bar").first().waitFor();
