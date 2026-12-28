@@ -27,7 +27,7 @@ jobs:
         with: {node-version: '24'}
       - run: npm install --no-audit --no-fund
       - if: matrix.mode == 'classic'
-        run: node --test scripts/quiz-progress.test.mjs scripts/word-search.test.mjs scripts/demos-hub.test.mjs
+        run: node --test scripts/quiz-progress.test.mjs scripts/word-search.test.mjs
       - run: npm run typecheck
       - run: npm run build
       - run: npm install --no-save --ignore-scripts playwright
@@ -36,6 +36,7 @@ jobs:
           npm run start -- --hostname 127.0.0.1 >/tmp/demo-auto-next.log 2>&1 &
           for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
           node scripts/demo-auto-next.browser.mjs
+          if [ "$DEMO_AUTO_MODE" = classic ]; then node scripts/demos-hub.test.mjs; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

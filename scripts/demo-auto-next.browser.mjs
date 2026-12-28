@@ -52,6 +52,9 @@ try{
   await page.waitForFunction(i=>window.__demoAuto.some(e=>e.round===i&&e.review),i,{timeout:60000});
   await review.waitFor();await page.locator(".stage-tools .primary:not(:disabled)").waitFor();
   assert.match(await review.innerText(),new RegExp("ROUND "+i+" · REVIEW RESULTS"));
+  // A newly committed racing review briefly waits for the post-render gate.
+  // Require its real countdown before validating the full measured hold.
+  await review.getByText(/Auto Next in/).waitFor({timeout:5000});
   assert.match(await review.innerText(),/Auto Next in/);
  }
  const rounds=style?1:5;
