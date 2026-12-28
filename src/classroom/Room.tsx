@@ -38,6 +38,8 @@ import {nextRacePresentation,finishRacePresentation,replayRacePresentation,settl
 import {RankRows} from "./RankRows";
 import {TugSceneFocus} from "./TugSceneFocus";
 import {HostAutoNextNav} from "./HostAutoNextNav";
+import {HostRoomToolbar} from "./HostRoomToolbar";
+import {RoomInvite} from "./RoomInvite";
 function rank(board: Row[], key: "score" | "previous") {
   return [...board].sort((a, b) => b[key] - a[key]);
 }
@@ -622,6 +624,7 @@ export default function Room({
       className={
         "desk stack show-room" +
         (studentDemo?" student-demo":"") +
+        (s.host&&!student?" host-room":"") +
         (wide||projectorFallback ? " projector" : "") +
         (racePending?" race-focus-pending":"")+
         (reviewRound?" round-review":"")+
@@ -634,7 +637,16 @@ export default function Room({
         changeAuto={()=>void act(undefined,"auto_settings",s.autoNext?0:8)} changePause={()=>void act(undefined,s.paused?"resume":"pause")}
         restart={!lobby&&!done?()=>resetDemo(list.length,teamCount,!!s.racing):undefined} audio={audio}
         phase={done||s.paused?"off":lobby||s.countdown?"lobby":open?s.roundBonus==="final"?"final":"question":"board"}
-        urgency={open&&!s.countdown&&!s.paused?Math.max(0,1-left/10000):0}/>:<div className="line room-header">
+        urgency={open&&!s.countdown&&!s.paused?Math.max(0,1-left/10000):0}/>:s.host&&!student?<HostRoomToolbar
+        title={s.title} homeHref={demo?"/demos":"/classroom"} homeLabel={demo?"Demos":"Teacher desk"} badge={demo?"Demo · no grades saved":"Room "+code}
+        team={teamCount>0?teamCount+" teams":undefined}
+        autoNext={!done&&typeof s.autoNext==="boolean"?<HostAutoNextNav demo={demo} enabled={s.autoNext} delay={s.autoDelay??8} disabled={pending||!online}
+            onChange={seconds=>void act(undefined,"auto_settings",seconds)}
+            status={!s.autoNext?"Manual host controls remain the default.":s.paused?"Auto Next paused with the timer.":lobby?"Start game manually. Auto Next works once questions begin.":s.countdown?"Waiting for countdown.":open?"Reveal after all joined players answer or time expires.":"Results reading time: "+(Number.isFinite(waitForReview)?Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"after leaderboard presentation")+". You can switch to manual or advance now."}/>:undefined}
+        cinematic={!done&&!s.racing&&s.presentation!=="quick"?cinematic:undefined} toggleCinematic={toggleCinematic}
+        fullscreenLabel={wide?"Exit fullscreen":projectorFallback?"Exit projector":"Fullscreen"} toggleFullscreen={fullscreen}
+        audio={audio} phase={done||s.paused?"off":lobby||s.countdown?"lobby":open?s.roundBonus==="final"?"final":"question":"board"} urgency={open&&!s.countdown&&!s.paused?Math.max(0,1-left/10000):0}
+        restart={demo&&!lobby&&!done?()=>resetDemo(list.length,teamCount,!!s.racing):undefined} fullscreenNote={fullscreenNote||undefined}/>:<div className="line room-header">
         <a href={demo ? "/" : s.host ? "/classroom" : "/"}>
           ← {s.host && !demo ? "Teacher desk" : "Home"}
         </a>
@@ -644,17 +656,6 @@ export default function Room({
         </span>
         {teamCount > 0 && (
           <b>{mine ? <TeamLabel team={mine.team} /> : teamCount + " teams"}</b>
-        )}
-        {s.host&&!student&&!done&&typeof s.autoNext==="boolean"&&(
-          <HostAutoNextNav demo={demo} enabled={s.autoNext} delay={s.autoDelay??8} disabled={pending||!online}
-            onChange={seconds=>void act(undefined,"auto_settings",seconds)}
-            status={!s.autoNext?"Manual host controls remain the default.":s.paused?"Auto Next paused with the timer.":lobby?"Start game manually. Auto Next works once questions begin.":s.countdown?"Waiting for countdown.":open?"Reveal after all joined players answer or time expires.":"Results reading time: "+(Number.isFinite(waitForReview)?Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"after leaderboard presentation")+". You can switch to manual or advance now."}/>
-        )}
-        {s.host&&!student&&!done&&!s.racing&&s.presentation!=="quick"&&<button type="button" aria-pressed={cinematic} onClick={toggleCinematic}>Automatic round focus {cinematic?"on":"off"}</button>}
-        {s.host && !student && (
-          <button type="button" onClick={fullscreen}>
-            {wide ? "Exit fullscreen" : projectorFallback ? "Exit projector" : "Fullscreen"}
-          </button>
         )}
         <SoundToggle
           audio={audio}
@@ -670,7 +671,7 @@ export default function Room({
             Restart demo
           </button>
         )}
-        {s.host&&!student&&fullscreenNote&&<span role="status" className="fullscreen-note">{fullscreenNote}</span>}
+
       </div>}
       {!online && <p>Reconnecting…</p>}
       {error && <p role="alert">{error}</p>}
@@ -717,6 +718,8 @@ export default function Room({
                 ))}
               </div>
             </>
+          ) : s.host&&!student ? (
+            <RoomInvite code={code} origin={location.origin}/>
           ) : (
             <div className="join-sign">
               <div>

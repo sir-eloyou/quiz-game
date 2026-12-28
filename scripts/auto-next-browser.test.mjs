@@ -1,3 +1,4 @@
+import {clickHostSecondary} from "./host-control-helpers.mjs";
 import {chromium} from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
@@ -68,7 +69,7 @@ for(const width of [320,390,768,1440]){
   assert.equal(await page.getByLabel("Results display").inputValue(),"12");
   await page.getByText("Synthetic Auto Next",{exact:true}).click();
   assert.equal(await enabledTrigger.getAttribute("aria-expanded"),"false","outside click closes settings");
-  await page.getByRole("button",{name:"Automatic round focus on"}).click();
+  await clickHostSecondary(page,"Automatic round focus on");
   await page.getByRole("button",{name:/Start game/}).click();
   await page.getByRole("button",{name:"Reveal answers"}).waitFor();
   if(fullscreenCase==="native"){
