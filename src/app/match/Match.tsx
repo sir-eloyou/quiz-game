@@ -1,4 +1,5 @@
 "use client";
+import TVLink from "./TVLink";
 import { useEffect, useRef, useState } from "react";
 import { db, type Question } from "@/classroom/model";
 import { Response } from "@/classroom/Question";
@@ -396,6 +397,7 @@ export default function Match() {
                 )}
               </div>
             )}
+            {!done(game.phase) && <TVLink token={token.current} />}
             {done(game.phase) && game.code && phase !== "unavailable" && (
               <a href={solo}>Practice this quiz →</a>
             )}
