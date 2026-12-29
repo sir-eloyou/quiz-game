@@ -203,7 +203,7 @@ export default function Watch() {
                 <div className="tv-question-index"><span aria-hidden="true">?</span><div><small>{feed.phase==="reveal"?"ROUND REVEALED":"CURRENT QUESTION"}</small><strong>{feed.total>0?"Question "+feed.round+" of "+feed.total:"Question"}</strong></div></div>
                 <div className="tv-clock" role="status">{clock}</div>
               </div>
-              <p className="tv-question-text">{question}</p>
+              <p className="tv-question-text" tabIndex={0}>{question}</p>
               {progress}
             </section>
           ):<>{progress}<div className="tv-clock" role="status">{clock}</div></>}
