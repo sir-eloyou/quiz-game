@@ -1,0 +1,38 @@
+name: TV Big Bang preview export
+on:
+  push:
+    branches: [review/tv-bigbang-export-20261229]
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/tv-start.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/watch >/dev/null && break; sleep 2; done
+          node scripts/tv-boss-bigbang.browser.mjs
+      - name: Package mobile-friendly cinematic preview
+        run: |
+          mkdir -p dedicated-preview
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          ffmpeg -hide_banner -loglevel error -i "$(find tv-action-preview/bigbang-video -name '*.webm' -print -quit)" -c:v libx264 -crf 21 -preset fast -pix_fmt yuv420p -vf scale=1280:-2 -movflags +faststart -an dedicated-preview/CovenantQuest-Titan-BigBang.mp4
+          for state in charge shockwave debris victory standings; do
+            cp "tv-action-preview/bigbang-1440x810-${state}.png" "dedicated-preview/${state}.png"
+          done
+          du -h dedicated-preview/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CovenantQuest-Titan-BigBang-mobile-preview
+          path: dedicated-preview/
