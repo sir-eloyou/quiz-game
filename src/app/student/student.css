@@ -220,3 +220,33 @@
 .rewards .line {
   gap: 12px;
 }
+.student-sections {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+body .desk.student .student-sections button:not(.hero-model) {
+  padding: 10px 4px;
+  min-height: 48px;
+  line-height: 1.15;
+  font-size: clamp(0.9rem, 2vw, 1.1rem);
+}
+body .desk.student .student-sections button[aria-pressed="true"]:not(.hero-model) {
+  background: #85f2dd;
+  color: #161a38;
+}
+.student-summary:has(.hero-progress):not(:has(.student-counts)) {
+  grid-template-columns: auto 1fr;
+}
+@media (max-width: 560px) {
+  .student-summary:not(:has(.student-counts)) {
+    display: flex;
+    flex-direction: column;
+  }
+  .student-summary:not(:has(.student-counts)) > div {
+    width: 100%;
+  }
+  .student .collection {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

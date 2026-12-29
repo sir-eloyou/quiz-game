@@ -72,16 +72,23 @@ export function Rewards({
   card,
   identity,
   update,
+  shopOnly,
+  studentLabel,
+  busy,
+  setBusy,
 }: {
   card: RecordCard;
+  shopOnly: boolean;
+  studentLabel: string;
+  busy: boolean;
+  setBusy: (v: boolean) => void;
   identity?: { code: string; student: string };
   update: (data: RecordCard) => void;
 }) {
-  const [view, show] = useState("Missions"),
+  const [view, show] = useState(shopOnly ? "Hero shop" : "Missions"),
     [period, setPeriod] = useState("week"),
     [item, preview] = useState(shop[0]);
   const [request, confirm] = useState<Action>(),
-    [busy, setBusy] = useState(false),
     [message, tell] = useState(""),
     [error, warn] = useState("");
   const rows = card.seasons.filter((r) => r.period === period);
@@ -124,38 +131,46 @@ export function Rewards({
   function select(a: Action) {
     tell("");
     warn("");
-    if (identity) confirm(a);
+    if (identity || a.action === "buy") confirm(a);
     else void submit(a, "");
   }
   return (
     <section className="sheet stack rewards">
-      <div className="line">
-        <h2>Hero evolution · {current?.name ?? "Rookie"}</h2>
-        <strong className="gold ml-auto">{card.coins} coins</strong>
-      </div>
-      <small>
-        {next
-          ? next.xp - card.xp + " XP to unlock " + next.name
-          : "All stages unlocked"}{" "}
-        · Spark 200 XP · Wings 500 XP · Nova 900 XP
-      </small>
-      <div className="line">
-        {["Missions", "Hero shop", "Rankings"].map((v) => (
-          <button
-            key={v}
-            disabled={busy}
-            aria-pressed={v === view}
-            onClick={() => {
-              show(v);
-              confirm(undefined);
-              warn("");
-              tell("");
-            }}
-          >
-            {v}
-          </button>
-        ))}
-      </div>
+      {shopOnly ? (
+        <div>
+          <h2>Hero Shop</h2>
+          <p>Spend coins earned in this class. Gear stays with this student.</p>
+        </div>
+      ) : (
+        <>
+          <div className="line">
+            <h2>Hero evolution · {current?.name ?? "Rookie"}</h2>
+          </div>
+          <small>
+            {next
+              ? next.xp - card.xp + " XP to unlock " + next.name
+              : "All stages unlocked"}{" "}
+            · Spark 200 XP · Wings 500 XP · Nova 900 XP
+          </small>
+          <div className="line">
+            {["Missions", "Rankings"].map((v) => (
+              <button
+                key={v}
+                disabled={busy}
+                aria-pressed={v === view}
+                onClick={() => {
+                  show(v);
+                  confirm(undefined);
+                  warn("");
+                  tell("");
+                }}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       {request ? (
         <form
           className="stack reward-tile"
@@ -170,19 +185,30 @@ export function Rewards({
           <strong>
             {request.title} · {request.label}
           </strong>
-          <label>
-            Confirm with student PIN
-            <input
-              type="password"
-              name="pin"
-              autoComplete="off"
-              inputMode="numeric"
-              pattern="[0-9]{6,12}"
-              required
-              autoFocus
-              disabled={busy}
-            />
-          </label>
+          <p>
+            {card.className} · {studentLabel}
+          </p>
+          {request.action === "buy" && (
+            <strong className="gold">
+              {card.coins} coins → {card.coins - request.amount} coins after
+              purchase
+            </strong>
+          )}
+          {identity && (
+            <label>
+              Confirm with student PIN
+              <input
+                type="password"
+                name="pin"
+                autoComplete="off"
+                inputMode="numeric"
+                pattern="[0-9]{6,12}"
+                required
+                autoFocus
+                disabled={busy}
+              />
+            </label>
+          )}
           {error && <p role="alert">{error}</p>}
           <div className="line">
             <button
@@ -196,7 +222,13 @@ export function Rewards({
               Cancel
             </button>
             <button className="primary" disabled={busy}>
-              {busy ? "Saving…" : "Confirm"}
+              {busy
+                ? "Saving…"
+                : !identity
+                  ? "Simulate purchase"
+                  : request.action === "buy"
+                    ? "Confirm purchase"
+                    : "Confirm"}
             </button>
           </div>
         </form>
@@ -259,6 +291,7 @@ export function Rewards({
           <div className="stack">
             {shop.map((i) => (
               <button
+                disabled={busy}
                 key={i.id}
                 aria-pressed={i === item}
                 onClick={() => {
