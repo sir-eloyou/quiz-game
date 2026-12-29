@@ -1,0 +1,156 @@
+name: Linked class hero unlock review only
+on:
+  push:
+    branches: [review/linked-hero-unlock-20261229, review/linked-hero-unlock-release-20261229]
+permissions:
+  contents: read
+jobs:
+  app-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/linked-rewards-app.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000 >/dev/null && break; sleep 2; done
+          node scripts/linked-hero-unlock.browser.mjs
+          node scripts/linked-rewards.browser.mjs
+          node scripts/student-identity.browser.mjs
+          node scripts/linked-room.browser.mjs
+          node scripts/live-activity.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linked-hero-unlock-synthetic-screenshots
+          path: linked-hero-preview/
+  local-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_TELEMETRY_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: supabase/setup-cli@v1
+        with:
+          version: '3.8.0'
+      - name: Full disposable local Supabase, no remote link
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/cq-rewards"
+          supabase init --workdir "$RUNNER_TEMP/cq-rewards"
+          mkdir -p "$RUNNER_TEMP/cq-rewards/supabase/migrations"
+          n=0
+          for migration in "$GITHUB_WORKSPACE"/supabase/migrations/*.sql; do
+            n=$((n+1)); printf -v version '%014d' "$n"
+            cp "$migration" "$RUNNER_TEMP/cq-rewards/supabase/migrations/${version}_$(basename "$migration")"
+          done
+          supabase start --workdir "$RUNNER_TEMP/cq-rewards" > "$RUNNER_TEMP/cq-rewards-start.log" 2>&1 || { tail -n 80 "$RUNNER_TEMP/cq-rewards-start.log"; exit 1; }
+          supabase status --workdir "$RUNNER_TEMP/cq-rewards" -o env > "$RUNNER_TEMP/cq-rewards-status.env"
+          set -a
+          source "$RUNNER_TEMP/cq-rewards-status.env"
+          set +a
+          node scripts/linked-hero-unlock.supabase.mjs
+      - name: Tear down local-only resources
+        if: always()
+        run: supabase stop --workdir "$RUNNER_TEMP/cq-rewards" --no-backup || true
+
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [sql, browser, regressions, home]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck && node --test scripts/match-sound-plan.test.mjs scripts/match-race.test.mjs
+      - run: node scripts/public-match-tug.test.mjs
+        if: matrix.suite == 'sql'
+      - run: npm run build && npm install --no-save --ignore-scripts playwright && npx playwright install --with-deps chromium
+        if: matrix.suite != 'sql'
+      - env:
+          SUITE: ${{ matrix.suite }}
+        if: matrix.suite != 'sql'
+        run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/match-tug-review.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/match >/dev/null && break; sleep 2; done
+          if [ "$SUITE" = browser ]; then node scripts/public-match-tug.browser.mjs
+          elif [ "$SUITE" = home ]; then node scripts/home-live.browser.mjs && node scripts/live-activity.browser.mjs
+          else
+            node scripts/quest-tv.test.mjs
+            node scripts/quest-groups.test.mjs
+            node scripts/live-activity.test.mjs
+            node scripts/match-race.browser.mjs
+            node scripts/match-sound.browser.mjs
+            node scripts/quiz-audio.browser.mjs
+            node scripts/tv-finals.browser.mjs
+          fi
+      - name: Encode actual review videos
+        if: matrix.suite == 'browser' && success()
+        run: |
+          mkdir -p match-tug-evidence/clips
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          for f in match-tug-evidence/videos/*.webm; do
+            ffmpeg -hide_banner -loglevel error -i "$f" -c:v libx264 -crf 23 -preset fast -pix_fmt yuv420p -movflags +faststart -an "match-tug-evidence/clips/$(basename "$f" .webm).mp4"
+          done
+      - uses: actions/upload-artifact@v4
+        if: matrix.suite == 'browser' && success()
+        with:
+          name: public-tug-review-clips
+          path: match-tug-evidence/clips/
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.suite != 'sql'
+        with:
+          name: public-tug-${{ matrix.suite }}
+          path: |
+            match-tug-evidence/*.png
+            match-race-evidence/*.png
+            match-sound-evidence/
+
+  native-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: quest_fixture
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic_fixture_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      QUEST_TEST_PG_URL: postgresql://postgres:synthetic_fixture_only@127.0.0.1:5432/quest_fixture
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund && npm install --no-save --ignore-scripts pg
+      - run: node scripts/public-match-tug.test.mjs

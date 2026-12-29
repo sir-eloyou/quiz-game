@@ -74,6 +74,7 @@ export function Rewards({
   identity,
   update,
   onAccessLost,
+  openCollection,
   shopOnly,
   studentLabel,
   busy,
@@ -86,6 +87,7 @@ export function Rewards({
   setBusy: (v: boolean) => void;
   identity?: RewardsIdentity;
   onAccessLost?: (message:string)=>void;
+  openCollection?:()=>void;
   update: (data: RecordCard) => void;
 }) {
   const [view, show] = useState(shopOnly ? "Hero shop" : "Missions"),
@@ -145,6 +147,7 @@ export function Rewards({
         <div>
           <h2>Hero Shop</h2>
           <p>Spend coins earned in this class. Gear stays with this student.</p>
+          {linkedRewardsIdentity(identity)&&openCollection&&<button type="button" className="hero-unlock-link" disabled={busy} onClick={openCollection}>Unlock or equip class heroes →</button>}
         </div>
       ) : (
         <>

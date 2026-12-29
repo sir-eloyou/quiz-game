@@ -21,6 +21,7 @@ import {
 } from "./studentSections";
 import { db, rpc } from "./model";
 import { linkedRewardsRpc, linkedRewardsIdentity, linkedRewardsDenied, type RewardsIdentity } from "./linkedRewards";
+import { ClassHeroCollection } from "./ClassHeroCollection";
 import { Progress, type Profile } from "./Studio";
 
 import { Rewards, styleFor, type RewardData } from "./Rewards";
@@ -246,6 +247,7 @@ function Dashboard({
           identity={identity}
           onAccessLost={onAccessLost}
           update={update}
+          openCollection={()=>change("collection")}
         />
       )}
       {section === "progress" && (
@@ -395,7 +397,7 @@ function Dashboard({
           </section>
         </>
       )}
-      {section === "collection" && (
+      {section === "collection" && (linkedRewardsIdentity(identity)?<ClassHeroCollection card={card} identity={identity} busy={saving} setBusy={setSaving} update={update} onAccessLost={onAccessLost}/>: (
         <section className="sheet stack">
           <div className="line">
             <h2>My Collection</h2>
@@ -435,7 +437,7 @@ function Dashboard({
             <Link href="/heroes">Preview styles →</Link>
           </p>
         </section>
-      )}
+      ))}
     </>
   );
 }
