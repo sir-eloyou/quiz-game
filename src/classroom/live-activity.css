@@ -1,6 +1,6 @@
 .cq-live-section.cq-live-section{padding:0;min-width:0;max-width:100%;gap:14px;box-shadow:none;border:0;background:none}
 .cq-live-controls{display:flex;align-items:center;gap:12px;min-width:0}
-.cq-live-search{min-width:0;flex:1}
+.cq-live-controls .cq-live-search{min-width:0;flex:1 1 auto;margin:0}
 .cq-live-search input{width:100%;min-height:44px}
 .cq-live-filter{display:flex;gap:4px;padding:3px;border:1px solid #43506b;border-radius:12px;background:#182338;flex:none;max-width:100%}
 body .desk .cq-live-filter button{font-size:14px;min-height:44px;padding:6px 10px;background:transparent;border:1px solid transparent;box-shadow:none;white-space:nowrap}
@@ -21,5 +21,5 @@ body .desk .cq-live-help{background:#151e30}.cq-live-help small{color:#70e2ca}
 .cq-live-toast{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:9;display:flex;justify-content:space-between;align-items:center;gap:10px 16px;padding:14px;border:1px solid #70e2ca;border-radius:14px;background:#1d3938;box-shadow:0 8px 24px #0b1329cc}
 .cq-live-toast strong{font-size:18px;color:#70e2ca}.cq-live-toast p{margin:3px 0;font-size:13px;overflow-wrap:anywhere}.cq-live-toast div{min-width:0}
 body .desk .cq-live-toast a{flex:none;display:flex;align-items:center;padding:10px 14px;min-height:44px;border-radius:11px;font-weight:800;font-size:14px}
-@media(max-width:640px){.cq-live-controls{align-items:stretch;flex-direction:column;gap:8px}.cq-live-filter{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cq-live-grid{grid-template-columns:1fr}.cq-live-counts{gap:8px 12px}body .desk .cq-live-card,body .desk .cq-live-help{padding:14px}.cq-live-toast{padding:12px;gap:8px}.cq-live-toast strong{font-size:16px}.cq-live-toast a{padding:8px 10px!important}}
+@media(max-width:640px){.cq-live-controls{align-items:stretch;flex-direction:column;gap:8px}.cq-live-controls .cq-live-search{flex:none}.cq-live-filter{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cq-live-grid{grid-template-columns:1fr}.cq-live-counts{gap:8px 12px}body .desk .cq-live-card,body .desk .cq-live-help{padding:14px}.cq-live-toast{padding:12px;gap:8px}.cq-live-toast strong{font-size:16px}.cq-live-toast a{padding:8px 10px!important}}
 @media(max-width:320px){.cq-live-actions{grid-template-columns:1fr}.cq-live-toast{flex-wrap:wrap}.cq-live-toast a{flex:1}}
