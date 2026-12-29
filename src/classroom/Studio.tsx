@@ -44,10 +44,12 @@ export function Studio({
   initial = DEFAULT_LOOK,
   profile,
   save,
+  allowPurchases=true,
 }: {
   initial?: CharacterLook;
   profile?: Profile;
   save?: (look: CharacterLook, purchase?: string) => Promise<void>;
+  allowPurchases?:boolean;
 }) {
   const [look, set] = useState(initial),
     [tab, select] = useState("Heroes"),
@@ -85,7 +87,7 @@ export function Studio({
   const tapHintId = useId();
   const motion = scriptureHeroMotion(look.characterId);
   async function equip() {
-    if (!save || pending) return;
+    if (!save || pending || (locked&&!allowPurchases)) return;
     busy(true);
     warn("");
     try {
@@ -135,14 +137,16 @@ export function Studio({
         {profile && (
           <button
             className="primary"
-            disabled={pending || (locked && profile.coins < heroCost)}
+            disabled={pending || (locked && (!allowPurchases||profile.coins < heroCost))}
             onClick={equip}
           >
             {pending
               ? "Saving…"
               : !locked
                 ? "Equip " + name
-                : profile.coins < heroCost
+                : !allowPurchases
+                  ? "Choose an unlocked hero"
+                  : profile.coins < heroCost
                   ? "Earn " + (heroCost - profile.coins) + " more coins"
                   : "Unlock & equip · " + heroCost + " coins"}
           </button>

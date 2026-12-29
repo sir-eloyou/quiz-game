@@ -1,0 +1,92 @@
+name: Linked classroom admission review only
+on:
+  push:
+    branches: [review/linked-classroom-admission-20261229, review/integrated-linked-room-release-20261229]
+permissions:
+  contents: read
+jobs:
+  app-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/linked-room-app.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000 >/dev/null && break; sleep 2; done
+          node scripts/linked-room.browser.mjs
+          node scripts/student-identity.browser.mjs
+          node scripts/live-activity.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: secure-linked-room-synthetic-screenshots
+          path: linked-room-preview/
+  local-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_TELEMETRY_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: supabase/setup-cli@v1
+        with:
+          version: '3.8.0'
+      - name: Full disposable local Supabase, no remote link
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/cq-linked"
+          supabase init --workdir "$RUNNER_TEMP/cq-linked"
+          mkdir -p "$RUNNER_TEMP/cq-linked/supabase/migrations"
+          n=0
+          for migration in "$GITHUB_WORKSPACE"/supabase/migrations/*.sql; do
+            n=$((n+1)); printf -v version '%014d' "$n"
+            cp "$migration" "$RUNNER_TEMP/cq-linked/supabase/migrations/${version}_$(basename "$migration")"
+          done
+          supabase start --workdir "$RUNNER_TEMP/cq-linked" > "$RUNNER_TEMP/cq-linked-start.log" 2>&1 || { tail -n 80 "$RUNNER_TEMP/cq-linked-start.log"; exit 1; }
+          supabase status --workdir "$RUNNER_TEMP/cq-linked" -o env > "$RUNNER_TEMP/cq-linked-status.env"
+          set -a
+          source "$RUNNER_TEMP/cq-linked-status.env"
+          set +a
+          node scripts/linked-room.supabase.mjs
+      - name: Tear down local-only resources
+        if: always()
+        run: supabase stop --workdir "$RUNNER_TEMP/cq-linked" --no-backup || true
+  race-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: node --test scripts/match-race.test.mjs scripts/tv-action.test.mjs scripts/tv-finals.test.mjs
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright && npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/recognition-race-regression.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000 >/dev/null && break; sleep 2; done
+          node scripts/quest-tv.test.mjs
+          node scripts/quest-groups.test.mjs
+          node scripts/match-race.browser.mjs
+      - run: |
+          node scripts/tv-action.browser.mjs
+          node scripts/tv-finals.browser.mjs
+          node scripts/tv-boss-bigbang.browser.mjs

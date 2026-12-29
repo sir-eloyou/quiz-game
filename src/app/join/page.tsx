@@ -7,9 +7,9 @@ import { JoinForm } from "@/components/JoinForm";
 export default async function JoinPage({
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string; hero?: string; code?: string }>;
+  searchParams: Promise<{ type?: string; hero?: string; code?: string; link?:string }>;
 }) {
-  const { hero, code, type } = await searchParams;
+  const { hero, code, type,link } = await searchParams;
   return (
     <>
       <Header />
@@ -39,7 +39,7 @@ export default async function JoinPage({
           )}
         </div>
         {type !== "class" && type !== "quiz" && (
-          <JoinForm account={(await getCurrentUser())?.id ?? "guest"} hero={hero} initialCode={code} />
+          <JoinForm account={(await getCurrentUser())?.id ?? "guest"} hero={hero} initialCode={code} initialLink={typeof link==="string"&&/^[0-9a-f-]{36}$/i.test(link)?link:undefined} />
         )}
       </main>
     </>
