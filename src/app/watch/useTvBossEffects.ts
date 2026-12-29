@@ -6,7 +6,7 @@ const DEFEAT_MS=5000;
 type Snapshot={hits:number;health:number;phase:string};
 type Survival={hits:number;health:number;remaining:number};
 export function useTvBossEffects(phase:string,action:TvBoss){
- const previous=useRef<Snapshot|null>(null),hitTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined),defeatTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+ const previous=useRef<Snapshot|null>(null),hitTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const [hit,setHit]=useState<number|null>(null),[defeat,setDefeat]=useState<number|null>(null),[survived,setSurvived]=useState<Survival|null>(null),[sound,setSound]=useState(false);
  const audio=useRef<AudioContext|null>(null),enabled=useRef(false);
  const active=useRef(new Set<AudioBufferSourceNode>());
@@ -52,21 +52,26 @@ export function useTvBossEffects(phase:string,action:TvBoss){
    hitTimer.current=setTimeout(()=>setHit(null),650);
   }
   if(terminal){
-   impact("burst");
-   clearTimeout(defeatTimer.current);setDefeat(action.hits);
-   defeatTimer.current=setTimeout(()=>setDefeat(null),DEFEAT_MS);
+   setSurvived(null);setDefeat(action.hits);
   }else if(survival){
    // Only a transition into the confirmed terminal game state qualifies.
    // Never announce survival during a round or replay on an initial/reconnect snapshot.
-   clearTimeout(defeatTimer.current);setDefeat(null);
-   impact("survived");setSurvived({hits:action.hits,health:action.health,remaining:action.health-action.hits});
-   defeatTimer.current=setTimeout(()=>setSurvived(null),DEFEAT_MS);
+   setDefeat(null);
+   setSurvived({hits:action.hits,health:action.health,remaining:action.health-action.hits});
   }
  },[phase,action.hits,action.health,action.roundHits]);
+ // Begin the ceremony clock and optional audio after React commits the actual
+ // visual state. Slow rendering cannot consume time before viewers see it.
+ useEffect(()=>{
+  if(defeat===null&&!survived)return;
+  impact(defeat!==null?"burst":"survived");
+  const timer=setTimeout(()=>{setDefeat(null);setSurvived(null)},DEFEAT_MS);
+  return()=>clearTimeout(timer);
+ },[defeat,survived]);
  useEffect(()=>{
   const hide=()=>{if(document.hidden)stop()};
   document.addEventListener("visibilitychange",hide);
-  return()=>{clearTimeout(hitTimer.current);clearTimeout(defeatTimer.current);stop();enabled.current=false;void audio.current?.close().catch(()=>{});audio.current=null;document.removeEventListener("visibilitychange",hide)};
+  return()=>{clearTimeout(hitTimer.current);stop();enabled.current=false;void audio.current?.close().catch(()=>{});audio.current=null;document.removeEventListener("visibilitychange",hide)};
  },[]);
  return {hit,defeat,survived,sound,toggleSound};
 }

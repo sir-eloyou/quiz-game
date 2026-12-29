@@ -7,6 +7,7 @@ const ticket="55555555-5555-4555-8555-555555555555";
 try{
  for(const [width,height,reducedMotion] of [[1280,720,"no-preference"],[1440,810,"no-preference"],[1920,1080,"no-preference"],[390,844,"reduce"]]){
   const context=await browser.newContext({viewport:{width,height},reducedMotion,...(width===1440?{recordVideo:{dir:"tv-action-preview/bigbang-video",size:{width,height}}}:{})});
+  await context.addInitScript(()=>{window.tvCeremonyTimeline=[];let current=null;new MutationObserver(()=>{const node=document.querySelector(".tv-boss-bigbang,.tv-boss-survival");if(node&&!current){current={start:performance.now(),end:null};window.tvCeremonyTimeline.push(current)}else if(!node&&current){current.end=performance.now();current=null}}).observe(document,{childList:true,subtree:true})});
   let phase="open",hits=3;
   const feed=()=>({title:"Live game",mode:"Boss Battle",phase,round:2,total:4,left:18000,prompt:"What can we learn when we work together?",options:["PRIVATE_ANSWER"],key:"PRIVATE_KEY",players:[{name:"Player 1",hero:"fox",score:1000},{name:"Player 2",hero:"cat",score:800}],action:{kind:"boss",health:6,hits,roundHits:phase==="open"?0:3}});
   await context.route("**/rest/v1/rpc/**",route=>route.fulfill({status:route.request().method()==="OPTIONS"?204:200,headers:{"access-control-allow-origin":"*","access-control-allow-methods":"POST,OPTIONS","access-control-allow-headers":"*"},contentType:"application/json",body:route.request().method()==="OPTIONS"?"":JSON.stringify(feed())}));
@@ -18,7 +19,7 @@ try{
   await page.screenshot({path:"tv-action-preview/bigbang-"+width+"x"+height+"-before.png",fullPage:true});
   phase="reveal";hits=6;
   await ceremony.waitFor();
-  const start=await page.evaluate(()=>performance.now()-document.querySelector(".tv-boss-bigbang").getAnimations()[0]?.currentTime||performance.now());
+  const start=await page.evaluate(()=>window.tvCeremonyTimeline[0]?.start??performance.now());
   const until=async(ms)=>{const now=await page.evaluate(()=>performance.now());await page.waitForTimeout(Math.max(0,ms-(now-start)))};
   assert.equal(await ceremony.locator(".tv-boss-shards i").count(),44);
   assert.equal(await ceremony.locator(".tv-boss-sparks i").count(),30);
@@ -47,7 +48,8 @@ try{
   }
   assert(!(await page.locator("body").innerText()).includes("PRIVATE_"));
   await ceremony.waitFor({state:"hidden",timeout:8500});
-  assert((await page.evaluate(()=>performance.now()))-start>=4700);
+  const elapsed=await page.evaluate(()=>window.tvCeremonyTimeline[0].end-window.tvCeremonyTimeline[0].start);
+  assert(elapsed>=4900&&elapsed<=6500,"Visible Big Bang duration "+elapsed);
   assert(await page.locator(".match-board").isVisible());
   await page.screenshot({path:"tv-action-preview/bigbang-"+width+"x"+height+"-standings.png",fullPage:true});
   // Stop the recording before any reconnect/navigation blank.

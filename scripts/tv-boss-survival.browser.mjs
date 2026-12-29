@@ -8,6 +8,7 @@ try{
  for(const [width,height,reducedMotion] of [[1280,720,"no-preference"],[1440,810,"no-preference"],[1920,1080,"no-preference"],[844,390,"no-preference"],[390,844,"reduce"]]){
   const context=await browser.newContext({viewport:{width,height},reducedMotion,...(width===1440?{recordVideo:{dir:"tv-action-preview/survival/video",size:{width,height}}}:{})});
   await context.addInitScript(()=>{window.tvAudioStarts=0;const original=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){window.tvAudioStarts++;return original.apply(this,args)}});
+  await context.addInitScript(()=>{window.tvCeremonyTimeline=[];let current=null;new MutationObserver(()=>{const node=document.querySelector(".tv-boss-bigbang,.tv-boss-survival");if(node&&!current){current={start:performance.now(),end:null};window.tvCeremonyTimeline.push(current)}else if(!node&&current){current.end=performance.now();current=null}}).observe(document,{childList:true,subtree:true})});
   let phase="open",hits=2,failure=false,roundHits=0;
   const feed=()=>({title:"Live game",mode:"Boss Battle",phase,round:4,total:4,left:18000,prompt:phase==="finished"?null:"What can we learn by practicing together?",options:["PRIVATE_ANSWER"],key:"PRIVATE_KEY",players:[{name:"Player 1",hero:"fox",score:1000},{name:"Player 2",hero:"cat",score:800}],action:{kind:"boss",health:8,hits,roundHits}});
   await context.route("**/rest/v1/rpc/**",route=>route.fulfill({status:route.request().method()==="OPTIONS"?204:failure?503:200,headers:{"access-control-allow-origin":"*","access-control-allow-methods":"POST,OPTIONS","access-control-allow-headers":"*"},contentType:"application/json",body:route.request().method()==="OPTIONS"?"":JSON.stringify(failure?{message:"fixture interruption"}:feed())}));
@@ -24,7 +25,7 @@ try{
   await page.screenshot({path:"tv-action-preview/survival/survival-"+width+"x"+height+"-before.png",fullPage:true});
   phase="finished";roundHits=0;
   await ceremony.waitFor();
-  const started=await page.evaluate(()=>performance.now()-(document.querySelector(".tv-boss-survival").getAnimations()[0]?.currentTime??0));
+  const started=await page.evaluate(()=>window.tvCeremonyTimeline[0]?.start??performance.now());
   const until=async(ms)=>{const now=await page.evaluate(()=>performance.now());await page.waitForTimeout(Math.max(0,ms-(now-started)))};
   assert.equal(await page.locator(".tv-boss-bigbang").count(),0);
   assert.equal(await page.locator("dialog[open]").count(),0);
@@ -55,7 +56,8 @@ try{
    await page.screenshot({path:"tv-action-preview/survival/survival-"+width+"x"+height+"-result.png",fullPage:true});
   }
   await ceremony.waitFor({state:"hidden",timeout:8500});
-  assert(await page.evaluate(()=>performance.now())-started>=4700);
+  const elapsed=await page.evaluate(()=>window.tvCeremonyTimeline[0].end-window.tvCeremonyTimeline[0].start);
+  assert(elapsed>=4900&&elapsed<=6500,"Visible survival duration "+elapsed);
   assert(await page.locator(".match-board").isVisible());assert(await page.getByText("Titan survived · 3 HP left").isVisible());
   assert.equal(await page.locator("dialog[open]").count(),0);
   assert(!(await page.locator("body").innerText()).includes("PRIVATE_"));
