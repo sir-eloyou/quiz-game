@@ -145,9 +145,11 @@ export function CharacterPicker({
   onChange,
   compact = false,
   matchIdentityOnly=false,
+  allowedHeroIds,
 }: {
   value: CharacterLook;
   matchIdentityOnly?:boolean;
+  allowedHeroIds?:readonly CharacterId[];
   onChange: (next: CharacterLook) => void;
   compact?: boolean;
 }) {
@@ -213,7 +215,7 @@ export function CharacterPicker({
         role="group"
         aria-label={category}
       >
-        {heroesForCategory(category,!matchIdentityOnly).map((c) => {
+        {heroesForCategory(category,!matchIdentityOnly).filter(c=>!allowedHeroIds||allowedHeroIds.includes(c.id)).map((c) => {
           const selected = c.id === value.characterId;
           return (
             <button

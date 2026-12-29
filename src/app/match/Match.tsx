@@ -10,11 +10,13 @@ import {MatchTugBoard} from "./MatchTugBoard";
 import type {TvTug} from "@/lib/tvAction";
 import { useEffect, useRef, useState } from "react";
 import { db, type Question } from "@/classroom/model";
+import {publicRewards,publicRewardExplanation,type PublicWallet,type PublicRewardOutcome} from "@/classroom/publicRewards";
 import { pulseActivity, releaseActivity } from "@/classroom/liveActivity";
 import { Response } from "@/classroom/Question";
 import { HeroModel, CharacterPicker } from "@/components/CharacterPicker";
 import {
   CHARACTERS,
+  freeHeroes,
   characterDefaultColor,
   characterName,
   type CharacterId,
@@ -54,6 +56,7 @@ type State = {
   submitted: boolean;
   points?: number;
   action?:TvTug;
+  publicReward?:PublicRewardOutcome;
   error?: string;
 };
 const sessionKey = "quest.duel.v1";
@@ -80,7 +83,7 @@ function Avatar({ id }: { id: CharacterId }) {
     </div>
   );
 }
-export default function Match() {
+export default function Match({signedIn=false}:{signedIn?:boolean}) {
   const [quizzes, list] = useState<Quiz[]>([]),
     [code, choose] = useState(""),
     [mode, setMode] = useState("classic"),
@@ -88,6 +91,9 @@ export default function Match() {
     [hero, pick] = useState<CharacterId | "random">("random"),
     [gallery, showGallery] = useState(false),
     [preview, setPreview] = useState<CharacterId>("fox");
+  const [publicWallet,setPublicWallet]=useState<PublicWallet>();
+  const availableHeroes=heroes.filter(c=>freeHeroes.some(x=>x.id===c.id)||publicWallet?.unlocked.includes(c.id));
+  useEffect(()=>{if(!signedIn)return;let active=true;publicRewards("read").then(w=>{if(active){setPublicWallet(w);if(w.equipped){setPreview(w.equipped);pick(prev=>prev==="random"?w.equipped!:prev);}}}).catch(()=>{});const {data:{subscription}}=db().auth.onAuthStateChange(e=>{if(e==="SIGNED_OUT"){active=false;setPublicWallet(undefined);setPreview("fox");pick("random");}});return()=>{active=false;subscription.unsubscribe()}},[signedIn]);
   const [game, show] = useState<State>(),
     [error, warn] = useState(""),
     [busy, lock] = useState(false),
@@ -269,8 +275,8 @@ export default function Match() {
       nickname: nickname.trim(),
       hero:
         hero === "random"
-          ? heroes[Math.floor(Math.random() * heroes.length)].id
-          : hero,
+          ? availableHeroes[Math.floor(Math.random() * availableHeroes.length)].id
+          : availableHeroes.some(c=>c.id===hero)?hero:freeHeroes[0].id,
     });
   }
   const phase = game?.phase,
@@ -313,7 +319,7 @@ export default function Match() {
           ) : (
             <>
               <p>
-                Join real players on the same quiz and mode. No account or chat.
+                Join real players on the same quiz and mode. Play as a guest or sign in to earn public rewards. No chat.
                 Scores stay out of class grades.
               </p>
               <fieldset disabled={busy} className="stack">
@@ -415,6 +421,7 @@ export default function Match() {
                     </div>
                     <CharacterPicker
                       matchIdentityOnly
+                      allowedHeroIds={availableHeroes.map(c=>c.id)}
                       value={{
                         characterId: preview,
                         color: characterDefaultColor(preview),
@@ -423,11 +430,11 @@ export default function Match() {
                       onChange={(v) => setPreview(v.characterId)}
                     />
                     <small>
-                      Trial characters apply only to this match. Your hero
-                      collection is unchanged.
+                      {signedIn?"Choose free or unlocked public heroes. Your class collection stays separate.":"Guests can choose any of the 40 free heroes. Sign in to unlock premium public heroes."}
                     </small>
                   </div>
                 )}
+                <a href={signedIn?"/public-rewards":"/login?next=/public-rewards"} className="match-public-link">✦ Public Rewards · {signedIn?publicWallet?publicWallet.coins+" coins":"My public wallet":"Sign in to earn"} →</a>
                 <button
                   className="primary"
                   onClick={find}
@@ -545,6 +552,7 @@ export default function Match() {
             {showRace&&raceFrame&&<MatchRaceBoard frame={raceFrame.frame} action={raceFrame.action} me={mine?.name} sharedAudio={matchAudio}/>}
             {showTug&&game.action&&<MatchTugBoard feed={{title:game.title,mode:"Tug of War",phase:game.phase,round:game.round+1,total:game.total,left:game.left,players,action:game.action}} action={game.action} me={mine?.name} team={mine?.team} recovering={recovering} audio={matchAudio}/>}
 
+            {phase==="finished"&&game.publicReward&&<section className="match-public-reward" aria-label="Public match rewards"><strong>{game.publicReward.status==="earned"?"+20 Public XP · +5 Public Coins":"Public Rewards"}</strong><p>{publicRewardExplanation[game.publicReward.status]}</p><a href={game.publicReward.status==="guest"||game.publicReward.status==="sign_in"?"/login?next=/public-rewards":"/public-rewards"}>Open public rewards →</a></section>}
             {done(game.phase) ? (
               <a href="/match">Find another match →</a>
             ) : (

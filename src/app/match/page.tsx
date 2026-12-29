@@ -1,11 +1,13 @@
 import { Header } from "@/components/Header";
 import "@/classroom/style.css";
 import Match from "./Match";
-export default function Page() {
+import {getCurrentUser} from "@/lib/supabase/server";
+export default async function Page() {
+  const user=await getCurrentUser();
   return (
     <>
       <Header />
-      <Match />
+      <Match signedIn={!!user}/>
     </>
   );
 }
