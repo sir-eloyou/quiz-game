@@ -52,7 +52,8 @@ export function useLinkedClassHero(account?:string){
    let saved=selectedRef.current;try{if(!saved&&storeKey)saved=sessionStorage.getItem(storeKey)??undefined;}catch{}
    const selected=classes.length===1?classes[0]:classes.find(c=>c.id===saved);
    if(!selected){remember(undefined);setState({account,status:"choose",classes});return;}
-   remember(selected.id);setState({account,status:"loading",classes,selected});
+   // Only a user-selected multi-class choice is remembered. A sole class is not consent to choose it if a new class appears later.
+   remember(classes.length===1?undefined:selected.id);setState({account,status:"loading",classes,selected});
    await read(classes,selected,version);
   }catch{
    if(sequence.current===version&&activeAccount.current===account){remember(undefined);setState({account,status:"error",classes:[]});}

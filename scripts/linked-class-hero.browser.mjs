@@ -28,7 +28,7 @@ async function fixture(width,{multi=false,signed=true,empty=false,noLook=false,b
   if(/^(data:|blob:)/.test(url)||url.startsWith(base)||url.startsWith(mock))return route.continue();return route.abort();
  });
  if(signed)await ctx.addCookies([{name:"sb-127-auth-token",value:cookieValue,url:base}]);
- const page=await ctx.newPage();return {ctx,page,calls,revoke:()=>{revoked=true},changePet:()=>{current={...current,gear:{pet:"ember",gear:"orbit"},inventory:["ember","orbit"]}}};
+ const page=await ctx.newPage();return {ctx,page,calls,revoke:()=>{revoked=true},addClass:()=>{multi=true},changePet:()=>{current={...current,gear:{pet:"ember",gear:"orbit"},inventory:["ember","orbit"]}}};
 }
 const hero=p=>p.locator(".class-hero-panel");
 async function verifyA(f){
@@ -52,6 +52,7 @@ try{
   try{await hero(f.page).locator('[data-renderer="3d"]').waitFor({timeout:8000})}catch{}
   await f.page.screenshot({path:"linked-hero-preview/profile-"+w+".png",fullPage:true});await f.ctx.close();
  }
+ const added=await fixture(390);await added.page.goto(base+"/");await verifyA(added);added.addClass();await added.page.waitForTimeout(1600);await added.page.evaluate(()=>dispatchEvent(new Event("focus")));await visible(hero(added.page).locator(".class-hero-empty").getByText("Choose your class",{exact:true}));ensure(await hero(added.page).locator("[data-equipped-hero]").count()===0,"new second class needs an explicit choice rather than former sole default");await added.ctx.close();
  const m=await fixture(390,{multi:true});await m.page.goto(base+"/");await visible(hero(m.page).locator(".class-hero-empty").getByText("Choose your class",{exact:true}));
  ensure(m.calls.filter(x=>x.api==="quest_linked_rewards").length===0,"multiple classes not selected by guessing");
  await hero(m.page).getByRole("combobox",{name:"Choose class for displayed hero"}).selectOption(b);
