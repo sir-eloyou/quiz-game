@@ -1,0 +1,32 @@
+name: Profile class rewards spacing review
+on:
+  push:
+    branches: [review/profile-class-rewards-spacing-20261229]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck && npm run build
+      - run: npm install --no-save --ignore-scripts playwright && npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/profile-gap.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000 >/dev/null && break; sleep 2; done
+          node scripts/profile-class-spacing.browser.mjs
+          node scripts/linked-class-hero.browser.mjs
+          node scripts/public-account-rewards.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: profile-class-spacing-preview
+          path: profile-spacing-preview/
