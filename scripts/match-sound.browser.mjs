@@ -36,7 +36,7 @@ const server=http.createServer(async(req,res)=>{
 await new Promise(r=>server.listen(54321,"127.0.0.1",r));
 const browser=await chromium.launch({args:["--no-sandbox","--disable-webgl"]});
 const starts=p=>p.evaluate(()=>window.events.filter(([kind])=>kind==="start").map(([,name])=>name));
-const wait=(p,name)=>p.waitForFunction(n=>window.events.some(([kind,clip])=>kind==="start"&&clip===n),name,{timeout:10000});
+const wait=async(p,name)=>{try{await p.waitForFunction(n=>window.events.some(([kind,clip])=>kind==="start"&&clip===n),name,{timeout:10000})}catch(e){throw Error("Expected decoded "+name+" on "+p.url()+"; actual "+JSON.stringify(await p.evaluate(()=>window.events)),{cause:e})}};
 const make=async(muted,width=390)=>{const ctx=await browser.newContext({viewport:{width,height:width>1000?720:844}});
  await ctx.addInitScript(muted=>{
  localStorage.setItem("quiz-sound",muted?"off":"on");localStorage.setItem("quiz-music","off");
