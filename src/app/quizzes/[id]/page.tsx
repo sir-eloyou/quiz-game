@@ -65,6 +65,7 @@ export default async function EditQuizPage({ params, searchParams }: { params: P
     .from("quizzes")
     .select("id, title, questions(id, text, time_limit, position, options(id, text, is_correct, position))")
     .eq("id", id)
+    .eq("owner",user.id)
     .maybeSingle();
 
   if (!data) notFound();

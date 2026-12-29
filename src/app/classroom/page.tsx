@@ -19,6 +19,7 @@ export default async function Page({
             encodeURIComponent(
               params.tab === "classes"
                 ? "/classroom?tab=classes"
+                : params.tab==="history" ? "/classroom?tab=history"
                 : params.create
                   ? "/classroom?create=1"
                   : "/classroom",
@@ -30,7 +31,9 @@ export default async function Page({
       <Desk
         key={JSON.stringify(params)}
         email={user.email || ""}
+        ownerId={user.id}
         classes={params.tab === "classes"}
+        historyTab={params.tab === "history"}
         archive={archive}
         report={params.report}
         create={!!params.create}

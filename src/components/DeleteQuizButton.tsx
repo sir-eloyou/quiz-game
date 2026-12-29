@@ -37,10 +37,12 @@ export function DeleteClassicGame({
   id,
   name,
   leave = false,
+  after,
 }: {
   id: string;
   name: string;
   leave?: boolean;
+  after?: () => void;
 }) {
   const router = useRouter();
   return (
@@ -51,7 +53,8 @@ export function DeleteClassicGame({
       onDelete={async () => {
         const res = await deleteClassicGame(id);
         if (!res.ok) throw Error(res.error);
-        if (leave) router.replace("/quizzes");
+        after?.();
+        if (leave) router.replace("/classroom?tab=history");
         router.refresh();
       }}
     />

@@ -2,6 +2,8 @@
 import { ResultStats } from "./ResultStats";
 import { Sharing, Joined } from "./Sharing";
 import { DeleteAction } from "@/components/DeleteAction";
+import { DeleteQuizButton, DeleteClassicGame } from "@/components/DeleteQuizButton";
+import Link from "next/link";
 import { removeItem } from "./delete";
 
 import { useEffect, useRef, useState } from "react";
@@ -24,25 +26,34 @@ import { Insights } from "./Insights";
 import "./insights.css";
 import { Book, Report } from "./Reports";
 const settings = "00000000-0000-4000-8000-000000000001";
+type OriginalQuiz={id:string;title:string;updated_at:string;questions:{count:number}[]};
+type OriginalGame={id:string;quiz_id:string;join_code:string;status:string;created_at:string};
 export default function Desk({
   email,
+  ownerId,
   classes: showClasses = false,
+  historyTab = false,
   archive = false,
   report,
   create,
 }: {
   email: string;
+  ownerId: string;
   classes?: boolean;
+  historyTab?: boolean;
   archive?: boolean;
   report?: string;
   create: boolean;
 }) {
   const [quizzes, setQ] = useState<Quiz[]>([]),
+    [originals,setOriginals] = useState<OriginalQuiz[]>([]),
+    [originalGames,setOriginalGames] = useState<OriginalGame[]>([]),
+    [originalWarning,setOriginalWarning] = useState(""),
     [groups, setG] = useState<Group[]>([]),
     [games, history] = useState<Game[]>([]),
     [policy, rule] = useState("Highest");
   const [tab, go] = useState(
-      report ? "History" : archive ? "Archive" : showClasses ? "Classes" : "Quizzes",
+      report||historyTab ? "History" : archive ? "Archive" : showClasses ? "Classes" : "Quizzes",
     ),
     [editing, edit] = useState<Quiz>(),
     [group, roster] = useState<Group>(),
@@ -64,10 +75,14 @@ export default function Desk({
   async function load() {
     try {
       const client = db();
-      const { data, error } = await client
-        .from("desk_docs")
-        .select("kind,data")
-        .order("id");
+      const [{data,error},originalRows,gameRows] = await Promise.all([
+        client.from("desk_docs").select("kind,data").eq("owner",ownerId).order("id"),
+        client.from("quizzes").select("id,title,updated_at,questions(count)").eq("owner",ownerId).order("updated_at",{ascending:false}),
+        client.from("games").select("id,quiz_id,join_code,status,created_at").eq("host_id",ownerId).order("created_at",{ascending:false}),
+      ]);
+      if(originalRows.error||gameRows.error)setOriginalWarning("Some original quizzes or sessions could not load. You can still open the saved-quiz library.");else setOriginalWarning("");
+      setOriginals((originalRows.data??[]) as OriginalQuiz[]);
+      setOriginalGames((gameRows.data??[]) as OriginalGame[]);
       if (error) throw error;
       const docs = data || [];
       setQ(docs.filter((r) => r.kind === "quiz").map((r) => r.data));
@@ -82,6 +97,7 @@ export default function Desk({
         const page = await client
           .from("desk_games")
           .select("code,created,phase,players,quiz,roster,archived,guest_room")
+          .eq("owner",ownerId)
           .order("created", { ascending: false })
           .range(i, i + 99);
         if (page.error) throw page.error;
@@ -125,42 +141,29 @@ export default function Desk({
     roster(undefined);
     pick(c.archived ? "" : c.id);
   }
-  async function importOld() {
-    const { data, error } = await db()
-      .from("quizzes")
-      .select(
-        "id,title,questions(text,time_limit,position,options(text,position,is_correct))",
-      );
-    if (error) throw error;
-    let n = 0;
-    for (const old of data) {
-      if (quizzes.some((q) => q.id === old.id) || !old.questions.length)
-        continue;
-      const quiz = {
-        ...blank(),
-        id: old.id,
-        title: old.title,
-        questions: old.questions
-          .sort((a, b) => a.position - b.position)
-          .map((q) => {
-            const opts = q.options.sort((a, b) => a.position - b.position);
-            const choices = opts.map((o) => option(o.text));
-            return {
-              ...question(),
-              text: q.text,
-              seconds: q.time_limit,
-              options: choices,
-              key: choices
-                .filter((_, i) => opts[i].is_correct)
-                .map((o) => o.id),
-            };
-          }),
-      };
-      await save(quiz);
-      n++;
-    }
-    warn(n + " classic quizzes copied.");
+  async function copyOriginal(id:string) {
+    if(quizzes.some(q=>q.id===id))throw Error("A classroom copy already exists. Open its existing version.");
+    const {data:old,error}=await db().from("quizzes")
+      .select("id,title,questions(text,time_limit,position,options(text,position,is_correct))")
+      .eq("owner",ownerId).eq("id",id).maybeSingle();
+    if(error||!old)throw Error("Original quiz unavailable. Refresh before copying.");
+    if(!old.questions?.length)throw Error("Add at least one question before copying.");
+    const quiz:Quiz={...blank(),id:old.id,title:old.title,
+      questions:[...old.questions].sort((a,b)=>a.position-b.position).map(q=>{
+        const opts=[...q.options].sort((a,b)=>a.position-b.position),choices=opts.map(o=>option(o.text));
+        return {...question(),text:q.text,seconds:q.time_limit,options:choices,key:choices.filter((_,i)=>opts[i].is_correct).map(o=>o.id)};
+      })
+    };
+    // A deliberate copy only; never bulk import, auto-migrate, or overwrite a
+    // concurrently-created copy. The original relational record is unchanged.
+    const result=await db().from("desk_docs").insert({id:quiz.id,kind:"quiz",data:quiz});
+    if(result.error)throw Error("Could not create copy. Refresh to check whether one already exists.");
+    setQ(prev=>[quiz,...prev.filter(q=>q.id!==id)]);
+    edit(quiz);
+    warn("Classroom copy created. Original quiz remains available.");
   }
+  const visibleOriginals=originals.filter(old=>!quizzes.some(q=>q.id===old.id&&!q.archived));
+  const originalById=new Map(originals.map(q=>[q.id,q]));
   const archived = tab === "Archive",
     active = games.filter((g) => !g.archived && !g.guest_room && g.phase === "finished");
   function changeTab(next: string) {
@@ -251,13 +254,12 @@ export default function Desk({
         </div>
         <div className="cq-classroom-links">
           <a href="/demo">Try demo →</a>
-          <a className="quest-classic-quick-link" href="/quizzes">Classic quizzes →</a>
         </div>
         <details className="cq-classroom-overview">
           <summary>Classroom overview</summary>
         <div className="stats">
           {[
-            [quizzes.filter((q) => !q.archived).length, "Quizzes"],
+            [quizzes.filter((q) => !q.archived).length+visibleOriginals.length, "Quizzes"],
             [
               groups
                 .filter((c) => !c.archived)
@@ -297,7 +299,7 @@ export default function Desk({
         ))}
       </nav>
       {tab==="Classes" && <Joined/>}
-      {loaded && tab==="History" && !games.some(g=>!g.archived) && <section className="sheet stack"><h2>No games in History</h2><p>Host a quiz to see attendance and results here. Archived games are in Archive.</p><button onClick={()=>changeTab("Quizzes")}>Choose a quiz →</button></section>}
+      {loaded && tab==="History" && !games.some(g=>!g.archived) && !originalGames.length && <section className="sheet stack"><h2>No games in History</h2><p>Host a quiz to see attendance and results here. Archived games are in Archive.</p><button onClick={()=>changeTab("Quizzes")}>Choose a quiz →</button></section>}
       {msg && (
         <p role="status">
           {msg}{" "}
@@ -308,8 +310,9 @@ export default function Desk({
           )}
         </p>
       )}
+      {originalWarning&&(tab==="Quizzes"||tab==="History")&&<p role="status">{originalWarning} <Link href="/quizzes">Open saved-quiz library</Link></p>}
       {tab === "Quizzes" && (
-        <div className="quiz-toolbar">
+        <div className="quiz-toolbar cq-unified-toolbar">
           {chooser}
           <input
             aria-label="Search quizzes"
@@ -318,9 +321,6 @@ export default function Desk({
             value={search}
             onChange={(e) => filter(e.target.value)}
           />
-          <button disabled={busy} onClick={() => run(importOld)}>
-            Import classic quizzes
-          </button>
         </div>
       )}
       {archived && (
@@ -341,7 +341,7 @@ export default function Desk({
             .filter(
               (q) =>
                 !!q.archived === archived &&
-                [q.title, q.grade, q.subject, q.quarter]
+                [q.title, q.grade, q.subject, q.quarter, originalById.get(q.id)?.title]
                   .join(" ")
                   .toLowerCase()
                   .includes(search.toLowerCase()),
@@ -355,6 +355,7 @@ export default function Desk({
                   · {q.questions.length} questions
                 </small>
                 <h2>{q.title || "Untitled draft"}</h2>
+                {originalById.has(q.id)&&<div className="cq-original-version"><small>Classroom copy · original saved separately</small><Link href={"/quizzes/"+q.id}>Original: {originalById.get(q.id)?.title} →</Link></div>}
                 <div className="line">
                   {!archived && (
                     <>
@@ -407,14 +408,25 @@ export default function Desk({
                 </div>
               </article>
             ))}
+          {!archived&&visibleOriginals.filter(q=>q.title.toLowerCase().includes(search.toLowerCase())).map(q=>
+            <article key={"original-"+q.id} className="sheet stack cq-original-quiz">
+              <small>Original saved quiz · {q.questions?.[0]?.count??0} questions</small>
+              <h2>{q.title}</h2>
+              <div className="line">
+                <Link className="cq-quiz-link" href={"/quizzes/"+q.id}>Edit</Link>
+                <Link className="cq-quiz-link" href={"/quizzes/"+q.id+"?play=local"}>Play on this device</Link>
+                <Link className="cq-quiz-link cq-primary-link" href={"/quizzes/"+q.id+"/host"}>Host →</Link>
+                {!quizzes.some(copy=>copy.id===q.id)&&<button disabled={busy||!(q.questions?.[0]?.count)} onClick={()=>run(()=>copyOriginal(q.id))}>Copy to classroom editor</button>}
+                <DeleteQuizButton compact quizId={q.id} title={q.title} disabled={busy} after={()=>{setOriginals(prev=>prev.filter(x=>x.id!==q.id));setOriginalGames(prev=>prev.filter(x=>x.quiz_id!==q.id));warn("Original quiz deleted.");}}/>
+              </div>
+            </article>)}
         </div>
       )}
-      {tab === "Quizzes" && !quizzes.length && (
+      {tab === "Quizzes" && loaded && !quizzes.length && !originals.length && (
         <section className="sheet stack">
           <h2>Start your first classroom game</h2>
           <p>
-            Add a roster in Classes, then create a quiz or import your existing
-            questions. Host a new session for each section or retake.
+            Add a roster in Classes, then create your first quiz. Host a new session for each section or retake.
           </p>
         </section>
       )}
@@ -544,6 +556,7 @@ export default function Desk({
           </p>
         </section>
       )}
+      {tab==="History"&&!session&&!!originalGames.length&&<section className="stack cq-original-history"><h2>Existing game sessions</h2>{originalGames.map(g=>{const name=(originalById.get(g.quiz_id)?.title??"Quiz")+" · "+g.join_code;return <article key={g.id} className="sheet line"><Link className="grow" href={"/games/"+g.id}>{name} · {g.status} · {new Date(g.created_at).toLocaleDateString()}</Link><DeleteClassicGame id={g.id} name={name} after={()=>setOriginalGames(prev=>prev.filter(x=>x.id!==g.id))}/></article>})}</section>}
       {session ? (
         <>
           <div className="quiz-toolbar report-toolbar noPrint">

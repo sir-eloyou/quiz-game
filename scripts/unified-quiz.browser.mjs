@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import {mkdir} from "node:fs/promises";
+import {chromium} from "playwright";
+import fixture,{cookieValue,copyId,originalId,archivedId,otherId,groupId,writes,reads} from "./unified-quiz-fixture.mjs";
+const base="http://127.0.0.1:3000";
+await mkdir("unified-quiz-review",{recursive:true});
+await new Promise(r=>fixture.listen(54321,"127.0.0.1",r));
+const browser=await chromium.launch({args:["--no-sandbox"]});
+try{
+ for(const [width,height] of [[320,568],[390,844],[768,1024],[1366,768]]){
+  const context=await browser.newContext({viewport:{width,height}});
+  await context.addCookies([{name:"sb-127-auth-token",value:cookieValue,url:base}]);
+  const page=await context.newPage();
+  await page.route("**/room/1234567",route=>route.fulfill({status:200,contentType:"text/html",body:"<h1>Synthetic host lobby</h1>"}));
+  await page.goto(base+"/classroom");
+  const card=title=>page.locator("article").filter({has:page.getByRole("heading",{name:title,exact:true})});
+  await card("Synthetic science review").waitFor();
+  await card("Original scripture quiz").waitFor();
+  assert.equal(await page.getByRole("link",{name:/Classic quizzes/}).count(),0);
+  assert.equal(await page.getByRole("button",{name:/Import classic quizzes/}).count(),0);
+  assert.equal(await card("Original scripture quiz").count(),1);
+  assert.equal(await card("Original science version").count(),0);
+  assert.equal(await card("Synthetic science review").getByRole("link",{name:/Original: Original science version/}).getAttribute("href"),"/quizzes/"+copyId);
+  assert(await card("Original archived version").isVisible());
+  assert(!/PRIVATE FOREIGN/.test(await page.locator("body").innerText()));
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  assert.equal(writes.length,0);
+  await page.screenshot({path:"unified-quiz-review/dashboard-"+width+"x"+height+".png",fullPage:true});
+  await page.getByRole("textbox",{name:"Search quizzes"}).fill("Original science");
+  assert(await card("Synthetic science review").isVisible());
+  assert.equal(await card("Original scripture quiz").count(),0);
+  await page.getByRole("textbox",{name:"Search quizzes"}).fill("");
+  // Both source versions open without copying or writing.
+  await card("Synthetic science review").getByRole("button",{name:"Edit",exact:true}).click();
+  assert.equal(await page.locator(".titleField").inputValue(),"Synthetic science review");
+  await page.goto(base+"/classroom");
+  await card("Original scripture quiz").getByRole("link",{name:"Edit",exact:true}).click();
+  await page.getByRole("heading",{name:"Edit quiz",exact:true}).waitFor();
+  assert((await page.locator("input").evaluateAll(a=>a.map(e=>e.value))).includes("Original scripture quiz"));
+  assert(await page.locator('a[href="/classroom"]').count()>0);
+  await page.screenshot({path:"unified-quiz-review/original-edit-"+width+".png",fullPage:true});
+  await page.goto(base+"/classroom");
+  await card("Original scripture quiz").getByRole("link",{name:"Host",exact:false}).click();
+  await page.getByRole("heading",{name:"Host setup"}).waitFor();
+  for(const mode of ["Classic","Racing Mode","Boss Battle","Tug of War"])assert(await page.getByRole("group",{name:"Play style"}).getByRole("button",{name:new RegExp(mode)}).isVisible());
+  await page.screenshot({path:"unified-quiz-review/original-host-"+width+".png",fullPage:true});
+  await page.goto(base+"/classroom");
+  await page.getByRole("button",{name:"History",exact:true}).click();
+  assert(await page.getByRole("link",{name:/Original scripture quiz · 000001/}).isVisible());
+  await page.getByRole("button",{name:"Archive",exact:true}).click();
+  assert(await card("Archived classroom copy").isVisible());
+  assert(await card("Archived classroom copy").getByRole("link",{name:/Original: Original archived version/}).isVisible());
+  await page.goto(base+"/quizzes");
+  assert(await page.getByRole("heading",{name:"Original scripture quiz"}).isVisible());
+  assert(!/PRIVATE FOREIGN/.test(await page.locator("body").innerText()));
+  await page.goto(base+"/quizzes/"+otherId);
+  assert(await page.getByText("This page could not be found.",{exact:false}).isVisible());
+  await page.goto(base+"/quizzes/"+otherId+"/host");
+  assert(await page.getByText("This page could not be found.",{exact:false}).isVisible());
+  await context.close();
+ }
+ // Only deliberate actions write to the synthetic server. Verify both host
+ // flows and the original copy without writing any external database.
+ const context=await browser.newContext({viewport:{width:1024,height:768}});
+ await context.addCookies([{name:"sb-127-auth-token",value:cookieValue,url:base}]);
+ const page=await context.newPage();await page.route("**/room/1234567",route=>route.fulfill({status:200,contentType:"text/html",body:"<h1>Synthetic host lobby</h1>"}));
+ await page.goto(base+"/classroom");
+ await page.getByRole("heading",{name:"Synthetic science review"}).waitFor();
+ assert.equal(writes.length,0);
+ const card=title=>page.locator("article").filter({has:page.getByRole("heading",{name:title,exact:true})});
+ await card("Synthetic science review").getByRole("button",{name:/Host/}).click();
+ await page.waitForURL("**/room/1234567");
+ assert.equal(writes.at(-1).data.op,"host");assert.equal(writes.at(-1).data.args.quiz.id,copyId);assert.equal(writes.at(-1).data.args.classId,groupId);
+ await page.goto(base+"/quizzes/"+originalId+"/host");
+ await page.getByRole("button",{name:/Tug of War/}).click();
+ await page.getByRole("button",{name:/Create lobby/}).click();await page.waitForURL("**/room/1234567");
+ assert.equal(writes.at(-1).data.op,"host_unified");assert.equal(writes.at(-1).data.args.quizId,originalId);assert.equal(writes.at(-1).data.args.mode,"tug");
+ await page.goto(base+"/classroom");
+ await card("Original scripture quiz").getByRole("button",{name:"Copy to classroom editor"}).click();
+ await page.locator(".titleField").waitFor();assert.equal(await page.locator(".titleField").inputValue(),"Original scripture quiz");
+ assert.equal(writes.length,3);assert.equal(writes.at(-1).path,"/rest/v1/desk_docs");assert.equal(writes.at(-1).data.id,originalId);
+ await page.goto(base+"/classroom");
+ await card("Original scripture quiz").waitFor();
+ assert.equal(await card("Original scripture quiz").getByRole("link",{name:/Original: Original scripture quiz/}).getAttribute("href"),"/quizzes/"+originalId);
+ assert.equal(await card("Original scripture quiz").getByRole("button",{name:"Copy to classroom editor"}).count(),0);
+ assert(reads.filter(x=>x.path==="/rest/v1/quizzes").every(x=>x.params.owner?.startsWith("eq.")));
+ await context.close();
+}finally{await browser.close();await new Promise(r=>fixture.close(r))}

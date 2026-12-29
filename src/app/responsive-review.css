@@ -126,3 +126,16 @@ body .cq-public-empty-actions a:hover {filter:brightness(1.1);text-decoration:no
 body .cq-public-empty-actions a:focus-visible {outline:2px solid #fff;outline-offset:3px;}
 @media(max-width:850px){.cq-public-empty{grid-template-columns:64px minmax(0,1fr);gap:14px}.cq-public-empty-icon{width:64px;height:64px}.cq-public-empty-icon svg{width:42px;height:42px}.cq-public-empty-actions{grid-column:1/-1;justify-content:flex-start}}
 @media(max-width:420px){.cq-public-empty{grid-template-columns:54px minmax(0,1fr);gap:12px;padding:14px}.cq-public-empty-icon{width:54px;height:54px;border-radius:13px}.cq-public-empty-icon svg{width:36px;height:36px}.cq-public-empty-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.cq-public-empty-actions a{padding-inline:8px;font-size:.85rem}}
+
+/* One owned quiz library: original records and classroom copies are clearly
+   labeled, with identical touch targets and no extra Classic navigation. */
+body .desk.cq-classroom-desk .quiz-toolbar.cq-unified-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+body .desk.cq-classroom-desk .cq-original-version{display:grid;gap:4px;padding:9px 12px;border:1px solid var(--quest-line);border-radius:10px;background:#17273f}
+body .desk.cq-classroom-desk .cq-original-version a{font-size:.87rem;overflow-wrap:anywhere;color:var(--quest-teal)}
+body .desk.cq-classroom-desk .cq-original-version small{font-size:.77rem;color:var(--quest-muted)}
+body .desk.cq-classroom-desk .cq-quiz-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:9px 13px;border:1px solid var(--quest-line);border-radius:10px;color:var(--quest-ink);background:#2b384e;text-decoration:none;font-weight:750;font-size:.88rem;line-height:1.2;text-align:center;white-space:normal}
+body .desk.cq-classroom-desk .cq-primary-link{background:#d6f68f;color:#1a2c28;border-color:#d6f68f;font-weight:850}
+body .desk.cq-classroom-desk .cq-original-quiz .line{gap:7px;flex-wrap:wrap;min-width:0}
+body .desk.cq-classroom-desk .cq-original-quiz .line>*{min-width:0;white-space:normal;max-width:100%}
+body .desk.cq-classroom-desk .cq-original-history .line>a{overflow-wrap:anywhere}
+@media(max-width:760px){body .desk.cq-classroom-desk .quiz-toolbar.cq-unified-toolbar{grid-template-columns:minmax(0,1fr)}}

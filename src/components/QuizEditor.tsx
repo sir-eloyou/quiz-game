@@ -182,7 +182,7 @@ export function QuizEditor({ initial, startLocal = false }: { initial: QuizDraft
           <>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <Link href="/quizzes" className="text-sm font-bold text-white/60 transition hover:text-white">
+                <Link href="/classroom" className="text-sm font-bold text-white/60 transition hover:text-white">
                   ← My quizzes
                 </Link>
                 <h1 className="mt-1 font-display text-3xl font-bold text-white sm:text-4xl">
@@ -310,7 +310,7 @@ export function QuizEditor({ initial, startLocal = false }: { initial: QuizDraft
           </div>
           <div className="cq-editor-actions">
             {quizId ? (
-              <DeleteQuizButton compact quizId={quizId} title={initial.title || title} disabled={saving} after={()=>{setDirty(false);router.replace("/quizzes")}}/>
+              <DeleteQuizButton compact quizId={quizId} title={initial.title || title} disabled={saving} after={()=>{setDirty(false);router.replace("/classroom")}}/>
             ) : null}
             <button
               type="button"

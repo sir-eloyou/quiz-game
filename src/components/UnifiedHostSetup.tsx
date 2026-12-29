@@ -29,9 +29,9 @@ export function UnifiedHostSetup({quiz,classes}:{quiz:{id:string;title:string;co
    }catch(e){setError((e as Error).message);inFlight.current=false;setBusy(false)}
  }
  return <main className="unified-host">
-  <Link className="uh-back" href="/quizzes">← Teacher desk / Quizzes</Link>
+  <Link className="uh-back" href="/classroom">← Teacher desk / Quizzes</Link>
   <header className="uh-header"><div><h1>Host setup</h1><p>Choose how to play the same saved quiz. No duplicate required.</p></div><span className="uh-chip">ONE SAVED QUIZ</span></header>
-  <div className="uh-quiz"><span aria-hidden>▤</span><div><strong>{quiz.title}</strong><small>{quiz.count} {quiz.count===1?"question":"questions"} · Multiple choice · Saved quiz</small></div><Link href="/quizzes">Change quiz ↗</Link></div>
+  <div className="uh-quiz"><span aria-hidden>▤</span><div><strong>{quiz.title}</strong><small>{quiz.count} {quiz.count===1?"question":"questions"} · Multiple choice · Saved quiz</small></div><Link href="/classroom">Change quiz ↗</Link></div>
   <div className="uh-grid">
     <section className="uh-card uh-play">
       <h2><span>1</span> Choose game mode</h2>
