@@ -130,6 +130,18 @@ export default function Watch() {
         finished: "Final podium",
       } as Record<string, string>
     )[feed.phase];
+  const clock=feed&&(
+    <>{label}{" "}{!final&&feed.phase!=="lobby"&&feed.phase!=="reveal"&&!notice&&
+      (feed.left?"· "+Math.ceil(feed.left/1000)+"s":feed.phase==="open"?"· Time up":"· Syncing…")}</>
+  );
+  // Only the host-authorized public prompt string is rendered, never choices
+  // or answer data. The existing share preference remains authoritative.
+  const question=feed?.prompt&&["open","reveal","paused"].includes(feed.phase)?feed.prompt:null;
+  const progress=feed&&feed.phase!=="lobby"&&feed.total>0?(
+    <div className="tv-meter" role="progressbar" aria-label="Question progress" aria-valuenow={Math.max(0,Math.min(feed.round,feed.total))} aria-valuemin={0} aria-valuemax={feed.total}>
+      <i style={{width:100*Math.max(0,Math.min(feed.round,feed.total))/Math.max(1,feed.total)+"%"}}/>
+    </div>
+  ):null;
   return (
     <main className="quest-tv">
       <header>
@@ -185,28 +197,16 @@ export default function Watch() {
             !["Host demo · Simulated players", "Live game"].includes(
               feed.title,
             ) && <h2>{feed.title}</h2>}
-          {feed.phase !== "lobby" && feed.total > 0 && (
-            <div className="tv-meter">
-              <i
-                style={{
-                  width: (100 * feed.round) / Math.max(1, feed.total) + "%",
-                }}
-              />
-            </div>
-          )}
-          <div className="tv-clock" role="status">
-            {label}{" "}
-            {!final &&
-              feed.phase !== "lobby" &&
-              feed.phase !== "reveal" &&
-              !notice &&
-              (feed.left
-                ? "· " + Math.ceil(feed.left / 1000) + "s"
-                : feed.phase === "open"
-                  ? "· Time up"
-                  : "· Syncing…")}
-          </div>
-          {feed.prompt && <p className="tv-prompt">{feed.prompt}</p>}
+          {question?(
+            <section className="tv-question-card" aria-label="Current question" data-phase={feed.phase}>
+              <div className="tv-question-top">
+                <div className="tv-question-index"><span aria-hidden="true">?</span><div><small>{feed.phase==="reveal"?"ROUND REVEALED":"CURRENT QUESTION"}</small><strong>{feed.total>0?"Question "+feed.round+" of "+feed.total:"Question"}</strong></div></div>
+                <div className="tv-clock" role="status">{clock}</div>
+              </div>
+              <p className="tv-question-text">{question}</p>
+              {progress}
+            </section>
+          ):<>{progress}<div className="tv-clock" role="status">{clock}</div></>}
           <div className={"tv-stage-grid"+(scene?" tv-stage-action":"")}>
             {scene&&<TvGameAction feed={feed}/>}
             <div className="tv-leaderboard">

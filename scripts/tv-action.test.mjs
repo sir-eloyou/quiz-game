@@ -38,6 +38,8 @@ test("live spectator permission and released actions",async()=>{
  if(i===2){assert.equal(f.action.sides[0].hits,1);assert.equal(f.action.sides[1].hits,0)}
  assert.equal(await scalar("select room_watch_action($1) v",[stranger]),null);
  await db.exec("reset role");
+ assert.equal(await scalar("select room_tv_link($1,true,true) v",[pin]),ticket);
+ f=await scalar("select room_watch_action($1) v",[ticket]);assert.equal(f.prompt,"QUESTION_2");assert(!JSON.stringify(f).includes("PRIVATE_"));
  await db.query("update desk_games set paused_at=now() where code=$1",[pin]);
  f=await scalar("select room_watch_action($1) v",[ticket]);assert.equal(f.phase,"paused");
  if(i===1)assert.equal(f.action.hits,1);
