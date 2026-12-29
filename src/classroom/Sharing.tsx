@@ -373,6 +373,7 @@ export function Library({
     [inviting, invite] = useState(false),
     [entries, list] = useState<Entry[]>([]),
     [review, setReview] = useState<Entry[]>([]);
+  const [libraryLoaded,setLibraryLoaded]=useState(false);
   const [quiz, open] = useState<Entry>(),
     [answers, save] = useState<string[][]>([]),
     [result, finish] = useState<Result>(),
@@ -393,6 +394,7 @@ export function Library({
         if (!params.has("invite")) open(await request("open", { code: key }));
       } else {
         list(await request("library"));
+        setLibraryLoaded(true);
         if (signedIn) setReview(await request("queue"));
       }
     });
@@ -569,7 +571,8 @@ export function Library({
               <a href="/demo/learning-games">Solo learning games →</a>
             </div>
           </section>
-          {!busy && !message && !items.length && (classId ? <p>No assignments here yet.</p> : <PublicQuizEmpty signedIn={signedIn}/>)}
+          {!libraryLoaded&&!message&&<p role="status">Loading quizzes…</p>}
+          {libraryLoaded && !busy && !message && !items.length && (classId ? <p>No assignments here yet.</p> : <PublicQuizEmpty signedIn={signedIn}/>)}
           {items.map((v) => (
             <div key={v.code} className="sheet line">
               <div className="grow">

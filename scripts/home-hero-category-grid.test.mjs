@@ -68,8 +68,8 @@ try{
    else if(i===1){await hero(page).focus();await page.keyboard.press("Enter");}
    else if(i===2){await hero(page).focus();await page.keyboard.press("Space");}
    else await hero(page).click();
-   await panel.locator(".hero-voice-line").waitFor();
-   assert.equal(await panel.locator(".hero-voice-line").innerText(),HERO_LINES[id].text);
+   await panel.locator(".cq-voice-announcement").filter({hasText:/\S/}).waitFor({state:"attached"});assert.equal(await panel.locator(".hero-voice-line").count(),0);
+   assert.equal(await panel.locator(".cq-voice-announcement").textContent(),HERO_LINES[id].text);
    if(voices[id]){
     await page.waitForFunction(({n,id})=>window.__homeVoice.recordings.length===n+1&&window.__homeVoice.recordings.at(-1)?.url.endsWith("/"+id+".mp3")&&window.__homeVoice.recordings.at(-1)?.audio.currentTime>0,{n:before.recordings,id});
     assert.equal((await stats(page)).speech,before.speech);

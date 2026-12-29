@@ -55,8 +55,8 @@ try{
    else if(i===1)await model(page,h.name).press("Enter");
    else if(i===2)await model(page,h.name).press("Space");
    else await model(page,h.name).click();
-   await caption(page).locator(".hero-voice-line").waitFor();
-   assert.equal(await caption(page).locator(".hero-voice-line").innerText(),voices[h.id]?.line ?? HERO_LINES[h.id].text);
+   await caption(page).locator(".cq-voice-announcement").filter({hasText:/\S/}).waitFor({state:"attached"});assert.equal(await caption(page).locator(".hero-voice-line").count(),0);
+   assert.equal(await caption(page).locator(".cq-voice-announcement").textContent(),voices[h.id]?.line ?? HERO_LINES[h.id].text);
    if(voices[h.id]){
     await page.waitForFunction(({n,id})=>window.__studioVoice.recordings.length===n+1&&window.__studioVoice.recordings.at(-1)?.url.endsWith("/"+id+".mp3")&&window.__studioVoice.recordings.at(-1)?.audio.currentTime>0,{n:before.recordings,id:h.id});
     assert.equal((await stats(page)).speech,before.speech);
@@ -68,19 +68,19 @@ try{
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"No horizontal overflow for "+h.name);
    if(!voices[h.id]){
     await page.evaluate(()=>{window.__studioVoice.synthActive=false;window.__studioVoice.lastUtterance.onend?.()});
-    await caption(page).locator(".hero-voice-line").waitFor({state:"detached"});
+    await caption(page).locator(".cq-voice-announcement").filter({hasText:/\S/}).waitFor({state:"detached"});
    }
    if(i===0){
     const replay=await stats(page);await model(page,h.name).click();
     await page.waitForFunction(n=>window.__studioVoice.recordings.length===n+1,replay.recordings);
     assert(await page.evaluate(()=>window.__studioVoice.recordings.at(-2).audio.paused));
-    await caption(page).locator(".hero-voice-line").waitFor({state:"detached"});
+    assert.equal(await caption(page).locator(".hero-voice-line").count(),0);
    }
   }
   if(width===396)console.log("PASS all 52 Studio heroes: 41 actual existing MP3 starts and 11 simulated device fallbacks, no selection autoplay or overlap");
   await page.getByRole("button",{name:"Old Testament",exact:true}).click();await tile(page,"Miriam").click();
   const priorMute=await stats(page);await page.evaluate(()=>{localStorage.setItem("quiz-sound","off");window.dispatchEvent(new CustomEvent("quiz-audio-settings",{detail:{effects:false}}))});await model(page,"Miriam").click();
-  await caption(page).getByText(/Effects muted/).waitFor();assert.deepEqual(await stats(page),priorMute);
+  await caption(page).locator(".cq-voice-announcement").filter({hasText:/Effects muted/}).waitFor({state:"attached"});assert.deepEqual(await stats(page),priorMute);
   await page.getByRole("button",{name:"Save to home on this device",exact:true}).click();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("quiz.studio.look.v1")).characterId),"ot-miriam");
   await page.reload();await model(page,"Miriam").waitFor();assert.deepEqual(await stats(page),{recordings:0,speech:0});
   assert.equal(await caption(page).locator(".hero-voice-line").count(),0);assert.equal(await caption(page).locator("button").count(),0);
@@ -100,13 +100,13 @@ try{
   await page.waitForFunction(()=>document.querySelector(".studio-stage .hero-model")?.getAttribute("data-renderer")==="3d");
   assert.equal(await hero.getAttribute("data-renderer"),"3d");assert.equal(await caption(page).locator("button").count(),0);
   await page.locator(".studio-stage").screenshot({path:"hero-voice-studio-miriam-idle-"+width+".png"});
-  await hero.click();await caption(page).locator(".hero-voice-line").waitFor();
+  await hero.click();await caption(page).locator(".cq-voice-announcement").filter({hasText:/\S/}).waitFor({state:"attached"});assert.equal(await caption(page).locator(".hero-voice-line").count(),0);
   assert.equal(await hero.getAttribute("data-move"),"Play timbrel");
-  assert.equal(await caption(page).locator(".hero-voice-line").innerText(),HERO_LINES["ot-miriam"].text);
+  assert.equal(await caption(page).locator(".cq-voice-announcement").textContent(),HERO_LINES["ot-miriam"].text);
   assert.deepEqual(await page.evaluate(()=>window.__studioVoice.speech.at(-1)),{text:HERO_LINES["ot-miriam"].text,voice:"Local English"});
   await page.locator(".studio-stage").screenshot({path:"hero-voice-studio-miriam-"+width+".png"});
   await page.evaluate(()=>{window.__studioVoice.synthActive=false;window.__studioVoice.lastUtterance.onend?.()});
-  await caption(page).locator(".hero-voice-line").waitFor({state:"detached"});
+  assert.equal(await caption(page).locator(".hero-voice-line").count(),0);
   await page.locator(".studio-hero-details > summary").click();
   await page.locator(".studio-hero-details").getByRole("link",{name:"Exodus 15:21",exact:true}).waitFor();
   await page.locator(".studio-stage").screenshot({path:"hero-voice-studio-miriam-details-"+width+".png"});
