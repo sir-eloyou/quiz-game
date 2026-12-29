@@ -95,10 +95,21 @@ export function readDraft(draft: Draft, q: Question): string[] {
 // One active classroom seat per tab. The existing token stays out of the URL.
 const activeKey = "quiz.active-room.v1";
 const scopeKey = (code: string) => "quiz.seat-owner:" + code;
+const linkedKey = (code:string) => "quiz.linked-room.v1:"+code;
+export function linkedSeat(code:string,account:string):{linkId:string}|null{
+  if(typeof window==="undefined"||account==="guest")return null;
+  try{if(sessionStorage.getItem(scopeKey(code))!==account)return null;const v=readSession(linkedKey(code));return v&&typeof v.linkId==="string"&&/^[0-9a-f-]{36}$/i.test(v.linkId)?{linkId:v.linkId}:null}catch{return null}
+}
+// Only an opaque linked class ID, never a bearer seat token or PIN.
+export function saveLinkedSeat(code:string,linkId:string,account:string){
+  const old=readSession(activeKey);if(typeof old==="string"&&old!==code)forgetSeat(old);
+  forgetSeat(code);sessionStorage.setItem(scopeKey(code),account);if(!writeSession(linkedKey(code),{linkId}))throw Error("Enable tab storage to resume your linked class game.");
+}
 export function forgetSeat(code: string) {
   if (readSession(activeKey) === code) writeSession(activeKey, null);
   for (const key of [
     scopeKey(code),
+    linkedKey(code),
     "seat:" + code,
     "pending:" + code,
     draftKey(code),
@@ -109,6 +120,7 @@ export function saveSeat(code: string, token: string, account: string) {
   const old = readSession(activeKey);
   if (typeof old === "string" && old !== code) forgetSeat(old);
   if (sessionStorage.getItem("seat:" + code) !== token) forgetSeat(code);
+  writeSession(linkedKey(code),null);
   sessionStorage.setItem(scopeKey(code), account);
   sessionStorage.setItem("seat:" + code, token);
 }
@@ -128,21 +140,22 @@ export function rememberRoom(code: string, account: string, state: State) {
   if (
     state.mine &&
     state.board.some((p) => p.id === state.mine) &&
-    seatToken(code, account)
+    (seatToken(code, account)||linkedSeat(code,account))
   ) {
     sessionStorage.setItem(scopeKey(code), account);
+    const link=linkedSeat(code,account);if(link)writeSession(linkedKey(code),link);
     writeSession(activeKey, code);
   }
 }
 export function activeRoom(account: string) {
   const code = readSession(activeKey);
   if (typeof code !== "string" || !/^\d{7}$/.test(code)) return null;
-  return seatToken(code, account) ? code : null;
+  return seatToken(code, account)||linkedSeat(code,account) ? code : null;
 }
 export function seatDenied(e: unknown) {
   return (
     e instanceof Error &&
-    /^(Room not found|Rejoin using your PIN|Please rejoin with your PIN\.?)$/i.test(
+    /^(Room not found|Rejoin using your PIN|Please rejoin with your PIN\.?|Linked classroom access unavailable\..*)$/i.test(
       e.message,
     )
   );
