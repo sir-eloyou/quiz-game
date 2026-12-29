@@ -116,6 +116,6 @@ export async function updatePasswordAction(_prev:MagicLinkState,f:FormData):Prom
     // Revoke refresh sessions and require a fresh sign-in with the new password.
     const {error:signOutError}=await supabase.auth.signOut({scope:"global"});
     if(signOutError) await supabase.auth.signOut({scope:"local"});
-    return {status:"done",message:"Password updated. Sign in with your new password."};
   } catch { return fail("Could not update the password. Request a new recovery link."); }
+  redirect("/login?notice=password-updated");
 }
