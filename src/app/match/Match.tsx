@@ -3,6 +3,8 @@ import { Standings } from "./Standings";
 import TVLink from "./TVLink";
 import { MatchRaceBoard } from "./MatchRaceBoard";
 import { matchRaceFrame,type MatchRaceHistory } from "@/lib/matchRace";
+import { useQuizSounds } from "@/lib/sounds";
+import { useMatchSounds } from "./useMatchSounds";
 import { useEffect, useRef, useState } from "react";
 import { db, type Question } from "@/classroom/model";
 import { pulseActivity, releaseActivity } from "@/classroom/liveActivity";
@@ -91,6 +93,8 @@ export default function Match() {
     pending = useRef(false),
     failures = useRef(0), lastActivityPulse=useRef(0);
   const [recovering, recover] = useState(false);
+  const matchAudio=useQuizSounds({toggleCue:false});
+  useMatchSounds(game,false,matchAudio.play,recovering,matchAudio.enabled);
   const raceHistory=useRef<MatchRaceHistory|undefined>(undefined);
   const [race,setRace]=useState<MatchRaceHistory>();
   async function sync(op: string, params: object = {}, solo = false) {
@@ -272,7 +276,7 @@ export default function Match() {
       <section className="sheet stack">
         <div className="duel-head">
           <small>LIVE · {group ? "GROUP · 2–50" : "1 V 1"}</small>
-          <a href="/library">Quiz library →</a>
+          <div className="match-head-actions"><button type="button" className="match-effects" aria-pressed={matchAudio.enabled} onClick={matchAudio.toggle}>Effects {matchAudio.enabled?"on":"off"}</button><a href="/library">Quiz library →</a></div>
         </div>
         <h1>{game?.title || "Find Match"}</h1>
         {error && (
@@ -522,12 +526,13 @@ export default function Match() {
                   q={game.question}
                   locked={busy || !!error}
                   left={game.left}
+                  play={matchAudio.play}
                   send={(answer) =>
                     sync("answer", { round: game.round, answer })
                   }
                 />
               ))}
-            {showRace&&raceFrame&&<MatchRaceBoard frame={raceFrame.frame} action={raceFrame.action} me={mine?.name}/>}
+            {showRace&&raceFrame&&<MatchRaceBoard frame={raceFrame.frame} action={raceFrame.action} me={mine?.name} sharedAudio={matchAudio}/>}
             {done(game.phase) ? (
               <a href="/match">Find another match →</a>
             ) : (
@@ -553,6 +558,7 @@ export default function Match() {
             {!showRace && players.length > 0 && (group || phase === "finished") && (
               <Standings
                 players={players}
+                sharedAudio={matchAudio}
                 me={mine?.name}
                 phase={game.phase}
                 last={game.round + 1 === game.total}

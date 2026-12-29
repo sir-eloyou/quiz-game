@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef} from "react";
+import type {useQuizSounds} from "@/lib/sounds";
 import {RaceRoad,revealRaceRoad,useRaceMotion} from "@/classroom/RaceCameraTrack";
 import {isCharacterId,characterDefaultColor,type CharacterLook} from "@/lib/characters";
 import {scorePosition} from "@/lib/race-camera";
@@ -11,7 +12,7 @@ function look(hero:string):CharacterLook {
  const characterId=isCharacterId(hero)?hero:"fox";
  return {characterId,color:characterDefaultColor(characterId),item:"none"};
 }
-export function MatchRaceBoard({frame,action,me,spectator=false}:{frame:MatchRaceInput;action:MatchRaceAction;me?:string;spectator?:boolean}){
+export function MatchRaceBoard({frame,action,me,spectator=false,sharedAudio}:{frame:MatchRaceInput;action:MatchRaceAction;me?:string;spectator?:boolean;sharedAudio?:ReturnType<typeof useQuizSounds>}){
  const root=useRef<HTMLElement>(null);
  const reveal=frame.phase==="reveal",final=frame.phase==="finished";
  const active=reveal&&action.animate;
@@ -58,6 +59,6 @@ export function MatchRaceBoard({frame,action,me,spectator=false}:{frame:MatchRac
    </div>}
    {sorted.length>shown.length&&<p className="match-race-sub">{spectator?"Top four racers":"Top racers and your lane"} · Full leaderboard {spectator?"alongside":"below"}.</p>}
   </section>
-  <div className={spectator?"tv-leaderboard match-race-leaderboard":"match-race-leaderboard"} aria-label="Released race leaderboard"><Standings players={display} phase={frame.phase} me={me} spectator={spectator} podium={!spectator} animateRanks last={frame.round===frame.total}/></div>
+  <div className={spectator?"tv-leaderboard match-race-leaderboard":"match-race-leaderboard"} aria-label="Released race leaderboard"><Standings players={display} phase={frame.phase} me={me} spectator={spectator} podium={!spectator} sharedAudio={sharedAudio} animateRanks last={frame.round===frame.total}/></div>
  </>;
 }
