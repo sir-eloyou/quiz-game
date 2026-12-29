@@ -4,7 +4,7 @@ import { db } from "./model";
 
 export type ActivityKind = "practice" | "duel" | "group";
 export type ActivityCount = {
-  code: string; online: number; waiting: number; joinGroup: boolean | null; joinMode: "classic" | "racing" | null;
+  code: string; online: number; waiting: number; joinGroup: boolean | null; joinMode: "classic" | "racing" | "tug" | null;
 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function validActivityCount(value: unknown): value is ActivityCount {
@@ -13,7 +13,7 @@ export function validActivityCount(value: unknown): value is ActivityCount {
   return uuid.test(v.code) && Number.isInteger(v.online) && v.online>=0 &&
     Number.isInteger(v.waiting) && v.waiting>=0 && v.waiting<=v.online &&
     (v.joinGroup===null||typeof v.joinGroup==="boolean") &&
-    (v.joinMode===null||v.joinMode==="classic"||v.joinMode==="racing");
+    (v.joinMode===null||v.joinMode==="classic"||v.joinMode==="racing"||v.joinMode==="tug");
 }
 async function activity(op: string,args: object) {
   const {data,error}=await db().rpc("quest_live_activity",{op,args}).abortSignal(AbortSignal.timeout(6500));

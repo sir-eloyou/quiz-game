@@ -45,7 +45,7 @@ export default function Watch() {
     allow(!!document.fullscreenEnabled);
     let demo: BroadcastChannel | undefined;
     let legacyRoom=false;
-    let matchHistory:MatchRaceHistory|undefined;
+    let matchHistory:MatchRaceHistory|undefined,publicTug=false;
     function stopDemo() {
       demo?.close();
       demo = undefined;
@@ -103,8 +103,9 @@ export default function Watch() {
         if (!active || current.signal.aborted) return;
         if (error) throw Error();
         if(!room&&data?.mode==="racing"&&Array.isArray(data.players)){
-          matchHistory=matchRaceFrame(matchHistory,data);set({...data,mode:"Racing",action:matchHistory.action,publicMatch:true});
-        }else{matchHistory=undefined;set(data?{...data,publicMatch:!room}:undefined);}
+          publicTug=false;matchHistory=matchRaceFrame(matchHistory,data);set({...data,mode:"Racing",action:matchHistory.action,publicMatch:true});
+        }else if(!room&&data?.mode==="tug"&&data.action?.kind==="tug"&&data.action.sides?.length===2){matchHistory=undefined;publicTug=true;set({...data,mode:"Tug of War",publicMatch:true});}
+        else{matchHistory=undefined;publicTug=false;set(data?{...data,publicMatch:!room}:undefined);}
         say(data ? "" : closed);
         if (!data) return;
         delay =
@@ -114,15 +115,15 @@ export default function Watch() {
         if (!data.left && data.phase !== "finished") delay = 1800;
       } catch {
         if (!active || current.signal.aborted) return;
-        if (room||matchHistory) set(undefined);
-        matchHistory=undefined;
+        if (room||matchHistory||publicTug) set(undefined);
+        matchHistory=undefined;publicTug=false;
         say("Connection interrupted · Reconnecting…");
       }
       timer = window.setTimeout(poll, delay);
     }
     function change() {
       stopDemo();
-      legacyRoom=false;matchHistory=undefined;
+      legacyRoom=false;matchHistory=undefined;publicTug=false;
       set(undefined);
       say("Connecting to the match…");
       void poll();
