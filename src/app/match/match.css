@@ -107,3 +107,5 @@ body main.duel button:enabled:not(.hero-model):hover {
 .match-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;min-width:0}
 .duel .match-effects{padding:5px 9px;border:1px solid #7393ac;border-radius:99px;min-height:36px;font-size:.74rem;white-space:nowrap;background:#182b41;color:#d7f5ff}
 .duel .match-effects[aria-pressed=true]{border-color:#8de4c8;color:#bafbe6}
+
+.duel .match-mode-choices{grid-template-columns:repeat(3,minmax(0,1fr))}.duel .match-mode-choices button{min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.78rem,2.8vw,.98rem);padding:8px 5px;min-height:44px}.match-tug-help{font-size:.85rem;color:#d4eee8}

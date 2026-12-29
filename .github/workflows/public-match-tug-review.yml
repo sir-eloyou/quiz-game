@@ -1,0 +1,66 @@
+name: Public Find Match Tug of War and 60-second waiting review
+on:
+  push:
+    branches: [review/find-match-tug-wait-20261229, review/find-match-tug-release-20261229]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [sql, browser, regressions, home]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck && node --test scripts/match-sound-plan.test.mjs scripts/match-race.test.mjs
+      - run: node scripts/public-match-tug.test.mjs
+        if: matrix.suite == 'sql'
+      - run: npm run build && npm install --no-save --ignore-scripts playwright && npx playwright install --with-deps chromium
+        if: matrix.suite != 'sql'
+      - env:
+          SUITE: ${{ matrix.suite }}
+        if: matrix.suite != 'sql'
+        run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/match-tug-review.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/match >/dev/null && break; sleep 2; done
+          if [ "$SUITE" = browser ]; then node scripts/public-match-tug.browser.mjs
+          elif [ "$SUITE" = home ]; then node scripts/home-live.browser.mjs && node scripts/live-activity.browser.mjs
+          else
+            node scripts/quest-tv.test.mjs
+            node scripts/quest-groups.test.mjs
+            node scripts/live-activity.test.mjs
+            node scripts/match-race.browser.mjs
+            node scripts/match-sound.browser.mjs
+            node scripts/quiz-audio.browser.mjs
+            node scripts/tv-finals.browser.mjs
+          fi
+      - name: Encode actual review videos
+        if: matrix.suite == 'browser' && success()
+        run: |
+          mkdir -p match-tug-evidence/clips
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          for f in match-tug-evidence/videos/*.webm; do
+            ffmpeg -hide_banner -loglevel error -i "$f" -c:v libx264 -crf 23 -preset fast -pix_fmt yuv420p -movflags +faststart -an "match-tug-evidence/clips/$(basename "$f" .webm).mp4"
+          done
+      - uses: actions/upload-artifact@v4
+        if: matrix.suite == 'browser' && success()
+        with:
+          name: public-tug-review-clips
+          path: match-tug-evidence/clips/
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.suite != 'sql'
+        with:
+          name: public-tug-${{ matrix.suite }}
+          path: |
+            match-tug-evidence/*.png
+            match-race-evidence/*.png
+            match-sound-evidence/

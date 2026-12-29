@@ -5,6 +5,8 @@ import { MatchRaceBoard } from "./MatchRaceBoard";
 import { matchRaceFrame,type MatchRaceHistory } from "@/lib/matchRace";
 import { useQuizSounds } from "@/lib/sounds";
 import { useMatchSounds } from "./useMatchSounds";
+import {MatchTugBoard} from "./MatchTugBoard";
+import type {TvTug} from "@/lib/tvAction";
 import { useEffect, useRef, useState } from "react";
 import { db, type Question } from "@/classroom/model";
 import { pulseActivity, releaseActivity } from "@/classroom/liveActivity";
@@ -24,6 +26,9 @@ type Player = {
   hero: CharacterId;
   score: number;
   ready: boolean;
+  team?:number;
+  hits?:number;
+  roundHits?:number;
 };
 type State = {
   phase:
@@ -47,6 +52,7 @@ type State = {
   question?: Question;
   submitted: boolean;
   points?: number;
+  action?:TvTug;
   error?: string;
 };
 const sessionKey = "quest.duel.v1";
@@ -203,7 +209,7 @@ export default function Match() {
         const preferences = new URLSearchParams(location.search);
         const selected = preferences.get("quiz");
         const preferredMode=preferences.get("mode");
-        if(preferredMode==="classic"||preferredMode==="racing")setMode(preferredMode);
+        if(preferredMode==="classic"||preferredMode==="racing"||preferredMode==="tug")setMode(preferredMode);
         const preferredGroup=preferences.get("group");
         if(preferredGroup==="0"||preferredGroup==="1")setGroup(preferredGroup==="1");
         choose(
@@ -268,6 +274,7 @@ export default function Match() {
     players = game?.players ?? [],
     mine = game && players[game.seat];
   const showRace=!!game&&game.mode==="racing"&&["countdown","open","reveal","finished"].includes(game.phase)&&players.length>0;
+  const showTug=!!game&&game.mode==="tug"&&game.action?.kind==="tug"&&game.action.sides?.length===2&&["countdown","open","reveal","finished"].includes(game.phase)&&players.length>0;
   const raceFrame=showRace&&game?(race??matchRaceFrame(undefined,{...game,round:game.round+1})):undefined;
   const seconds = Math.ceil((game?.left || 0) / 1000);
   const solo = "/library#quiz=" + code;
@@ -317,8 +324,7 @@ export default function Match() {
                 </div>
                 {group && (
                   <p>
-                    Tap ready in the 20-second lobby. Two or more ready players
-                    start together.
+                    Join for up to 60 seconds. When all joined players are ready (at least two), the game starts right away.
                   </p>
                 )}
                 <label>
@@ -332,17 +338,18 @@ export default function Match() {
                     ))}
                   </select>
                 </label>
-                <div className="duel-pair">
-                  {["classic", "racing"].map((m) => (
+                <div className="duel-pair match-mode-choices">
+                  {["classic", "racing", "tug"].map((m) => (
                     <button
                       key={m}
                       aria-pressed={mode === m}
                       onClick={() => setMode(m)}
                     >
-                      {m === "classic" ? "Classic · 30s" : "Racing · 20s"}
+                      {m === "classic" ? "Classic · 30s" : m==="racing" ? "Racing · 20s" : "Tug of War · 30s"}
                     </button>
                   ))}
                 </div>
+                {mode==="tug"&&<p className="match-tug-help">Team Blaze vs Team Tide. Each fully correct answer earns one released team hit; the highest average hits per player wins.</p>}
                 <div className="duel-profile">
                   {hero === "random" ? (
                     <div className="match-random" aria-label="Random hero">
@@ -431,7 +438,7 @@ export default function Match() {
           ))}
         {game && (
           <>
-            {!showRace && !group && phase !== "finished" && players.length > 0 && (
+            {!showRace && !showTug && !group && phase !== "finished" && players.length > 0 && (
               <div className="duel-pair">
                 {players.map((p, i) => (
                   <div key={i} className="duel-seat">
@@ -533,6 +540,8 @@ export default function Match() {
                 />
               ))}
             {showRace&&raceFrame&&<MatchRaceBoard frame={raceFrame.frame} action={raceFrame.action} me={mine?.name} sharedAudio={matchAudio}/>}
+            {showTug&&game.action&&<MatchTugBoard feed={{title:game.title,mode:"Tug of War",phase:game.phase,round:game.round+1,total:game.total,left:game.left,players,action:game.action}} action={game.action} me={mine?.name} team={mine?.team} recovering={recovering} audio={matchAudio}/>}
+
             {done(game.phase) ? (
               <a href="/match">Find another match →</a>
             ) : (
@@ -555,7 +564,7 @@ export default function Match() {
             {!done(game.phase) && (
               <TVLink token={token.current} group={group} />
             )}
-            {!showRace && players.length > 0 && (group || phase === "finished") && (
+            {!showRace && !showTug && players.length > 0 && (group || phase === "finished") && (
               <Standings
                 players={players}
                 sharedAudio={matchAudio}
