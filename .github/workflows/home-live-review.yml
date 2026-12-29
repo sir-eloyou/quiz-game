@@ -1,0 +1,36 @@
+name: Homepage public quiz Waiting and Ready review
+on:
+  push:
+    branches: [review/home-live-match-cards-20261229, review/home-live-match-release-20261229]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [home, match-sound, race]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: node scripts/live-activity.test.mjs && node --test scripts/match-sound-plan.test.mjs scripts/match-race.test.mjs && npm run typecheck && npm run build
+      - run: npm install --no-save --ignore-scripts playwright && npx playwright install --with-deps chromium
+      - env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/home-live.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          if [ "$SUITE" = home ]; then node scripts/home-live.browser.mjs && node scripts/live-activity.browser.mjs; elif [ "$SUITE" = match-sound ]; then node scripts/match-sound.browser.mjs && node scripts/quiz-audio.browser.mjs; else node scripts/quest-tv.test.mjs && node scripts/quest-groups.test.mjs && node scripts/match-race.browser.mjs; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-live-${{ matrix.suite }}
+          path: homepage-live-review/

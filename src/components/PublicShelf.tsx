@@ -2,6 +2,7 @@
 import { PublicQuizEmpty } from "./PublicQuizEmpty";
 import { useEffect, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { useLiveCounts } from "@/classroom/liveActivity";
 
 type Quiz = { title: string; code: string; count: number; access: string };
 const covers = [
@@ -36,6 +37,8 @@ export function PublicShelf({signedIn}:{signedIn:boolean}) {
     void read();
     return () => controller.abort();
   }, [attempt]);
+  const visible = items?.slice(0, 3) ?? [];
+  const { counts, status } = useLiveCounts(visible.map(q => q.code));
   return (
     <section className="public-shelf" aria-labelledby="public-title">
       <div className="shelf-heading">
@@ -44,8 +47,12 @@ export function PublicShelf({signedIn}:{signedIn:boolean}) {
       </div>
       {items?.length ? (
         <div className="quiz-shelf">
-          {items.slice(0, 3).map((q) => {
+          {visible.map((q) => {
             const art = cover(q.title);
+            const activity = counts[q.code];
+            const waiting = activity?.waiting ?? 0;
+            const joinable = waiting > 0 && activity?.joinMode != null && activity?.joinGroup != null;
+            const matchHref = "/match?quiz=" + encodeURIComponent(q.code) + (joinable ? "&mode=" + activity.joinMode + "&group=" + (activity.joinGroup ? "1" : "0") : "");
             return (
               <article key={q.code}>
                 <div className={"shelf-art art-" + art} aria-hidden>
@@ -65,7 +72,13 @@ export function PublicShelf({signedIn}:{signedIn:boolean}) {
                   <p>
                     {q.count} {q.count === 1 ? "question" : "questions"}
                   </p>
-                  <div>
+                  <div className="shelf-live" aria-label="Recent public match activity">
+                    {activity ? <>
+                      <span className={waiting ? "shelf-badge waiting" : "shelf-badge muted"}>{waiting ? waiting + " waiting" : "No one waiting"}</span>
+                      {joinable && <span className="shelf-badge ready">Ready to join</span>}
+                    </> : <span className="shelf-badge muted">{status === "loading" ? "Checking activity…" : "Activity unavailable"}</span>}
+                  </div>
+                  <div className="shelf-actions">
                     <a
                       href={"/library#quiz=" + encodeURIComponent(q.code)}
                       aria-label={"Play solo · " + q.title}
@@ -73,10 +86,11 @@ export function PublicShelf({signedIn}:{signedIn:boolean}) {
                       Play solo
                     </a>
                     <a
-                      href={"/match?quiz=" + encodeURIComponent(q.code)}
-                      aria-label={"Find match · " + q.title}
+                      href={matchHref}
+                      className={joinable ? "shelf-join" : undefined}
+                      aria-label={(joinable ? "Join match" : "Find match") + " · " + q.title}
                     >
-                      Find match
+                      {joinable ? "Join match" : "Find match"}
                     </a>
                   </div>
                 </div>
