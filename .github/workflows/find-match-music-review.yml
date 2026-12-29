@@ -31,11 +31,11 @@ jobs:
           if [ "$SUITE" = music ]; then node scripts/match-music.browser.mjs
           elif [ "$SUITE" = effects ]; then node scripts/match-sound.browser.mjs && node scripts/quiz-audio.browser.mjs
           else node scripts/match-race.browser.mjs && node scripts/public-match-tug.browser.mjs && node scripts/tv-finals.browser.mjs; fi
-      - name: Exact existing project loop excerpt for review
+      - name: Exact existing project loop for review
         if: matrix.suite == 'music' && success()
         run: |
           mkdir -p match-music-evidence
-          ffmpeg -hide_banner -loglevel error -i public/audio/loop.mp3 -t 12 -c:a copy match-music-evidence/Existing-Default-Loop-Preview.mp3
+          cp public/audio/loop.mp3 match-music-evidence/Existing-Default-Loop.mp3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
