@@ -3,6 +3,7 @@ import { Standings } from "./Standings";
 import TVLink from "./TVLink";
 import { useEffect, useRef, useState } from "react";
 import { db, type Question } from "@/classroom/model";
+import { pulseActivity, releaseActivity } from "@/classroom/liveActivity";
 import { Response } from "@/classroom/Question";
 import { HeroModel, CharacterPicker } from "@/components/CharacterPicker";
 import {
@@ -86,7 +87,7 @@ export default function Match() {
     timer = useRef<number>(0),
     seq = useRef(0),
     pending = useRef(false),
-    failures = useRef(0);
+    failures = useRef(0), lastActivityPulse=useRef(0);
   const [recovering, recover] = useState(false);
   async function sync(op: string, params: object = {}, solo = false) {
     if (pending.current || !token.current) return;
@@ -115,6 +116,9 @@ export default function Match() {
       recover(false);
       warn("");
       show(state);
+      const activityKind=isGroup.current?"group":"duel";
+      if(done(state.phase)) void releaseActivity(activityKind,token.current);
+      else if(Date.now()-lastActivityPulse.current>4000){lastActivityPulse.current=Date.now();void pulseActivity(activityKind,token.current);}
       if (done(state.phase)) {
         sessionStorage.removeItem(sessionKey);
         token.current = "";
@@ -184,7 +188,12 @@ export default function Match() {
         if (error) throw Error(error.message);
         const allowed = (data as Quiz[]).filter((q) => q.access === "public");
         list(allowed);
-        const selected = new URLSearchParams(location.search).get("quiz");
+        const preferences = new URLSearchParams(location.search);
+        const selected = preferences.get("quiz");
+        const preferredMode=preferences.get("mode");
+        if(preferredMode==="classic"||preferredMode==="racing")setMode(preferredMode);
+        const preferredGroup=preferences.get("group");
+        if(preferredGroup==="0"||preferredGroup==="1")setGroup(preferredGroup==="1");
         choose(
           allowed.find((q) => q.code === selected)?.code ||
             allowed[0]?.code ||

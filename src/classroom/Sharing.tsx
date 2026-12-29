@@ -16,6 +16,8 @@ import { CHARACTERS, DEFAULT_LOOK } from "@/lib/characters";
 import "./sharing.css";
 import { ReviewPreview } from "./ReviewPreview";
 import { AdminReview } from "./AdminReview";
+import { LivePublicCards } from "./LivePublicCards";
+import { usePracticePresence } from "./liveActivity";
 
 type Entry = {
   title: string;
@@ -383,6 +385,7 @@ export function Library({
   const [name, nick] = useState("Blue Comet"),
     [hero, pick] = useState("Default"),
     [started, start] = useState(false);
+  usePracticePresence(!classId && quiz?.access==="public"&&!result ? code : undefined);
   const { message, busy, run } = useTask();
   useEffect(() => {
     const params = new URLSearchParams(location.hash.slice(1));
@@ -608,7 +611,8 @@ export function Library({
           </AdminReview>}
           {!libraryLoaded&&!message&&<p role="status">Loading quizzes…</p>}
           {libraryLoaded && !busy && !message && !items.length && (classId ? <p>No assignments here yet.</p> : <PublicQuizEmpty signedIn={signedIn}/>)}
-          {items.map((v) => (
+          {!classId && items.some(v=>v.access==="public")&&<LivePublicCards items={items.filter(v=>v.access==="public")} onSolo={(code)=>{location.hash="quiz="+code;location.reload();}}/>}
+          {items.filter(v=>classId||v.access!=="public").map((v) => (
             <div key={v.code} className="sheet line">
               <div className="grow">
                 <small>

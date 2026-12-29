@@ -1,0 +1,50 @@
+name: Public quiz live activity - official local Supabase
+on:
+  push:
+    branches: [review/public-quiz-live-activity-20261229]
+    paths:
+      - '.github/workflows/live-activity-supabase-review.yml'
+      - 'src/**'
+      - 'scripts/live-activity.supabase.mjs'
+      - 'supabase/review/public_live_activity.sql'
+permissions:
+  contents: read
+jobs:
+  isolated-provider:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_TELEMETRY_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Run full local Supabase stack, no remote link
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/cq-local"
+          supabase init --workdir "$RUNNER_TEMP/cq-local"
+          mkdir -p "$RUNNER_TEMP/cq-local/supabase/migrations"
+          n=0
+          for migration in "$GITHUB_WORKSPACE"/supabase/migrations/*.sql; do
+            n=$((n+1)); printf -v version '%014d' "$n"
+            cp "$migration" "$RUNNER_TEMP/cq-local/supabase/migrations/${version}_$(basename "$migration")"
+          done
+          echo "Local-only sequential version normalization avoids duplicate source prefixes; source SQL and ordering unchanged."
+          echo "Repository migrations to replay:"
+          find "$RUNNER_TEMP/cq-local/supabase/migrations" -type f -printf '%f\n' | sort 
+          supabase start --workdir "$RUNNER_TEMP/cq-local" > "$RUNNER_TEMP/cq-local-start.log" 2>&1 || { tail -n 80 "$RUNNER_TEMP/cq-local-start.log"; exit 1; }
+          supabase --version
+          supabase status --workdir "$RUNNER_TEMP/cq-local" -o env > "$RUNNER_TEMP/cq-local-status.env"
+          set -a
+          source "$RUNNER_TEMP/cq-local-status.env"
+          set +a
+          node scripts/live-activity.supabase.mjs
+      - name: Tear down disposable local stack
+        if: always()
+        run: supabase stop --workdir "$RUNNER_TEMP/cq-local" --no-backup || true
