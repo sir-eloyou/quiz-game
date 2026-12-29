@@ -1,0 +1,53 @@
+.admin-review .line {
+  justify-content: space-between;
+}
+.admin-review .review-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.admin-review h3 {
+  font: 600 21px/1.22 var(--font-display);
+}
+.admin-review .review-card {
+  background: #141931;
+  border: 1px solid #4c5074;
+  padding: 18px;
+  border-radius: 18px;
+}
+.admin-review .review-card small,
+.admin-review > div > small {
+  color: #85efde;
+}
+.admin-review summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: #98f7ea;
+  font-weight: 750;
+}
+.admin-review .review-list {
+  max-height: 48vh;
+  overflow: auto;
+}
+.admin-review .review-history article {
+  padding: 14px 0;
+  border-top: 1px solid #585877;
+}
+.admin-review .quest-modal label {
+  display: grid;
+  gap: 8px;
+}
+.admin-review button {
+  min-height: 46px;
+}
+@media (max-width: 560px) {
+  body .desk .admin-review {
+    padding: 14px;
+  }
+  body .desk .admin-review button:not(.hero-model) {
+    padding: 10px 7px;
+  }
+  .admin-review .review-card {
+    padding: 13px;
+  }
+}

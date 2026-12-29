@@ -14,6 +14,8 @@ import { Response } from "./Question";
 import { HeroModel } from "@/components/CharacterPicker";
 import { CHARACTERS, DEFAULT_LOOK } from "@/lib/characters";
 import "./sharing.css";
+import { ReviewPreview } from "./ReviewPreview";
+import { AdminReview } from "./AdminReview";
 
 type Entry = {
   title: string;
@@ -571,68 +573,13 @@ export function Library({
               <a href="/demo/learning-games">Solo learning games →</a>
             </div>
           </section>
-          {!libraryLoaded&&!message&&<p role="status">Loading quizzes…</p>}
-          {libraryLoaded && !busy && !message && !items.length && (classId ? <p>No assignments here yet.</p> : <PublicQuizEmpty signedIn={signedIn}/>)}
-          {items.map((v) => (
-            <div key={v.code} className="sheet line">
-              <div className="grow">
-                <small>
-                  {v.access === "class" ? "Class assignment" : "Public"} ·{" "}
-                  {v.count} {v.count === 1 ? "question" : "questions"}
-                </small>
-                <h2>{v.title}</h2>
-                {v.access==="public" && <a href={"/match?quiz="+v.code}>Find Match →</a>}
-              </div>
-              <button
-                className="primary"
-                onClick={() => {
-                  location.hash = "quiz=" + v.code;
-                  location.reload();
-                }}
-              >
-                Play solo
-              </button>
-            </div>
-          ))}
+          {signedIn && <AdminReview count={review.length} refresh={async()=>list(await request("library"))}>
           {review.map((v) => (
             <details key={v.code} className="sheet">
               <summary>
                 {v.access === "pending" ? "Review" : "Reported"} · {v.title}
               </summary>
-              <ol className="stack review-list">
-                {v.questions.map((q, index) => (
-                  <li key={index}>
-                    <small>
-                      {index + 1} · {q.kind}
-                    </small>
-                    <h3>{q.text}</h3>
-                    {q.options?.map((o, i) => (
-                      <p key={i}>
-                        {o.text}
-                        {o.match && " → " + o.match}
-                      </p>
-                    ))}
-                    {q.wordHint && <p>Hint · {q.wordHint}</p>}
-                    <p>
-                      Answer ·{" "}
-                      {q.key
-                        .map(
-                          (k) => q.options?.find((o) => o.id === k)?.text || k,
-                        )
-                        .join(" / ")}
-                    </p>
-                    {q.note && <p>{q.note}</p>}
-                  </li>
-                ))}
-              </ol>
-              <details>
-                <summary>Inspect full version</summary>
-                <pre
-                  style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
-                >
-                  {JSON.stringify(v.questions, null, 2)}
-                </pre>
-              </details>
+              <ReviewPreview questions={v.questions}/>
               <div className="line">
                 {["approve", "reject"].map((op) => (
                   <button
@@ -657,6 +604,30 @@ export function Library({
                 ))}
               </div>
             </details>
+          ))}
+          </AdminReview>}
+          {!libraryLoaded&&!message&&<p role="status">Loading quizzes…</p>}
+          {libraryLoaded && !busy && !message && !items.length && (classId ? <p>No assignments here yet.</p> : <PublicQuizEmpty signedIn={signedIn}/>)}
+          {items.map((v) => (
+            <div key={v.code} className="sheet line">
+              <div className="grow">
+                <small>
+                  {v.access === "class" ? "Class assignment" : "Public"} ·{" "}
+                  {v.count} {v.count === 1 ? "question" : "questions"}
+                </small>
+                <h2>{v.title}</h2>
+                {v.access==="public" && <a href={"/match?quiz="+v.code}>Find Match →</a>}
+              </div>
+              <button
+                className="primary"
+                onClick={() => {
+                  location.hash = "quiz=" + v.code;
+                  location.reload();
+                }}
+              >
+                Play solo
+              </button>
+            </div>
           ))}
         </>
       )}
