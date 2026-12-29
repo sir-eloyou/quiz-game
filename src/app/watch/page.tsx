@@ -190,7 +190,7 @@ export default function Watch() {
               {feed.players.length === 1 ? "player" : "players"}
             </b>
           )}
-          {feed&&<button type="button" className="tv-finale-toggle" aria-pressed={finaleSound.enabled} onClick={finaleSound.toggle}>Finale effects {finaleSound.enabled?"on":"off"}</button>}
+          {feed&&<button type="button" className="tv-finale-toggle" aria-pressed={finaleSound.enabled} onClick={finaleSound.toggle}>Finale sound {finaleSound.enabled?"on":"off"}</button>}
           {canFull && (
             <button
               onClick={async () => {

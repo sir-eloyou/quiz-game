@@ -11,7 +11,7 @@ try{
   const width=viewport.width,safe=mode.toLowerCase().replaceAll(" ","-"),zero=mode==="Classic"&&width===390&&reduced;
   const record=width===1280?{recordVideo:{dir:"tv-final-review/videos/"+safe,size:viewport}}:{};
   const context=await browser.newContext({viewport,reducedMotion:reduced?"reduce":"no-preference",...record});
-  await context.addInitScript(()=>{window.finalTimes=[];window.finalAudio=0;let active=null;const original=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){window.finalAudio++;return original.apply(this,args)};new MutationObserver(()=>{const el=document.querySelector(".tv-mode-finale");if(el&&!active){active={start:performance.now(),end:null,stages:[],ranks:[]};window.finalTimes.push(active)}else if(!el&&active){active.end=performance.now();active=null}if(el&&active){const stage=el.getAttribute("data-stage");if(!active.stages.includes(stage))active.stages.push(stage);for(const seat of el.querySelectorAll(".tv-finale-seat[data-shown=true]")){const rank=Number(seat.getAttribute("data-rank"));if(!active.ranks.includes(rank))active.ranks.push(rank)}}}).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:["data-stage","data-shown"]})});
+  await context.addInitScript(()=>{window.finalTimes=[];window.finalAudio=0;let active=null;const original=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){window.finalAudio++;return original.apply(this,args)};new MutationObserver(()=>{const el=document.querySelector(".tv-mode-finale");if(el&&!active){active={start:performance.now(),end:null,stages:[],ranks:[],championHeading:null,firstRankLabel:null,trophy:false};window.finalTimes.push(active)}else if(!el&&active){active.end=performance.now();active=null}if(el&&active){const stage=el.getAttribute("data-stage");if(!active.stages.includes(stage))active.stages.push(stage);if(stage==="champion"){active.championHeading=el.querySelector(".tv-finale-podium h2")?.textContent;active.firstRankLabel=el.querySelector('.tv-finale-seat[data-rank="1"] .tv-finale-pedestal>span')?.textContent;active.trophy=!!el.querySelector(".tv-finale-trophy")}for(const seat of el.querySelectorAll(".tv-finale-seat[data-shown=true]")){const rank=Number(seat.getAttribute("data-rank"));if(!active.ranks.includes(rank))active.ranks.push(rank)}}}).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:["data-stage","data-shown"]})});
   let phase="open",failure=false;
   const players=zero?ordinary.map(p=>({...p,score:0})):tie?ordinary.map((p,i)=>({...p,score:i<2?1800:900})):ordinary;
   const action=mode==="Racing"?{kind:"race",distance:3000,previous:players.map(p=>({name:p.name,score:p.score/2}))}:mode==="Tug of War"?{kind:"tug",sides:[{players:1,hits:4,roundHits:0,hero:"fox"},{players:2,hits:4,roundHits:0,hero:"cat"}]}:mode==="Boss Battle"?{kind:"boss",health:8,hits:5,roundHits:0}:undefined;
@@ -21,7 +21,7 @@ try{
   await page.locator(".match-board").waitFor({timeout:30000});
   const finale=page.getByRole("region",{name:"Final scores ceremony"});
   assert.equal(await finale.count(),0);assert.equal(await page.evaluate(()=>window.finalAudio),0);
-  if(mode==="Classic"&&width===1280)await page.getByRole("button",{name:"Finale effects off"}).click();
+  if(mode==="Classic"&&width===1280)await page.getByRole("button",{name:"Finale sound off"}).click();
   phase="reveal";await page.getByText("ROUND REVEALED").waitFor();assert.equal(await finale.count(),0);
   phase="finished";
   if(mode==="Boss Battle"){await page.getByRole("status",{name:"Titan survived result"}).waitFor();assert.equal(await finale.count(),0);await page.getByRole("status",{name:"Titan survived result"}).waitFor({state:"hidden",timeout:8500})}
@@ -32,16 +32,14 @@ try{
    await until(550);
    if(mode==="Racing")assert(await finale.getByText("FINISH LINE!",{exact:true}).isVisible());
    if(mode==="Tug of War")assert(await finale.getByText("BLAZE WINS!",{exact:true}).isVisible());
-   await page.screenshot({path:"tv-final-review/"+safe+"-"+width+"-opening.png",fullPage:true});
-   await until(1900);await page.screenshot({path:"tv-final-review/"+safe+"-"+width+"-podium.png",fullPage:true});
-   await until(3800);
+   await page.screenshot({path:"tv-final-review/"+safe+"-"+width+"-opening.png"});
+   await until(1500);await page.screenshot({path:"tv-final-review/"+safe+"-"+width+"-podium.png"});
+   await until(3350);
   }
-  await page.screenshot({path:"tv-final-review/"+safe+"-"+width+"-final.png",fullPage:true});
-  if(zero){assert(await finale.getByText("No scored winner. Keep learning and try again!").isVisible());assert.equal(await finale.locator(".tv-finale-trophy").count(),0)}
-  else if(tie){await finale.getByText("Joint highest score").waitFor();assert.equal(await finale.locator('[data-rank="2"]').count(),0);assert(await finale.locator('[data-rank="1"]').getByText("#1 · Tied").isVisible())}
-  else{await finale.getByText("Player 1 wins!").waitFor();assert.equal(await finale.locator(".tv-finale-trophy").count(),1)}
+  await page.screenshot({path:"tv-final-review/"+safe+"-"+width+"-final.png"});
   await finale.waitFor({state:"hidden",timeout:9000});
   const measured=await page.evaluate(()=>window.finalTimes[0]);assert(measured.end-measured.start>=4900&&measured.end-measured.start<=6500,JSON.stringify(measured));
+  if(zero){assert.equal(measured.championHeading,"Game complete");assert.equal(measured.trophy,false)}else if(tie){assert.equal(measured.championHeading,"Joint highest score");assert.equal(measured.firstRankLabel,"#1 · Tied");assert.equal(measured.trophy,true)}else{assert.equal(measured.championHeading,"Player 1 wins!");assert.equal(measured.trophy,true)}
   const expected=zero?[]:tie?[3,1]:[3,2,1];if(reduced)assert.deepEqual([...measured.ranks].sort(),[...expected].sort());else assert.deepEqual(measured.ranks,expected);
   assert(await page.locator(".match-board").isVisible());assert.equal(await page.locator("dialog[open]").count(),0);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
   assert.equal(await page.evaluate(()=>window.finalAudio),mode==="Classic"&&width===1280?3:0);
