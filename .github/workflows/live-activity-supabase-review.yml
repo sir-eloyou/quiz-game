@@ -29,7 +29,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/cq-local"
           supabase init --workdir "$RUNNER_TEMP/cq-local"
           mkdir -p "$RUNNER_TEMP/cq-local/supabase/migrations"
-          cp "$GITHUB_WORKSPACE"/supabase/migrations/*.sql "$RUNNER_TEMP/cq-local/supabase/migrations/"
+          n=0
+          for migration in "$GITHUB_WORKSPACE"/supabase/migrations/*.sql; do
+            n=$((n+1)); printf -v version '%014d' "$n"
+            cp "$migration" "$RUNNER_TEMP/cq-local/supabase/migrations/${version}_$(basename "$migration")"
+          done
+          echo "Local-only sequential version normalization avoids duplicate source prefixes; source SQL and ordering unchanged."
           echo "Repository migrations to replay:"
           find "$RUNNER_TEMP/cq-local/supabase/migrations" -type f -printf '%f\n' | sort 
           supabase start --workdir "$RUNNER_TEMP/cq-local" > "$RUNNER_TEMP/cq-local-start.log" 2>&1 || { tail -n 80 "$RUNNER_TEMP/cq-local-start.log"; exit 1; }
