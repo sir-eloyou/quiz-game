@@ -421,22 +421,29 @@ export function Editor({
         />
       </div>
       <div className="studio">
-        <aside className="stack">
-          {quiz.questions.map((item, n) => (
-            <button
-              key={n}
-              draggable
-              onDragStart={() => (drag.current = n)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={() => move(drag.current, n)}
-              aria-pressed={i === n}
-              onClick={() => select(n)}
-            >
-              {n + 1}. {item.kind} {issue(item) ? "•" : ""}
-              <small>{item.text.slice(0, 34)}</small>
-            </button>
-          ))}
-          <button className="primary" onClick={() => add(question())}>
+        <aside className="question-index" aria-label="Quiz questions">
+          <div className="question-index-list">
+            {quiz.questions.map((item, n) => (
+              <button
+                key={n}
+                type="button"
+                className="question-index-card"
+                draggable
+                onDragStart={() => (drag.current = n)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => move(drag.current, n)}
+                aria-pressed={i === n}
+                onClick={() => select(n)}
+              >
+                <span className="question-index-kind">
+                  {n + 1}. {item.kind}
+                  {issue(item) && <span className="question-index-issue" aria-label="Needs attention"> •</span>}
+                </span>
+                <small className="question-index-text">{item.text || "Untitled question"}</small>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="primary question-index-add" onClick={() => add(question())}>
             ＋ Question
           </button>
         </aside>

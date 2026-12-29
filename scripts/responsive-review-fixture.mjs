@@ -22,6 +22,8 @@ const token=`${b64({alg:"HS256",typ:"JWT"})}.${b64({sub:ownerId,exp:Math.floor(D
 export const cookieValue="base64-"+b64({access_token:token,refresh_token:"synthetic-test",token_type:"bearer",expires_in:86400,expires_at:Math.floor(Date.now()/1000)+86400,user});
 export let populated=false;
 export const setPopulated=(value)=>{populated=value};
+// Explicitly opt into synthetic editor question lists without changing other fixture runs.
+export const setEditorQuestions=(questions)=>{quiz.questions=questions};
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,"http://127.0.0.1:54321");
  res.setHeader("Access-Control-Allow-Origin","http://127.0.0.1:3000");
