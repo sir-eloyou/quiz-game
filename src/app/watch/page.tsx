@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { db } from "@/classroom/model";
 import { Standings } from "../match/Standings";
 import { TvGameAction } from "./TvGameAction";
+import {TvModeFinale,useTvFinaleSound} from "./TvModeFinale";
 import type {TvFeed as Feed} from "@/lib/tvAction";
 import "@/classroom/style.css";
 import "./tv.css";
@@ -13,6 +14,23 @@ export default function Watch() {
     [notice, say] = useState("Connecting to the match…"),
     [full, toggle] = useState(false),
     [canFull, allow] = useState(false);
+  const [pendingFinale,setPendingFinale]=useState<Feed>(),[finale,setFinale]=useState<Feed>(),[bossCeremony,setBossCeremony]=useState(false);
+  const priorFinale=useRef<{phase:string;mode:string}|null>(null);
+  const finaleSound=useTvFinaleSound();
+  const closeFinale=useCallback(()=>setFinale(undefined),[]);
+  useEffect(()=>{
+    if(!feed){priorFinale.current=null;setPendingFinale(undefined);setFinale(undefined);setBossCeremony(false);return}
+    const before=priorFinale.current;priorFinale.current={phase:feed.phase,mode:feed.mode};
+    // Only an observed live-to-finished transition earns a ceremony. First
+    // loads, expired/reconnected tickets and duplicate polls never replay.
+    if(before&&before.phase!=="finished"&&feed.phase==="finished"&&before.mode===feed.mode)setPendingFinale(feed);
+  },[feed]);
+  useEffect(()=>{
+    if(!pendingFinale||bossCeremony)return;
+    // Boss outcome commits first; wait while its own approved cinema is active.
+    const timer=setTimeout(()=>{setFinale(pendingFinale);setPendingFinale(undefined)},pendingFinale.mode==="Boss Battle"?150:0);
+    return()=>clearTimeout(timer);
+  },[pendingFinale,bossCeremony]);
   useEffect(() => {
     let timer = 0,
       request: AbortController | undefined,
@@ -127,7 +145,7 @@ export default function Watch() {
         countdown: "Starting in",
         open: "Time left",
         reveal: "Scores updated",
-        finished: feed.mode==="Boss Battle"?"Final leaderboard":"Final podium",
+        finished: "Final leaderboard",
       } as Record<string, string>
     )[feed.phase];
   const clock=feed&&(
@@ -172,6 +190,7 @@ export default function Watch() {
               {feed.players.length === 1 ? "player" : "players"}
             </b>
           )}
+          {feed&&<button type="button" className="tv-finale-toggle" aria-pressed={finaleSound.enabled} onClick={finaleSound.toggle}>Finale effects {finaleSound.enabled?"on":"off"}</button>}
           {canFull && (
             <button
               onClick={async () => {
@@ -208,11 +227,12 @@ export default function Watch() {
             </section>
           ):<>{progress}<div className="tv-clock" role="status">{clock}</div></>}
           <div className={"tv-stage-grid"+(scene?" tv-stage-action":"")}>
-            {scene&&<TvGameAction feed={feed}/>}
+            {scene&&<TvGameAction feed={feed} onBossCeremony={setBossCeremony}/>}
             <div className="tv-leaderboard">
-              <Standings spectator podium={feed.mode!=="Boss Battle"} players={feed.players} phase={feed.phase} last={feed.round === feed.total}/>
+              <Standings spectator podium={false} players={feed.players} phase={feed.phase} last={feed.round === feed.total}/>
             </div>
           </div>
+          {finale&&<TvModeFinale feed={finale} play={finaleSound.cue} onComplete={closeFinale}/>}
         </section>
       )}
     </main>
