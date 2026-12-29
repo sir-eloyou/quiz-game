@@ -22,7 +22,7 @@ jobs:
           node-version: 24
       - run: npm install --no-audit --no-fund
       - run: npm run typecheck && npm run build
-      - run: npm install --no-save --ignore-scripts playwright && npx playwright install --with-deps chromium
+      - run: npm install --no-save --ignore-scripts playwright && npx playwright install chromium
       - env:
           SUITE: ${{ matrix.suite }}
         run: |
