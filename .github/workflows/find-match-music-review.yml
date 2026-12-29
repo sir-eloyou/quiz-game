@@ -1,0 +1,43 @@
+name: Find Match existing background music review
+on:
+  push:
+    branches: [review/find-match-background-music-20261229, review/find-match-music-release-20261229]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [music, effects, gameplay]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck && npm run build
+      - run: npm install --no-save --ignore-scripts playwright && npx playwright install chromium
+      - env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/find-match-music.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/match >/dev/null && break; sleep 2; done
+          if [ "$SUITE" = music ]; then node scripts/match-music.browser.mjs
+          elif [ "$SUITE" = effects ]; then node scripts/match-sound.browser.mjs && node scripts/quiz-audio.browser.mjs
+          else node scripts/match-race.browser.mjs && node scripts/public-match-tug.browser.mjs && node scripts/tv-finals.browser.mjs; fi
+      - name: Exact existing project loop for review
+        if: matrix.suite == 'music' && success()
+        run: |
+          mkdir -p match-music-evidence
+          cp public/audio/loop.mp3 match-music-evidence/Existing-Default-Loop.mp3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: find-match-music-${{ matrix.suite }}
+          path: match-music-evidence/

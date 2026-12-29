@@ -5,6 +5,7 @@ import { Standings } from "../match/Standings";
 import { TvGameAction } from "./TvGameAction";
 import { MatchRaceBoard } from "../match/MatchRaceBoard";
 import {useMatchSounds} from "../match/useMatchSounds";
+import {useFindMatchMusic} from "../match/useFindMatchMusic";
 import {useQuizSounds} from "@/lib/sounds";
 import { matchRaceFrame,publicMatchRace,type MatchRaceHistory } from "@/lib/matchRace";
 import {TvModeFinale,useTvFinaleSound} from "./TvModeFinale";
@@ -23,6 +24,7 @@ export default function Watch() {
   const finaleSound=useTvFinaleSound();
   const matchAudio=useQuizSounds({initialEnabled:false,persist:false,toggleCue:false});
   useMatchSounds(feed?.publicMatch?feed:undefined,true,matchAudio.play,!!notice,matchAudio.enabled);
+  useFindMatchMusic(matchAudio.music,feed?.publicMatch?feed.phase:undefined,!!notice,true);
   const closeFinale=useCallback(()=>setFinale(undefined),[]);
   useEffect(()=>{
     if(!feed){priorFinale.current=null;setPendingFinale(undefined);setFinale(undefined);setBossCeremony(false);return}
@@ -202,6 +204,7 @@ export default function Watch() {
               {feed.players.length === 1 ? "player" : "players"}
             </b>
           )}
+          {feed?.publicMatch&&<button type="button" className="tv-finale-toggle" aria-pressed={matchAudio.music} onClick={matchAudio.toggleMusic}>♫ Game music {matchAudio.music?"on":"off"}</button>}
           {feed?.publicMatch&&<button type="button" className="tv-finale-toggle" aria-pressed={matchAudio.enabled} onClick={matchAudio.toggle}>Game effects {matchAudio.enabled?"on":"off"}</button>}
           {feed&&<button type="button" className="tv-finale-toggle" aria-pressed={finaleSound.enabled} onClick={finaleSound.toggle}>Finale sound {finaleSound.enabled?"on":"off"}</button>}
           {canFull && (
