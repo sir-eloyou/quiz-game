@@ -1,7 +1,7 @@
 name: Covenant Quest integrated release gate
 on:
   push:
-    branches: [review/integrated-quiz-release-20261229]
+    branches: [review/integrated-quiz-release-20261229, review/finales-phase3-release-20261229, review/finales-brand-phase3-release-20261229]
 permissions:
   contents: read
 jobs:
@@ -15,7 +15,7 @@ jobs:
           node-version: 24
       - run: npm install --no-audit --no-fund
       - run: npm run typecheck
-      - run: node scripts/classroom-test.mjs
+      - run: node scripts/classroom-test.mjs && node scripts/history-page.test.mjs
       - run: node scripts/quest-sharing.test.mjs && node scripts/room-tv.test.mjs && node scripts/quest-tv.test.mjs && node scripts/quest-groups.test.mjs
       - run: node --test scripts/tv-action.test.mjs scripts/rank-movement.test.mjs scripts/race-camera.test.mjs scripts/race-presentation.test.mjs scripts/round-review.test.mjs scripts/local-play.test.mjs
   browser:

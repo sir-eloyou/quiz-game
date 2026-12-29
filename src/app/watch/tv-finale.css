@@ -1,0 +1,69 @@
+
+/* Dedicated spectator final cinema, isolated from player/host controls. */
+.tv-mode-finale{position:fixed;z-index:14;inset:clamp(62px,9vh,96px) clamp(10px,1.6vw,30px) clamp(10px,1.6vh,22px);container-type:size;isolation:isolate;overflow:hidden;border:2px solid #a5efdf;border-radius:24px;background:#10122b;text-align:center;color:#fff;pointer-events:none}
+.tv-finale-sky{position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse at 50% 35%,#4d367eaa,#182f49 44%,#100e2a 76%),#10112a}
+.tv-mode-finale[data-kind=race] .tv-finale-sky{background:radial-gradient(ellipse at 50% 40%,#88733a88,#26394f 46%,#111b36 80%)}
+.tv-mode-finale[data-kind=tug] .tv-finale-sky{background:radial-gradient(ellipse at 20% 40%,#9b455f88,transparent 65%),radial-gradient(ellipse at 80% 40%,#258b9588,transparent 65%),#17132d}
+.tv-finale-sky::before{content:"";position:absolute;inset:0;opacity:.5;background-image:radial-gradient(circle,#9bdfeb 0 1px,transparent 2px),radial-gradient(circle,#ffe6ab 0 1px,transparent 2px);background-size:62px 64px,101px 89px;background-position:6px 17px,21px 24px;mask-image:radial-gradient(ellipse,transparent 3%,black 78%)}
+.tv-finale-opening,.tv-finale-podium{position:absolute;inset:0;display:grid;justify-items:center;align-content:center;gap:clamp(6px,1.4cqh,15px);padding:12px;z-index:2;transition:opacity .28s ease;overflow:hidden}
+.tv-finale-opening{opacity:1}
+.tv-mode-finale:not([data-stage=opening]) .tv-finale-opening{opacity:0;visibility:hidden}
+.tv-finale-podium{opacity:0;visibility:hidden}
+.tv-mode-finale:not([data-stage=opening]) .tv-finale-podium{opacity:1;visibility:visible}
+.tv-finale-opening>small,.tv-finale-podium>small{font-weight:900;letter-spacing:.14em;color:#a7ffe9;font-size:clamp(.8rem,1.55cqw,1.25rem)}
+.tv-finale-opening>h2{font-size:clamp(2.2rem,8cqw,6rem);font-weight:950;line-height:1.05;text-shadow:0 5px 0 #372858,0 0 25px #b9ffeb80;color:#fff2bc}
+.tv-finale-opening>p{font-size:clamp(1rem,2.5cqw,2rem);font-weight:850;color:#e4fbff}
+.tv-finale-race{position:relative;display:grid;gap:8px;width:min(92%,790px);padding:10px 14px 12px;border-radius:20px;background:linear-gradient(115deg,#1c334a,#262d48);border:1px solid #e3f9e7;overflow:hidden}
+.tv-finale-checker{position:absolute;right:0;top:0;bottom:0;width:28px;background:repeating-conic-gradient(#fff 0 25%,#182136 0 50%) 0 0/18px 18px;opacity:.7}
+.tv-finale-driver{display:grid;gap:3px;text-align:left;padding-right:24px;min-width:0}
+.tv-finale-driver>strong{font-size:clamp(.8rem,1.65cqw,1.25rem);color:#fff3c8}
+.tv-finale-driver .road.race-window{height:clamp(58px,12cqh,88px)}
+.tv-finale-driver .runner.race-follow-runner{height:clamp(46px,10cqh,72px);width:clamp(46px,10cqh,72px)}
+.tv-finale-driver .runner>.race-hero{width:100%!important;height:100%!important}
+.tv-finale-driver>.race-hero{justify-self:center}
+.tv-finale-rope{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;width:min(92%,740px);min-height:120px;padding:10px}
+.tv-finale-team{display:grid;justify-items:center;gap:4px;z-index:2;min-width:0;flex:none;width:clamp(85px,17cqw,150px);font-weight:900}
+.tv-finale-team>.race-hero{width:clamp(62px,18cqh,116px)!important;height:clamp(62px,18cqh,116px)!important}
+.tv-finale-team>b{font-size:clamp(1rem,2.3cqw,1.5rem)}
+.tv-finale-team>span{font-size:clamp(.72rem,1.4cqw,1rem);color:#edf3fc;white-space:nowrap}
+.tv-finale-hemp{position:absolute;height:10px;top:clamp(35px,10cqh,65px);left:13%;right:13%;background:repeating-linear-gradient(125deg,#ffd285 0 7px,#b8754f 7px 10px);border-radius:8px;box-shadow:0 5px 8px #09091b}
+.tv-finale-hemp>i{position:absolute;top:-8px;left:var(--final-marker);height:26px;width:26px;border:4px solid white;border-radius:50%;background:#f9a757;transform:translateX(-50%);box-shadow:0 0 12px #ffdb7f}
+.tv-finale-orbit{width:min(32cqh,28cqw,210px);aspect-ratio:1;position:relative;display:grid;place-items:center}
+.tv-finale-orbit>i{position:absolute;inset:0;border:2px solid #a7ffe9;border-radius:50%;box-shadow:0 0 17px #a7ffe977}
+.tv-finale-orbit>i:nth-child(2){inset:15%;border-color:#d4afff}
+.tv-finale-orbit>span{font-size:clamp(2rem,10cqh,5rem);color:#ffdda2;text-shadow:0 0 30px #ffcf89}
+.tv-finale-podium{align-content:center;gap:clamp(6px,1.1cqh,13px)}
+.tv-finale-podium>h2{font-weight:950;font-size:clamp(1.8rem,5.4cqw,4.4rem);line-height:1.08;color:#ffeba9;text-shadow:0 4px 0 #513b70,0 0 18px #ffb96b80;max-width:100%;overflow-wrap:anywhere}
+.tv-finale-podium-seats{width:min(94%,1040px);display:flex;align-items:flex-end;justify-content:center;gap:clamp(6px,1.6cqw,22px);position:relative;padding:clamp(3px,1.2cqh,13px) 4px;z-index:2;min-height:0}
+.tv-finale-seat{position:relative;flex:1 1 0;max-width:32%;min-width:0;display:grid;justify-items:center;align-content:end;gap:0;isolation:isolate;opacity:0;transform:translateY(28px);transition:transform .5s cubic-bezier(.22,.7,.3,1),opacity .4s ease}
+.tv-finale-seat[data-shown=true]{opacity:1;transform:translateY(0)}
+.tv-finale-spotlight{position:absolute;z-index:-1;top:-38%;bottom:0;left:50%;width:112%;transform:translateX(-50%);clip-path:polygon(39% 0,61% 0,100% 100%,0 100%);background:linear-gradient(#ffe8b8cc,#b3d5ff44 47%,transparent);opacity:0;transition:opacity .4s}
+.tv-finale-seat[data-active=true] .tv-finale-spotlight{opacity:.9}
+.tv-finale-heroes{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:1px;width:100%;height:clamp(75px,22cqh,175px)}
+.tv-finale-heroes>.race-hero{width:clamp(55px,17cqh,136px)!important;height:clamp(55px,17cqh,136px)!important;max-width:49%;object-fit:contain}
+.tv-finale-heroes>.race-hero:only-child{max-width:100%}
+.tv-finale-trophy{position:absolute;left:50%;top:-9%;transform:translateX(-50%);height:clamp(26px,6.4cqh,55px);width:auto;filter:drop-shadow(0 0 12px #ffd478);z-index:4}
+.tv-finale-pedestal{width:100%;min-height:clamp(73px,13cqh,111px);display:grid;justify-items:center;align-content:center;gap:3px;padding:7px 5px;border:1px solid #a6bed7;border-radius:14px 14px 5px 5px;background:linear-gradient(180deg,#314f75,#24314e);box-shadow:0 5px 0 #131c2d;font-weight:850}
+.tv-finale-seat[data-rank="1"] .tv-finale-pedestal{min-height:clamp(95px,20cqh,165px);background:linear-gradient(180deg,#986e31,#50345a);border-color:#ffe19b}
+.tv-finale-seat[data-rank="3"] .tv-finale-pedestal{min-height:clamp(65px,10cqh,94px);background:linear-gradient(180deg,#5d416a,#342745);border-color:#c69cce}
+.tv-finale-pedestal>span{font-size:clamp(.78rem,1.7cqw,1.15rem);color:#ffdf91}
+.tv-finale-pedestal>strong{font-size:clamp(.83rem,2.1cqw,1.6rem);line-height:1.15;overflow-wrap:anywhere;max-width:100%}
+.tv-finale-pedestal>small{font-size:clamp(.68rem,1.45cqw,1rem);color:#d8f5ed}
+.tv-finale-confetti{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.tv-finale-confetti>i{position:absolute;top:-5%;left:var(--x);width:8px;height:13px;border-radius:2px;background:var(--color);opacity:.9}
+.tv-finale-neutral,.tv-finale-return{font-size:clamp(.85rem,2cqw,1.35rem);font-weight:750;color:#c6ffe8}
+@media(prefers-reduced-motion:no-preference){
+ .tv-mode-finale{animation:tv-finale-fade 5s linear both}
+ @keyframes tv-finale-fade{0%{opacity:0}5%,91%{opacity:1}100%{opacity:0}}
+ .tv-finale-opening>h2{animation:tv-finale-intro .8s cubic-bezier(.22,.8,.2,1) both}
+ @keyframes tv-finale-intro{0%{transform:scale(.8);opacity:0}100%{transform:scale(1);opacity:1}}
+ .tv-finale-hemp>i{animation:tv-finale-pull .8s ease-in-out both}
+ @keyframes tv-finale-pull{0%{left:50%}100%{left:var(--final-marker)}}
+ .tv-finale-orbit>i{animation:tv-finale-pulse .9s ease-out both}
+ @keyframes tv-finale-pulse{0%{transform:scale(.3);opacity:0}80%{transform:scale(1.1);opacity:1}100%{transform:scale(1.2);opacity:.6}}
+ .tv-finale-confetti>i{animation:tv-finale-confetti 1.55s var(--fall) linear both}
+ @keyframes tv-finale-confetti{0%{transform:translateY(-20px) rotate(0)}100%{transform:translateY(100cqh) rotate(600deg);opacity:.45}}
+}
+@media(prefers-reduced-motion:reduce){.tv-mode-finale *{animation:none!important;transition:none!important}.tv-finale-confetti{display:none}}
+@media(max-width:600px){.tv-mode-finale{inset:90px 9px 9px;border-radius:17px}.tv-finale-podium-seats{gap:5px;padding:5px 0;width:100%}.tv-finale-seat{max-width:33%}.tv-finale-heroes{height:clamp(72px,20cqh,130px)}.tv-finale-heroes>.race-hero{width:clamp(34px,15cqh,80px)!important;height:clamp(34px,15cqh,80px)!important}.tv-finale-pedestal{padding:5px 3px}.tv-finale-rope{width:100%}.tv-finale-team{width:84px}}
+@media(max-height:500px) and (min-width:700px){.tv-mode-finale{inset:55px 8px 7px}.tv-finale-opening,.tv-finale-podium{gap:4px;padding:4px 8px}.tv-finale-opening>h2,.tv-finale-podium>h2{font-size:clamp(1.6rem,8cqh,2.4rem)}.tv-finale-heroes{height:clamp(52px,20cqh,75px)}.tv-finale-heroes>.race-hero{width:clamp(42px,18cqh,70px)!important;height:clamp(42px,18cqh,70px)!important}.tv-finale-pedestal{min-height:58px;padding:4px 3px}.tv-finale-seat[data-rank="1"] .tv-finale-pedestal{min-height:68px}.tv-finale-seat[data-rank="3"] .tv-finale-pedestal{min-height:50px}.tv-finale-podium>small,.tv-finale-return{font-size:.7rem}}

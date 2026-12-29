@@ -54,6 +54,7 @@ try{
   const measured=await page.evaluate(()=>window.tvCeremonyTimeline[0]);const elapsed=measured.end-measured.start;
   assert(elapsed>=4900&&elapsed<=6500,"Visible survival duration "+elapsed);
   if(reducedMotion!=="reduce"){assert(measured.max.monster>.8&&measured.max.aura>.3&&measured.max.title>.95,JSON.stringify(measured));assert(measured.separated,"No fully readable frame separated the Titan and title");}
+  const rankings=page.getByRole("region",{name:"Final scores ceremony"});await rankings.waitFor({timeout:3000});await rankings.waitFor({state:"hidden",timeout:8500});
   assert(await page.locator(".match-board").isVisible());assert(await page.getByText("Titan survived · 3 HP left").isVisible());
   assert.equal(await page.locator("dialog[open]").count(),0);
   assert(!(await page.locator("body").innerText()).includes("PRIVATE_"));
