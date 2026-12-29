@@ -367,7 +367,7 @@ body:has(.quest-tv) > footer.quest-credits {
 .tv-survival-aura>i:nth-child(2){height:min(66cqh,51cqw);border:4px solid #e6ad78;box-shadow:0 0 22px #f2b47588}
 .tv-survival-aura>i:nth-child(3){height:min(44cqh,35cqw);border:2px dashed #d4b5ee}
 .tv-survival-energy>i{position:absolute;top:39%;left:50%;width:var(--spark-size);height:var(--spark-size);background:linear-gradient(135deg,#fff2bd,#faad59,#9062d6);clip-path:polygon(50% 0,92% 47%,50% 100%,10% 50%);filter:drop-shadow(0 0 8px #cf98e7);opacity:.35;transform:translate(calc(var(--sx)*.78),calc(var(--sy)*.78)) rotate(var(--sa))}
-.tv-survival-monster{position:absolute;top:40%;left:50%;width:min(69cqw,540px);height:min(58cqh,420px);transform:translate(-50%,-50%);z-index:3;display:grid;place-items:center}
+.tv-survival-monster{--survival-charge-top:40%;--survival-result-top:29%;position:absolute;top:var(--survival-charge-top);left:50%;width:min(69cqw,540px);height:min(58cqh,420px);transform:translate(-50%,-50%);z-index:3;display:grid;place-items:center}
 .tv-survival-monster .crystal{height:100%;width:100%;min-height:0;display:grid;place-items:center;filter:drop-shadow(0 0 28px #a57ee8)}
 .tv-survival-monster .crystal>:is(div,canvas,svg){max-width:100%;max-height:100%}
 .tv-survival-result{position:absolute;z-index:5;inset:auto 8px 6%;display:grid;justify-items:center;align-content:center;gap:clamp(3px,1.2cqh,9px);text-shadow:0 3px 12px #08071a}
@@ -383,7 +383,7 @@ body:has(.quest-tv) > footer.quest-credits {
  .tv-boss-survival{animation:tv-survival-return 5s linear both}
  @keyframes tv-survival-return{0%{opacity:0}6%,91%{opacity:1}100%{opacity:0}}
  .tv-survival-monster{animation:tv-survival-titan 5s ease-in-out both}
- @keyframes tv-survival-titan{0%{transform:translate(-50%,-50%) scale(.78);filter:brightness(.75)}18%{transform:translate(-50%,-50%) scale(1.12);filter:brightness(1.1) drop-shadow(0 0 18px #bf86ff)}24%{transform:translate(-50%,-50%) scale(1.22);filter:brightness(1.6) drop-shadow(0 0 24px #f1ad76)}38%{transform:translate(-50%,-52%) scale(.88);filter:brightness(1.12)}65%{transform:translate(-50%,-54%) scale(.91);filter:brightness(1.2)}100%{transform:translate(-50%,-52%) scale(.88);filter:brightness(1)}}
+ @keyframes tv-survival-titan{0%{top:var(--survival-charge-top);transform:translate(-50%,-50%) scale(.78);filter:brightness(.75)}18%{top:var(--survival-charge-top);transform:translate(-50%,-50%) scale(1.12);filter:brightness(1.1) drop-shadow(0 0 18px #bf86ff)}24%{top:var(--survival-charge-top);transform:translate(-50%,-50%) scale(1.22);filter:brightness(1.6) drop-shadow(0 0 24px #f1ad76)}42%{top:var(--survival-result-top);transform:translate(-50%,-50%) scale(.68);filter:brightness(1.12)}65%{top:var(--survival-result-top);transform:translate(-50%,-52%) scale(.71);filter:brightness(1.2)}100%{top:var(--survival-result-top);transform:translate(-50%,-50%) scale(.69);filter:brightness(1)}}
  .tv-survival-aura>i{animation:tv-survival-pulse 5s ease-out both}
  .tv-survival-aura>i:nth-child(2){animation-name:tv-survival-pulse-second}
  .tv-survival-aura>i:nth-child(3){animation-name:tv-survival-pulse-inner}
@@ -397,6 +397,6 @@ body:has(.quest-tv) > footer.quest-credits {
  .tv-survival-result{animation:tv-survival-result 5s ease-out both}
  @keyframes tv-survival-result{0%,32%{opacity:0;transform:translateY(12px)}44%,91%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-4px)}}
 }
-@media(prefers-reduced-motion:reduce){.tv-boss-survival *{animation:none!important;transition:none!important}.tv-survival-monster{transform:translate(-50%,-50%) scale(.88)}}
-@media(max-width:600px){.tv-boss-survival{inset:90px 10px 12px;border-radius:16px}.tv-survival-monster{top:35%;width:80cqw;height:47cqh}.tv-survival-result{bottom:7%}.tv-survival-hp{grid-template-columns:auto minmax(50px,1fr);gap:6px;padding:6px 8px}.tv-survival-hp>small{grid-column:1/-1}}
-@media(max-height:500px) and (min-width:700px){.tv-boss-survival{inset:55px 10px 8px}.tv-survival-monster{top:33%;height:51cqh}.tv-survival-result{bottom:4%;gap:3px}.tv-survival-result>strong{font-size:clamp(1.5rem,5.2cqh,2.25rem)}.tv-survival-hp{padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){.tv-boss-survival *{animation:none!important;transition:none!important}.tv-survival-monster{top:var(--survival-result-top);transform:translate(-50%,-50%) scale(.7)}}
+@media(max-width:600px){.tv-boss-survival{inset:90px 10px 12px;border-radius:16px}.tv-survival-monster{--survival-charge-top:35%;--survival-result-top:27%;width:80cqw;height:47cqh}.tv-survival-result{bottom:7%}.tv-survival-hp{grid-template-columns:auto minmax(50px,1fr);gap:6px;padding:6px 8px}.tv-survival-hp>small{grid-column:1/-1}}
+@media(max-height:500px) and (min-width:700px){.tv-boss-survival{inset:55px 10px 8px}.tv-survival-monster{--survival-charge-top:33%;--survival-result-top:24%;height:51cqh}.tv-survival-result{bottom:4%;gap:3px}.tv-survival-result>strong{font-size:clamp(1.5rem,5.2cqh,2.25rem)}.tv-survival-hp{padding:5px 8px}}
