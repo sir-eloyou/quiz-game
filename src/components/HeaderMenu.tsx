@@ -78,6 +78,7 @@ export function HeaderMenu({ signedIn, home }: { signedIn: boolean; home: boolea
         {signedIn ? (
           <>
             {link("/classroom", "My Classroom", true)}
+            {link("/my-classes", "My Classes")}
             {link("/profile", "Profile")}
             <form action={signOutAction}>
               <button type="submit" className="cq-nav-link cq-signout">Sign out</button>

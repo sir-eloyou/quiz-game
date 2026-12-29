@@ -1,0 +1,65 @@
+name: Secure Student Identity review only
+on:
+  push:
+    branches: [review/secure-student-identity-20261229]
+permissions:
+  contents: read
+jobs:
+  app-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/student-identity-app.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000 >/dev/null && break; sleep 2; done
+          node scripts/student-identity.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: secure-student-identity-synthetic-screenshots
+          path: student-identity-preview/
+  local-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_TELEMETRY_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: supabase/setup-cli@v1
+        with:
+          version: '3.8.0'
+      - name: Full disposable local Supabase, no remote link
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/cq-identity"
+          supabase init --workdir "$RUNNER_TEMP/cq-identity"
+          mkdir -p "$RUNNER_TEMP/cq-identity/supabase/migrations"
+          n=0
+          for migration in "$GITHUB_WORKSPACE"/supabase/migrations/*.sql; do
+            n=$((n+1)); printf -v version '%014d' "$n"
+            cp "$migration" "$RUNNER_TEMP/cq-identity/supabase/migrations/${version}_$(basename "$migration")"
+          done
+          supabase start --workdir "$RUNNER_TEMP/cq-identity" > "$RUNNER_TEMP/cq-identity-start.log" 2>&1 || { tail -n 80 "$RUNNER_TEMP/cq-identity-start.log"; exit 1; }
+          supabase status --workdir "$RUNNER_TEMP/cq-identity" -o env > "$RUNNER_TEMP/cq-identity-status.env"
+          set -a
+          source "$RUNNER_TEMP/cq-identity-status.env"
+          set +a
+          node scripts/student-identity.supabase.mjs
+      - name: Tear down local-only resources
+        if: always()
+        run: supabase stop --workdir "$RUNNER_TEMP/cq-identity" --no-backup || true

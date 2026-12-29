@@ -300,7 +300,7 @@ export default function Desk({
           </button>
         ))}
       </nav>
-      {tab === "Classes" && <Joined />}
+      {tab === "Classes" && <><section className="sheet stack"><h2>Verified student links</h2><p>Issue a student-link code or manage connected roster accounts without changing grades.</p><div className="line"><Link href="/my-classes?tab=teacher" className="primary">Manage student links</Link><Link href="/my-classes">My Classes</Link></div></section><Joined /></>}
       {loading && <p role="status">Loading results…</p>}
       {gameError && (
         <div role="alert">
