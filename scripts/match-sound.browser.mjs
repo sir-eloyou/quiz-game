@@ -70,6 +70,10 @@ try{
  assert.equal(await a.p.evaluate(()=>localStorage.getItem("quiz-sound")),"on");
  assert(await tv.p.getByRole("button",{name:"Finale sound off",exact:true}).isVisible());
  await a.p.getByText("What lights the daytime sky?",{exact:true}).waitFor({timeout:15000});await b.p.getByText("What lights the daytime sky?",{exact:true}).waitFor({timeout:15000});await noEarly(a.p);await noEarly(tv.p);
+ // TV intentionally does not replay a missed transition; observe its live second round before submitting.
+ await tv.p.locator("header h1").getByText(/Round 2 \/ 2/).waitFor({timeout:10000});
+ await tv.p.locator(".tv-clock").getByText(/Time left/).waitFor({timeout:10000});
+ await noEarly(tv.p);
  await answer(a.p,"sun");await answer(b.p,"ice");
  await wait(a.p,"correct");await wait(b.p,"wrong");await wait(tv.p,"reveal");if(mode==="racing")await wait(tv.p,"rise");
  assert(!(await starts(tv.p)).some(c=>["correct","wrong"].includes(c)));
