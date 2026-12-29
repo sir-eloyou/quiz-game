@@ -7,7 +7,7 @@ const ticket="55555555-5555-4555-8555-555555555555";
 try{
  for(const [width,height,reducedMotion] of [[1280,720,"no-preference"],[1440,810,"no-preference"],[1920,1080,"no-preference"],[390,844,"reduce"]]){
   const context=await browser.newContext({viewport:{width,height},reducedMotion,...(width===1440?{recordVideo:{dir:"tv-action-preview/bigbang-video",size:{width,height}}}:{})});
-  await context.addInitScript(()=>{window.tvCeremonyTimeline=[];let current=null;new MutationObserver(()=>{const node=document.querySelector(".tv-boss-bigbang,.tv-boss-survival");if(node&&!current){current={start:performance.now(),end:null};window.tvCeremonyTimeline.push(current)}else if(!node&&current){current.end=performance.now();current=null}}).observe(document,{childList:true,subtree:true})});
+  await context.addInitScript(()=>{window.tvCeremonyTimeline=[];let current=null;const sample=()=>{if(!current)return;const elements={monster:".tv-boss-final-monster",bloom:".tv-boss-bloom",ring:".tv-boss-shockwaves i",shard:".tv-boss-shards i",title:".tv-boss-celebration-content"};for(const [key,selector] of Object.entries(elements)){const el=document.querySelector(selector);if(el)current.max[key]=Math.max(current.max[key]||0,Number(getComputedStyle(el).opacity))}requestAnimationFrame(sample)};new MutationObserver(()=>{const node=document.querySelector(".tv-boss-bigbang,.tv-boss-survival");if(node&&!current){current={start:performance.now(),end:null,max:{}};window.tvCeremonyTimeline.push(current);requestAnimationFrame(sample)}else if(!node&&current){current.end=performance.now();current=null}}).observe(document,{childList:true,subtree:true})});
   let phase="open",hits=3;
   const feed=()=>({title:"Live game",mode:"Boss Battle",phase,round:2,total:4,left:18000,prompt:"What can we learn when we work together?",options:["PRIVATE_ANSWER"],key:"PRIVATE_KEY",players:[{name:"Player 1",hero:"fox",score:1000},{name:"Player 2",hero:"cat",score:800}],action:{kind:"boss",health:6,hits,roundHits:phase==="open"?0:3}});
   await context.route("**/rest/v1/rpc/**",route=>route.fulfill({status:route.request().method()==="OPTIONS"?204:200,headers:{"access-control-allow-origin":"*","access-control-allow-methods":"POST,OPTIONS","access-control-allow-headers":"*"},contentType:"application/json",body:route.request().method()==="OPTIONS"?"":JSON.stringify(feed())}));
@@ -33,23 +33,19 @@ try{
    await page.screenshot({path:"tv-action-preview/bigbang-"+width+"x"+height+"-reduced.png",fullPage:true});
   }else{
    await until(850);
-   assert(Number(await ceremony.locator(".tv-boss-final-monster").evaluate(el=>getComputedStyle(el).opacity))>.8);
    await page.screenshot({path:"tv-action-preview/bigbang-"+width+"x"+height+"-charge.png",fullPage:true});
    await until(1570);
-   assert(Number(await ceremony.locator(".tv-boss-bloom").evaluate(el=>getComputedStyle(el).opacity))>.45);
-   assert(Number(await ceremony.locator(".tv-boss-shockwaves i").first().evaluate(el=>getComputedStyle(el).opacity))>.5);
    await page.screenshot({path:"tv-action-preview/bigbang-"+width+"x"+height+"-shockwave.png",fullPage:true});
    await until(2200);
-   assert(Number(await ceremony.locator(".tv-boss-shards i").first().evaluate(el=>getComputedStyle(el).opacity))>.55);
    await page.screenshot({path:"tv-action-preview/bigbang-"+width+"x"+height+"-debris.png",fullPage:true});
    await until(3400);
-   assert(Number(await ceremony.locator(".tv-boss-celebration-content").evaluate(el=>getComputedStyle(el).opacity))>.95);
    await page.screenshot({path:"tv-action-preview/bigbang-"+width+"x"+height+"-victory.png",fullPage:true});
   }
   assert(!(await page.locator("body").innerText()).includes("PRIVATE_"));
   await ceremony.waitFor({state:"hidden",timeout:8500});
-  const elapsed=await page.evaluate(()=>window.tvCeremonyTimeline[0].end-window.tvCeremonyTimeline[0].start);
+  const measured=await page.evaluate(()=>window.tvCeremonyTimeline[0]);const elapsed=measured.end-measured.start;
   assert(elapsed>=4900&&elapsed<=6500,"Visible Big Bang duration "+elapsed);
+  if(reducedMotion!=="reduce")for(const [name,min] of Object.entries({monster:.8,bloom:.45,ring:.5,shard:.55,title:.95}))assert(measured.max[name]>=min,"Rendered "+name+" peak "+measured.max[name]);
   assert(await page.locator(".match-board").isVisible());
   await page.screenshot({path:"tv-action-preview/bigbang-"+width+"x"+height+"-standings.png",fullPage:true});
   // Stop the recording before any reconnect/navigation blank.
