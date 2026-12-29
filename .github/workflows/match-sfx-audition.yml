@@ -1,0 +1,30 @@
+name: Existing Find Match SFX audition
+on:
+  push:
+    branches: [review/match-sfx-audition-20261229]
+permissions:
+  contents: read
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Existing nonmusic app effect audition
+        run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          mkdir -p audition/audio
+          echo 'Exact app clips at normal playback speed, separated by 0.35s silence. Not a live game recording. No music or external assets added.' > audition/README.txt
+          : > audition/concat.txt
+          for clip in start tick correct wrong reveal rise tug finish; do
+            test -s "public/audio/$clip.mp3"
+            ffmpeg -hide_banner -loglevel error -i "public/audio/$clip.mp3" -af apad=pad_dur=0.35 -ar 44100 -ac 2 "audition/audio/$clip.wav"
+            echo "file 'audio/$clip.wav'" >> audition/concat.txt
+            echo "$clip" >> audition/README.txt
+          done
+          ffmpeg -hide_banner -loglevel error -f concat -safe 0 -i audition/concat.txt -c:a libmp3lame -b:a 128k audition/Find-Match-SFX-Audition.mp3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: find-match-existing-sfx-audition
+          path: |
+            audition/Find-Match-SFX-Audition.mp3
+            audition/README.txt
