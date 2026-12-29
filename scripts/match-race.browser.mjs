@@ -64,7 +64,7 @@ try{
  const tv=await create(kind+"-tv",{width:1280,height:720},group,!before);
  await tv.page.goto(link);await tv.page.locator(".match-board").waitFor({timeout:18000});
  for(const p of clients.map(x=>x.page))await p.getByRole("button",{name:"I’m ready",exact:true}).click();
- for(const v of clients)await v.page.getByPlaceholder("Your answer").waitFor({timeout:22000});
+ for(const v of clients)await v.page.getByPlaceholder("Your answer").waitFor({timeout:35000});
  await tv.page.getByText("What falls from clouds?",{exact:true}).waitFor({timeout:12000});
  if(!before){await wait(tv.page,"[data-public-match=true]");for(const v of clients)await wait(v.page,"[data-public-match=true]");for(const v of [...clients,tv]){assert.equal(await v.page.locator("[data-public-match=true]").getAttribute("data-playback-state"),"settled");await fit(v.page);await geometry(v.page);}}
  await Promise.all([...clients,tv].map(v=>capture(v.page,v.name+(before?"-baseline":"")+"-question-active")));

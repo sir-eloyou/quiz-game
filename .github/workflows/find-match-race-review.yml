@@ -26,7 +26,9 @@ jobs:
       - run: node --test scripts/match-race.test.mjs scripts/tv-action.test.mjs scripts/tv-finals.test.mjs && npm run typecheck
       - name: Reproduce exact live player and TV before change
         if: matrix.suite == 'before'
-        run: git checkout ae9404e5a51da4c5f306c53bd70dd95569712998 -- src/app/match/Match.tsx src/app/watch/page.tsx src/app/match/Standings.tsx
+        run: |
+          git checkout ae9404e5a51da4c5f306c53bd70dd95569712998 -- src/app/match/Match.tsx src/app/watch/page.tsx src/app/match/Standings.tsx
+          rm src/app/match/MatchRaceBoard.tsx
       - run: npm run build
       - run: npm install --no-save --ignore-scripts playwright && npx playwright install --with-deps chromium
       - name: Actual isolated SQL and browser
