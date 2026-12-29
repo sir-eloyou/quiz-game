@@ -422,3 +422,9 @@ body .quest-landscape .actions a:first-child {
 .shelf-copy .shelf-actions{gap:0 15px;margin-top:2px;}
 .shelf-copy a.shelf-join{color:#c9f99a;}
 @media(max-width:740px){.shelf-copy .shelf-live{margin-top:6px;gap:4px;}.shelf-badge{font-size:11px;padding:3px 6px;}.shelf-copy .shelf-actions{gap:0 12px;}}
+
+/* Signed-in linked class stage, without guest carousel or speech-text box. */
+.quest-landscape .arena-hero:has(.class-hero-panel){display:flex;align-items:center;justify-content:center;min-width:0;}
+.quest-landscape .class-hero-panel{max-width:420px;margin:auto;}
+@media(max-width:740px){.quest-landscape .arena-hero:has(.class-hero-panel){align-self:center;}}
+@media(max-width:559px){.quest-landscape .arena-hero:has(.class-hero-panel){width:min(100%,316px);justify-self:center;}}

@@ -18,7 +18,7 @@ export default async function HomePage() {
     <Header home />
     <main className="mx-auto w-full max-w-6xl px-4 pb-14 sm:px-6">
       <ContinuePlaying account={user?.id ?? "guest"} />
-      <Arena signedIn={!!user} />
+      <Arena signedIn={!!user} account={user?.id} />
       <PublicShelf signedIn={!!user} />
       <div className="quest-home-links">
         <a href="/heroes">Explore Heroes →</a>

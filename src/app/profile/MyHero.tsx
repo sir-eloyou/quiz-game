@@ -4,8 +4,10 @@ import { HeroModel } from "@/components/CharacterPicker";
 import { useHeroVoice } from "@/components/useHeroVoice";
 import { characterName, DEFAULT_LOOK } from "@/lib/characters";
 import { readLocalLook } from "@/lib/localLook";
+import { LinkedClassHero } from "@/components/LinkedClassHero";
+import type { LinkedClassHeroState } from "@/classroom/useLinkedClassHero";
 
-export function MyHero() {
+export function MyHero({linked}:{linked:LinkedClassHeroState}) {
   const [look, setLook] = useState(DEFAULT_LOOK);
   useEffect(() => {
     const refresh = () => setLook(readLocalLook() ?? DEFAULT_LOOK);
@@ -20,6 +22,7 @@ export function MyHero() {
   const name = characterName(look.characterId);
   const voice = useHeroVoice(look.characterId);
   const speaking = voice.status === "speaking";
+  if(linked.status!=="guest"&&linked.status!=="none")return <section className="pf-hero pf-linked-hero"><LinkedClassHero state={linked} profile/></section>;
   return (
     <section className="pf-hero">
       <div>

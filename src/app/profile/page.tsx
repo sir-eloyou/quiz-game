@@ -3,8 +3,7 @@ import { PublicRewardsLink } from "@/components/PublicRewardsLink";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { Account } from "./Account";
-import { MyHero } from "./MyHero";
-import { LinkedClassRewards } from "./LinkedClassRewards";
+import { ProfileHeroAndRewards } from "./ProfileHeroAndRewards";
 import "./profile.css";
 
 export default async function Profile() {
@@ -18,10 +17,7 @@ export default async function Profile() {
           <h1>My profile</h1>
           <Account email={user.email} />
         </div>
-        <div className="pf-grid">
-          <MyHero />
-          <LinkedClassRewards />
-        </div>
+        <ProfileHeroAndRewards account={user.id}/>
         <div style={{marginTop:16}}><PublicRewardsLink signedIn/></div>
       </main>
     </>
