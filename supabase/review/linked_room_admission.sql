@@ -59,14 +59,15 @@ begin
 end $migration$;
 
 create function student_identity_private.linked_room_request(op text,args jsonb) returns jsonb
-language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
+language plpgsql security definer set search_path=pg_catalog,pg_temp as $
+<<request_scope>>
 declare
  u uuid:=student_identity_private.current_user_id();t timestamptz:=clock_timestamp();
  denied constant jsonb:='{"error":"Linked classroom access unavailable. Check the room code or use Student ID and PIN."}';
  g public.desk_games; l student_identity_private.links;cred public.desk_pins;binding student_identity_private.room_access;
  cls jsonb;member jsonb;seat jsonb;room_code text;selected uuid;proof uuid;pin_version text;engine_args jsonb;result jsonb;token text;
 begin
- if u is null or op not in ('preview','join','state','answer','power','signal','equip') or jsonb_typeof(args) is distinct from 'object' or pg_column_size(args)>6500 then return denied;end if;
+ if u is null or op is null or op not in ('preview','join','state','answer','power','signal','equip') or jsonb_typeof(args) is distinct from 'object' or pg_column_size(args)>6500 then return denied;end if;
  room_code:=trim(coalesce(args->>'code',''));
  if room_code!~'^[0-9]{7}$' or (args?'linkId' and coalesce(args->>'linkId','')!~*'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') then return denied;end if;
  if args?'linkId' then selected:=(args->>'linkId')::uuid;end if;
@@ -142,8 +143,8 @@ begin
   return jsonb_build_object('ok',true,'linkId',l.id,'seatId',seat->>'id');
  end if;
  -- No browser-supplied bearer token or host controls. Every sensitive call verifies current binding, roster and PIN version.
- select * into binding from student_identity_private.room_access x where x.room_code=linked_room_request.room_code
-  and x.link_id=l.id and x.user_id=u and x.student=l.student and x.pin_version=linked_room_request.pin_version and x.verified_at=l.verified_at;
+ select * into binding from student_identity_private.room_access x where x.room_code=request_scope.room_code
+  and x.link_id=l.id and x.user_id=u and x.student=l.student and x.pin_version=request_scope.pin_version and x.verified_at=l.verified_at;
  if not found then return denied;end if;
  select p into seat from jsonb_array_elements(g.players) p where p->>'student'=l.student and p->>'id'=binding.seat_id::text and p?'token';
  if not found then return denied;end if;

@@ -85,6 +85,7 @@ await deny(call("advance",{code:a,linkId:la,idx:-1},linked.token),"no host contr
 await deny(call("equip",{code:a,linkId:la,look,purchase:"ot-deborah"},linked.token),"purchase operation not expanded");
 assert.equal(sql("select concat(xp,':',coins) from public.desk_pins where owner="+lit(teacher.id)+" and class_id="+lit(A.id)+" and student='0011'"),"120:45");
 // Existing no-email PIN join still works, including correct manual PIN for already-linked account's existing seat.
+await deny(rpc("classroom","join",{code:a,student:"0012",pin:"000000",name:"Wrong PIN",look},anon),"legacy incorrect PIN denied");
 const manual=await classroom("join",{code:a,student:"0012",pin:"987654",name:"Legacy player",look},anon);assert.match(manual,/^[0-9a-f-]{36}$/);
 const sameManual=await classroom("join",{code:a,student:"0011",pin:"123456",name:"Manual same seat",look},anon);assert.equal(sameManual,rawToken);
 const guestSeat=await classroom("join",{code:guest,name:"Guest player",look},anon);assert.match(guestSeat,/^[0-9a-f-]{36}$/);
