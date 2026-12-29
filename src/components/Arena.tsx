@@ -8,6 +8,8 @@ import { scriptureHero } from "@/lib/scriptureHeroes";
 import { HeroModel } from "./CharacterPicker";
 import { useHeroVoice } from "./useHeroVoice";
 import { HeroVoiceCaption } from "./HeroVoiceCaption";
+import { LinkedClassHero } from "./LinkedClassHero";
+import { useLinkedClassHero } from "@/classroom/useLinkedClassHero";
 
 // Each shuffle uses the full existing roster, omitting the currently displayed
 // hero. Exhaust the bag before making a new one; no same-hero boundary repeat.
@@ -19,7 +21,9 @@ function shuffledBag(current: CharacterId): CharacterId[] {
   }
   return ids;
 }
-export function Arena({ signedIn }: { signedIn: boolean }) {
+export function Arena({ signedIn, account }: { signedIn: boolean; account?:string }) {
+  const linked=useLinkedClassHero(account);
+  const showLinked=!!account&&linked.status!=="guest"&&linked.status!=="none";
   const [heroId, select] = useState<CharacterId>(DEFAULT_LOOK.characterId);
   const current = useRef<CharacterId>(DEFAULT_LOOK.characterId);
   const upcoming = useRef<CharacterId[]>([]);
@@ -102,7 +106,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
           <Link href="/match"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 3l3 1 12 12-3 3L4 7zM14 20l6-6m-3 3 4 4M14 8l5-5 2 1-1 3-4 4M9 15l-6 6m1-7 6 6"/></svg> Find Match</Link>
           <Link
             href={
-              chosen && freeHeroes.some(c=>c.id===hero.id) ? `/join?hero=${hero.id}` : "/join"
+              !showLinked && chosen && freeHeroes.some(c=>c.id===hero.id) ? `/join?hero=${hero.id}` : "/join"
             }
           >
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4h8v16h-8M3 12h12m-5-5 5 5-5 5"/></svg> Join Game
@@ -113,6 +117,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
         </div>
       </div>
       <div className="arena-hero">
+      {showLinked?<LinkedClassHero state={linked}/>:<>
       <div className="stage">
         <div className="orbit" aria-hidden>
           <i>✦</i>
@@ -154,6 +159,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
         </div>
       </div>
       <HeroVoiceCaption voice={voice} controls={false}/>
+      </>}
       </div>
     </section>
   );

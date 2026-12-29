@@ -1,0 +1,38 @@
+name: Linked class hero homepage and profile review
+on:
+  push:
+    branches: [review/linked-class-hero-display-20261229]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [hero, linked-rewards, public-home]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck && npm run build
+      - run: npm install --no-save --ignore-scripts playwright && npx playwright install --with-deps chromium
+      - env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/linked-hero-review.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          if [ "$SUITE" = hero ]; then node scripts/linked-class-hero.browser.mjs
+          elif [ "$SUITE" = linked-rewards ]; then node scripts/linked-rewards.browser.mjs && node scripts/student-identity.browser.mjs && node scripts/linked-room.browser.mjs
+          else node scripts/home-live.browser.mjs && node scripts/live-activity.browser.mjs; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linked-class-hero-${{ matrix.suite }}
+          path: linked-hero-preview/

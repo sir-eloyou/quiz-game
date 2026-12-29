@@ -51,6 +51,9 @@ export function styleFor(card: RecordCard, gear = card.gear) {
     ...Object.values(gear),
   ].join(",");
 }
+export function equippedRewardNames(card: RecordCard) {
+ return shop.filter(item=>card.gear[item.slot]===item.id).map(item=>item.title);
+}
 function simulate(card: RecordCard, { action, id, slot, amount }: Action) {
   if (!slot)
     return {
