@@ -24,15 +24,7 @@ jobs:
       - run: |
           npm run start -- --hostname 127.0.0.1 > /tmp/tv-start.log 2>&1 &
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/watch >/dev/null && break; sleep 2; done
-          node scripts/tv-action.browser.mjs
-          node scripts/tv-boss-effects.browser.mjs
-          node scripts/tv-boss-bigbang.browser.mjs
           node scripts/tv-boss-survival.browser.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tv-action-review-screenshots
-          path: tv-action-preview/
       - name: Package mobile-friendly survival cinematic
         run: |
           mkdir -p survivor-preview
@@ -46,3 +38,13 @@ jobs:
         with:
           name: CovenantQuest-Titan-Survived-mobile-preview
           path: survivor-preview/
+      - name: Prior spectator regression suite
+        run: |
+          node scripts/tv-action.browser.mjs
+          node scripts/tv-boss-effects.browser.mjs
+          node scripts/tv-boss-bigbang.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tv-action-review-screenshots
+          path: tv-action-preview/

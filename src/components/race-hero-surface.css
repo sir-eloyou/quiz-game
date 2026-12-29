@@ -48,3 +48,18 @@ body div.race-hero[role="img"] > :is(canvas,svg) {
   object-fit:contain;
   background:transparent!important;
 }
+
+/* Read-only fallback motion stays inside the bounded spectator portrait;
+   unlike the interactive hop it cannot protrude or clip at a lane edge. */
+@media (prefers-reduced-motion:no-preference){
+ body div.race-hero[role="img"] canvas:not([data-ready])+svg{
+  animation:tv-safe-hero-breathe 2.5s ease-in-out infinite;
+  transform-origin:center;
+ }
+ body div.race-hero[role="img"]:not([data-reaction=Idle]) canvas:not([data-ready])+svg{
+  animation:tv-safe-hero-hop .65s ease-in-out 2;
+  transform-origin:center;
+ }
+ @keyframes tv-safe-hero-breathe{0%,100%{transform:scale(.94)}50%{transform:scale(.96) translateY(-1px)}}
+ @keyframes tv-safe-hero-hop{0%,100%{transform:scale(.93)}50%{transform:scale(.95) translateY(-2px)}}
+}
