@@ -1,0 +1,40 @@
+name: Recognition voice baseline comparison
+on:
+  push:
+    branches: [review/recognition-voice-baseline-20261229]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: ['fdfc9354dbddc87576f9e2e2d0e39621400ea7f5','cd6440b7accbc9e084bf3d728cfc87a8a0f87ae6']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund && npm run build
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/voice-comparison.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          set +e
+          node scripts/hero-voice.test.mjs > /tmp/hero-check.log 2>&1
+          hero=$?
+          node scripts/studio-tap-voice.test.mjs > /tmp/studio-check.log 2>&1
+          studio=$?
+          set -e
+          cat /tmp/hero-check.log /tmp/studio-check.log
+          echo "VOICE_COMPARISON hero=$hero studio=$studio"
+          test "$hero" -eq 0 && test "$studio" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voice-baseline-${{ matrix.ref }}
+          path: hero-voice-*.png
