@@ -1,0 +1,71 @@
+name: Find Match Racing player and TV parity review
+on:
+  push:
+    branches: [review/find-match-race-parity-20261229, review/find-match-race-release-20261229]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [before, after, existing-tv]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: node --test scripts/match-race.test.mjs scripts/tv-action.test.mjs scripts/tv-finals.test.mjs && npm run typecheck
+      - name: Reproduce exact live player and TV before change
+        if: matrix.suite == 'before'
+        run: |
+          git checkout ae9404e5a51da4c5f306c53bd70dd95569712998 -- src/app/match/Match.tsx src/app/watch/page.tsx src/app/match/Standings.tsx
+          rm src/app/match/MatchRaceBoard.tsx
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright && npx playwright install --with-deps chromium
+      - name: Actual isolated SQL and browser
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/match-race-review.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/match >/dev/null && break; sleep 2; done
+          curl -fsS http://127.0.0.1:3000/match >/dev/null
+          if [ "$SUITE" = before ]; then RACE_BASELINE=1 node scripts/match-race.browser.mjs
+          elif [ "$SUITE" = after ]; then
+            node scripts/quest-tv.test.mjs
+            node scripts/quest-groups.test.mjs
+            node scripts/match-race.browser.mjs
+          else
+            node scripts/tv-action.browser.mjs
+            node scripts/tv-finals.browser.mjs
+            node scripts/tv-boss-bigbang.browser.mjs
+          fi
+      - name: Encode review clips
+        if: matrix.suite == 'after' && success()
+        run: |
+          mkdir -p match-race-evidence/clips
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          for f in match-race-evidence/videos/*.webm; do
+            ffmpeg -hide_banner -loglevel error -i "$f" -c:v libx264 -crf 23 -preset fast -pix_fmt yuv420p -movflags +faststart -an "match-race-evidence/clips/$(basename "$f" .webm).mp4"
+          done
+      - uses: actions/upload-artifact@v4
+        if: matrix.suite == 'after' && success()
+        with:
+          name: find-match-race-clips
+          path: match-race-evidence/clips/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: find-match-race-${{ matrix.suite }}
+          path: |
+            match-race-evidence/*.png
+            tv-action-preview/
+            tv-final-review/*.png

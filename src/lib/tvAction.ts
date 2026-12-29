@@ -1,6 +1,6 @@
 import type {State} from "@/classroom/model";
 
-export type TvRace = {kind:"race"; distance:number; previous:{name:string;score:number}[]};
+export type TvRace = {kind:"race"; distance:number; previous:{name:string;score:number}[]; source?:"public-match"; animate?:boolean};
 export type TvBoss = {kind:"boss"; health:number; hits:number; roundHits:number};
 export type TvSide = {players:number; hits:number; roundHits:number; hero:string};
 export type TvTug = {kind:"tug"; sides:[TvSide,TvSide]};

@@ -18,6 +18,7 @@ export function Standings({
   last = false,
   spectator = false,
   podium = true,
+  animateRanks = spectator,
 }: {
   players: Entry[];
   phase: string;
@@ -25,6 +26,7 @@ export function Standings({
   last?: boolean;
   spectator?: boolean;
   podium?: boolean;
+  animateRanks?: boolean;
 }) {
   const [limit, select] = useState(5);
   const audio = useQuizSounds();
@@ -66,7 +68,7 @@ export function Standings({
   const [rises, setRises] = useState(new Map<string, number>());
   useLayoutEffect(() => {
     const list = board.current;
-    if (!spectator || !list) return;
+    if (!animateRanks || !list) return;
     const old = previous.current;
     const oldSlots=previousSlots.current;
     previous.current = new Map(sorted.map((p, i) => [p.name, i]));
@@ -120,7 +122,7 @@ export function Standings({
     for(const [name,motion] of running.current){if(!shown.some(p=>p.name===name)||resized||!animate||phase==="finished"){motion.cancel();running.current.delete(name);}}
     hadScores.current = sorted.some((p) => p.score > 0);
     setRises(moves);
-  }, [spectator, signature, phase, lobby, limit]);
+  }, [animateRanks, signature, phase, lobby, limit]);
   // Same stable ordinal positions and equal-score labels as PodiumReveal.
   const rank = (p: Entry) => spectator?1+sorted.filter(x=>x.score>p.score).length:sorted.indexOf(p)+1;
   const hasPoints = sorted.some((p) => p.score > 0);
