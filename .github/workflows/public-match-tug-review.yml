@@ -64,3 +64,30 @@ jobs:
             match-tug-evidence/*.png
             match-race-evidence/*.png
             match-sound-evidence/
+
+  native-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: quest_fixture
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic_fixture_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      QUEST_TEST_PG_URL: postgresql://postgres:synthetic_fixture_only@127.0.0.1:5432/quest_fixture
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund && npm install --no-save --ignore-scripts pg
+      - run: node scripts/public-match-tug.test.mjs

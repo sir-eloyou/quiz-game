@@ -3,7 +3,15 @@ import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
 import { readFileSync } from "node:fs";
 export async function fixture() {
-  const db = new PGlite({ extensions: { pgcrypto } });
+  // Native PostgreSQL CI is restricted to the isolated local synthetic service.
+  // Normal tests retain PGlite. Never point this fixture at a deployed database.
+  let db;
+  if (process.env.QUEST_TEST_PG_URL) {
+    const url=new URL(process.env.QUEST_TEST_PG_URL);
+    if (url.hostname!=="127.0.0.1"||url.pathname!=="/quest_fixture"||url.port!=="5432") throw Error("Synthetic local PostgreSQL service only");
+    const {Client}=await import("pg");const client=new Client({connectionString:url.href});await client.connect();
+    db={query:(q,args)=>client.query(q,args),exec:(q)=>client.query(q),close:()=>client.end()};
+  } else db = new PGlite({ extensions: { pgcrypto } });
   const [owner, member, reviewer, id, classId] = Array.from({ length: 5 }, () =>
     crypto.randomUUID(),
   );
