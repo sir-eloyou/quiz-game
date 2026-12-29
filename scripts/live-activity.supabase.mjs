@@ -32,16 +32,18 @@ const synthetic=async(label)=>{
 };
 assert.equal(sql("select to_regprocedure('public.quest_match(text,jsonb)') is not null and to_regprocedure('public.quest_group(text,jsonb)') is not null"),"t","full repository baseline queue RPC required");
 const owner=await synthetic("owner"),peer=await synthetic("peer"),outsider=await synthetic("outsider");
+sql("insert into quest_private.reviewers(member) values("+literal(owner.id)+");insert into quest_private.owner_admin(member) values("+literal(owner.id)+")");
+assert.equal(ok(await rpc("quest_owner_review","eligible",{},owner.token),"synthetic owner-review eligibility"),true);
 const q={id:"q1",kind:"Multiple choice",text:"Which planet is closest to the Sun?",note:"Mercury.",key:["a"],options:[{id:"a",text:"Mercury",match:""},{id:"b",text:"Venus",match:""}],seconds:30,points:1000,bank:[]};
 const seed=async(title,access="public")=>{
  const quiz={id:randomUUID(),title,grade:"6",subject:"Science",quarter:"1",speed:true,bonus:false,mix:false,shuffle:false,questions:[q]};
  sql("insert into public.desk_docs(owner,id,kind,data) values("+literal(owner.id)+","+literal(quiz.id)+",'quiz',"+literal(JSON.stringify(quiz))+"::jsonb)");
- const share=await rpc("quest_access","share",{id:quiz.id,source:quiz,questions:[q],access:access==="public"?"public":"link",guests:true},owner.token);
+ const share=await rpc("quest_access","share",{id:quiz.id,source:quiz,questions:[q],access:access==="public"?"pending":"link",guests:true},owner.token);
  ok(share,"application create synthetic edition "+access);
  const code=sql("select code from quest_private.editions where owner="+literal(owner.id)+" and quiz_id="+literal(quiz.id)+" order by code limit 1");
  assert.match(code,/^[0-9a-f-]{36}$/,"fixture edition not created");
- // Set only synthetic edition state in disposable local DB. Never use this for public moderation or hosted data.
- if(access==="public")sql("update quest_private.editions set access='public' where code="+literal(code));
+ // Publish through the actual owner-review RPC using the synthetic local admin.
+ if(access==="public")assert.equal(ok(await rpc("quest_owner_review","publish",{code,reason:"Synthetic local provider fixture reviewed for QA only."},owner.token),"actual synthetic review approval"),true);
  return {code,quiz};
 };
 const a=await seed("Synthetic public A"),b=await seed("Synthetic public B"),p=await seed("Synthetic private","link"),arch=await seed("Synthetic archived");
