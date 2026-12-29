@@ -160,11 +160,6 @@ body .quest-credits{max-width:1140px;margin:0 auto 30px;width:calc(100% - 32px);
 .quest-footer-inner>*{min-width:0}
 .quest-footer-brand{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--quest-ink);font-family:var(--font-display);font-size:24px;font-weight:650;line-height:1.2}
 .quest-footer-brand small{display:block;font:800 12px/1.5 var(--font-sans);color:var(--quest-teal);margin-top:3px}
-.quest-footer-mark{display:grid;grid-template-columns:repeat(2,12px);gap:4px;flex:none;background:#101628;border:1px solid #526486;border-radius:12px;padding:9px}
-.quest-footer-mark i{width:12px;height:12px;border-radius:3px;background:var(--color-answer-red)}
-.quest-footer-mark i:nth-child(2){background:var(--color-answer-blue);rotate:45deg}
-.quest-footer-mark i:nth-child(3){background:var(--color-answer-yellow);border-radius:50%}
-.quest-footer-mark i:nth-child(4){background:var(--color-answer-green)}
 .quest-footer-identity>p{margin:13px 0;color:var(--quest-muted);max-width:32ch}
 .quest-footer-credit{font-size:14px}
 .quest-footer-credit strong{color:var(--quest-accent)}
@@ -222,7 +217,6 @@ body .join-fields :is(.hero-color-swatch,.hero-accessories button)[aria-pressed=
 @media(max-width:600px){
  .quest-header.quest-header-guest-compact{padding:12px;gap:8px}
  .quest-header.quest-header-guest-compact .quest-brand{min-width:0;gap:6px}
- .quest-header.quest-header-guest-compact .quest-brand>span:first-child{flex:none}
  .quest-header.quest-header-guest-compact .quest-brand>span:last-child{white-space:nowrap;font-size:15px;line-height:1.2}
  .quest-header.quest-header-guest-compact .quest-brand small{font-size:10px;letter-spacing:0;line-height:1.35;white-space:nowrap}
  .quest-header.quest-header-guest-compact nav{gap:6px}
