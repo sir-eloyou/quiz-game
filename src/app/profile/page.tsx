@@ -1,4 +1,5 @@
 import { Header } from "@/components/Header";
+import { PublicRewardsLink } from "@/components/PublicRewardsLink";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { Account } from "./Account";
@@ -21,6 +22,7 @@ export default async function Profile() {
           <MyHero />
           <LinkedClassRewards />
         </div>
+        <div style={{marginTop:16}}><PublicRewardsLink signedIn/></div>
       </main>
     </>
   );

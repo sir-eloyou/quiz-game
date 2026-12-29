@@ -1,4 +1,5 @@
 import { PublicShelf } from "@/components/PublicShelf";
+import { PublicRewardsLink } from "@/components/PublicRewardsLink";
 import "./home.css";
 import { ContinuePlaying } from "@/components/ContinuePlaying";
 import { Arena } from "@/components/Arena";
@@ -22,6 +23,7 @@ export default async function HomePage() {
       <div className="quest-home-links">
         <a href="/heroes">Explore Heroes →</a>
         <a href="/student">My progress →</a>
+        <PublicRewardsLink signedIn={!!user} compact/>
       </div>
       <details className="mt-6">
       <summary className="cursor-pointer font-display text-xl font-semibold py-3">How to play</summary>
