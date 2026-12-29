@@ -140,7 +140,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
         </div>
         <div className="cycle">
           <button aria-label="Previous hero" disabled={!canGoBack} onClick={() => cycle(-1)}>
-            ‹
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
           </button>
           <div aria-live="polite">
             <b>{hero.name}</b>
@@ -149,7 +149,7 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
             </small>
           </div>
           <button aria-label="Next hero" onClick={() => cycle(1)}>
-            ›
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
           </button>
         </div>
       </div>

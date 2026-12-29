@@ -138,10 +138,6 @@ main :is(section,div,article)[class*="bg-stage-800"] {
 .platform { position:absolute; bottom:19%; width:54%; height:10%; border-radius:100%; background:radial-gradient(ellipse,#32177d 6%,#926eff 54%,#eeccff); border:3px solid #e9deff; box-shadow:0 6px #6240bf,0 9px #ad8afd,0 14px 26px #25186a }
 .figure { position:absolute; inset:0 0 17% }
 .hero-model { position:relative; display:block; width:100%; height:100%; touch-action:pan-y; filter:drop-shadow(0 8px 5px #24095944) }
-.cycle { position:absolute; bottom:4%; display:flex; align-items:center; gap:20px; text-align:center }
-.cycle b { display:block; min-width:118px; font:600 24px var(--font-display) }
-.cycle small { font-weight:700; color:#eeeaff }
-.cycle button { width:46px; height:46px; font:32px/1 sans-serif; border-radius:50%; background:#2919608f; border:1px solid #ffffff70; padding-bottom:5px }
 .steps li { display:flex; align-items:flex-start; gap:16px; background:#272045a6; border:1px solid #b5a1ff2b; border-radius:22px; padding:22px; color:#bb9dff }
 .steps li:nth-child(2){ color:#5de6d3 }
 .steps li:last-child{ color:#ffda53 }
@@ -196,8 +192,6 @@ main :is(section,div,article)[class*="bg-stage-800"] {
   .orbit { width:260px }
   .figure { bottom:20% }
   .platform { bottom:22%; max-width:215px }
-  .cycle { bottom:3% }
-  .cycle b { font-size:20px }
   header { flex-wrap:wrap }
 }
 @media(prefers-reduced-motion:reduce){
@@ -235,10 +229,4 @@ button.race-hero:focus-visible { outline:2px solid #b7f9ed; outline-offset:2px; 
 .race-hero canvas[data-ready] + svg { visibility:hidden }
 
 /* Homepage only: tap the hero itself; retain room/join/Studio controls. */
-.arena-hero .cycle {width:min(calc(100% - 28px),396px);gap:clamp(8px,2vw,20px);justify-content:center}
-.arena-hero .cycle > div {flex:1; min-width:0;overflow-wrap:anywhere}
-.arena-hero .cycle b {min-width:0;line-height:1.15}
-.arena-hero .cycle small {display:block;line-height:1.25}
-.arena-hero .cycle button {flex:none;min-width:44px;min-height:44px}
-.arena-hero .cycle button:disabled {opacity:.45;cursor:default}
 .arena-hero .hero-model:focus-visible {outline:3px solid #d8faac;outline-offset:-8px;border-radius:24px}
