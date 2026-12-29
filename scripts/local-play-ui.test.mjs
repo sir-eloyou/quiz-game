@@ -19,9 +19,9 @@ try{
    await page.getByRole('button',{name:'Next question →'}).click();await soloPick(page,true);await page.getByRole('button',{name:'Finish →'}).click();
    if(mode==='Boss Battle')await page.getByRole('heading',{name:'Titan defeated!'}).waitFor();
    else await page.getByRole('heading',{name:'Quiz complete!'}).waitFor();
-   if(mode==='Racing Mode')await page.getByText(/300 points/).last().waitFor();
+   if(mode==='Racing Mode')await page.locator('.quest-result p').filter({hasText:/^Accuracy: 2\/2 · 100% · 300 points$/}).waitFor({state:'visible'});
   }
-  await page.getByText('Local practice only; no grades submitted.').waitFor();
+  await page.getByText('Local practice only. No grades submitted.').waitFor();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);await page.screenshot({path:'local-play-'+mode.replaceAll(' ','-')+'.png'});await page.close();console.log('PASS '+mode);
  }
 }finally{await browser.close()}

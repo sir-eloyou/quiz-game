@@ -34,7 +34,6 @@ jobs:
           node scripts/local-play-ui.test.mjs
           node scripts/join-hero-layout.test.mjs
           node scripts/home-hero-category-grid.test.mjs
-          node scripts/design-preview-ui.test.mjs
           node scripts/demos-hub.test.mjs
       - uses: actions/upload-artifact@v4
         if: success()

@@ -127,7 +127,7 @@ body .desk .trend>button:last-child>div{background:linear-gradient(#a8f2dd,#369a
  body .desk .hero-studio .studio-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
  body .desk .stats b{font-size:25px}
 }
-/* Actual no-room player, not the simulated design-preview route. */
+/* Actual no-room player. */
 .quest-local .quest-mode-card{display:grid;grid-template-columns:44px minmax(0,1fr);text-align:left;column-gap:12px;row-gap:4px;align-items:start;min-height:100px;background:var(--quest-panel-raised);border-color:var(--quest-line)}
 .quest-local .quest-mode-card[aria-pressed=true]{border-color:var(--quest-accent);box-shadow:inset 0 0 0 1px var(--quest-accent);background:#324354}
 .quest-local .quest-mode-icon{grid-row:1/3;width:44px;height:44px;padding:10px;color:var(--quest-mode-color);background:#121d35;border-radius:12px}
