@@ -1,0 +1,103 @@
+name: Covenant Quest integrated release gate
+on:
+  push:
+    branches: [review/integrated-quiz-release-20261229]
+permissions:
+  contents: read
+jobs:
+  permissions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: node scripts/classroom-test.mjs
+      - run: node scripts/quest-sharing.test.mjs && node scripts/room-tv.test.mjs && node scripts/quest-tv.test.mjs && node scripts/quest-groups.test.mjs
+      - run: node --test scripts/tv-action.test.mjs scripts/rank-movement.test.mjs scripts/race-camera.test.mjs scripts/race-presentation.test.mjs scripts/round-review.test.mjs scripts/question-guide.test.mjs scripts/local-play.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [phone, tablet, wide, unified-library, tv]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright && npx playwright install --with-deps chromium
+      - name: Integrated browser proof
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/quiz-integrated.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          curl -fsS http://127.0.0.1:3000/ >/dev/null
+          case "$SUITE" in
+            phone|tablet|wide) node scripts/responsive-review.browser.mjs "$SUITE" ;;
+            unified-library) node scripts/unified-quiz.browser.mjs ;;
+            tv)
+              node scripts/tv-action.browser.mjs
+              node scripts/tv-boss-effects.browser.mjs
+              node scripts/tv-boss-bigbang.browser.mjs
+              node scripts/tv-boss-survival.browser.mjs ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-${{ matrix.suite }}
+          path: |
+            responsive-review/
+            unified-quiz-review/
+            tv-action-preview/
+  postgres-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      pg:
+        image: postgres:16
+        env:
+          POSTGRES_USER: capacity_fixture
+          POSTGRES_PASSWORD: synthetic-local-fixture-only
+          POSTGRES_DB: capacity_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U capacity_fixture -d capacity_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CAPACITY_DATABASE_URL: postgresql://capacity_fixture:synthetic-local-fixture-only@127.0.0.1:5432/capacity_fixture
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund pg@8.16.3 playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Actual isolated Postgres host and migration chain
+        run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/quiz-integrated-host.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          curl -fsS http://127.0.0.1:3000/ >/dev/null
+          node scripts/unified-host.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-postgres-host
+          path: unified-host-proof/

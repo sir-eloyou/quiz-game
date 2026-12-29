@@ -11,12 +11,14 @@ export function RaceHero({
   celebrate,
   size = 62,
   podium = false,
+  interactive = true,
 }: {
   look: CharacterLook;
   rank: number;
   celebrate: string;
   size?: number;
   podium?: boolean;
+  interactive?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { move, perform } = useHeroMove(look.characterId);
@@ -72,13 +74,12 @@ export function RaceHero({
     celebrate,
     podium,
   ]);
+  const Tag=interactive?"button":"div";
   return (
-    <button
-      type="button"
+    <Tag
+      {...(interactive?{type:"button" as const,onClick:perform,"aria-label":"Random move with "+characterName(characterId)}:{role:"img","aria-label":characterName(characterId)})}
       className="race-hero"
       style={{ width: size, height: size }}
-      aria-label={"Random move with " + characterName(characterId)}
-      onClick={perform}
       data-reaction={move === "Idle" ? celebrate : move}
     >
       <canvas ref={canvas} width={128} height={128} aria-hidden="true" />
@@ -87,7 +88,7 @@ export function RaceHero({
         clip={move === "Idle" ? celebrate : move}
         className="size-full"
       />
-    </button>
+    </Tag>
   );
 }
 

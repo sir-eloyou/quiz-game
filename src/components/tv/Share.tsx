@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { db, type State } from "@/classroom/model";
 import { isCharacterId } from "@/lib/characters";
+import { demoTvAction } from "@/lib/tvAction";
 import "./share.css";
 
 function Icon({ type }: { type: "tv" | "copy" | "invite" | "exit" }) {
@@ -254,6 +255,7 @@ export function DemoTV({ state: s }: { state: State }) {
           prompt && !s.countdown && ["open", "reveal"].includes(s.phase)
             ? s.q?.text?.slice(0, 500)
             : undefined,
+        action: demoTvAction(s),
         title: "Host demo · Simulated players",
         mode:
           s.arena === "boss"

@@ -21,3 +21,45 @@ body button.race-hero:not(.hero-model):focus-visible {
   outline-offset: 3px;
   border-radius: 8px !important;
 }
+
+/* Read-only spectator heroes still need the same layered canvas/SVG geometry
+   as interactive buttons. Leaving a div in normal flow stacks the hidden
+   canvas above the fallback, pushing portraits under labels and lanes. */
+body div.race-hero[role="img"] {
+  display:grid !important;
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
+  place-items:center;
+  position:relative;
+  padding:0!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  overflow:hidden;
+  flex:none;
+  isolation:isolate;
+}
+body div.race-hero[role="img"] > :is(canvas,svg) {
+  grid-area:1/1;
+  display:block;
+  width:100%!important;
+  height:100%!important;
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+  background:transparent!important;
+}
+
+/* Read-only fallback motion stays inside the bounded spectator portrait;
+   unlike the interactive hop it cannot protrude or clip at a lane edge. */
+@media (prefers-reduced-motion:no-preference){
+ body div.race-hero[role="img"] canvas:not([data-ready])+svg{
+  animation:tv-safe-hero-breathe 2.5s ease-in-out infinite;
+  transform-origin:center;
+ }
+ body div.race-hero[role="img"]:not([data-reaction=Idle]) canvas:not([data-ready])+svg{
+  animation:tv-safe-hero-hop .65s ease-in-out 2;
+  transform-origin:center;
+ }
+ @keyframes tv-safe-hero-breathe{0%,100%{transform:scale(.94)}50%{transform:scale(.96) translateY(-1px)}}
+ @keyframes tv-safe-hero-hop{0%,100%{transform:scale(.93)}50%{transform:scale(.95) translateY(-2px)}}
+}

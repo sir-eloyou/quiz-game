@@ -1,0 +1,50 @@
+name: TV action review
+on:
+  push:
+    branches: [review/tv-live-action-20261229]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: node --test scripts/tv-action.test.mjs
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/tv-start.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/watch >/dev/null && break; sleep 2; done
+          node scripts/tv-boss-survival.browser.mjs
+      - name: Package mobile-friendly survival cinematic
+        run: |
+          mkdir -p survivor-preview
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          ffmpeg -hide_banner -loglevel error -i "$(find tv-action-preview/survival/video -name '*.webm' -print -quit)" -c:v libx264 -crf 21 -preset fast -pix_fmt yuv420p -vf scale=1280:-2 -movflags +faststart -an survivor-preview/CovenantQuest-Titan-Survived.mp4
+          for state in charge pulse result standings; do
+            cp "tv-action-preview/survival/survival-1440x810-${state}.png" "survivor-preview/${state}.png"
+          done
+          du -h survivor-preview/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CovenantQuest-Titan-Survived-mobile-preview
+          path: survivor-preview/
+      - name: Prior spectator regression suite
+        run: |
+          node scripts/tv-action.browser.mjs
+          node scripts/tv-boss-effects.browser.mjs
+          node scripts/tv-boss-bigbang.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tv-action-review-screenshots
+          path: tv-action-preview/

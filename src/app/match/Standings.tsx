@@ -17,12 +17,14 @@ export function Standings({
   me,
   last = false,
   spectator = false,
+  podium = true,
 }: {
   players: Entry[];
   phase: string;
   me?: string;
   last?: boolean;
   spectator?: boolean;
+  podium?: boolean;
 }) {
   const [limit, select] = useState(5);
   const audio = useQuizSounds();
@@ -44,7 +46,7 @@ export function Standings({
   });
   const signature = JSON.stringify(sorted.map((p) => [p.name, p.score]));
   useEffect(() => {
-    if (last && phase === "reveal") prewarmPodium(rows);
+    if (podium && last && phase === "reveal") prewarmPodium(rows);
     const next = new Map<string, number>();
     for (const p of sorted) {
       const before = prev.current.get(p.name);
@@ -53,16 +55,20 @@ export function Standings({
       prev.current.set(p.name, p.score);
     }
     if (next.size || phase === "open") update(next);
-  }, [signature, phase, last]);
+  }, [signature, phase, last, podium]);
   const shown = sorted.slice(0, limit);
   const board = useRef<HTMLOListElement>(null);
   const hadScores = useRef(false);
   const previous = useRef(new Map<string, number>());
+  const previousSlots = useRef(new Map<string,{x:number;y:number}>());
+  const running = useRef(new Map<string,Animation>());
+  const priorLimit = useRef(limit);
   const [rises, setRises] = useState(new Map<string, number>());
   useLayoutEffect(() => {
     const list = board.current;
     if (!spectator || !list) return;
     const old = previous.current;
+    const oldSlots=previousSlots.current;
     previous.current = new Map(sorted.map((p, i) => [p.name, i]));
     const moves = new Map<string, number>();
     const nodes = Array.from(list.children) as HTMLElement[];
@@ -73,44 +79,55 @@ export function Standings({
       y: el.offsetTop,
       height: el.offsetHeight,
     }));
+    previousSlots.current=new Map(shown.map((p,i)=>[p.name,slots[i]]));
+    const resized=priorLimit.current!==limit;
+    priorLimit.current=limit;
     const reordered =
-      !lobby &&
+      !resized && !lobby &&
       phase !== "finished" &&
       sorted.some((p, i) => old.has(p.name) && old.get(p.name) !== i);
     if (reordered) {
       nodes.forEach((el, i) => {
         const name = sorted[i].name;
         const from = old.get(name);
-        if (from === undefined || from === i) return;
+        const active=running.current.get(name);
+        const matrix=active?getComputedStyle(el).transform:"none";
+        const current=matrix!=="none"?new DOMMatrixReadOnly(matrix):undefined;
+        active?.cancel(); running.current.delete(name);
+        if (from === undefined || (from === i&&!current)) return;
         if (from > i && hadScores.current) moves.set(name, from - i);
         if (!animate || !el.animate || !el.getClientRects().length) return;
         const slot = slots[i];
-        const dx = slots[from] ? slots[from].x - slot.x : 0;
-        const dy = slots[from] ? slots[from].y - slot.y : slot.height;
+        const prior=oldSlots.get(name);
+        const dx = (prior ? prior.x - slot.x : 0)+(current?.m41??0);
+        const dy = (prior ? prior.y - slot.y : slot.height)+(current?.m42??0);
         // New arrivals glide into the cut. Bound travel in Everyone view.
         const shift = Math.sign(dy) * Math.min(Math.abs(dy), slot.height * 4);
-        el.animate(
+        const motion=el.animate(
           [
             {
               transform: `translate(${dx}px, ${shift}px)`,
-              opacity: slots[from] ? 1 : 0,
+              opacity: prior ? 1 : 0,
             },
             { transform: "translate(0, 0)", opacity: 1 },
           ],
-          { duration: 850, easing: "cubic-bezier(.22,.75,.2,1)" },
+          { duration: 1100, easing: "cubic-bezier(.45,0,.3,1)" },
         );
+        running.current.set(name,motion);
+        motion.onfinish=()=>{if(running.current.get(name)===motion)running.current.delete(name);};
       });
     }
+    for(const [name,motion] of running.current){if(!shown.some(p=>p.name===name)||resized||!animate||phase==="finished"){motion.cancel();running.current.delete(name);}}
     hadScores.current = sorted.some((p) => p.score > 0);
     setRises(moves);
-  }, [spectator, signature, phase, lobby]);
+  }, [spectator, signature, phase, lobby, limit]);
   // Same stable ordinal positions and equal-score labels as PodiumReveal.
   const rank = (p: Entry) => sorted.indexOf(p) + 1;
   const hasPoints = sorted.some((p) => p.score > 0);
   const mine = players.find((p) => p.name === me);
   return (
     <>
-      {phase === "finished" && (
+      {phase === "finished" && podium && (
         <div className="desk show-room">
           <PodiumReveal
             players={rows}
@@ -171,6 +188,7 @@ export function Standings({
               </b>
               {spectator && phase !== "finished" ? (
                 <RaceHero
+                  interactive={false}
                   look={rows[i].look}
                   rank={i}
                   size={76}

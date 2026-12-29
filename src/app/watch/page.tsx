@@ -2,18 +2,10 @@
 import { useEffect, useState } from "react";
 import { db } from "@/classroom/model";
 import { Standings } from "../match/Standings";
+import { TvGameAction } from "./TvGameAction";
+import type {TvFeed as Feed} from "@/lib/tvAction";
 import "@/classroom/style.css";
 import "./tv.css";
-type Feed = {
-  prompt?: string;
-  title: string;
-  mode: string;
-  phase: string;
-  round: number;
-  total: number;
-  left: number;
-  players: { name: string; hero: string; score: number }[];
-};
 const closed =
   "This TV link is unavailable. Ask the person sharing for a new link.";
 export default function Watch() {
@@ -28,6 +20,7 @@ export default function Watch() {
     const screen = () => toggle(!!document.fullscreenElement);
     allow(!!document.fullscreenEnabled);
     let demo: BroadcastChannel | undefined;
+    let legacyRoom=false;
     function stopDemo() {
       demo?.close();
       demo = undefined;
@@ -71,16 +64,16 @@ export default function Watch() {
       const current = (request = new AbortController());
       let delay = 3000;
       try {
-        const { data, error } = await db()
-          .rpc(
-            room ? "room_watch" : group ? "quest_group_watch" : "quest_watch",
-            {
-              ticket_id: ticket,
-            },
-          )
-          .abortSignal(
-            AbortSignal.any([current.signal, AbortSignal.timeout(8000)]),
-          );
+        const read=(name:string)=>db().rpc(name,{ticket_id:ticket})
+          .abortSignal(AbortSignal.any([current.signal,AbortSignal.timeout(8000)]));
+        let result=await read(room?(legacyRoom?"room_watch":"room_watch_action"):group?"quest_group_watch":"quest_watch");
+        // Rollout-safe: a server without the additive migration still displays
+        // the same audited released standings. Never infer HP/hits from points.
+        if(room&&!legacyRoom&&["PGRST202","42883"].includes(result.error?.code??"")){
+          legacyRoom=true;
+          result=await read("room_watch");
+        }
+        const {data,error}=result;
         if (!active || current.signal.aborted) return;
         if (error) throw Error();
         set(data || undefined);
@@ -100,6 +93,7 @@ export default function Watch() {
     }
     function change() {
       stopDemo();
+      legacyRoom=false;
       set(undefined);
       say("Connecting to the match…");
       void poll();
@@ -121,6 +115,7 @@ export default function Watch() {
     };
   }, []);
   const final = feed?.phase === "finished";
+  const scene=feed&&["Racing","Boss Battle","Tug of War"].includes(feed.mode);
   const label =
     feed &&
     (
@@ -132,9 +127,21 @@ export default function Watch() {
         countdown: "Starting in",
         open: "Time left",
         reveal: "Scores updated",
-        finished: "Final podium",
+        finished: feed.mode==="Boss Battle"?"Final leaderboard":"Final podium",
       } as Record<string, string>
     )[feed.phase];
+  const clock=feed&&(
+    <>{label}{" "}{!final&&feed.phase!=="lobby"&&feed.phase!=="reveal"&&!notice&&
+      (feed.left?"· "+Math.ceil(feed.left/1000)+"s":feed.phase==="open"?"· Time up":"· Syncing…")}</>
+  );
+  // Only the host-authorized public prompt string is rendered, never choices
+  // or answer data. The existing share preference remains authoritative.
+  const question=feed?.prompt&&["open","reveal","paused"].includes(feed.phase)?feed.prompt:null;
+  const progress=feed&&feed.phase!=="lobby"&&feed.total>0?(
+    <div className="tv-meter" role="progressbar" aria-label="Question progress" aria-valuenow={Math.max(0,Math.min(feed.round,feed.total))} aria-valuemin={0} aria-valuemax={feed.total}>
+      <i style={{width:100*Math.max(0,Math.min(feed.round,feed.total))/Math.max(1,feed.total)+"%"}}/>
+    </div>
+  ):null;
   return (
     <main className="quest-tv">
       <header>
@@ -185,39 +192,27 @@ export default function Watch() {
       {notice && <p role="status">{notice}</p>}
       {!feed && notice === closed && <a href="/">Back home</a>}
       {feed && (
-        <section className="tv-panel">
+        <section className="tv-panel" data-action={!!scene}>
           {feed.title &&
             !["Host demo · Simulated players", "Live game"].includes(
               feed.title,
             ) && <h2>{feed.title}</h2>}
-          {feed.phase !== "lobby" && feed.total > 0 && (
-            <div className="tv-meter">
-              <i
-                style={{
-                  width: (100 * feed.round) / Math.max(1, feed.total) + "%",
-                }}
-              />
+          {question?(
+            <section className="tv-question-card" aria-label="Current question" data-phase={feed.phase}>
+              <div className="tv-question-top">
+                <div className="tv-question-index"><div><small>{feed.phase==="reveal"?"ROUND REVEALED":"CURRENT QUESTION"}</small><strong>{feed.total>0?"Question "+feed.round+" of "+feed.total:"Question"}</strong></div></div>
+                <div className="tv-clock" role="status">{clock}</div>
+              </div>
+              <p className="tv-question-text" tabIndex={0}>{question}</p>
+              {progress}
+            </section>
+          ):<>{progress}<div className="tv-clock" role="status">{clock}</div></>}
+          <div className={"tv-stage-grid"+(scene?" tv-stage-action":"")}>
+            {scene&&<TvGameAction feed={feed}/>}
+            <div className="tv-leaderboard">
+              <Standings spectator podium={feed.mode!=="Boss Battle"} players={feed.players} phase={feed.phase} last={feed.round === feed.total}/>
             </div>
-          )}
-          <div className="tv-clock" role="status">
-            {label}{" "}
-            {!final &&
-              feed.phase !== "lobby" &&
-              feed.phase !== "reveal" &&
-              !notice &&
-              (feed.left
-                ? "· " + Math.ceil(feed.left / 1000) + "s"
-                : feed.phase === "open"
-                  ? "· Time up"
-                  : "· Syncing…")}
           </div>
-          {feed.prompt && <p className="tv-prompt">{feed.prompt}</p>}
-          <Standings
-            spectator
-            players={feed.players}
-            phase={feed.phase}
-            last={feed.round === feed.total}
-          />
         </section>
       )}
     </main>

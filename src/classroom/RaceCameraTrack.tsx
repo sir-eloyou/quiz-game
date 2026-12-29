@@ -84,8 +84,8 @@ export function RaceCameraControls({view,change,focusName,focusPosition,leaderPo
   <div className="race-map" role="img" aria-label={`Course overview; camera following ${focusName}. Positions reflect game progress.`} style={{"--focus":100*clamp(focusPosition)+"%","--leader":100*clamp(leaderPosition)+"%","--window":100*followCamera(focusPosition,view)+"%","--span":100*(view==="follow"?VIEW_SPAN:1)+"%"} as CSSProperties}><span className="race-map-window"/><span className="race-map-leader"/><span className="race-map-focus"/><span className="race-map-finish"/></div>
  </div>;
 }
-export function RaceRoad({look,rank,name,position,focusPosition,view,run,local=false,finish=false,reached=false}:{
- look:CharacterLook;rank:number;name:string;position:number;focusPosition:number;view:TrackView;run:boolean;local?:boolean;finish?:boolean;reached?:boolean;
+export function RaceRoad({look,rank,name,position,focusPosition,view,run,local=false,finish=false,reached=false,readOnly=false}:{
+ look:CharacterLook;rank:number;name:string;position:number;focusPosition:number;view:TrackView;run:boolean;local?:boolean;finish?:boolean;reached?:boolean;readOnly?:boolean;
 }){
  const camera=followCamera(focusPosition,view),edge=raceEdge(position,camera,view),crossed=finish&&reached&&position>=.9999;
  return <div className={"road race-window"+(local?" local-race-road":"")} aria-label={local?"Hero race track":name+" race lane"} data-view={view} data-position={clamp(position).toFixed(4)} data-camera={camera.toFixed(4)} data-edge={edge} data-finish={finish} data-crossed={crossed} style={{"--world-width":(view==="overview"?100:100/VIEW_SPAN)+"%","--camera-shift":(-100*camera)+"%","--scenery-shift":(-220*camera)+"px","--to":100*clamp(position)+"%"} as CSSProperties}>
@@ -94,7 +94,7 @@ export function RaceRoad({look,rank,name,position,focusPosition,view,run,local=f
     <div className="race-course">
      <span className="race-start-mark" aria-hidden="true"/><span className="race-checkpoint" style={{left:"25%"}}/><span className="race-checkpoint" style={{left:"50%"}}/><span className="race-checkpoint" style={{left:"75%"}}/><span className="race-finish-mark" aria-hidden="true"/>{finish&&<span className="race-finish-sign" aria-hidden="true">FINISH</span>}
      <div className="race-trail" aria-hidden="true"/>
-     <div className="runner race-follow-runner" data-outside={edge!==""}><RaceHero size={80} rank={rank} look={look} celebrate={run?"Run":"Idle"}/></div>
+     <div className="runner race-follow-runner" data-outside={edge!==""}><RaceHero size={80} rank={rank} look={look} celebrate={run?"Run":"Idle"} interactive={!readOnly}/></div>
     </div>
    </div>
    {edge&&<span className={"race-edge "+edge}>{edge==="behind"?"← Behind camera":"Ahead of camera →"}</span>}
