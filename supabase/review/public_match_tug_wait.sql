@@ -83,23 +83,7 @@ jsonb_build_array($pat$if jsonb_array_length(m.players)<2 then m.phase:='cancell
      from jsonb_array_elements(m.players) with ordinality p(v,n);
    end if;
    if jsonb_array_length(m.players)<2 then m.phase:='cancelled';$pat$),
-jsonb_build_array($pat$(select count(*) from jsonb_object_keys(m.answers))=jsonb_array_length(m.players)$pat$,$pat$(select count(*) from jsonb_object_keys(m.answers) keys(k) where keys.k~'^[0-9]+=jsonb_array_length(m.players)$pat$));
-  else changes:=jsonb_build_array(jsonb_build_array($pat$|| case when b.show_question and m.phase in ('open','reveal') then jsonb_build_object('prompt',left(e.questions->m.round_no->>'text',500)) else '{}'::jsonb end$pat$,$pat$|| case when b.show_question and m.phase in ('open','reveal') then jsonb_build_object('prompt',left(e.questions->m.round_no->>'text',500)) else '{}'::jsonb end
-  || case when m.mode='tug' then jsonb_build_object('action',quest_private.public_tug_action(m.players,m.phase)) else '{}'::jsonb end$pat$));
-  end if;
-  for patch in select v from jsonb_array_elements(changes) p(v) loop
-    old:=patch->>0;new:=patch->>1;
-    if (length(def)-length(replace(def,old,'')))/length(old)<>1 then raise exception 'Unexpected function definition or ambiguous patch in %',target;end if;
-    def:=replace(def,old,new);
-  end loop;
-  if def=original then raise exception 'No change for %',target;end if;
-  execute def;
- end loop;
-end $patch$;
--- Existing functions remain security-definer with their exact restricted
--- search_path, token validation, grants, expiry and owner checks.
-commit;
-)=jsonb_array_length(m.players)$pat$));
+jsonb_build_array($pat$(select count(*) from jsonb_object_keys(m.answers))=jsonb_array_length(m.players)$pat$,$pat$(select count(*) from jsonb_object_keys(m.answers) keys(k) where keys.k~'^[0-9]+$')=jsonb_array_length(m.players)$pat$));
   else changes:=jsonb_build_array(jsonb_build_array($pat$|| case when b.show_question and m.phase in ('open','reveal') then jsonb_build_object('prompt',left(e.questions->m.round_no->>'text',500)) else '{}'::jsonb end$pat$,$pat$|| case when b.show_question and m.phase in ('open','reveal') then jsonb_build_object('prompt',left(e.questions->m.round_no->>'text',500)) else '{}'::jsonb end
   || case when m.mode='tug' then jsonb_build_object('action',quest_private.public_tug_action(m.players,m.phase)) else '{}'::jsonb end$pat$));
   end if;
