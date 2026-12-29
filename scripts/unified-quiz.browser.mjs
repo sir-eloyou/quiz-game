@@ -24,7 +24,7 @@ try{
   assert(await card("Original archived version").isVisible());
   assert(!/PRIVATE FOREIGN/.test(await page.locator("body").innerText()));
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
-  assert.equal(writes.length,0);
+  assert.equal(writes.length,0,JSON.stringify(writes));
   await page.screenshot({path:"unified-quiz-review/dashboard-"+width+"x"+height+".png",fullPage:true});
   await page.getByRole("textbox",{name:"Search quizzes"}).fill("Original science");
   assert(await card("Synthetic science review").isVisible());
@@ -47,8 +47,10 @@ try{
   await page.goto(base+"/classroom");
   await page.getByRole("button",{name:"History",exact:true}).click();
   assert(await page.getByRole("link",{name:/Original scripture quiz · 000001/}).isVisible());
+  await page.getByText(/No classroom games in History/).waitFor();
   await page.getByRole("button",{name:"Archive",exact:true}).click();
   assert(await card("Archived classroom copy").isVisible());
+  await page.getByText("No archived games.").waitFor();
   assert(await card("Archived classroom copy").getByRole("link",{name:/Original: Original archived version/}).isVisible());
   await page.goto(base+"/quizzes");
   assert(await page.getByRole("heading",{name:"Original scripture quiz"}).isVisible());

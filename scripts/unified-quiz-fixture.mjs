@@ -23,7 +23,14 @@ const server=http.createServer(async(req,res)=>{
  const fail=(status,message)=>{res.writeHead(status);res.end(JSON.stringify({message}))};
  if(url.pathname==="/auth/v1/user")return res.end(JSON.stringify(user));
  if(req.method==="POST"){
-   let raw="";for await(const c of req)raw+=c;const data=JSON.parse(raw);writes.push({path:url.pathname,data});
+   let raw="";for await(const c of req)raw+=c;const data=JSON.parse(raw);
+   // Phase 3 history is a stable, authenticated SELECT RPC, not a mutation.
+   if(url.pathname==="/rest/v1/rpc/quest_history"){
+     if(req.headers.authorization!=="Bearer "+token)return fail(403,"Owner session required for history");
+     if(typeof data.archived_only!=="boolean"||typeof data.search_text!=="string"||typeof data.status_filter!=="string"||!["", "finished", "active"].includes(data.status_filter))return fail(400,"Invalid history query");
+     reads.push({path:url.pathname,data});return res.end(JSON.stringify({rows:[],more:false}));
+   }
+   writes.push({path:url.pathname,data});
    if(url.pathname==="/rest/v1/rpc/classroom"&&["host","host_unified"].includes(data.op))return res.end(JSON.stringify("1234567"));
    if(url.pathname==="/rest/v1/desk_docs"&&data.id===originalId&&!docRows.some(d=>d.owner===ownerId&&d.data.id===data.id)){docRows.push({...data,owner:ownerId});res.writeHead(201);return res.end(JSON.stringify(null))}
    return fail(405,"Unexpected fixture write");
