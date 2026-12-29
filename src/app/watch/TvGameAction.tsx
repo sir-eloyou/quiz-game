@@ -49,13 +49,15 @@ function Boss({feed,action}:{feed:TvFeed;action:TvBoss}){
  return <><section className="tv-action tv-boss" aria-label="Live Boss Battle action" data-scene="boss">
   <div className="tv-action-head"><div><small>BOSS BATTLE</small><h2>Crystal Titan</h2></div><div className="tv-boss-tools"><span>{label(feed)}</span><button type="button" aria-pressed={cue.sound} onClick={cue.toggleSound} className="tv-effect-toggle">{cue.sound?"Effects on":"Effects off"}</button></div></div>
   <div className="tv-monster" data-impact={cue.hit!==null}><Monster down={defeated} hit={cue.hit!==null}/></div>
-  <strong className="tv-health-number" aria-live="polite">{!action.health?"Waiting for the arena":defeated?"Titan defeated!":feed.phase==="finished"?"Titan survived":remaining+" HP left"}</strong>
+  <strong className="tv-health-number" aria-live="polite">{!action.health?"Waiting for the arena":defeated?"Titan defeated!":feed.phase==="finished"?"Titan survived · "+remaining+" HP left":remaining+" HP left"}</strong>
   <div className="hp-meter" role="meter" aria-label="Titan health" aria-valuenow={remaining} aria-valuemin={0} aria-valuemax={action.health||1}><div style={{width:percent+"%"}}/></div>
   <div className="tv-boss-stats"><b>{action.hits} confirmed hits</b><span>{action.health} HP target</span></div>
   {reveal&&<p className="tv-round-signal">+{action.roundHits} hits this round</p>}
   <p className="tv-action-sub">Every correct answer deals one hit after the round is revealed.</p>
  </section>
  {cue.defeat!==null&&<BossBigBang hits={action.hits}/>}
+ {cue.survived&&<BossSurvived {...cue.survived}/>}
+
  </>;
 }
 function BossBigBang({hits}:{hits:number}){
@@ -78,6 +80,18 @@ function BossBigBang({hits}:{hits:number}){
   <div className="tv-boss-shards" aria-hidden="true">{shards.map((shard,i)=><i key={i} style={{"--dx":shard.x+"cqw","--dy":shard.y+"cqh","--turn":shard.angle+240+"deg","--size":shard.size+"px","--crystal-color":shard.color,"--shape":i%3} as React.CSSProperties}/>)}</div>
   <div className="tv-boss-sparks" aria-hidden="true">{sparks.map((spark,i)=><i key={i} style={{"--dx":spark.x+"cqw","--dy":spark.y+"cqh","--angle":spark.angle+"deg","--spark-length":(18+i%5*10)+"px"} as React.CSSProperties}/>)}</div>
   <div className="tv-boss-celebration-content"><span className="tv-boss-victory-kicker">BOSS BATTLE · CLASS VICTORY</span><strong>TITAN DEFEATED!</strong><span>Team victory · {hits} confirmed hits</span></div>
+ </div>;
+}
+function BossSurvived({hits,health,remaining}:{hits:number;health:number;remaining:number}){
+ return <div className="tv-boss-survival" role="status" aria-label="Titan survived result" data-duration="5000">
+   <div className="tv-survival-nebula" aria-hidden="true"/>
+   <div className="tv-survival-aura" aria-hidden="true"><i/><i/><i/></div>
+   <div className="tv-survival-energy" aria-hidden="true">{Array.from({length:20},(_,i)=>{
+    const angle=(i+.3)*Math.PI*2/20;
+    return <i key={i} style={{"--sx":Math.cos(angle)*47+"cqw","--sy":Math.sin(angle)*44+"cqh","--sa":angle*180/Math.PI+"deg","--spark-size":8+i%5*3+"px"} as React.CSSProperties}/>;
+   })}</div>
+   <div className="tv-survival-monster" aria-hidden="true"><Monster down={false} hit={false}/></div>
+   <div className="tv-survival-result"><span className="tv-survival-kicker">BOSS BATTLE · GAME COMPLETE</span><strong>TITAN SURVIVED!</strong><div className="tv-survival-hp"><span>{remaining} HP LEFT</span><div role="meter" aria-label="Remaining Titan health" aria-valuemin={0} aria-valuemax={health} aria-valuenow={remaining}><i style={{width:100*remaining/health+"%"}}/></div><small>{hits} confirmed hits</small></div><p>Try harder, team!</p><small>Learn together. Come back stronger.</small></div>
  </div>;
 }
 function Tug({feed,action}:{feed:TvFeed;action:TvTug}){

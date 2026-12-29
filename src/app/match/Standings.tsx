@@ -17,12 +17,14 @@ export function Standings({
   me,
   last = false,
   spectator = false,
+  podium = true,
 }: {
   players: Entry[];
   phase: string;
   me?: string;
   last?: boolean;
   spectator?: boolean;
+  podium?: boolean;
 }) {
   const [limit, select] = useState(5);
   const audio = useQuizSounds();
@@ -44,7 +46,7 @@ export function Standings({
   });
   const signature = JSON.stringify(sorted.map((p) => [p.name, p.score]));
   useEffect(() => {
-    if (last && phase === "reveal") prewarmPodium(rows);
+    if (podium && last && phase === "reveal") prewarmPodium(rows);
     const next = new Map<string, number>();
     for (const p of sorted) {
       const before = prev.current.get(p.name);
@@ -53,7 +55,7 @@ export function Standings({
       prev.current.set(p.name, p.score);
     }
     if (next.size || phase === "open") update(next);
-  }, [signature, phase, last]);
+  }, [signature, phase, last, podium]);
   const shown = sorted.slice(0, limit);
   const board = useRef<HTMLOListElement>(null);
   const hadScores = useRef(false);
@@ -125,7 +127,7 @@ export function Standings({
   const mine = players.find((p) => p.name === me);
   return (
     <>
-      {phase === "finished" && (
+      {phase === "finished" && podium && (
         <div className="desk show-room">
           <PodiumReveal
             players={rows}

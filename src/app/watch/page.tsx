@@ -127,7 +127,7 @@ export default function Watch() {
         countdown: "Starting in",
         open: "Time left",
         reveal: "Scores updated",
-        finished: "Final podium",
+        finished: feed.mode==="Boss Battle"?"Final leaderboard":"Final podium",
       } as Record<string, string>
     )[feed.phase];
   const clock=feed&&(
@@ -210,7 +210,7 @@ export default function Watch() {
           <div className={"tv-stage-grid"+(scene?" tv-stage-action":"")}>
             {scene&&<TvGameAction feed={feed}/>}
             <div className="tv-leaderboard">
-              <Standings spectator players={feed.players} phase={feed.phase} last={feed.round === feed.total}/>
+              <Standings spectator podium={feed.mode!=="Boss Battle"} players={feed.players} phase={feed.phase} last={feed.round === feed.total}/>
             </div>
           </div>
         </section>
