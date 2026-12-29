@@ -1,10 +1,11 @@
 "use client";
 import { hasEqualScore } from "@/lib/podiumReveal";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { CHARACTERS } from "@/lib/characters";
 import { useQuizSounds } from "@/lib/sounds";
 import { PodiumReveal, prewarmPodium } from "@/classroom/PodiumReveal";
 import { CharacterPicture } from "@/components/CharacterPicture";
+import { RaceHero } from "@/components/RaceHero";
 import type { Row } from "@/classroom/model";
 import "./standings.css";
 type Entry = { name: string; score: number; hero: string; ready?: boolean };
@@ -15,11 +16,13 @@ export function Standings({
   phase,
   me,
   last = false,
+  spectator = false,
 }: {
   players: Entry[];
   phase: string;
   me?: string;
   last?: boolean;
+  spectator?: boolean;
 }) {
   const [limit, select] = useState(5);
   const audio = useQuizSounds();
@@ -52,6 +55,55 @@ export function Standings({
     if (next.size || phase === "open") update(next);
   }, [signature, phase, last]);
   const shown = sorted.slice(0, limit);
+  const board = useRef<HTMLOListElement>(null);
+  const hadScores = useRef(false);
+  const previous = useRef(new Map<string, number>());
+  const [rises, setRises] = useState(new Map<string, number>());
+  useLayoutEffect(() => {
+    const list = board.current;
+    if (!spectator || !list) return;
+    const old = previous.current;
+    previous.current = new Map(sorted.map((p, i) => [p.name, i]));
+    const moves = new Map<string, number>();
+    const nodes = Array.from(list.children) as HTMLElement[];
+    const animate = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Read the new grid once. Each old rank maps to a slot even in two columns.
+    const slots = nodes.map((el) => ({
+      x: el.offsetLeft,
+      y: el.offsetTop,
+      height: el.offsetHeight,
+    }));
+    const reordered =
+      !lobby &&
+      phase !== "finished" &&
+      sorted.some((p, i) => old.has(p.name) && old.get(p.name) !== i);
+    if (reordered) {
+      nodes.forEach((el, i) => {
+        const name = sorted[i].name;
+        const from = old.get(name);
+        if (from === undefined || from === i) return;
+        if (from > i && hadScores.current) moves.set(name, from - i);
+        if (!animate || !el.animate || !el.getClientRects().length) return;
+        const slot = slots[i];
+        const dx = slots[from] ? slots[from].x - slot.x : 0;
+        const dy = slots[from] ? slots[from].y - slot.y : slot.height;
+        // New arrivals glide into the cut. Bound travel in Everyone view.
+        const shift = Math.sign(dy) * Math.min(Math.abs(dy), slot.height * 4);
+        el.animate(
+          [
+            {
+              transform: `translate(${dx}px, ${shift}px)`,
+              opacity: slots[from] ? 1 : 0,
+            },
+            { transform: "translate(0, 0)", opacity: 1 },
+          ],
+          { duration: 850, easing: "cubic-bezier(.22,.75,.2,1)" },
+        );
+      });
+    }
+    hadScores.current = sorted.some((p) => p.score > 0);
+    setRises(moves);
+  }, [spectator, signature, phase, lobby]);
   // Same stable ordinal positions and equal-score labels as PodiumReveal.
   const rank = (p: Entry) => sorted.indexOf(p) + 1;
   const hasPoints = sorted.some((p) => p.score > 0);
@@ -71,29 +123,42 @@ export function Standings({
         </div>
       )}
       <div className="match-board">
-        <div className="board-tools">
-          <b>
-            {lobby ? "Lobby" : "Leaderboard"} · {players.length}{" "}
-            {players.length === 1 ? "player" : "players"}
-          </b>
-          {players.length > 5 && (
-            <div role="group" aria-label="Leaderboard size">
-              {[5, 10, Math.max(50, players.length)].map((n) => (
-                <button
-                  key={n}
-                  aria-pressed={limit === n}
-                  onClick={() => select(n)}
-                >
-                  {n >= 50 ? "Everyone" : "Top " + n}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <ol className={shown.length > 5 ? "board-wide" : ""}>
+        {(!spectator || players.length > 0) && (
+          <div className="board-tools">
+            <b>
+              {spectator ? (
+                lobby ? (
+                  "Players"
+                ) : (
+                  "Leaderboard"
+                )
+              ) : (
+                <>
+                  {lobby ? "Lobby" : "Leaderboard"} · {players.length}{" "}
+                  {players.length === 1 ? "player" : "players"}
+                </>
+              )}
+            </b>
+            {players.length > 5 && (
+              <div role="group" aria-label="Leaderboard size">
+                {[5, 10, Math.max(50, players.length)].map((n) => (
+                  <button
+                    key={n}
+                    aria-pressed={limit === n}
+                    onClick={() => select(n)}
+                  >
+                    {n >= 50 ? "Everyone" : "Top " + n}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        <ol ref={board} className={shown.length > 5 ? "board-wide" : ""}>
           {shown.map((p, i) => (
             <li
               key={p.name}
+              data-climb={rises.has(p.name) || undefined}
               data-me={p.name === me}
               data-lead={!lobby && sorted[0].score === p.score && p.score > 0}
             >
@@ -104,17 +169,42 @@ export function Standings({
                     ? "–"
                     : "#" + rank(p)}
               </b>
-              <span aria-hidden>
-                <CharacterPicture characterId={character(p.hero).id} />
-              </span>
+              {spectator && phase !== "finished" ? (
+                <RaceHero
+                  look={rows[i].look}
+                  rank={i}
+                  size={76}
+                  celebrate={
+                    rises.has(p.name)
+                      ? "Top move"
+                      : gains.has(p.name)
+                        ? "Cheer"
+                        : "Idle"
+                  }
+                />
+              ) : (
+                <span aria-hidden>
+                  <CharacterPicture characterId={character(p.hero).id} />
+                </span>
+              )}
               <strong>
                 {p.name}
                 {p.name === me ? " · You" : ""}
+                {rises.has(p.name) && (
+                  <span
+                    className="tv-rise"
+                    aria-label={`Up ${rises.get(p.name)} places`}
+                  >
+                    ↑{rises.get(p.name)}
+                  </span>
+                )}
               </strong>
               <div>
                 {lobby ? (
                   p.ready ? (
                     "✓ Ready"
+                  ) : spectator && phase === "lobby" ? (
+                    "Joined"
                   ) : (
                     "Waiting"
                   )

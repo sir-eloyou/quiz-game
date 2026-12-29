@@ -111,3 +111,43 @@ body:has(.quest-tv) > footer.quest-credits {
   }
 }
 .tv-prompt{overflow-wrap:anywhere;font-weight:700;font-size:clamp(16px,2vw,32px);margin:10px auto;max-width:65ch;white-space:pre-line}
+
+.quest-tv .match-board ol {
+  position: relative;
+  isolation: isolate;
+}
+.quest-tv .match-board li:has(.race-hero) {
+  --hero-size: clamp(46px, min(9cqw, 9vh), 88px);
+  grid-template-columns: 2em var(--hero-size) minmax(0,1fr) auto;
+  padding-block: 2px;
+}
+.quest-tv .match-board .race-hero {
+  width: var(--hero-size) !important;
+  height: var(--hero-size) !important;
+}
+.quest-tv .match-board li[data-climb] {
+  z-index: 1;
+  border-color: #78efd9;
+}
+.quest-tv .tv-rise {
+  display: inline-block;
+  margin-inline-start: .45em;
+  color: #88ffe1;
+  font-size: .8em;
+  white-space: nowrap;
+}
+.quest-tv > header {
+  padding-bottom:12px;
+  border-bottom:1px solid #ffffff30;
+  font-size:clamp(.85rem,1.2vw,1.4rem);
+  letter-spacing:normal;
+}
+.quest-tv header h1 {font-size:clamp(1.15rem,2vw,2.25rem);font-weight:900;margin:0}
+.quest-tv .tv-controls {display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
+.quest-tv .tv-controls button {min-height:44px}
+.tv-panel h2 {font-size:clamp(1.1rem,2.2vw,2.2rem);overflow-wrap:anywhere}
+@media(max-width:950px) {
+  .quest-tv > header {gap:8px;justify-content:center}
+  .quest-tv header h1 {flex-basis:100%}
+  .quest-tv .tv-controls {gap:8px}
+}

@@ -125,7 +125,7 @@ export default function Watch() {
     feed &&
     (
       {
-        lobby: "Waiting for players",
+        lobby: feed.players.length ? "Waiting for host" : "Waiting for players",
         paused: "Paused",
         waiting: "Finding an opponent",
         ready: "Players getting ready",
@@ -139,40 +139,66 @@ export default function Watch() {
     <main className="quest-tv">
       <header>
         <b>✦ COVENANT QUEST</b>
-        <span>● {notice ? "TV" : final ? "FINAL" : "LIVE"} · SPECTATOR</span>
-        {canFull && (
-          <button
-            onClick={async () => {
-              try {
-                if (document.fullscreenElement) await document.exitFullscreen();
-                else await document.documentElement.requestFullscreen();
-              } catch {
-                allow(false);
-              }
-            }}
-          >
-            {full ? "Exit fullscreen" : "Fullscreen"}
-          </button>
+        {feed && (
+          <h1>
+            {feed.mode} ·{" "}
+            {feed.phase === "lobby"
+              ? "Lobby"
+              : final
+                ? "Final"
+                : "Round " + feed.round + " / " + feed.total}
+          </h1>
         )}
+        <div className="tv-controls">
+          <span>
+            {notice
+              ? "TV"
+              : feed?.title === "Host demo · Simulated players"
+                ? "Demo · Simulated"
+                : final
+                  ? "Final"
+                  : "● Live"}
+          </span>
+          {feed && (
+            <b>
+              {feed.players.length}{" "}
+              {feed.players.length === 1 ? "player" : "players"}
+            </b>
+          )}
+          {canFull && (
+            <button
+              onClick={async () => {
+                try {
+                  if (document.fullscreenElement)
+                    await document.exitFullscreen();
+                  else await document.documentElement.requestFullscreen();
+                } catch {
+                  allow(false);
+                }
+              }}
+            >
+              {full ? "Exit fullscreen" : "Fullscreen"}
+            </button>
+          )}
+        </div>
       </header>
       {notice && <p role="status">{notice}</p>}
       {!feed && notice === closed && <a href="/">Back home</a>}
       {feed && (
         <section className="tv-panel">
-          <div className="tv-kicker">
-            {feed.mode} ·{" "}
-            {feed.phase === "lobby"
-              ? "Lobby"
-              : "Round " + feed.round + " / " + feed.total}
-          </div>
-          <h1>{feed.title}</h1>
-          <div className="tv-meter">
-            <i
-              style={{
-                width: (100 * feed.round) / Math.max(1, feed.total) + "%",
-              }}
-            />
-          </div>
+          {feed.title &&
+            !["Host demo · Simulated players", "Live game"].includes(
+              feed.title,
+            ) && <h2>{feed.title}</h2>}
+          {feed.phase !== "lobby" && feed.total > 0 && (
+            <div className="tv-meter">
+              <i
+                style={{
+                  width: (100 * feed.round) / Math.max(1, feed.total) + "%",
+                }}
+              />
+            </div>
+          )}
           <div className="tv-clock" role="status">
             {label}{" "}
             {!final &&
@@ -187,6 +213,7 @@ export default function Watch() {
           </div>
           {feed.prompt && <p className="tv-prompt">{feed.prompt}</p>}
           <Standings
+            spectator
             players={feed.players}
             phase={feed.phase}
             last={feed.round === feed.total}
