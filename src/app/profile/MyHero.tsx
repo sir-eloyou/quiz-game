@@ -1,23 +1,58 @@
 "use client";
 import { useEffect, useState } from "react";
-import { CharacterAvatar } from "@/components/CharacterAvatar";
+import { HeroModel } from "@/components/CharacterPicker";
+import { useHeroVoice } from "@/components/useHeroVoice";
 import { characterName, DEFAULT_LOOK } from "@/lib/characters";
 import { readLocalLook } from "@/lib/localLook";
 
 export function MyHero() {
   const [look, setLook] = useState(DEFAULT_LOOK);
   useEffect(() => {
-    setLook(readLocalLook() ?? DEFAULT_LOOK);
+    const refresh = () => setLook(readLocalLook() ?? DEFAULT_LOOK);
+    refresh();
+    window.addEventListener("pageshow", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("pageshow", refresh);
+      window.removeEventListener("storage", refresh);
+    };
   }, []);
+  const name = characterName(look.characterId);
+  const voice = useHeroVoice(look.characterId);
+  const speaking = voice.status === "speaking";
   return (
-    <section className="banner profile-hero">
+    <section className="pf-hero">
       <div>
-        <small>MY HERO · THIS DEVICE</small>
-        <h2>{characterName(look.characterId)}</h2>
-        <p>Your home preview is separate from your classroom equipment.</p>
-        <a href="/heroes">Customize hero →</a>
+        <span className="pf-tag">Home hero · This device</span>
+        <h2>{name}</h2>
       </div>
-      <CharacterAvatar {...look} size={140} turn />
+      <div className="pf-stage">
+        <HeroModel
+          value={look}
+          voice={voice.mouth}
+          onTap={speaking ? voice.stop : voice.play}
+          tapLabel={
+            speaking
+              ? "Stop voice"
+              : voice.effects
+                ? "Hear " + name + " and see a random move"
+                : "Random move with " + name
+          }
+        />
+      </div>
+      <div className="pf-caption" role="status">
+        {speaking
+          ? (voice.greeting ?? voice.line.text)
+          : !voice.effects
+            ? "Tap for a move · Effects off"
+            : voice.status === "unavailable"
+              ? "Voice unavailable · Tap to retry"
+              : "Tap to hear " + name + " and see a move"}
+      </div>
+      <a className="pf-action" href="/heroes">
+        Customize hero →
+      </a>
+      <p>Changes your home preview only. Class equipment stays separate.</p>
     </section>
   );
 }
