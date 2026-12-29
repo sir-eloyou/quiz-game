@@ -8,7 +8,9 @@ import { allowedAuthOrigin } from "@/lib/authOrigin";
 const acceptedTypes = new Set<EmailOtpType>(["signup","email","magiclink","recovery","invite","email_change"]);
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
+  const forwardedHost=request.headers.get("x-forwarded-host") ?? request.headers.get("host");
   const origin = allowedAuthOrigin(request.nextUrl.origin) ??
+    allowedAuthOrigin(forwardedHost ? "https://"+forwardedHost : null) ??
     allowedAuthOrigin(process.env.AUTH_SITE_URL ?? null) ??
     allowedAuthOrigin(process.env.VERCEL_URL ? "https://" + process.env.VERCEL_URL : null) ??
     "https://covenantquest.vercel.app";

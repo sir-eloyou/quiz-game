@@ -8,7 +8,7 @@ async function pageFor(width,height){const c=await browser.newContext({viewport:
 async function visible(page,label){await page.getByText(label,{exact:true}).waitFor();}
 async function snapshot(page,name){await page.screenshot({path:out+"/"+name+".png",fullPage:true});}
 async function noOverflow(page){assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);}
-async function signIn(page,email,password){await page.getByLabel("Email",{exact:true}).fill(email);await page.getByLabel("Password",{exact:true}).fill(password);await page.getByRole("button",{name:"Sign in",exact:true}).click();}
+async function signIn(page,email,password){await page.getByLabel("Email",{exact:true}).fill(email);await page.getByLabel("Password",{exact:true}).fill(password);await Promise.all([page.waitForResponse(r=>r.request().method()==="POST"&&r.url().startsWith(BASE+"/login")),page.getByRole("button",{name:"Sign in",exact:true}).click()]);await page.waitForFunction(()=>!document.querySelector("form .cq-auth-button:disabled"));}
 try{
  for(const [w,h] of [[320,640],[390,844],[768,1024],[1366,900]]){
   const {c,page}=await pageFor(w,h);
@@ -24,8 +24,8 @@ try{
  const {c,page}=await pageFor(390,844);await page.goto(BASE+"/login?next=/profile");
  await signIn(page,"existing@example.invalid","wrong");
  await page.getByRole("alert").filter({hasText:"Could not sign in"}).waitFor();await snapshot(page,"invalid-390");
- await signIn(page,"missing@example.invalid","wrong");await page.getByRole("alert").filter({hasText:"Could not sign in"}).waitFor();
- await signIn(page,"existing@example.invalid","ExistingFixture!123");await page.waitForURL(BASE+"/profile");await visible(page,"existing@example.invalid");
+ await signIn(page,"missing@example.invalid","wrong");await page.getByRole("alert").filter({hasText:"Could not sign in"}).waitFor();await page.waitForTimeout(300);
+ await signIn(page,"existing@example.invalid","ExistingFixture!123");try{await page.waitForURL(BASE+"/profile");}catch(e){console.log("Login navigation failed",new URL(page.url()).pathname,await page.getByRole("alert").allTextContents());await snapshot(page,"login-failure-diagnostic");throw e;}await visible(page,"existing@example.invalid");
  await page.goto(BASE+"/profile");await visible(page,"existing@example.invalid");await c.close();
  }
  {
