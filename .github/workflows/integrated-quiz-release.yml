@@ -17,7 +17,7 @@ jobs:
       - run: npm run typecheck
       - run: node scripts/classroom-test.mjs
       - run: node scripts/quest-sharing.test.mjs && node scripts/room-tv.test.mjs && node scripts/quest-tv.test.mjs && node scripts/quest-groups.test.mjs
-      - run: node --test scripts/tv-action.test.mjs scripts/rank-movement.test.mjs scripts/race-camera.test.mjs scripts/race-presentation.test.mjs scripts/round-review.test.mjs scripts/question-guide.test.mjs scripts/local-play.test.mjs
+      - run: node --test scripts/tv-action.test.mjs scripts/rank-movement.test.mjs scripts/race-camera.test.mjs scripts/race-presentation.test.mjs scripts/round-review.test.mjs scripts/local-play.test.mjs
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -44,7 +44,8 @@ jobs:
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
           curl -fsS http://127.0.0.1:3000/ >/dev/null
           case "$SUITE" in
-            phone|tablet|wide) node scripts/responsive-review.browser.mjs "$SUITE" ;;
+            phone|tablet) node scripts/responsive-review.browser.mjs "$SUITE" ;;
+            wide) node scripts/responsive-review.browser.mjs "$SUITE"; node scripts/question-guide.test.mjs ;;
             unified-library) node scripts/unified-quiz.browser.mjs ;;
             tv)
               node scripts/tv-action.browser.mjs
@@ -58,6 +59,7 @@ jobs:
           name: integrated-${{ matrix.suite }}
           path: |
             responsive-review/
+            question-guide-evidence/
             unified-quiz-review/
             tv-action-preview/
   postgres-host:
