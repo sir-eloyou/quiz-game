@@ -151,3 +151,64 @@ body:has(.quest-tv) > footer.quest-credits {
   .quest-tv header h1 {flex-basis:100%}
   .quest-tv .tv-controls {gap:8px}
 }
+
+/* TV stages use the same real game artwork as the hosted round, with a
+   readable leaderboard alongside on projectors and underneath on phones. */
+.quest-tv .tv-panel[data-action=true]{width:min(100%,1680px)}
+.tv-stage-grid{min-width:0}
+.tv-stage-action{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start;gap:clamp(12px,2vw,28px);margin:14px auto}
+.tv-leaderboard{min-width:0}
+.tv-stage-action .tv-leaderboard{border:1px solid #ac9af64d;border-radius:22px;background:#1b1641ab;padding:clamp(10px,1.5vw,20px)}
+.tv-stage-action .match-board{margin:0}
+.tv-action{min-width:0;padding:clamp(14px,2vw,28px);border:1px solid #ba9ff96b;border-radius:24px;text-align:left;box-shadow:0 14px 34px #09081870;background:radial-gradient(ellipse at top left,#483181,transparent 70%),#1d1840;overflow:hidden}
+.tv-action-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.tv-action-head small{color:#8affdf;font-size:clamp(.7rem,.95vw,.95rem);font-weight:900;letter-spacing:.13em}
+.tv-action-head h2{margin:2px 0;line-height:1.12;font-size:clamp(1.35rem,3vw,2.7rem);font-weight:850}
+.tv-action-head>span{font-weight:700;font-size:clamp(.72rem,1.1vw,1rem);border:1px solid #9ee0d25a;padding:6px 10px;border-radius:20px;color:#c2ffe8;background:#172d4588}
+.tv-action-sub{color:#d3cde9;font-size:clamp(.8rem,1.1vw,1.05rem);margin:10px 0;text-align:left}
+.tv-action-empty{text-align:center;padding:24px 8px;color:#ddd8f5}
+.tv-racing-lanes{display:grid;gap:10px}
+.tv-racing-lane{min-width:0}
+.tv-racing-driver{display:flex;justify-content:space-between;font-weight:800;gap:8px;margin-bottom:4px;font-size:clamp(.9rem,1.4vw,1.18rem);overflow-wrap:anywhere}
+.tv-racing-driver>b{color:#ffdc85;flex:none;font-variant-numeric:tabular-nums}
+.quest-tv .tv-racing-lane .road.race-window{height:clamp(75px,11vh,98px);border:1px solid #90a8ca59;border-radius:12px}
+.quest-tv .tv-action .race-hero{pointer-events:none}
+.tv-boss{background:radial-gradient(ellipse at 50% 38%,#733ecb80,transparent 62%),#20163f}
+.tv-monster{display:grid;place-items:center;min-height:clamp(125px,29vh,280px);padding-block:5px}
+.tv-monster .crystal{width:min(74%,350px);height:clamp(125px,28vh,270px)}
+.tv-health-number{display:block;text-align:center;font-size:clamp(1.5rem,3vw,2.75rem);color:#ffdc7d;font-weight:900;font-variant-numeric:tabular-nums}
+.tv-boss .hp-meter{height:clamp(20px,3vh,32px)}
+.tv-boss-stats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:clamp(.8rem,1.4vw,1.2rem);color:#f8eac7}
+.tv-round-signal{color:#9bfdcc;font-weight:900;font-size:clamp(1rem,1.8vw,1.45rem);text-align:center;margin-top:12px}
+.tv-tug{background:radial-gradient(ellipse at left,#90394e99,transparent 55%),radial-gradient(ellipse at right,#0e819799,transparent 55%),#181333}
+.tv-tug-lead{font-size:clamp(1.25rem,2.4vw,2.15rem);font-weight:900;text-align:center;margin:15px 0}
+.tv-tug .pull-field{margin:16px 0 20px;min-height:125px}
+.tv-tug .pull-side{flex-basis:118px}
+.tv-team-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tv-team-metrics>div{display:grid;gap:3px;justify-items:center;text-align:center;background:#181632ba;border:1px solid;border-radius:12px;padding:8px;min-width:0}
+.tv-team-metrics b{font-size:clamp(.98rem,1.8vw,1.65rem)}
+.tv-team-metrics span,.tv-team-metrics small{font-size:clamp(.72rem,1vw,.95rem);color:#d3cde9}
+.tv-team-metrics strong{color:#a2ffcb;font-size:clamp(.78rem,1.2vw,1rem)}
+.quest-tv .tv-stage-action .match-board li{font-size:clamp(.9rem,2.3cqw,1.65rem)}
+.quest-tv .tv-stage-action .match-board li:has(.race-hero){--hero-size:clamp(42px,7cqw,72px)}
+@media(max-width:979px){
+ .tv-stage-action{grid-template-columns:minmax(0,1fr)}
+ .tv-action{padding:14px}
+ .quest-tv .tv-stage-action .match-board li{font-size:clamp(.9rem,3cqw,1.65rem)}
+}
+@media(max-height:500px)and(min-width:700px){
+ .tv-stage-action{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);margin:5px auto;gap:8px}
+ .tv-action,.tv-stage-action .tv-leaderboard{padding:10px}
+ .tv-monster,.tv-monster .crystal{min-height:90px;height:105px}
+ .tv-tug .pull-field{margin:4px 0 10px;min-height:85px}
+ .tv-action-sub{margin:5px 0}
+ .tv-action-head h2{font-size:1.25rem}
+ .quest-tv .tv-action .road.race-window{height:64px}
+}
+@media(max-width:420px){
+ .tv-action-head{align-items:flex-start}
+ .tv-action-head>span{font-size:.7rem}
+ .tv-team-metrics{gap:6px}
+ .tv-tug .pull-side{flex-basis:84px}
+}
+@media(prefers-reduced-motion:reduce){.quest-tv .tv-action *{animation:none!important;transition:none!important}}
