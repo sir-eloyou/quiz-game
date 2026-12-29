@@ -47,7 +47,7 @@ const make=async(muted,width=390)=>{const ctx=await browser.newContext({viewport
  },muted);
  await ctx.route("**/*",r=>r.request().url().startsWith(root)||r.request().url().startsWith("http://127.0.0.1:54321")||r.request().url().startsWith("data:")||r.request().url().startsWith("blob:")?r.continue():r.abort());
  return {ctx,p:await ctx.newPage()}};
-const noEarly=async p=>assert(!(await starts(p)).some(c=>["correct","wrong","rise","reveal"].includes(c)));
+const noEarly=async p=>{const events=await starts(p);assert(!events.some(c=>["correct","wrong","rise","reveal"].includes(c)),JSON.stringify(events))};
 const answer=async(p,value)=>{await p.getByPlaceholder("Your answer").fill(value);await p.getByRole("button",{name:"Submit answer",exact:true}).click()};
 try{
  for(const mode of ["classic","racing"]){
@@ -60,6 +60,7 @@ try{
  await wait(b.p,"start");assert.deepEqual(await starts(a.p),[]);assert.deepEqual(await starts(tv.p),[]);
  await answer(a.p,"ice");await a.p.getByText("Answer locked · Waiting for results").waitFor();await noEarly(b.p);await noEarly(tv.p);
  await answer(b.p,"rain");await wait(b.p,"correct");if(mode==="racing")await wait(b.p,"rise");
+ await a.p.getByRole("heading",{name:/\+0 points/}).waitFor({timeout:8000});await tv.p.locator(".tv-clock").getByText("Scores updated",{exact:true}).waitFor({timeout:8000});
  assert.deepEqual(await starts(a.p),[]);assert.deepEqual(await starts(tv.p),[]);
  // Explicit per-screen permission: no answer cue on the toggle, and no TV
  // change to the device/player persisted mute or independent finale setting.
