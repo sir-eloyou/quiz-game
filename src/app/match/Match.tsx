@@ -1,6 +1,8 @@
 "use client";
 import { Standings } from "./Standings";
 import TVLink from "./TVLink";
+import { MatchRaceBoard } from "./MatchRaceBoard";
+import { matchRaceFrame,type MatchRaceHistory } from "@/lib/matchRace";
 import { useEffect, useRef, useState } from "react";
 import { db, type Question } from "@/classroom/model";
 import { pulseActivity, releaseActivity } from "@/classroom/liveActivity";
@@ -89,6 +91,8 @@ export default function Match() {
     pending = useRef(false),
     failures = useRef(0), lastActivityPulse=useRef(0);
   const [recovering, recover] = useState(false);
+  const raceHistory=useRef<MatchRaceHistory|undefined>(undefined);
+  const [race,setRace]=useState<MatchRaceHistory>();
   async function sync(op: string, params: object = {}, solo = false) {
     if (pending.current || !token.current) return;
     const serial = ++seq.current;
@@ -115,6 +119,9 @@ export default function Match() {
       failures.current = 0;
       recover(false);
       warn("");
+      if(state.mode==="racing"&&Array.isArray(state.players)){
+        raceHistory.current=matchRaceFrame(raceHistory.current,{...state,round:state.round+1});setRace(raceHistory.current);
+      }else{raceHistory.current=undefined;setRace(undefined);}
       show(state);
       const activityKind=isGroup.current?"group":"duel";
       if(done(state.phase)) void releaseActivity(activityKind,token.current);
@@ -138,6 +145,7 @@ export default function Match() {
       }
     } catch (e) {
       if (serial !== seq.current) return;
+      raceHistory.current=undefined;setRace(undefined);
       const message = e instanceof Error ? e.message : "Connection interrupted";
       if (op === "find" && rejected) {
         sessionStorage.removeItem(sessionKey);
@@ -230,6 +238,7 @@ export default function Match() {
       return;
     }
     try {
+      raceHistory.current=undefined;setRace(undefined);
       token.current = crypto.randomUUID();
       isGroup.current = group;
       sessionStorage.setItem(
@@ -254,6 +263,8 @@ export default function Match() {
   const phase = game?.phase,
     players = game?.players ?? [],
     mine = game && players[game.seat];
+  const showRace=!!game&&game.mode==="racing"&&["countdown","open","reveal","finished"].includes(game.phase)&&players.length>0;
+  const raceFrame=showRace&&game?(race??matchRaceFrame(undefined,{...game,round:game.round+1})):undefined;
   const seconds = Math.ceil((game?.left || 0) / 1000);
   const solo = "/library#quiz=" + code;
   return (
@@ -416,7 +427,7 @@ export default function Match() {
           ))}
         {game && (
           <>
-            {!group && phase !== "finished" && players.length > 0 && (
+            {!showRace && !group && phase !== "finished" && players.length > 0 && (
               <div className="duel-pair">
                 {players.map((p, i) => (
                   <div key={i} className="duel-seat">
@@ -432,13 +443,7 @@ export default function Match() {
                           : "Waiting"
                         : p.score.toLocaleString() + " pts"}
                     </strong>
-                    {game.mode === "racing" && (
-                      <progress
-                        aria-label={p.name + " race progress"}
-                        value={p.score}
-                        max={game.total * 1000}
-                      />
-                    )}
+
                   </div>
                 ))}
                 {phase === "waiting" && (
@@ -522,6 +527,7 @@ export default function Match() {
                   }
                 />
               ))}
+            {showRace&&raceFrame&&<MatchRaceBoard frame={raceFrame.frame} action={raceFrame.action} me={mine?.name}/>}
             {done(game.phase) ? (
               <a href="/match">Find another match →</a>
             ) : (
@@ -544,7 +550,7 @@ export default function Match() {
             {!done(game.phase) && (
               <TVLink token={token.current} group={group} />
             )}
-            {players.length > 0 && (group || phase === "finished") && (
+            {!showRace && players.length > 0 && (group || phase === "finished") && (
               <Standings
                 players={players}
                 me={mine?.name}

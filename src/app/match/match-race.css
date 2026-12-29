@@ -1,0 +1,27 @@
+.match-race-track{min-width:0;border:1px solid #91d9e687;border-radius:18px;padding:14px;background:radial-gradient(ellipse at top left,#244d63,#18243c 70%);color:#f4f8ff;overflow:hidden}
+.match-race-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.match-race-head small{font-weight:800;color:#9bf2da;letter-spacing:.1em;font-size:.72rem}
+.match-race-head h2{margin:2px 0;line-height:1.1;font-size:clamp(1.28rem,2.5vw,2.25rem)}
+.match-race-head>span{border:1px solid #9df4de66;color:#c4fbea;padding:5px 9px;border-radius:99px;font-size:.72rem}
+.match-race-sub{font-size:.8rem;color:#c9d9e8;margin:7px 0}
+.match-race-lanes{display:grid;gap:7px;min-width:0}
+.match-race-lane{min-width:0;border:1px solid #98c4e14d;border-radius:12px;padding:5px;background:#142338a8;overflow:hidden}
+.match-race-driver{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:1px 4px 4px;min-width:0;font-size:.84rem}
+.match-race-driver strong{min-width:0;overflow-wrap:anywhere;font-size:inherit}
+.match-race-driver b{flex-shrink:0;color:#cffa93;font-size:.82rem}
+.match-race-driver small{font-size:.72rem;color:#84f3cc}
+.match-race-track .road.race-window{height:82px;border-radius:8px;border:1px solid #92aec74d}
+.match-race-track .race-hero{pointer-events:none}
+.match-race-leaderboard{min-width:0}
+.quest-tv .match-race-track{padding:clamp(8px,1.2vw,18px);border-radius:16px}
+.quest-tv .match-race-track .road.race-window{height:clamp(54px,9.6vh,90px)}
+.quest-tv .match-race-driver{font-size:clamp(.7rem,1vw,.95rem)}
+.quest-tv .match-race-driver b{font-size:clamp(.68rem,1vw,.95rem)}
+.quest-tv .match-race-head h2{font-size:clamp(1.2rem,2.2vw,2.5rem)}
+@media(max-width:600px){.match-race-track{padding:9px}.match-race-track .road.race-window{height:70px}.match-race-lane{padding:3px}.match-race-driver{font-size:.78rem}.match-race-driver b{font-size:.74rem}.match-race-head>span{font-size:.65rem}}
+
+.match-race-track .road.race-window{--match-runner-size:60px;height:calc(var(--match-runner-size) + 12px)}
+.match-race-track .road .runner.race-follow-runner{width:var(--match-runner-size);height:var(--match-runner-size);bottom:4px}
+.match-race-track .runner>.race-hero{width:var(--match-runner-size)!important;height:var(--match-runner-size)!important}
+.quest-tv .match-race-track .road.race-window{--match-runner-size:clamp(44px,6.5vh,69px);height:calc(var(--match-runner-size) + 10px)}
+@media(max-width:600px){.match-race-track .road.race-window{--match-runner-size:54px;height:64px}.quest-tv .match-race-track .road.race-window{--match-runner-size:44px;height:54px}}

@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { db } from "@/classroom/model";
 import { Standings } from "../match/Standings";
 import { TvGameAction } from "./TvGameAction";
+import { MatchRaceBoard } from "../match/MatchRaceBoard";
+import { matchRaceFrame,publicMatchRace,type MatchRaceHistory } from "@/lib/matchRace";
 import {TvModeFinale,useTvFinaleSound} from "./TvModeFinale";
 import type {TvFeed as Feed} from "@/lib/tvAction";
 import "@/classroom/style.css";
@@ -39,6 +41,7 @@ export default function Watch() {
     allow(!!document.fullscreenEnabled);
     let demo: BroadcastChannel | undefined;
     let legacyRoom=false;
+    let matchHistory:MatchRaceHistory|undefined;
     function stopDemo() {
       demo?.close();
       demo = undefined;
@@ -52,6 +55,7 @@ export default function Watch() {
       const local = location.hash.startsWith("#demo:");
       const ticket = location.hash.slice(1).replace(/^(group|room|demo):/, "");
       if (!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(ticket)) {
+        matchHistory=undefined;
         set(undefined);
         say(closed);
         return;
@@ -94,7 +98,9 @@ export default function Watch() {
         const {data,error}=result;
         if (!active || current.signal.aborted) return;
         if (error) throw Error();
-        set(data || undefined);
+        if(!room&&data?.mode==="racing"&&Array.isArray(data.players)){
+          matchHistory=matchRaceFrame(matchHistory,data);set({...data,mode:"Racing",action:matchHistory.action});
+        }else{matchHistory=undefined;set(data||undefined);}
         say(data ? "" : closed);
         if (!data) return;
         delay =
@@ -104,14 +110,15 @@ export default function Watch() {
         if (!data.left && data.phase !== "finished") delay = 1800;
       } catch {
         if (!active || current.signal.aborted) return;
-        if (room) set(undefined);
+        if (room||matchHistory) set(undefined);
+        matchHistory=undefined;
         say("Connection interrupted · Reconnecting…");
       }
       timer = window.setTimeout(poll, delay);
     }
     function change() {
       stopDemo();
-      legacyRoom=false;
+      legacyRoom=false;matchHistory=undefined;
       set(undefined);
       say("Connecting to the match…");
       void poll();
@@ -227,10 +234,12 @@ export default function Watch() {
             </section>
           ):<>{progress}<div className="tv-clock" role="status">{clock}</div></>}
           <div className={"tv-stage-grid"+(scene?" tv-stage-action":"")}>
-            {scene&&<TvGameAction feed={feed} onBossCeremony={setBossCeremony}/>}
-            <div className="tv-leaderboard">
-              <Standings spectator podium={false} players={feed.players} phase={feed.phase} last={feed.round === feed.total}/>
-            </div>
+            {feed.mode==="Racing"&&feed.action?.kind==="race"&&publicMatchRace(feed.action)?<MatchRaceBoard frame={feed} action={feed.action} spectator/>:<>
+              {scene&&<TvGameAction feed={feed} onBossCeremony={setBossCeremony}/>}
+              <div className="tv-leaderboard">
+                <Standings spectator podium={false} players={feed.players} phase={feed.phase} last={feed.round === feed.total}/>
+              </div>
+            </>}
           </div>
           {finale&&<TvModeFinale feed={finale} play={finaleSound.cue} onComplete={closeFinale}/>}
         </section>
