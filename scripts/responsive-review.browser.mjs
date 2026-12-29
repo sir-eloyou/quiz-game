@@ -1,6 +1,6 @@
 import {chromium} from "playwright";
 import fs from "node:fs/promises";
-import server,{cookieValue,quizId,gameId} from "./responsive-review-fixture.mjs";
+import server,{cookieValue,quizId,gameId,setPopulated} from "./responsive-review-fixture.mjs";
 const base="http://127.0.0.1:3000",mock="http://127.0.0.1:54321";
 const layouts={phone:[[320,740],[360,800],[390,844],[414,896]],tablet:[[768,1024],[844,390],[1024,768]],wide:[[1366,900],[390,844,true]]};
 const cases=layouts[process.argv[2]||"phone"],report=[];
@@ -13,7 +13,7 @@ const record=async name=>{
  await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(150);
  const metrics=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,offscreen:[...document.querySelectorAll("body *")].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&(r.right>innerWidth+2||r.left< -2)&&!e.closest('[class*="scroll"],.class-sections,.hero-roster')&&getComputedStyle(e).position!=="absolute"}).slice(0,12).map(e=>e.tagName+"."+String(e.className).slice(0,80))}));
  const item={tag,name,url:page.url().replace(base,""),...metrics,errors:[...errors],overflow:metrics.scrollWidth>metrics.width+1};report.push(item);console.log(JSON.stringify(item));
- if(item.overflow||errors.length||["home","nav-menu","classroom","classic-preview","classic-footer","practice","hero-studio","local-classic-question","host-classic","profile"].includes(name)&&(/^(320|390|768|1366)/.test(tag))) await page.screenshot({path:out+"/"+tag+"-"+name+".png",fullPage:!["nav-menu","practice","classic-footer"].includes(name)});
+ if(item.overflow||errors.length||["home","nav-menu","classroom","classic-preview","classic-footer","practice","hero-studio","public-home-empty","public-library-empty","public-home-populated","public-library-populated","local-classic-question","host-classic","profile"].includes(name)&&(/^(320|390|768|1366)/.test(tag))) await page.screenshot({path:out+"/"+tag+"-"+name+".png",fullPage:!["nav-menu","practice","classic-footer"].includes(name)});
 };
 const check=async(name,action)=>{errors=[];try{await action();await record(name)}catch(e){console.log("UNVERIFIED",tag,name,e.message);report.push({tag,name,unverified:e.message});await page.screenshot({path:out+"/"+tag+"-"+name+"-error.png"}).catch(()=>{});}};
 const goto=async path=>{await page.goto(base+path,{waitUntil:"domcontentloaded"});await page.locator("main").first().waitFor();if(tag.endsWith("-large"))await page.addStyleTag({content:"html{font-size:125%}"});};
@@ -26,6 +26,11 @@ for(const [width,height,large] of cases){
  await ctx.route("**/*",r=>/^(data:|blob:)/.test(r.request().url())||r.request().url().startsWith(base)||r.request().url().startsWith(mock)?r.continue():r.abort());
  page=await ctx.newPage();page.setDefaultTimeout(8500);errors=[];page.on("pageerror",e=>errors.push(e.message));
  for(const [name,path] of guest)await check(name,()=>goto(path));
+ await check("public-home-empty",async()=>{setPopulated(false);await goto("/");const c=page.locator(".cq-public-empty");await c.getByRole("heading",{name:"Be the first to create a quiz"}).waitFor();assert((await c.getByRole("link",{name:/Create Quiz/}).getAttribute("href")).startsWith("/login?next="),"Guest CTA must lead to sign-in");await c.scrollIntoViewIfNeeded();await fit(c)});
+ await check("public-library-empty",async()=>{await goto("/library");const c=page.locator(".cq-public-empty");await c.waitFor();await fit(c);await fit(c.getByRole("link",{name:/Create Quiz/}));await fit(c.getByRole("link",{name:"Explore Demos"}))});
+ await check("public-home-populated",async()=>{setPopulated(true);await goto("/");await page.locator(".quiz-shelf").getByText("Synthetic public science quiz").waitFor();assert(await page.locator(".cq-public-empty").count()===0,"Nonempty should not show empty state")});
+ await check("public-library-populated",async()=>{await goto("/library");await page.getByText("Synthetic public science quiz").waitFor();assert(await page.locator(".cq-public-empty").count()===0,"Nonempty should retain quiz card")});
+ setPopulated(false);
  for(const [mode,slug] of [["Classic","classic"],["Racing Mode","racing"],["Boss Battle","boss"],["Tug of War","tug"]]){
   await check("local-"+slug+"-question",async()=>{await goto("/demo/local-play");await page.getByRole("button",{name:new RegExp("^"+mode+"\\b")}).first().click();await page.getByRole("button",{name:"Start "+mode,exact:true}).click();await page.getByRole("button",{name:"Mercury",exact:true}).waitFor()});
   await check("local-"+slug+"-reveal",async()=>{await page.getByRole("button",{name:"Mercury",exact:true}).click();if(mode==="Tug of War"){await page.getByRole("button",{name:"Pass to Tide →"}).click();await page.getByRole("button",{name:"Ready",exact:true}).click();await page.getByRole("button",{name:"Venus",exact:true}).click()}await page.getByRole("button",{name:"Next question →"}).waitFor()});
@@ -44,6 +49,7 @@ for(const [width,height,large] of cases){
  await check("classic-preview",async()=>{await page.getByRole("button",{name:"Preview",exact:true}).click();const previous=page.getByRole("button",{name:"Previous question"}),next=page.getByRole("button",{name:"Next question"});for(let i=1;i<=10;i++){await fit(previous);await fit(next);assert((await page.locator(".cq-preview-progress").innerText()).includes(String(i)),"Question count missing");if(i<10)await next.click()}assert(await next.isDisabled(),"Next at final question must disable");await previous.click();});
  await check("classic-host",()=>goto("/games/"+gameId));
  await check("profile",()=>goto("/profile"));
+ await check("public-library-signed-in-empty",async()=>{await goto("/library");const c=page.locator(".cq-public-empty");await c.waitFor();assert(await c.getByRole("link",{name:/Create Quiz/}).getAttribute("href")==="/classroom?create=1","Signed-in CTA should open creation")});
  await check("hero-studio",async()=>{await goto("/heroes");const body=page.locator("body");const tap=page.locator(".hero-model").first();if(await tap.count())await tap.click();assert(await body.locator(".hero-voice-line").count()===0,"Visible repeated caption still exists")});
  await ctx.close();
 }

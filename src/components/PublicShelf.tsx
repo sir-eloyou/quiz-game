@@ -1,4 +1,5 @@
 "use client";
+import { PublicQuizEmpty } from "./PublicQuizEmpty";
 import { useEffect, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
@@ -15,7 +16,7 @@ function cover(title: string) {
   if (/planet|solar|space|mars/i.test(title)) return 2;
   return 3;
 }
-export function PublicShelf() {
+export function PublicShelf({signedIn}:{signedIn:boolean}) {
   const [items, list] = useState<Quiz[] | null>();
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -83,6 +84,8 @@ export function PublicShelf() {
             );
           })}
         </div>
+      ) : items?.length === 0 ? (
+        <PublicQuizEmpty signedIn={signedIn}/>
       ) : (
         <p role="status">
           {items === undefined ? (
@@ -99,11 +102,7 @@ export function PublicShelf() {
                 Try again
               </button>
             </>
-          ) : (
-            <>
-              No public quizzes yet. <a href="/demos">Explore demos →</a>
-            </>
-          )}
+          ) : null}
         </p>
       )}
     </section>

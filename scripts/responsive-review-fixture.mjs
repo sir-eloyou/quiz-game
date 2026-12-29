@@ -20,13 +20,23 @@ const user={id:ownerId,aud:"authenticated",role:"authenticated",email:"fixture@e
 const b64=o=>Buffer.from(JSON.stringify(o)).toString("base64url");
 const token=`${b64({alg:"HS256",typ:"JWT"})}.${b64({sub:ownerId,exp:Math.floor(Date.now()/1000)+86400,role:"authenticated",aud:"authenticated"})}.synthetic-test-only`;
 export const cookieValue="base64-"+b64({access_token:token,refresh_token:"synthetic-test",token_type:"bearer",expires_in:86400,expires_at:Math.floor(Date.now()/1000)+86400,user});
-const server=http.createServer((req,res)=>{
+export let populated=false;
+export const setPopulated=(value)=>{populated=value};
+const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,"http://127.0.0.1:54321");
  res.setHeader("Access-Control-Allow-Origin","http://127.0.0.1:3000");
  res.setHeader("Access-Control-Allow-Headers","*");
- res.setHeader("Access-Control-Allow-Methods","GET, OPTIONS");
+ res.setHeader("Access-Control-Allow-Methods","GET, OPTIONS, POST");
  res.setHeader("Content-Type","application/json");
  if(req.method==="OPTIONS"){res.writeHead(204);return res.end()}
+ if(req.method==="POST"&&url.pathname==="/rest/v1/rpc/quest_access"){
+   let raw="";for await(const chunk of req)raw+=chunk;
+   let body;try{body=JSON.parse(raw)}catch{body={}};
+   if(body.op==="library"||body.op==="queue"){
+     const entries=body.op==="library"&&populated?[{title:"Synthetic public science quiz",code:quizId,count:10,access:"public",guests:true,accountCount:0,guestCount:0,questions:[q]}]:[];
+     return res.end(JSON.stringify(entries));
+   }
+ }
  if(req.method!=="GET"&&req.method!=="HEAD"){res.writeHead(405);return res.end(JSON.stringify({message:"Fixture is read-only; no writes"}))}
  let body=[];
  if(url.pathname==="/auth/v1/user")body=user;

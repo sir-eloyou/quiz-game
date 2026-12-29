@@ -1,4 +1,5 @@
 "use client";
+import { PublicQuizEmpty } from "@/components/PublicQuizEmpty";
 import {CopyButton,PracticeDisplay} from "@/components/tv/Share";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -568,7 +569,7 @@ export function Library({
               <a href="/demo/learning-games">Solo learning games →</a>
             </div>
           </section>
-          {!busy && !message && !items.length && <p>No quizzes here yet.</p>}
+          {!busy && !message && !items.length && (classId ? <p>No assignments here yet.</p> : <PublicQuizEmpty signedIn={signedIn}/>)}
           {items.map((v) => (
             <div key={v.code} className="sheet line">
               <div className="grow">
