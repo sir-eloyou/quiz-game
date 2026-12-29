@@ -63,6 +63,7 @@ const reward=async(op,args,token)=>ok(await rewards(op,args,token),op);
 sql(readFileSync("supabase/review/linked_hero_unlock.sql","utf8")+"\nnotify pgrst,'reload schema';");
 await new Promise(r=>setTimeout(r,1000));
 const oldDuel=sql("select pg_get_functiondef('public.quest_match(text,jsonb)'::regprocedure)"),oldGroup=sql("select pg_get_functiondef('public.quest_group(text,jsonb)'::regprocedure)");
+sql("update public.desk_pins set unlocked=array[\'dragon\'] where owner="+lit(teacher.id)+" and class_id="+lit(A.id)+" and student=\'0011\'");
 const classBefore=sql("select md5(to_jsonb(p)::text) from public.desk_pins p where owner="+lit(teacher.id)+" and class_id="+lit(A.id)+" and student='0011'");
 const classEngine=sql("select pg_get_functiondef('classroom_private.run(text,jsonb)'::regprocedure)");
 const classRewards=sql("select pg_get_functiondef('student_identity_private.linked_rewards_request(text,jsonb)'::regprocedure)");
@@ -92,7 +93,8 @@ await deny(publicCall("unlock",{heroId:"dragon"},linked),"insufficient public co
 await deny(publicCall("equip",{heroId:"dragon"},linked),"premium not owned");
 await deny(publicCall("equip",{heroId:"fake"},linked),"forged hero");
 let e=makeEdition();let wrong=await play(false,randomUUID(),null,"find",{code:e.code,mode:"classic",nickname:"Guest Hero",hero:"dragon"});assert.ok(wrong.data?.error);
-wrong=await play(true,randomUUID(),linked,"find",{code:e.code,mode:"classic",nickname:"Locked Hero",hero:"dragon"});assert.ok(wrong.data?.error);
+wrong=await play(true,randomUUID(),linked,"find",{code:e.code,mode:"classic",nickname:"Locked Hero",hero:"dragon"});assert.ok(wrong.data?.error,"class-owned hero cannot transfer to public");
+wrong=await play(true,randomUUID(),null,"find",{code:e.code,mode:"classic",nickname:"Guest Group",hero:"dragon"});assert.ok(wrong.data?.error);
 await deny(req("/rest/v1/rpc/settle",linked.token,{profile:"quest_rewards_private",body:{kind:"duel",match:randomUUID()}}),"private settlement never exposed");
 const locate=(group,token)=>sql(group?"select lobby from quest_private.seats where token="+lit(token):"select id from quest_private.matches where first_key="+lit(token)+" or second_key="+lit(token));
 const advance=(group,id,phase)=>sql("update quest_private."+(group?"lobbies":"matches")+" set deadline=clock_timestamp()-interval '1 second' where id="+lit(id)+" and phase="+lit(phase));
@@ -108,7 +110,7 @@ async function playMatch({edition,players,group=false,mode="classic",answerPlan=
   if(leaveAt&&leaveAt.n===n){const i=leaveAt.i;await game(group,tokens[i],players[i],"leave");active[i]=false;if(!group)return {id,tokens,finished:[]};}
   for(let i=0;i<players.length;i++){if(!active[i])continue;const ans=answerPlan(i,n);if(ans){let seen=await game(group,tokens[i],players[i],"answer",{round:n,answer:ans});assert.ok(seen.phase==="open"||seen.phase==="reveal");}}
   advance(group,id,"open");let rev=await game(group,tokens[0],players[0],"state");assert.equal(rev.phase,"reveal");
-  advance(group,id,"reveal");let next=await game(group,tokens[0],players[0],"state");assert.equal(next.phase,n===edition.questions.length-1?"finished":"open");
+  advance(group,id,"reveal");if(n===edition.questions.length-1&&active[1]){const both=await Promise.all([game(group,tokens[0],players[0],"state"),game(group,tokens[1],players[1],"state")]);assert(both.every(x=>x.phase==="finished"),"concurrent final transition");}else{let next=await game(group,tokens[0],players[0],"state");assert.equal(next.phase,n===edition.questions.length-1?"finished":"open");}
  }
  const finished=await Promise.all(players.map((u,i)=>active[i]?game(group,tokens[i],u,"state"):Promise.resolve(null)));
  return {id,tokens,finished};
@@ -126,9 +128,12 @@ const cooldown=await playMatch({edition:makeEdition(),players:[linked,attacker],
 const guestGame=await playMatch({edition:makeEdition(),players:[linked,null]});assert.equal(guestGame.finished[0].publicReward.status,"need_signed_players");assert.equal(guestGame.finished[1].publicReward.status,"guest");
 const bad=await playMatch({edition:makeEdition(6),players:[linked,attacker,peer],group:true,answerPlan:(i,n)=>i===2?["b"]:["a"]});
 assert.equal(bad.finished[2].publicReward.status,"not_eligible");
+const exactThreshold=await playMatch({edition:makeEdition(5),players:[otherTeacher,peer],group:true,answerPlan:(i,n)=>n<3?["a"]:n===3?["b"]:null});assert(exactThreshold.finished.every(x=>x.publicReward.status==="earned"),"4/5 accepted and 3 correct qualifies");
 const short=await playMatch({edition:makeEdition(4,true),players:[linked,attacker]});assert(short.finished.every(x=>x.publicReward.status==="not_eligible"));
 const timedOut=await playMatch({edition:makeEdition(5),players:[linked,attacker],answerPlan:(i,n)=>n<2?["a"]:null});assert(timedOut.finished.every(x=>x.publicReward.status==="not_eligible"));
 const cancelled=await playMatch({edition:makeEdition(),players:[linked,attacker],leaveAt:{i:1,n:0}});assert.equal(cancelled.finished.length,0);assert.equal(sql("select count(*) from quest_rewards_private.results where match_id="+lit(cancelled.id)),"0");
+const noShow=makeEdition(),ns1=randomUUID(),ns2=randomUUID();await game(true,ns1,linked,"find",{code:noShow.code,mode:"classic",nickname:"Ready Player",hero:"fox"});await game(true,ns2,attacker,"find",{code:noShow.code,mode:"classic",nickname:"No Show",hero:"fox"});await game(true,ns1,linked,"ready");const nsId=locate(true,ns1);advance(true,nsId,"ready");assert.equal((await game(true,ns1,linked,"state")).phase,"cancelled");assert.equal(sql("select count(*) from quest_rewards_private.results where match_id="+lit(nsId)),"0");
+const expiredToken=randomUUID();await game(false,expiredToken,linked,"find",{code:makeEdition().code,mode:"classic",nickname:"Expired Player",hero:"fox"});const expiredId=locate(false,expiredToken);sql("update quest_private.matches set expires=clock_timestamp()-interval \'1 second\' where id="+lit(expiredId));assert.equal((await game(false,expiredToken,linked,"state")).phase,"expired");assert.equal(sql("select count(*) from quest_rewards_private.results where match_id="+lit(expiredId)),"0");
 const revoked=await user("revoked");const revokedGame=await playMatch({edition:makeEdition(),players:[linked,revoked],revokedAt:{i:1,n:4}});assert.equal(revokedGame.finished[0].publicReward.status,"need_signed_players");assert.equal(revokedGame.finished[1].publicReward.status,"sign_in");
 await deny(publicCall("read",{},revoked),"revoked wallet session");
 assert.equal((await wallet(linked)).coins,5);

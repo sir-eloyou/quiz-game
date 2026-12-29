@@ -316,7 +316,7 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
           ) : (
             <>
               <p>
-                Join real players on the same quiz and mode. No account or chat.
+                Join real players on the same quiz and mode. Play as a guest or sign in to earn public rewards. No chat.
                 Scores stay out of class grades.
               </p>
               <fieldset disabled={busy} className="stack">

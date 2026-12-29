@@ -9,6 +9,7 @@ const initial={phase:"finished",players:[{name:"Blue Comet",hero:"dragon",score:
 await new Promise(r=>server.listen(54321,"127.0.0.1",r));await mkdir("public-rewards-preview",{recursive:true});const browser=await chromium.launch({headless:true});let checks=0;
 const ensure=(x,m)=>{assert.ok(x,m);checks++};
 const visible=async loc=>{await loc.first().waitFor({state:"visible",timeout:20000});checks++};
+async function finishPodium(page){const skip=page.getByRole("button",{name:"Skip reveal",exact:true}).first();if(await skip.isVisible()){await skip.click();await skip.waitFor({state:"hidden",timeout:15000});}await visible(page.getByRole("region",{name:"Public match rewards"}));}
 async function fixture(width,signed=true,status="earned"){
  const ctx=await browser.newContext({viewport:{width,height:width>900?900:800}});let calls=[],wallet=structuredClone(original);
  await ctx.route("**/*",async r=>{
@@ -23,7 +24,7 @@ async function fixture(width,signed=true,status="earned"){
     data=wallet;
    }else if(api==="quest_access"&&op==="library")data=[quiz];
    else if(api==="quest_student_identity"&&op==="mine")data={classes:[]};
-   else if(api==="quest_live_activity")data={items:[]};
+   else if(api==="quest_live_activity")data={items:(args.codes||[]).map(code=>({code,online:0,waiting:0,joinGroup:null,joinMode:null}))};
    else if(api==="quest_match"||api==="quest_group")data={...initial,players:initial.players.map((p,i)=>i===0?{...p,hero:args.hero??wallet.equipped}:p),publicReward:{status:signed?status:"guest",xp:signed&&status==="earned"?20:0,coins:signed&&status==="earned"?5:0}};
    else data={error:"Unmodeled synthetic request"};
    return r.fulfill({status:200,headers:cors,body:JSON.stringify(data)});
@@ -39,6 +40,7 @@ try{
   await page.goto(base+"/profile");await visible(page.getByRole("link",{name:/Public Rewards/}));await visible(page.getByText(/80 Public XP · 45 Public Coins/));await page.getByRole("link",{name:/Public Rewards/}).click();
   await visible(page.getByRole("heading",{name:"Public Rewards",exact:true}));await visible(page.getByText("45",{exact:false}));await visible(page.getByText(/at least two qualifying signed-in players/));
   ensure(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"wallet page overflow");
+  ensure(await page.evaluate(()=>Array.from(document.querySelectorAll(".pr-grid>button")).every(tile=>{const a=tile.querySelector("svg")?.getBoundingClientRect(),n=tile.querySelector("strong")?.getBoundingClientRect(),l=tile.querySelector("small")?.getBoundingClientRect(),r=tile.getBoundingClientRect();return a&&n&&l&&a.width>=45&&a.bottom<=n.top+2&&n.bottom<=l.top+2&&l.right<=r.right+1&&l.bottom<=r.bottom+1;})),"public hero art, name and status stack inside cards");
   await page.screenshot({path:"public-rewards-preview/wallet-"+width+".png",fullPage:true});
   let bear=page.locator(".pr-grid button").filter({hasText:/Bear/}).first();await visible(bear);await bear.click();await visible(page.getByRole("region",{name:"Confirm public hero unlock"}));await visible(page.getByText("45 → 15 public coins",{exact:true}));
   ensure(await page.locator('input[name="pin"]').count()===0,"no class PIN");await page.screenshot({path:"public-rewards-preview/confirm-"+width+".png",fullPage:true});
@@ -51,10 +53,10 @@ try{
   await page.screenshot({path:"public-rewards-preview/match-picker-"+width+".png",fullPage:true});
   await page.getByRole("button",{name:"Use Bear"}).click();await page.getByRole("button",{name:/Find group/}).click();await visible(page.getByRole("region",{name:"Public match rewards"}));await visible(page.getByText("+20 Public XP · +5 Public Coins",{exact:true}));
   ensure(calls.some(x=>x.api==="quest_group"&&x.op==="find"&&x.args.hero==="bear"),"equipped account-owned public hero goes to match");
-  await page.screenshot({path:"public-rewards-preview/earned-"+width+".png",fullPage:true});
+  await finishPodium(page);await page.getByRole("region",{name:"Public match rewards"}).screenshot({path:"public-rewards-preview/earned-card-"+width+".png"});await page.screenshot({path:"public-rewards-preview/earned-"+width+".png",fullPage:true});
   await ctx.close();
  }
- const guest=await fixture(390,false);await guest.page.goto(base+"/match");await visible(guest.page.getByRole("button",{name:/Choose Hero · Random/}));await guest.page.getByRole("button",{name:/Choose Hero · Random/}).click();await visible(guest.page.getByRole("button",{name:"Character Fox"}));ensure(await guest.page.getByRole("button",{name:"Character Dragon"}).count()===0,"guest premium denied picker");await guest.page.getByRole("button",{name:"Random hero",exact:false}).click();await guest.page.getByRole("button",{name:"Find group"}).click();await visible(guest.page.getByText(/Guests earn game points only/));await guest.page.screenshot({path:"public-rewards-preview/guest-390.png",fullPage:true});await guest.page.goto(base+"/public-rewards");await visible(guest.page.getByRole("heading",{name:/Sign in or create an account/}));await guest.ctx.close();
- const cap=await fixture(390,true,"daily_cap");await cap.page.goto(base+"/match");await visible(cap.page.getByRole("button",{name:"Find group"}));await cap.page.getByRole("button",{name:"Find group"}).click();await visible(cap.page.getByText(/reached today's public reward limit/));await cap.page.screenshot({path:"public-rewards-preview/capped-390.png",fullPage:true});await cap.ctx.close();
+ const guest=await fixture(390,false);await guest.page.goto(base+"/match");await visible(guest.page.getByRole("button",{name:/Choose Hero · Random/}));await guest.page.getByRole("button",{name:/Choose Hero · Random/}).click();await visible(guest.page.getByRole("button",{name:"Character Fox"}));ensure(await guest.page.getByRole("button",{name:"Character Dragon"}).count()===0,"guest premium denied picker");await guest.page.getByRole("button",{name:"Random hero",exact:false}).click();await guest.page.getByRole("button",{name:"Find group"}).click();await visible(guest.page.getByText(/Guests earn game points only/));await finishPodium(guest.page);await guest.page.getByRole("region",{name:"Public match rewards"}).screenshot({path:"public-rewards-preview/guest-card-390.png"});await guest.page.screenshot({path:"public-rewards-preview/guest-390.png",fullPage:true});await guest.page.goto(base+"/public-rewards");await visible(guest.page.getByRole("heading",{name:/Sign in or create an account/}));await guest.ctx.close();
+ const cap=await fixture(390,true,"daily_cap");await cap.page.goto(base+"/match");await visible(cap.page.getByRole("button",{name:"Find group"}));await cap.page.getByRole("button",{name:"Find group"}).click();await visible(cap.page.getByText(/reached today's public reward limit/));await finishPodium(cap.page);await cap.page.getByRole("region",{name:"Public match rewards"}).screenshot({path:"public-rewards-preview/capped-card-390.png"});await cap.page.screenshot({path:"public-rewards-preview/capped-390.png",fullPage:true});await cap.ctx.close();
  console.log("PASS "+checks+" public rewards browser checks: separate signed wallet, responsive UI, hero unlock and owned selection, guest free-only, actual finish outcome, capped/guest explanation and auth gate.");
 }finally{await browser.close();await new Promise(r=>server.close(r));}
