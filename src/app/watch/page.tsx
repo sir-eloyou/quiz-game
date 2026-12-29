@@ -4,6 +4,8 @@ import { db } from "@/classroom/model";
 import { Standings } from "../match/Standings";
 import { TvGameAction } from "./TvGameAction";
 import { MatchRaceBoard } from "../match/MatchRaceBoard";
+import {useMatchSounds} from "../match/useMatchSounds";
+import {useQuizSounds} from "@/lib/sounds";
 import { matchRaceFrame,publicMatchRace,type MatchRaceHistory } from "@/lib/matchRace";
 import {TvModeFinale,useTvFinaleSound} from "./TvModeFinale";
 import type {TvFeed as Feed} from "@/lib/tvAction";
@@ -19,6 +21,8 @@ export default function Watch() {
   const [pendingFinale,setPendingFinale]=useState<Feed>(),[finale,setFinale]=useState<Feed>(),[bossCeremony,setBossCeremony]=useState(false);
   const priorFinale=useRef<{phase:string;mode:string}|null>(null);
   const finaleSound=useTvFinaleSound();
+  const matchAudio=useQuizSounds({initialEnabled:false,persist:false,toggleCue:false});
+  useMatchSounds(feed?.publicMatch?feed:undefined,true,matchAudio.play,!!notice,matchAudio.enabled);
   const closeFinale=useCallback(()=>setFinale(undefined),[]);
   useEffect(()=>{
     if(!feed){priorFinale.current=null;setPendingFinale(undefined);setFinale(undefined);setBossCeremony(false);return}
@@ -99,8 +103,8 @@ export default function Watch() {
         if (!active || current.signal.aborted) return;
         if (error) throw Error();
         if(!room&&data?.mode==="racing"&&Array.isArray(data.players)){
-          matchHistory=matchRaceFrame(matchHistory,data);set({...data,mode:"Racing",action:matchHistory.action});
-        }else{matchHistory=undefined;set(data||undefined);}
+          matchHistory=matchRaceFrame(matchHistory,data);set({...data,mode:"Racing",action:matchHistory.action,publicMatch:true});
+        }else{matchHistory=undefined;set(data?{...data,publicMatch:!room}:undefined);}
         say(data ? "" : closed);
         if (!data) return;
         delay =
@@ -197,6 +201,7 @@ export default function Watch() {
               {feed.players.length === 1 ? "player" : "players"}
             </b>
           )}
+          {feed?.publicMatch&&<button type="button" className="tv-finale-toggle" aria-pressed={matchAudio.enabled} onClick={matchAudio.toggle}>Game effects {matchAudio.enabled?"on":"off"}</button>}
           {feed&&<button type="button" className="tv-finale-toggle" aria-pressed={finaleSound.enabled} onClick={finaleSound.toggle}>Finale sound {finaleSound.enabled?"on":"off"}</button>}
           {canFull && (
             <button

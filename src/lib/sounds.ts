@@ -62,10 +62,10 @@ function buffer(name: Clip) {
   return cache.get(name)!;
 }
 
-export function useQuizSounds() {
-  const [enabled, set] = useState(true);
+export function useQuizSounds({initialEnabled=true,persist=true,toggleCue="correct"}:{initialEnabled?:boolean;persist?:boolean;toggleCue?:SoundName|false}={}) {
+  const [enabled, set] = useState(initialEnabled);
   const [music, setMusic] = useState(false);
-  const on = useRef(true);
+  const on = useRef(initialEnabled);
   const active = useRef(new Set<AudioBufferSourceNode>());
   const generation = useRef(0);
   const stopEffects = useCallback(() => {
@@ -76,9 +76,9 @@ export function useQuizSounds() {
 
   useEffect(() => {
     try {
-      on.current = localStorage.getItem("quiz-sound") !== "off";
+      if(persist){on.current = localStorage.getItem("quiz-sound") !== "off";
       set(on.current);
-      setMusic(localStorage.getItem("quiz-music") === "on");
+      setMusic(localStorage.getItem("quiz-music") === "on");}
     } catch {}
     function hide() {
       if (document.hidden) stopEffects();
@@ -92,7 +92,7 @@ export function useQuizSounds() {
       document.removeEventListener("visibilitychange", hide);
       stopEffects();
     };
-  }, [stopEffects]);
+  }, [stopEffects,persist]);
 
   // Decode the large cues during the last review, before the spotlights start.
   const preparePodium = useCallback(() => {
@@ -169,17 +169,17 @@ export function useQuizSounds() {
   const toggle = useCallback(() => {
     on.current = !on.current;
     set(on.current);
-    try {
+    if(persist){try {
       localStorage.setItem("quiz-sound", on.current ? "on" : "off");
     } catch {}
     window.dispatchEvent(
       new CustomEvent("quiz-audio-settings", {
         detail: { effects: on.current },
       }),
-    );
-    if (on.current) void play("correct");
+    );}
+    if (on.current) {unlockAudio();if(toggleCue)void play(toggleCue);}
     else stopEffects();
-  }, [play, stopEffects]);
+  }, [play, stopEffects,persist,toggleCue]);
   function toggleMusic() {
     unlockAudio();
     setMusic(!music);

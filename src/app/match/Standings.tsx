@@ -19,6 +19,7 @@ export function Standings({
   spectator = false,
   podium = true,
   animateRanks = spectator,
+  sharedAudio,
 }: {
   players: Entry[];
   phase: string;
@@ -27,9 +28,11 @@ export function Standings({
   spectator?: boolean;
   podium?: boolean;
   animateRanks?: boolean;
+  sharedAudio?: ReturnType<typeof useQuizSounds>;
 }) {
   const [limit, select] = useState(5);
-  const audio = useQuizSounds();
+  const localAudio = useQuizSounds();
+  const audio=sharedAudio??localAudio;
   const prev = useRef(new Map<string, number>());
   const [gains, update] = useState(new Map<string, number>());
   const lobby = phase === "ready" || phase === "lobby";

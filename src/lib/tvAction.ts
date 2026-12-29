@@ -6,7 +6,7 @@ export type TvSide = {players:number; hits:number; roundHits:number; hero:string
 export type TvTug = {kind:"tug"; sides:[TvSide,TvSide]};
 export type TvAction = TvRace | TvBoss | TvTug;
 export type TvPlayer = {name:string;hero:string;score:number;ready?:boolean};
-export type TvFeed = {prompt?:string;title:string;mode:string;phase:string;round:number;total:number;left:number;players:TvPlayer[];action?:TvAction};
+export type TvFeed = {prompt?:string;title:string;mode:string;phase:string;round:number;total:number;left:number;players:TvPlayer[];action?:TvAction;publicMatch?:boolean};
 
 // Demo state already contains the released scores/hits. Never forward raw
 // questions, answer values, keys, student IDs, names or seat tokens from it.
