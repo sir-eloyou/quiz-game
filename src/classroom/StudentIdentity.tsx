@@ -33,6 +33,7 @@ export default function StudentIdentity({initialTab="joined"}:{initialTab?:"join
   const active=useRef(false);
   const sequence=useRef(0);
   const pinRef=useRef<HTMLInputElement>(null);
+  const sessionOwner=useRef<string|null>(null);
   const [showPin,setShowPin]=useState(false);
   async function fetchClasses(){const a=await identity<{classes:LinkedClass[]}>("mine");setClasses(a.classes);}
   async function fetchOwned(){const a=await identity<{classes:OwnedClass[]}>("teacher_classes");setOwned(a.classes);}
@@ -49,6 +50,7 @@ export default function StudentIdentity({initialTab="joined"}:{initialTab?:"join
     .finally(()=>{if(alive)setLoading(false)});
     return()=>{alive=false;sequence.current++;};
   },[]);
+  useEffect(()=>{const {data:{subscription}}=db().auth.onAuthStateChange((event,session)=>{const uid=session?.user?.id??null;if(event==="SIGNED_OUT"||(sessionOwner.current&&uid!==sessionOwner.current)){sequence.current++;setClasses([]);setOwned([]);setRoster([]);setCode(undefined);setProgress(undefined);setFormOpen(false);if(pinRef.current)pinRef.current.value="";window.location.assign(uid?"/my-classes":"/login?next=/my-classes");return;}if(uid)sessionOwner.current=uid;});return()=>subscription.unsubscribe()},[]);
   useEffect(()=>{if(!code)return;const id=setTimeout(()=>setCode(undefined),60000);return()=>clearTimeout(id)},[code]);
   async function link(e:FormEvent<HTMLFormElement>){
     e.preventDefault();const form=e.currentTarget,data=new FormData(form);
