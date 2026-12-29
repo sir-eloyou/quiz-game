@@ -9,8 +9,9 @@ import {LobbyShow,Signal,Intro,RoundShow,Awards,modes} from "./Show";
 import { ArenaStage } from "./ArenaStage";
 import { Battle, TeamLabel } from "./Battle";
 import { Circuit, PowerBar } from "./Circuit";
-import { clearStaleDraft, canRetryAnswer, rememberRoom, seatToken, seatDenied, forgetSeat } from "./recovery";
+import { clearStaleDraft, canRetryAnswer, rememberRoom, seatToken, linkedSeat, seatDenied, forgetSeat } from "./recovery";
 import { Rehearsal } from "./demo";
+import { linkedRoomRpc } from "./linkedRoom";
 import { SoundToggle } from "@/components/SoundToggle";
 import {StudentDemoToolbar} from "./StudentDemoToolbar";
 import {StudentDemoHero} from "./StudentDemoHero";
@@ -325,10 +326,19 @@ export default function Room({
   const refresh = useRef(() => {}),
     key = "pending:" + code;
   function args() {
-    return {
-      code,
-      token: student ? seatToken(code,account) : null,
-    };
+    const link=student?linkedSeat(code,account):null;
+    return {code,token:student&&!link?seatToken(code,account):null,linkId:link?.linkId};
+  }
+  async function roomRpc<T>(op:string,params:Record<string,unknown>,signal?:AbortSignal):Promise<T>{
+    const link=student?linkedSeat(code,account):null;
+    if(!link)return rpc<T>(op,params,signal);
+    const current={code,linkId:link.linkId};
+    if(op==="state")return linkedRoomRpc<T>(op,current,signal);
+    if(op==="answer")return linkedRoomRpc<T>(op,{...current,idx:params.idx,answer:params.answer},signal);
+    if(op==="power")return linkedRoomRpc<T>(op,{...current,idx:params.idx,power:params.power},signal);
+    if(op==="signal")return linkedRoomRpc<T>(op,{...current,count:params.count},signal);
+    if(op==="equip"&&!params.purchase)return linkedRoomRpc<T>(op,{...current,look:params.look},signal);
+    throw Error("This action is unavailable for linked classroom play.");
   }
   useEffect(() => {
     if (demo) {
@@ -391,12 +401,12 @@ export default function Room({
       clearTimeout(timer);
       let delay = 1300;
       try {
-        if (student && !args().token)
+        if (student && !args().token && !args().linkId)
           throw Error("Please rejoin with your PIN.");
         const seat = args();
-        const state = await rpc<State>("state", seat, AbortSignal.timeout(8000));
+        const state = await roomRpc<State>("state", seat, AbortSignal.timeout(8000));
         if (stop) return;
-        if (student && seat.token !== args().token) return;
+        if (student && (seat.token !== args().token || seat.linkId!==args().linkId)) return;
         if (state.countdown) delay = Math.min(student?750:250, state.countdown + 25);
         else if (state.phase === "finished") delay = 30000;
         if (student) {
@@ -423,7 +433,7 @@ export default function Room({
             sessionStorage.removeItem(key);
           else {
             if(stop)return;
-            await rpc("answer", {
+            await roomRpc("answer", {
               ...args(),
               idx: data.idx,
               answer: data.answer,
@@ -557,7 +567,7 @@ export default function Room({
         queue(true);
         sessionStorage.setItem(key, JSON.stringify({ ...data, seat: s.mine }));
       }
-      await rpc(answer ? "answer" : op, { ...args(), ...data }, answer ? AbortSignal.timeout(8000) : undefined);
+      await roomRpc(answer ? "answer" : op, { ...args(), ...data }, answer ? AbortSignal.timeout(8000) : undefined);
       if (answer) sessionStorage.removeItem(key);
       refresh.current();
     } catch (e) {
@@ -851,8 +861,9 @@ export default function Room({
                 <Studio
                   initial={mine.look}
                   profile={s.profile}
+                  allowPurchases={!student||!linkedSeat(code,account)}
                   save={async (look, purchase) => {
-                    await rpc("equip", { ...args(), look, purchase });
+                    await roomRpc("equip", { ...args(), look, purchase });
                     edit(false);
                     refresh.current();
                   }}
