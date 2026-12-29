@@ -88,7 +88,7 @@ declare
  u uuid:=student_identity_private.current_user_id();t timestamptz:=clock_timestamp();
  denied constant jsonb:='{"error":"Check your class code, student ID and PIN or ask your teacher for help."}';
  unavailable constant jsonb:='{"error":"Class access is unavailable."}';
- c student_identity_private.class_codes;l student_identity_private.links;cred public.desk_pins;
+ found_code student_identity_private.class_codes;link_record student_identity_private.links;cred public.desk_pins;
  cls jsonb; sid text; pin text; code text; clazz uuid; lid uuid; secret uuid; result jsonb; member jsonb;
 begin
  if u is null then return '{"error":"Sign in with a verified account first."}';end if;
@@ -126,52 +126,52 @@ begin
   if code!~'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
    or length(sid) not between 1 and 80 or pin!~'^[0-9]{6,12}$' then return denied;end if;
   -- Lookup code without lock, then lock class first: same lock order as teacher roster/PIN actions.
-  select * into c from student_identity_private.class_codes where code_hash=student_identity_private.hash_code(code) and expires_at>t;
+  select * into found_code from student_identity_private.class_codes where code_hash=student_identity_private.hash_code(code) and expires_at>t;
   if not found then perform extensions.crypt(pin,extensions.gen_salt('bf',10));return denied;end if;
-  select data into cls from public.desk_docs where owner=c.owner and id=c.class_id and kind='class' for update;
-  if not found or coalesce((cls->>'archived')::boolean,false) or c.owner=u then
+  select data into cls from publifound_code.desk_docs where owner=found_code.owner and id=found_code.class_id and kind='class' for update;
+  if not found or coalesce((cls->>'archived')::boolean,false) or found_code.owner=u then
    perform extensions.crypt(pin,extensions.gen_salt('bf',10));return denied;end if;
-  perform 1 from student_identity_private.class_codes where owner=c.owner and class_id=c.class_id and code_hash=c.code_hash and expires_at>clock_timestamp() for share;
+  perform 1 from student_identity_private.class_codes where owner=found_code.owner and class_id=found_code.class_id and code_hash=found_code.code_hash and expires_at>clock_timestamp() for share;
   if not found then perform extensions.crypt(pin,extensions.gen_salt('bf',10));return denied;end if;
   select m into member from jsonb_array_elements(cls->'students') m where m->>'id'=sid;
   if not found then perform extensions.crypt(pin,extensions.gen_salt('bf',10));return denied;end if;
-  select * into cred from public.desk_pins where owner=c.owner and class_id=c.class_id and student=sid for update;
+  select * into cred from publifound_code.desk_pins where owner=found_code.owner and class_id=found_code.class_id and student=sid for update;
   if not found or cred.retry>t then perform extensions.crypt(pin,extensions.gen_salt('bf',10));return denied;end if;
   if extensions.crypt(pin,cred.hash) is distinct from cred.hash then
-   update public.desk_pins set failures=(coalesce(failures,0)+1)%5,
+   update publifound_code.desk_pins set failures=(coalesce(failures,0)+1)%5,
     retry=case when coalesce(failures,0)>=4 then t+interval '5 minutes' end
-    where owner=c.owner and class_id=c.class_id and student=sid;
+    where owner=found_code.owner and class_id=found_code.class_id and student=sid;
    return denied;
   end if;
-  select * into l from student_identity_private.links where owner=c.owner and class_id=c.class_id and student=sid for update;
+  select * into link_record from student_identity_private.links where owner=found_code.owner and class_id=found_code.class_id and student=sid for update;
   if found then
-   if l.state='active' then
-    if l.user_id is distinct from u then return denied;end if;
-    return jsonb_build_object('ok',true,'id',l.id);
-   elsif l.blocked then return denied;end if;
+   if link_record.state='active' then
+    if link_record.user_id is distinct from u then return denied;end if;
+    return jsonb_build_object('ok',true,'id',link_record.id);
+   elsif link_record.blocked then return denied;end if;
   end if;
-  if exists(select 1 from student_identity_private.links where owner=c.owner and class_id=c.class_id and user_id=u and state='active') then return denied;end if;
+  if exists(select 1 from student_identity_private.links where owner=found_code.owner and class_id=found_code.class_id and user_id=u and state='active') then return denied;end if;
   if (select count(*) from student_identity_private.links where user_id=u and state='active')>=200 then return denied;end if;
-  update public.desk_pins set failures=0,retry=null where owner=c.owner and class_id=c.class_id and student=sid;
+  update publifound_code.desk_pins set failures=0,retry=null where owner=found_code.owner and class_id=found_code.class_id and student=sid;
   insert into student_identity_private.links as existing(owner,class_id,student,user_id,state,blocked,verified_at,revoked_at)
-    values(c.owner,c.class_id,sid,u,'active',false,t,null)
+    values(found_code.owner,found_code.class_id,sid,u,'active',false,t,null)
     on conflict(owner,class_id,student) do update set user_id=excluded.user_id,state='active',blocked=false,verified_at=t,revoked_at=null
-     where existing.state='revoked' and not existing.blocked returning * into l;
+     where existing.state='revoked' and not existing.blocked returning * into link_record;
   if not found then return denied;end if;
-  return jsonb_build_object('ok',true,'id',l.id);
+  return jsonb_build_object('ok',true,'id',link_record.id);
  elsif op='progress' then
   if (args-'id')<>'{}'::jsonb or coalesce(args->>'id','')!~*'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then return unavailable;end if;
   lid:=(args->>'id')::uuid;
   -- Lock current roster before link row so revocation/reset cannot race a read with stale authority.
-  select * into l from student_identity_private.links where id=lid and user_id=u and state='active' and not blocked;
+  select * into link_record from student_identity_private.links where id=lid and user_id=u and state='active' and not blocked;
   if not found then return unavailable;end if;
-  select data into cls from public.desk_docs where owner=l.owner and id=l.class_id and kind='class' for share;
+  select data into cls from publifound_code.desk_docs where owner=link_record.owner and id=link_record.class_id and kind='class' for share;
   if not found or coalesce((cls->>'archived')::boolean,false) then return unavailable;end if;
-  perform 1 from public.desk_pins where owner=l.owner and class_id=l.class_id and student=l.student for share;
+  perform 1 from publifound_code.desk_pins where owner=link_record.owner and class_id=link_record.class_id and student=link_record.student for share;
   if not found then return unavailable;end if;
-  select * into l from student_identity_private.links where id=lid and user_id=u and state='active' and not blocked for share;
+  select * into link_record from student_identity_private.links where id=lid and user_id=u and state='active' and not blocked for share;
   if not found then return unavailable;end if;
-  select m into member from jsonb_array_elements(cls->'students') m where m->>'id'=l.student;
+  select m into member from jsonb_array_elements(cls->'students') m where m->>'id'=link_record.student;
   if not found then return unavailable;end if;
   -- Read-only derived own grade history; never classmate names, identifiers, answer content, seat token, PIN, or reward mutations.
   select coalesce(jsonb_agg(h.item order by h.ended desc,h.code),'[]') into result from (
@@ -180,9 +180,9 @@ begin
     'rank',1+(select count(*) from jsonb_array_elements(g.players) r where (r->>'score')::int>(p->>'score')::int),
     'total',(select count(*) from jsonb_array_elements(g.quiz->'questions') q where q->>'kind' not in ('Poll','Word cloud') and q->>'skipped' is distinct from 'true'),
     'correct',(select count(*) from jsonb_each(p->'answers') a where a.value->>'correct'='true')) item
-   from public.desk_games g cross join lateral jsonb_array_elements(g.players) p
-   where g.owner=l.owner and g.roster->>'id'=l.class_id::text and g.phase='finished' and not g.archived
-     and not g.guest_room and p->>'student'=l.student order by ended desc,g.code limit 100
+   from publifound_code.desk_games g cross join lateral jsonb_array_elements(g.players) p
+   where g.owner=link_record.owner and g.roster->>'id'=link_record.class_id::text and g.phase='finished' and not g.archived
+     and not g.guest_room and p->>'student'=link_record.student order by ended desc,g.code limit 100
   ) h;
   return jsonb_build_object('className',cls->>'name','studentName',member->>'name','history',result);
  end if;
