@@ -4,7 +4,7 @@ import {chromium} from "playwright";
 const BASE="http://127.0.0.1:3000", out="password-auth-preview";
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true});
-async function pageFor(width,height){const c=await browser.newContext({viewport:{width,height},deviceScaleFactor:1});const page=await c.newPage();page.on("pageerror",err=>{throw err;});return {c,page};}
+async function pageFor(width,height){const c=await browser.newContext({viewport:{width,height},deviceScaleFactor:1});await c.route("**/*",route=>{const origin=new URL(route.request().url()).origin;return origin===BASE || origin==="http://127.0.0.1:54321"?route.continue():route.abort();});const page=await c.newPage();page.on("pageerror",err=>{throw err;});return {c,page};}
 async function visible(page,label){await page.getByText(label,{exact:true}).waitFor();}
 async function snapshot(page,name){await page.screenshot({path:out+"/"+name+".png",fullPage:true});}
 async function noOverflow(page){assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);}
@@ -35,14 +35,14 @@ try{
  await page.getByLabel("Password",{exact:true}).fill("CreationFixture!123");await page.getByLabel("Confirm password",{exact:true}).fill("CreationFixture!123");
  await page.getByRole("button",{name:"Create account",exact:true}).click();await visible(page,"Check your email");await snapshot(page,"verify-390");
  await page.getByRole("button",{name:"Resend email",exact:true}).click();await page.getByRole("status").waitFor();
- await page.goto(BASE+"/auth/callback?type=signup&token_hash="+encodeURIComponent("signup|new@example.invalid")+"&next=/profile");await page.waitForURL(BASE+"/profile");await visible(page,"new@example.invalid");await c.close();
+ await page.goto(BASE+"/auth/callback?type=signup&token_hash="+encodeURIComponent("signup|new@example.invalid")+"&next=/profile");await page.waitForURL(BASE+"/profile");await visible(page,"new@example.invalid");console.log("PASS: signup confirmation callback");await c.close();
  }
  {
  const {c,page}=await pageFor(390,844);await page.goto(BASE+"/login?mode=reset");await page.getByLabel("Email",{exact:true}).fill("missing@example.invalid");
  await page.getByRole("button",{name:"Send reset link"}).click();await page.getByRole("status").filter({hasText:"If an account exists"}).waitFor();await snapshot(page,"reset-390");
  await page.goto(BASE+"/auth/update-password");await visible(page,"Recovery link expired");
  await page.goto(BASE+"/login?mode=reset");await page.getByLabel("Email",{exact:true}).fill("magic@example.invalid");await page.getByRole("button",{name:"Send reset link"}).click();await page.getByRole("status").filter({hasText:"If an account exists"}).waitFor();
- await page.goto(BASE+"/auth/callback?flow=recovery&code="+encodeURIComponent("recovery|magic@example.invalid"));await page.waitForURL(BASE+"/auth/update-password");await visible(page,"Choose a new password");await snapshot(page,"new-password-390");
+ await page.goto(BASE+"/auth/callback?flow=recovery&code="+encodeURIComponent("recovery|magic@example.invalid"));await page.waitForURL(BASE+"/auth/update-password");await visible(page,"Choose a new password");console.log("PASS: verified PKCE recovery");await snapshot(page,"new-password-390");
  await page.getByLabel("New password",{exact:true}).fill("RecoveredFixture!123");await page.getByLabel("Confirm password",{exact:true}).fill("RecoveredFixture!123");await page.getByRole("button",{name:"Update password"}).click();await visible(page,"Password updated");
  await page.getByRole("link",{name:"Back to sign in"}).click();await signIn(page,"magic@example.invalid","RecoveredFixture!123");await page.waitForURL(BASE+"/classroom");await page.goto(BASE+"/profile");await visible(page,"magic@example.invalid");await c.close();
  }
