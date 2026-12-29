@@ -219,7 +219,7 @@ body:has(.quest-tv) > footer.quest-credits {
 .tv-question-card[data-phase=reveal]{border-color:#e0c87b;box-shadow:0 0 0 3px #efc76914,0 10px 22px #08091c68}
 .tv-question-top{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;text-align:left}
 .tv-question-index{display:flex;align-items:center;gap:10px;min-width:0}
-.tv-question-index>span{display:grid;place-items:center;width:clamp(32px,3.5vw,47px);aspect-ratio:1;flex:none;border:1px solid #96ffe5;border-radius:12px;background:#0e373d;color:#a8ffe9;font-size:clamp(1.1rem,2vw,1.6rem);font-weight:900}
+
 .tv-question-index>div{display:grid;min-width:0}
 .tv-question-index small{font-size:clamp(.65rem,1vw,.95rem);letter-spacing:.11em;font-weight:900;color:#a3fce9}
 .tv-question-index strong{font-size:clamp(.85rem,1.4vw,1.25rem);color:#e8e6ff;line-height:1.2}
@@ -228,7 +228,7 @@ body:has(.quest-tv) > footer.quest-credits {
 .tv-question-card .tv-meter{max-width:none;margin:0;height:5px;background:#ffffff1e}
 .tv-question-card .tv-meter i{height:5px}
 @media (max-width:600px){.tv-question-text{font-size:clamp(1.22rem,5.15vw,1.8rem);margin:12px auto}.tv-question-card{padding:12px;border-radius:16px;margin:10px auto 12px}}
-@media (max-height:600px) and (min-width:700px){.tv-question-card{padding:8px 14px;margin:6px auto 10px;border-radius:14px}.tv-question-text{font-size:clamp(1.15rem,2.6vw,2.2rem);margin:8px auto}.tv-question-index>span{width:29px;border-radius:9px}.tv-question-card .tv-clock{font-size:.9rem;padding:4px 9px}}
+@media (max-height:600px) and (min-width:700px){.tv-question-card{padding:8px 14px;margin:6px auto 10px;border-radius:14px}.tv-question-text{font-size:clamp(1.15rem,2.6vw,2.2rem);margin:8px auto}.tv-question-card .tv-clock{font-size:.9rem;padding:4px 9px}}
 
 /* The spectator geometry is independent of the player/host game cards. */
 .quest-tv .tv-racing-lane .road.race-window{--tv-runner-size:clamp(48px,7.5vh,72px);height:calc(var(--tv-runner-size) + 12px)}

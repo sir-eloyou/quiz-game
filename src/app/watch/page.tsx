@@ -200,7 +200,7 @@ export default function Watch() {
           {question?(
             <section className="tv-question-card" aria-label="Current question" data-phase={feed.phase}>
               <div className="tv-question-top">
-                <div className="tv-question-index"><span aria-hidden="true">?</span><div><small>{feed.phase==="reveal"?"ROUND REVEALED":"CURRENT QUESTION"}</small><strong>{feed.total>0?"Question "+feed.round+" of "+feed.total:"Question"}</strong></div></div>
+                <div className="tv-question-index"><div><small>{feed.phase==="reveal"?"ROUND REVEALED":"CURRENT QUESTION"}</small><strong>{feed.total>0?"Question "+feed.round+" of "+feed.total:"Question"}</strong></div></div>
                 <div className="tv-clock" role="status">{clock}</div>
               </div>
               <p className="tv-question-text" tabIndex={0}>{question}</p>

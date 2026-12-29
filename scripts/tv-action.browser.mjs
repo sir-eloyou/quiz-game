@@ -34,6 +34,7 @@ for(const [mode,kind] of [["Racing","race"],["Boss Battle","boss"],["Tug of War"
    assert(dims.w<=dims.iw+2,JSON.stringify(dims));if(width>=1000)assert(dims.h<=dims.ih+2,mode+" "+phase+" "+JSON.stringify(dims));
   }
   assert(await questionCard.isVisible());
+  assert.equal(await questionCard.locator(".tv-question-index>span").count(),0);
   assert.equal(await questionCard.locator(".tv-question-text").innerText(),prompt);
   assert(await questionCard.getByText("Question 2 of 3").isVisible());
   assert(await questionCard.getByText("Time left · 18s").isVisible());
