@@ -59,7 +59,7 @@ begin
 end $migration$;
 
 create function student_identity_private.linked_room_request(op text,args jsonb) returns jsonb
-language plpgsql security definer set search_path=pg_catalog,pg_temp as $
+language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
 <<request_scope>>
 declare
  u uuid:=student_identity_private.current_user_id();t timestamptz:=clock_timestamp();
