@@ -15,7 +15,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        phase: [before, after]
+        # Historical reproduction remains available in a manually dispatched run.
+        # PR regression gates must test the current product, not a mixed old/new source tree.
+        phase: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["before","after"]' || '["after"]') }}
     env:
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only

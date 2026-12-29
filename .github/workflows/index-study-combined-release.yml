@@ -1,0 +1,83 @@
+name: Covenant Quest index and Study retirement release gate
+on:
+  push:
+    branches: [review/index-study-combined-release-20261229]
+permissions:
+  contents: read
+jobs:
+  permissions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: node scripts/classroom-test.mjs && node scripts/history-page.test.mjs && node scripts/owner-review.test.mjs
+      - run: node scripts/bible-heroes-migration.test.mjs && node scripts/quest-sharing.test.mjs && node scripts/room-tv.test.mjs && node scripts/quest-tv.test.mjs && node scripts/quest-groups.test.mjs
+      - run: node --test scripts/picture-upload-unit.test.mjs scripts/tv-finals.test.mjs scripts/tv-action.test.mjs scripts/local-play.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [question-index, picture, guide-auth, solo-heroes, demos-tv, phone, tablet, wide]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+      AUDIT_PHASE: after
+      GUIDE_BASELINE: '0'
+      UPLOAD_BASELINE: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps webkit
+        if: matrix.suite == 'picture'
+      - name: Combined synthetic browser proof
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          npm run start -- --hostname 127.0.0.1 >/tmp/quiz-index-study.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          curl -fsS http://127.0.0.1:3000/ >/dev/null
+          case "$SUITE" in
+            question-index) node scripts/question-index.browser.mjs ;;
+            picture) node scripts/picture-upload.test.mjs ;;
+            guide-auth) node scripts/question-guide.test.mjs; node scripts/ui-audit-authenticated.test.mjs; node scripts/unified-quiz.browser.mjs ;;
+            solo-heroes)
+              node scripts/check-characters.mjs
+              node scripts/check-scripture-characters.mjs
+              node scripts/check-custom-hero-appearance.mjs
+              node scripts/local-play-ui.test.mjs
+              node scripts/scripture-heroes-ui.test.mjs
+              node scripts/join-hero-layout.test.mjs
+              node scripts/home-hero-category-grid.test.mjs ;;
+            demos-tv) node scripts/demos-hub.test.mjs; node scripts/tv-finals.browser.mjs ;;
+            phone|tablet|wide) node scripts/responsive-review.browser.mjs "$SUITE" ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: index-study-${{ matrix.suite }}
+          path: |
+            question-index-review/
+            picture-upload-evidence/
+            question-guide-evidence/
+            ui-audit/
+            unified-quiz-review/
+            local-play-*.png
+            hero-*.png
+            join-hero-*.png
+            home-category-*.png
+            covenant-demo-*.png
+            tv-final-review/*.png
+            responsive-review/

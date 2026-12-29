@@ -7,11 +7,14 @@ const db=new PGlite({extensions:{pgcrypto}});
 const teacher=crypto.randomUUID(),classId=crypto.randomUUID(),quizId=crypto.randomUUID(),classicRoom=crypto.randomUUID();
 await db.exec(`create schema auth; create schema extensions; create role anon; create role authenticated; create table auth.users(id uuid primary key); insert into auth.users values('${teacher}'); create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.uid',true),'')::uuid$$; grant usage on schema auth to authenticated; create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit int,allowed_mime_types text[]);create table storage.objects(bucket_id text,name text);create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$; create publication supabase_realtime;`);
 const dir="supabase/migrations", newest="20261227140000_quiz_bible_heroes.sql";
-for(const name of readdirSync(dir).filter(n=>n.endsWith(".sql")&&n!==newest).sort())await db.exec(readFileSync(dir+"/"+name,"utf8"));
+const migrations=readdirSync(dir).filter(n=>n.endsWith(".sql")).sort();
+for(const name of migrations.filter(n=>n<newest))await db.exec(readFileSync(dir+"/"+name,"utf8"));
 const migration=readFileSync(dir+"/"+newest,"utf8");
 const snapshot=async()=>(await db.query("select md5(pg_get_functiondef('public.join_game(text,text,text,text,text)'::regprocedure)) as classic, md5(pg_get_functiondef('classroom_private.run(text,jsonb)'::regprocedure)) as classroom, pg_get_constraintdef(oid) as definition from pg_constraint where conrelid='public.players'::regclass and conname='players_character_id_check'")).rows;
 const before=await snapshot();await db.exec(migration.replace(/commit;\s*$/i,"rollback;"));assert.deepEqual(await snapshot(),before);
 await db.exec(migration);assert.notDeepEqual(await snapshot(),before);
+// Apply later migrations in their actual deployment order before exercising current behavior.
+for(const name of migrations.filter(n=>n>newest))await db.exec(readFileSync(dir+"/"+name,"utf8"));
 await db.query("insert into public.quizzes(id, owner, title) values($1,$2,$3)",[quizId,teacher,"Synthetic migration quiz"]);
 await db.query("insert into public.games(id,quiz_id,host_id,join_code) values($1,$2,$3,$4)",[classicRoom,quizId,teacher,"123456"]);
 await db.exec("set role anon");

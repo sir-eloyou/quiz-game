@@ -4,6 +4,7 @@ on:
     branches: [review/public-quiz-live-activity-20261229]
     paths:
       - '.github/workflows/live-activity-supabase-review.yml'
+      - 'src/**'
       - 'scripts/live-activity.supabase.mjs'
       - 'supabase/review/public_live_activity.sql'
 permissions:

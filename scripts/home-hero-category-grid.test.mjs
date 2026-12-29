@@ -69,7 +69,7 @@ try{
    else if(i===2){await hero(page).focus();await page.keyboard.press("Space");}
    else await hero(page).click();
    await panel.locator(".cq-voice-announcement").filter({hasText:/\S/}).waitFor({state:"attached"});assert.equal(await panel.locator(".hero-voice-line").count(),0);
-   assert.equal(await panel.locator(".cq-voice-announcement").textContent(),HERO_LINES[id].text);
+   assert.equal(await panel.locator(".cq-voice-announcement").textContent(),voices[id]?.line??HERO_LINES[id].text,"Caption matches the exact played recording greeting or sourced fallback");
    if(voices[id]){
     await page.waitForFunction(({n,id})=>window.__homeVoice.recordings.length===n+1&&window.__homeVoice.recordings.at(-1)?.url.endsWith("/"+id+".mp3")&&window.__homeVoice.recordings.at(-1)?.audio.currentTime>0,{n:before.recordings,id});
     assert.equal((await stats(page)).speech,before.speech);
@@ -109,9 +109,12 @@ try{
  assert(new Set(sequences).size>1,"Independent visits produce different shuffled orders");
  // Actual browser device service availability varies; no mocked engine here.
  const real=await browser.newPage({viewport:{width:390,height:844}});
- await real.addInitScript(()=>localStorage.setItem("quiz.studio.look.v1",JSON.stringify({characterId:"ot-ruth",color:"blue",item:"none"})));
+ await real.addInitScript(()=>{localStorage.setItem("quiz.studio.look.v1",JSON.stringify({characterId:"ot-ruth",color:"blue",item:"none"}));window.__realRuth={spoken:[],captions:[]};if(window.SpeechSynthesis?.prototype.speak){const original=window.SpeechSynthesis.prototype.speak;window.SpeechSynthesis.prototype.speak=function(utterance){window.__realRuth.spoken.push(utterance.text);return original.call(this,utterance)}}new MutationObserver(()=>{const caption=document.querySelector(".cq-voice-announcement")?.textContent;if(caption&&!window.__realRuth.captions.includes(caption))window.__realRuth.captions.push(caption)}).observe(document,{childList:true,subtree:true,characterData:true});});
  await real.goto(root);await real.getByRole("button",{name:"Hear Ruth and see a random move",exact:true}).click();
- await real.getByRole("region",{name:"Hero voice"}).getByRole("link",{name:"Ruth 1:16",exact:true}).waitFor();
+ const ruthLine=HERO_LINES["ot-ruth"].text;
+ await real.waitForFunction(line=>window.__realRuth.spoken.includes(line)||window.__realRuth.captions.includes("Voice unavailable"),ruthLine);
+ const realVoice=await real.evaluate(()=>window.__realRuth);if(realVoice.spoken.length)assert.deepEqual(realVoice.spoken,[ruthLine]);else assert(realVoice.captions.includes("Voice unavailable"),"Real engine unavailable is disclosed");
+ assert.equal(await real.getByRole("region",{name:"Hero voice"}).locator("button").count(),0);
  console.log("Actual headless browser local English voices:",await real.evaluate(()=>window.speechSynthesis?.getVoices().filter(v=>v.localService&&v.lang.toLowerCase().startsWith("en")).length??0));
  await real.locator(".arena").screenshot({path:"home-category-removed-fallback-390.png"});
  await real.close();

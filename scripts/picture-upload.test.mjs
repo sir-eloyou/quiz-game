@@ -70,7 +70,7 @@ try {
   await page.goto(base+"/classroom?create=1");
   await page.getByPlaceholder("Name your quiz").fill("Synthetic picture QA");
   await page.getByPlaceholder("Ask your question…").fill("Put these events from Noah’s story in the correct order.");
-  await page.getByLabel("Question type").selectOption("Puzzle");
+  await page.getByLabel("Question type",{exact:true}).selectOption("Puzzle");
   await page.getByPlaceholder("Choice 1").fill("Noah builds the ark");
   await page.getByPlaceholder("Choice 2").fill("Noah and his family enter the ark");
   await page.getByRole("button",{name:"＋ Add choice",exact:true}).click();

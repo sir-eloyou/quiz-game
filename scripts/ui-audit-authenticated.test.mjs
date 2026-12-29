@@ -14,12 +14,10 @@ async function inspectGradebook(page,width,context){
  await page.evaluate(()=>document.fonts.ready);
  const panel=page.getByRole("region",{name:"Class insights",exact:true});
  const hasCharts=await panel.count()===1;
- const classicLink=page.getByRole("link",{name:"Classic quizzes ↗",exact:true});
- if(await classicLink.count()!==1)throw Error("Classic quiz shortcut duplicated or missing");
- if(await page.locator(".quest-classic-quick-link").count()===1){
-  const box=await classicLink.boundingBox();
-  if(!box||box.height<44||!await classicLink.isVisible()||await classicLink.getAttribute("href")!=="/quizzes")throw Error("Classic quiz shortcut unreadable or wrong route");
- }
+ // The approved unified classroom intentionally removed the duplicate Classic shortcut.
+ const classicLink=page.getByRole("link",{name:/^Classic quizzes/});
+ if(await classicLink.count()!==0||await page.locator(".quest-classic-quick-link").count()!==0)throw Error("Duplicate Classic quiz shortcut returned");
+ if(!await page.getByRole("heading",{name:"My classroom",exact:true}).isVisible())throw Error("Unified classroom heading is missing");
  if(!hasCharts){
   const book=heading.locator("..");
   await book.screenshot({path:`ui-audit/gradebook-insights-${width}-before.png`});
@@ -67,10 +65,10 @@ try {
     console.log("FIXTURE",name,width,JSON.stringify(result));
    }catch(e){report.push({name,width,unverified:e.message,url:page.url().replace(base,"")});console.log("UNVERIFIED FIXTURE",name,width,e.message)}
   }
-  await capture("login-form",()=>page.goto(base+"/login"),()=>page.getByRole("heading",{name:"Welcome back, quizmaster"}).waitFor());
+  await capture("login-form",()=>page.goto(base+"/login"),()=>page.getByRole("heading",{name:"Sign in or create an account",exact:true}).waitFor());
   await context.addCookies([{name:"sb-127-auth-token",value:cookieValue,url:base}]);
   await capture("teacher-desk",()=>page.goto(base+"/classroom"),()=>page.getByRole("heading",{name:"Synthetic science review",exact:true}).waitFor());
-  for(const tab of ["Classes","Gradebook","Analytics","History","Archive"]){await capture("teacher-"+tab.toLowerCase(),()=>page.getByRole("button",{name:tab,exact:true}).first().click(),()=>page.getByRole("heading",{name:"Teacher desk",exact:true}).waitFor());if(tab==="Gradebook")await inspectGradebook(page,width,context);}
+  for(const tab of ["Classes","Gradebook","Analytics","History","Archive"]){await capture("teacher-"+tab.toLowerCase(),()=>page.getByRole("button",{name:tab,exact:true}).first().click(),()=>page.getByRole("heading",{name:"My classroom",exact:true}).waitFor());if(tab==="Gradebook")await inspectGradebook(page,width,context);}
   await capture("teacher-results",async()=>{await page.getByRole("button",{name:"History",exact:true}).first().click();await page.getByRole("button",{name:"Results",exact:true}).first().click()},()=>page.getByRole("heading",{name:/Synthetic science review/}).waitFor());
   await capture("teacher-editor",()=>page.goto(base+"/classroom?create=1"),()=>page.getByPlaceholder("Name your quiz",{exact:true}).waitFor());
   await capture("classic-quiz-library",()=>page.goto(base+"/quizzes"),()=>page.getByRole("heading",{name:"My quizzes",exact:true}).waitFor());
