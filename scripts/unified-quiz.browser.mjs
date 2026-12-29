@@ -54,9 +54,11 @@ try{
   assert(await page.getByRole("heading",{name:"Original scripture quiz"}).isVisible());
   assert(!/PRIVATE FOREIGN/.test(await page.locator("body").innerText()));
   await page.goto(base+"/quizzes/"+otherId);
-  assert(await page.getByText("This page could not be found.",{exact:false}).isVisible());
+  await page.getByRole("heading",{name:"This quiz is not here"}).waitFor();
+  assert(!/PRIVATE FOREIGN/.test(await page.locator("body").innerText()));
   await page.goto(base+"/quizzes/"+otherId+"/host");
-  assert(await page.getByText("This page could not be found.",{exact:false}).isVisible());
+  await page.getByRole("heading",{name:"This quiz is not here"}).waitFor();
+  assert(!/PRIVATE FOREIGN/.test(await page.locator("body").innerText()));
   await context.close();
  }
  // Only deliberate actions write to the synthetic server. Verify both host
