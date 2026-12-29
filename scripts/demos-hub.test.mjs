@@ -70,11 +70,11 @@ try{
    }else if(type==="presentation"){
     await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();
     assert.equal(await page.getByRole("region",{name:"Presentation"}).getByRole("button",{name:new RegExp("^"+title+"\\b")}).getAttribute("aria-pressed"),"true");
-    await page.getByText("Demo · no grades saved",{exact:true}).waitFor();
+    await page.getByText(/^Demo · no grades saved(?: · \d+ teams)?$/).waitFor();
    }else if(type==="room"){
     await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();
     assert.equal(await page.getByRole("button",{name:title,exact:true}).getAttribute("aria-pressed"),"true");
-    await page.getByText("Demo · no grades saved",{exact:true}).waitFor();
+    await page.getByText(/^Demo · no grades saved(?: · \d+ teams)?$/).waitFor();
    }else if(type==="student-play"){
     await page.getByRole("heading",{name:"Play as Student",exact:true}).waitFor();
     await page.getByText("Student demo · no grades saved",{exact:true}).waitFor();
