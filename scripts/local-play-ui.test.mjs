@@ -21,7 +21,7 @@ try{
    else await page.getByRole('heading',{name:'Quiz complete!'}).waitFor();
    if(mode==='Racing Mode')await page.getByText(/300 points/).last().waitFor();
   }
-  await page.getByText('Local practice only; no grades submitted.').waitFor();
+  await page.getByText('Local practice only. No grades submitted.').waitFor();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);await page.screenshot({path:'local-play-'+mode.replaceAll(' ','-')+'.png'});await page.close();console.log('PASS '+mode);
  }
 }finally{await browser.close()}
