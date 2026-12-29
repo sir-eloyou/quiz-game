@@ -14,10 +14,12 @@ assert(dsn,"CAPACITY_DATABASE_URL is required");
 const u=new URL(dsn);
 assert.equal(u.hostname,"127.0.0.1","only loopback PostgreSQL allowed");
 assert.equal(u.pathname,"/capacity_fixture","non-fixture database refused");
-const extended=process.env.CAPACITY_EXTENDED==="1";
+const soak=process.env.CAPACITY_SOAK==="1";
+const extended=soak||process.env.CAPACITY_EXTENDED==="1";
 const pool=new Pool({connectionString:dsn,max:24,connectionTimeoutMillis:extended?80000:10000,statement_timeout:60000});
 const teacher=randomUUID(), other=randomUUID(),classId=randomUUID(),quizId=randomUUID();
-const pin="246810",sizes=extended?[10,30,50,100,150,200]:[10,30,50,100],modes=["classic","racing","boss","tug"], measurements=[],browserMetrics=[],browserFailures=[],errors=[];
+const pin="246810",sizes=soak?[50,100,200]:extended?[10,30,50,100,150,200]:[10,30,50,100],modes=["classic","racing","boss","tug"], measurements=[],browserMetrics=[],browserFailures=[],errors=[];
+let attempts=0;
 let server,browser,unexpected=0,expectedRejects=0;
 await fs.mkdir(out,{recursive:true});
 const quantile=(xs,p)=>Number(xs.slice().sort((a,b)=>a-b)[Math.max(0,Math.ceil(xs.length*p)-1)].toFixed(1));
@@ -64,7 +66,7 @@ async function adapter(){
  await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(54321,"127.0.0.1",resolve)});
 }
 async function rpc(role,op,args,allowError=false){
- const start=performance.now();let status=0,bytes=0,data;
+ attempts++;const start=performance.now();let status=0,bytes=0,data;
  try{
   const res=await fetch(api+"/rest/v1/rpc/classroom",{method:"POST",headers:{"content-type":"application/json","x-capacity-role":role},body:JSON.stringify({op,args}),signal:timeout()});
   status=res.status;const body=await res.text();bytes=Buffer.byteLength(body);data=JSON.parse(body);
@@ -194,6 +196,27 @@ async function scenario(n,mode){
    assert.deepEqual(restored,tokens,"each real seat token was restored");
    const states=await batch(n,mode,"reconnect state polling",seats.map(seat=>()=>rpc("student","state",seat)));
    assert(states.every((s,i)=>s.phase==="reveal"&&s.board.length===n&&s.mine===state.board.find(p=>p.name===group[i].name).id));
+   if(soak){
+    // Exercise long-lived seats with staggered reads and periodic synchronized bursts.
+    const began=performance.now(), samples=[];
+    let waves=0;
+    while(performance.now()-began<180000){
+      const start=performance.now();
+      const responses=await Promise.allSettled(seats.map(async(seat,i)=>{
+        if(waves%10!==0)await sleep((i*37)%1800);
+        const value=await rpc("student","state",seat);
+        assert.equal(value.data.mine,states[i].mine);
+        assert.equal(value.data.phase,"reveal");
+        samples.push(value.ms);
+      }));
+      const failures=responses.filter(x=>x.status==="rejected");
+      assert.equal(failures.length,0,"lost seat, unexpected phase or failed poll");
+      waves++;
+      await sleep(Math.max(0,2000-(performance.now()-start)));
+    }
+    const metric={players:n,mode,stage:"three minute reveal polling",waves,...stats(samples)};
+    measurements.push(metric);console.log(JSON.stringify(metric));
+   }
    if(n===100&&!extended){
     await call("teacher","auto_settings",{...room,count:0});
     try{await browserProof(mode,code,title,seats[0],n)}catch(e){browserFailures.push({mode,error:e.message});console.error("Browser proof failure: "+mode+" "+e.message)}
@@ -225,13 +248,14 @@ try{
  await withRole("teacher",c=>c.query("insert into desk_docs(id,kind,data) values($1,'quiz',$2)",[quizId,JSON.stringify(quiz)]));
  if(!extended)browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
  for(const n of sizes)await scenario(n,"classic");
- for(const mode of modes.slice(1))await scenario(100,mode);
+ if(!soak)for(const mode of modes.slice(1))await scenario(100,mode);
  assert.equal(unexpected,0);
  assert.deepEqual(browserFailures,[],"all browser mode proofs must pass");
  success=true;
 }finally{
  const state=await pool.query("select datname,xact_commit,xact_rollback,blks_read,blks_hit,temp_files,temp_bytes,deadlocks from pg_stat_database where datname=current_database()").catch(()=>({rows:[]}));
- const report={success,scope:extended?"Synthetic SQL and HTTP only, up to 200 Classic, 100 other modes, 24 connections, 80s pool wait.":"Loopback HTTP adapter, actual repository SQL migrations on an isolated PostgreSQL service; synthetic 10/30/50/100 classic and 100 Racing/Boss/Tug. 24 database connections. Not Supabase production or a maximum capacity claim.",setupInfo,unexpectedErrors:unexpected,expectedAuthorizationRejections:expectedRejects,errors,measurements,browserMetrics,browserFailures,postgresStats:state.rows,processMaxRSSMiB:Number((process.resourceUsage().maxRSS/1024).toFixed(1))};
+ const report={success,attempts,unexpectedErrorRate:attempts?unexpected/attempts:null,scope:soak?"Isolated Classic 50/100/200 with three minutes per size of reveal polling. No browser or hosted service.":extended?"Synthetic SQL and HTTP only, up to 200 Classic, 100 other modes, 24 connections, 80s pool wait.":"Loopback HTTP adapter, actual repository SQL migrations on an isolated PostgreSQL service; synthetic 10/30/50/100 classic and 100 Racing/Boss/Tug. 24 database connections. Not Supabase production or a maximum capacity claim.",setupInfo,unexpectedErrors:unexpected,expectedAuthorizationRejections:expectedRejects,errors,measurements,browserMetrics,browserFailures,postgresStats:state.rows,processMaxRSSMiB:Number((process.resourceUsage().maxRSS/1024).toFixed(1))};
+ console.log(JSON.stringify({success,attempts,unexpected,expectedRejects,unexpectedErrorRate:report.unexpectedErrorRate}));
  await fs.writeFile(out+"/capacity-results.json",JSON.stringify(report,null,2));
  if(browser)await browser.close();
  if(server){server.closeAllConnections();await new Promise(r=>server.close(r))}

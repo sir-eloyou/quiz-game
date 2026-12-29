@@ -1,48 +1,15 @@
 import { signInPath } from "@/lib/signInPath";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Header } from "@/components/Header";
+import { AuthShell } from "@/components/AuthShell";
 import { LoginForm } from "@/components/LoginForm";
 import { getCurrentUser, isSupabaseConfigured } from "@/lib/supabase/server";
 
-export default async function LoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ next?: string; error?: string }>;
-}) {
-  const params = await searchParams;
-  const user = await getCurrentUser();
-  const next = signInPath(params.next);
-
-  if (user) redirect(next);
-
-  return (
-    <>
-      <Header />
-      <main className="mx-auto w-full max-w-md px-4 pt-8 pb-20 sm:px-6">
-        <div className="animate-pop rounded-3xl border border-white/10 bg-stage-800/80 p-6 shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
-          <p className="font-display text-sm font-semibold tracking-widest text-sun-400 uppercase">One account</p>
-          <h1 className="mt-2 font-display text-3xl font-bold text-white">Sign in or create an account</h1>
-          <p className="mt-2 text-white/70">
-            Join classes, create quizzes and host games with the same account. We’ll email you a sign-in link.
-          </p>
-
-          {!isSupabaseConfigured() ? (
-            <p className="mt-5 rounded-2xl border border-answer-red/40 bg-answer-red/15 p-4 text-sm text-white">
-              Sign-in is not set up yet. Add <code>NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-              <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to the environment, then reload this page.
-            </p>
-          ) : (
-            <LoginForm next={next} initialError={params.error === "link" ? "That sign-in link is expired or already used. Send a new one." : null} />
-          )}
-
-          <p className="mt-6 text-center text-sm text-white/55">
-            <Link href="/" className="underline decoration-white/30 underline-offset-4 hover:text-white">
-              Back to home
-            </Link>
-          </p>
-        </div>
-      </main>
-    </>
-  );
+export default async function LoginPage({searchParams}:{searchParams:Promise<{next?:string;error?:string;mode?:string;notice?:string}>}) {
+  const params=await searchParams;
+  const next=signInPath(params.next);
+  const mode=params.mode==="signup"?"signup":params.mode==="reset"?"reset":"signin";
+  const user=await getCurrentUser();
+  if(user && mode!=="reset") redirect(next);
+  const error=params.error==="link"?"That sign-in link is expired or already used. Request a new one.":params.error==="recovery"?"That recovery link could not be verified. Request a new one.":null;
+  return <AuthShell>{isSupabaseConfigured()?<>{params.notice==="password-updated"&&<p role="status" className="cq-auth-message" style={{marginBottom:16}}>Password updated. Sign in with your new password.</p>}<LoginForm key={mode} next={next} initialError={error} mode={mode}/></>:<><h1>Sign in</h1><p className="cq-auth-message cq-auth-error" role="alert">Sign-in is temporarily unavailable.</p></>}</AuthShell>;
 }
