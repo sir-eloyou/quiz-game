@@ -5,6 +5,7 @@ import { MatchRaceBoard } from "./MatchRaceBoard";
 import { matchRaceFrame,type MatchRaceHistory } from "@/lib/matchRace";
 import { useQuizSounds } from "@/lib/sounds";
 import { useMatchSounds } from "./useMatchSounds";
+import { useFindMatchMusic } from "./useFindMatchMusic";
 import {MatchTugBoard} from "./MatchTugBoard";
 import type {TvTug} from "@/lib/tvAction";
 import { useEffect, useRef, useState } from "react";
@@ -101,6 +102,7 @@ export default function Match() {
   const [recovering, recover] = useState(false);
   const matchAudio=useQuizSounds({toggleCue:false});
   useMatchSounds(game,false,matchAudio.play,recovering,matchAudio.enabled);
+  useFindMatchMusic(matchAudio.music,game?.phase??(loaded?"setup":undefined),recovering);
   const raceHistory=useRef<MatchRaceHistory|undefined>(undefined);
   const [race,setRace]=useState<MatchRaceHistory>();
   async function sync(op: string, params: object = {}, solo = false) {
@@ -283,7 +285,7 @@ export default function Match() {
       <section className="sheet stack">
         <div className="duel-head">
           <small>LIVE · {group ? "GROUP · 2–50" : "1 V 1"}</small>
-          <div className="match-head-actions"><button type="button" className="match-effects" aria-pressed={matchAudio.enabled} onClick={matchAudio.toggle}>Effects {matchAudio.enabled?"on":"off"}</button><a href="/library">Quiz library →</a></div>
+          <div className="match-head-actions"><button type="button" className="match-effects match-music" aria-pressed={matchAudio.music} onClick={matchAudio.toggleMusic}>♫ Music {matchAudio.music?"on":"off"}</button><button type="button" className="match-effects" aria-pressed={matchAudio.enabled} onClick={matchAudio.toggle}>Effects {matchAudio.enabled?"on":"off"}</button><a href="/library">Quiz library →</a></div>
         </div>
         <h1>{game?.title || "Find Match"}</h1>
         {error && (

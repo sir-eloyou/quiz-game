@@ -183,9 +183,9 @@ export function useQuizSounds({initialEnabled=true,persist=true,toggleCue="corre
   function toggleMusic() {
     unlockAudio();
     setMusic(!music);
-    try {
+    if(persist){try {
       localStorage.setItem("quiz-music", music ? "off" : "on");
-    } catch {}
+    } catch {}}
   }
   return {
     enabled,
