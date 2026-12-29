@@ -1,0 +1,111 @@
+"use client";
+import { useEffect, useState } from "react";
+import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+
+type Quiz = { title: string; code: string; count: number; access: string };
+const covers = [
+  "M24 13Q14 6 3 10V38Q14 34 24 41Q34 34 45 38V10Q34 6 24 13V41",
+  "M17 4H31M20 4V19L6 39Q4 44 10 44H38Q44 44 42 39L28 19V4M14 29H34M22 35h1M27 39h1",
+  "M41 24A17 17 0 1 1 7 24A17 17 0 1 1 41 24M8 23C-10 41 13 38 29 29S54 8 39 14",
+  "M24 4L30 17L45 19L34 30L37 44L24 37L11 44L14 30L3 19L18 17Z",
+];
+function cover(title: string) {
+  if (/scripture|bible|follow me|prophet/i.test(title)) return 0;
+  if (/science|matter|chem/i.test(title)) return 1;
+  if (/planet|solar|space|mars/i.test(title)) return 2;
+  return 3;
+}
+export function PublicShelf() {
+  const [items, list] = useState<Quiz[] | null>();
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function read() {
+      try {
+        const { data, error } = await createBrowserSupabaseClient()
+          .rpc("quest_access", { op: "library", args: {} })
+          .abortSignal(controller.signal);
+        if (error || !Array.isArray(data)) throw Error();
+        if (!controller.signal.aborted)
+          list(data.filter((q: Quiz) => q.access === "public"));
+      } catch {
+        if (!controller.signal.aborted) list(null);
+      }
+    }
+    void read();
+    return () => controller.abort();
+  }, [attempt]);
+  return (
+    <section className="public-shelf" aria-labelledby="public-title">
+      <div className="shelf-heading">
+        <h2 id="public-title">Public quiz library</h2>
+        <a href="/library">View all {items?.length || ""} →</a>
+      </div>
+      {items?.length ? (
+        <div className="quiz-shelf">
+          {items.slice(0, 3).map((q) => {
+            const art = cover(q.title);
+            return (
+              <article key={q.code}>
+                <div className={"shelf-art art-" + art} aria-hidden>
+                  <svg
+                    viewBox="0 0 48 48"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  >
+                    <path d={covers[art]} />
+                  </svg>
+                </div>
+                <div className="shelf-copy">
+                  <h3>{q.title}</h3>
+                  <p>
+                    {q.count} {q.count === 1 ? "question" : "questions"}
+                  </p>
+                  <div>
+                    <a
+                      href={"/library#quiz=" + encodeURIComponent(q.code)}
+                      aria-label={"Play solo · " + q.title}
+                    >
+                      Play solo
+                    </a>
+                    <a
+                      href={"/match?quiz=" + encodeURIComponent(q.code)}
+                      aria-label={"Find match · " + q.title}
+                    >
+                      Find match
+                    </a>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <p role="status">
+          {items === undefined ? (
+            "Loading quizzes…"
+          ) : items === null ? (
+            <>
+              Couldn’t load quizzes.{" "}
+              <button
+                onClick={() => {
+                  list(undefined);
+                  retry(attempt + 1);
+                }}
+              >
+                Try again
+              </button>
+            </>
+          ) : (
+            <>
+              No public quizzes yet. <a href="/demos">Explore demos →</a>
+            </>
+          )}
+        </p>
+      )}
+    </section>
+  );
+}

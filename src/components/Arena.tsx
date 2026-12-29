@@ -70,44 +70,45 @@ export function Arena({ signedIn }: { signedIn: boolean }) {
     setCanGoBack(previous.current.length > 0);
   }
   return (
-    <section className="arena">
+    <section className="arena quest-landscape">
+      <svg className="quest-scenery" viewBox="0 0 1100 400" preserveAspectRatio="none" aria-hidden>
+        <defs>
+          <path id="fir" d="M0 0 -6 16 -3 15 -10 30 -5 28 -14 45 14 45 5 28 10 30 3 15 6 16Z"/>
+        </defs>
+        <path fill="#664081" d="M0 320 212 210 327 277 575 138 738 261 940 154 1000 181 1100 90V400H0Z"/>
+        <path fill="#472d72" d="M0 330 317 260 473 288 636 211 783 309 967 220 1016 245 1100 191V400H0Z"/>
+        <path fill="#36205b" d="M0 370 390 290 508 250 805 340 1100 273V400H0Z"/>
+        <g fill="#231844">
+          {Array.from({length:52},(_,i)=>{
+            const x=448+i*13, y=Math.round(287+Math.sin(i/12)*54-(i*17%23));
+            return <use key={i} href="#fir" transform={`translate(${x} ${y}) scale(${0.58+(i*13%15)/17})`}/>
+          })}
+          <path d="M0 400 440 311Q830 442 1100 269V400Z"/>
+        </g>
+      </svg>
       <div className="pitch">
         <p className="kicker">
-          <span /> Explore · Learn · Become
+          <span /> Covenant Quest
         </p>
         <h1>
-          Seek wisdom.
+          Pick a quiz.
           <br />
-          <em>Take the quest.</em>
+          <em>Start a quest.</em>
         </h1>
         <p className="intro">
-          Choose a hero, explore new ideas, and turn every question into an adventure. Practice alone or play together on the big screen.
+          Play solo or challenge others. {!signedIn && "Try a guest match."}
         </p>
         <div className="actions">
-          <Link href="/match">Find Match</Link>
+          <Link href="/match"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 3l3 1 12 12-3 3L4 7zM14 20l6-6m-3 3 4 4M14 8l5-5 2 1-1 3-4 4M9 15l-6 6m1-7 6 6"/></svg> Find Match</Link>
           <Link
             href={
               chosen && freeHeroes.some(c=>c.id===hero.id) ? `/join?hero=${hero.id}` : "/join"
             }
           >
-            Join a game <span aria-hidden>→</span>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4h8v16h-8M3 12h12m-5-5 5 5-5 5"/></svg> Join Game
           </Link>
           <Link href={signedIn ? "/classroom" : "/login"}>
-            {signedIn ? "Teacher desk" : "Host a quiz"}
-          </Link>
-        </div>
-        <div className="quest-home-links">
-          <Link
-            className="font-bold"
-            href="/heroes"
-          >
-            Explore Heroes →
-          </Link>
-          <Link
-            className="font-bold"
-            href="/student"
-          >
-            My progress →
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v16M4 12h16"/></svg> Create / Host
           </Link>
         </div>
       </div>

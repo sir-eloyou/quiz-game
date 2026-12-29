@@ -1,3 +1,5 @@
+import { PublicShelf } from "@/components/PublicShelf";
+import "./home.css";
 import { Arena } from "@/components/Arena";
 import { Header } from "@/components/Header";
 import { getCurrentUser } from "@/lib/supabase/server";
@@ -14,7 +16,13 @@ export default async function HomePage() {
     <Header />
     <main className="mx-auto w-full max-w-6xl px-4 pb-14 sm:px-6">
       <Arena signedIn={!!user} />
-      <h2 className="mt-8 mb-4 font-display text-2xl font-bold">How to play</h2>
+      <PublicShelf />
+      <div className="quest-home-links">
+        <a href="/heroes">Explore Heroes →</a>
+        <a href="/student">My progress →</a>
+      </div>
+      <details className="mt-6">
+      <summary className="cursor-pointer font-display text-xl font-semibold py-3">How to play</summary>
       <ol className="steps grid gap-4 md:grid-cols-3">
         {steps.map(([title, body, icon]) => (
           <li key={title}>
@@ -24,6 +32,7 @@ export default async function HomePage() {
           </li>
         ))}
       </ol>
+      </details>
     </main>
   </>;
 }

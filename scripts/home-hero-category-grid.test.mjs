@@ -50,11 +50,11 @@ try{
   assert.deepEqual(await stats(page),{recordings:0,speech:0},"No autoplay");
   assert(await prev(page).isDisabled());
   const actions=page.locator(".arena .actions");
-  assert.equal(await actions.getByRole("link",{name:/Join a game/}).count(),1);
-  assert.equal(await actions.getByRole("link",{name:/Host a quiz|Teacher desk/}).count(),1);
+  assert.equal(await actions.getByRole("link",{name:/Join Game/}).count(),1);
+  assert.equal(await actions.getByRole("link",{name:/Create \/ Host/}).count(),1);
   assert.equal(await page.locator(".arena a[href^=\u0022/demo\u0022],.arena a[href^=\u0022/design-preview\u0022]").count(),0);
   assert.equal(await page.getByRole("navigation",{name:"Explore",exact:true}).getByRole("link",{name:"Demos",exact:true}).getAttribute("href"),"/demos");
-  assert.equal(await page.locator(".arena").getByRole("link",{name:/Explore Heroes/}).getAttribute("href"),"/heroes");
+  assert.equal(await page.locator(".quest-home-links").getByRole("link",{name:/Explore Heroes/}).getAttribute("href"),"/heroes");
   const initial=await getId(page);
   const seen=new Set([initial]);
   const order=[initial];
@@ -96,7 +96,7 @@ try{
    assert(await page.evaluate(()=>window.__homeVoice.recordings.every(r=>r.audio.paused)&&!window.__homeVoice.synthActive),"Previous voice stopped on navigation");
    assert.equal(await panel.locator(".hero-voice-line").count(),0);
    if(i<count-1){assert(!seen.has(newId),"Repeated before bag exhausted");seen.add(newId);order.push(newId)}
-   const href=await actions.getByRole("link",{name:/Join a game/}).getAttribute("href");assert.equal(href,free.has(newId)?"/join?hero="+newId:"/join");
+   const href=await actions.getByRole("link",{name:/Join Game/}).getAttribute("href");assert.equal(href,free.has(newId)?"/join?hero="+newId:"/join");
    if(i===0&&[390,689,1440].includes(width))await page.locator(".arena").screenshot({path:"home-category-removed-"+width+".png"});
   }
   if(width===390){assert.deepEqual([...seen].sort(),[...roster].sort());console.log("PASS every hero: 41 actual MP3 voice paths, 11 simulated device fallback paths, no repeat until all 52 shown")}

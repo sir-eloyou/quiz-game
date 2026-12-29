@@ -34,10 +34,10 @@ try{
   assert.equal(await page.locator('main a[href^="/demo"],main a[href^="/design-preview"],main a[href="/student?demo=1"]').count(),0,"All demo links removed from homepage main");
   assert.equal(await page.locator('.arena [aria-label="Hero categories"]').count(),0);
   assert.equal(await page.locator(".arena .hero-voice-icon").count(),0);
-  assert.equal(await page.locator(".arena").getByRole("link",{name:/Explore Heroes/}).getAttribute("href"),"/heroes");
-  assert.equal(await page.locator(".arena").getByRole("link",{name:/My progress/}).getAttribute("href"),"/student");
-  assert.equal(await page.locator(".arena").getByRole("link",{name:/Join a game/}).count(),1);
-  assert.equal(await page.locator(".arena").getByRole("link",{name:/Host a quiz|Teacher desk/}).count(),1);
+  assert.equal(await page.locator(".quest-home-links").getByRole("link",{name:/Explore Heroes/}).getAttribute("href"),"/heroes");
+  assert.equal(await page.locator(".quest-home-links").getByRole("link",{name:/My progress/}).getAttribute("href"),"/student");
+  assert.equal(await page.locator(".arena").getByRole("link",{name:/Join Game/}).count(),1);
+  assert.equal(await page.locator(".arena").getByRole("link",{name:/Create \/ Host/}).count(),1);
   const footer=page.getByRole("navigation",{name:"Explore",exact:true});
   const demos=footer.getByRole("link",{name:"Demos",exact:true});
   assert.equal(await page.locator('a[href="/demos"]').count(),1);
