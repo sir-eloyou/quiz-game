@@ -60,6 +60,8 @@ begin
  then return jsonb_build_object('error','Activity temporarily busy'); end if;
  -- Reuse existing bounded limiter; discard expired activity buckets only.
  delete from quest_private.match_limits where bucket like 'live:%' and until_at<t-interval '1 minute';
+ -- Physically purge expired leases whenever activity traffic resumes. Logical expiry is enforced on every snapshot even without cleanup traffic.
+ delete from quest_activity_private.leases where expires_at<=t;
 
  if op='snapshot' then
    if jsonb_typeof(args->'codes') is distinct from 'array' then return jsonb_build_object('error','Invalid activity request'); end if;

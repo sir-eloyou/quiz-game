@@ -8,7 +8,7 @@ const fixtureCounts=[{code:ids[0],online:3,waiting:2,joinGroup:true,joinMode:"cl
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true});
 let checks=0;
-async function fixture(width,height,{empty=false,broken=false,own=false}={}){
+async function fixture(width,height,{empty=false,broken=false,own=false,dynamic}={}){
  const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1});
  if(own)await context.addInitScript(()=>sessionStorage.setItem("quest.duel.v1","group:00000000-0000-4000-8000-000000000099"));
  let pulses=0;
@@ -25,9 +25,9 @@ async function fixture(width,height,{empty=false,broken=false,own=false}={}){
    if(op==="open")return route.fulfill({headers,json:{...publicItems[0],questions:[{kind:"Multiple choice",text:"Fixture question",options:[{id:"a",text:"Answer"},{id:"b",text:"Other"}],key:["a"],seconds:30,points:1000}]}});
   }
   if(url.pathname.endsWith("/quest_live_activity")){
-   if(op==="snapshot")return route.fulfill({headers,json:broken?{error:"Unavailable"}:{items:fixtureCounts.filter(x=>request.args.codes.includes(x.code))}});
-   if(op==="pulse"){pulses++;return route.fulfill({headers,json:{ok:true}});}
-   if(op==="leave")return route.fulfill({headers,json:{ok:true}});
+   if(op==="snapshot"){const items=dynamic?ids.map(code=>({code,online:[...dynamic.values()].filter(x=>x.code===code&&x.expiry>Date.now()).length,waiting:0,joinGroup:null,joinMode:null})):fixtureCounts;return route.fulfill({headers,json:broken?{error:"Unavailable"}:{items:items.filter(x=>request.args.codes.includes(x.code))}});}
+   if(op==="pulse"){pulses++;if(dynamic&&request.args.kind==="practice")dynamic.set(request.args.token,{code:request.args.code,expiry:Date.now()+18000});return route.fulfill({headers,json:{ok:true}});}
+   if(op==="leave"){dynamic?.delete(request.args.token);return route.fulfill({headers,json:{ok:true}});}
   }
   if(url.pathname.endsWith("/quest_group")&&op==="state")return route.fulfill({headers,json:{phase:"ready",code:ids[0],title:publicItems[0].title,players:[{name:"HIDDEN TEST NAME",ready:true},{name:"OTHER PRIVATE NAME",ready:true}],seat:0,left:18000}});
   return route.fulfill({status:401,headers,json:{message:"No authenticated fixture"}});
@@ -58,5 +58,6 @@ try{
  {
  const {page,context,pulses}=await fixture(390,844);await page.goto(BASE+"/library");await page.getByText("3 online",{exact:true}).waitFor();assert.equal(pulses(),0);await page.getByRole("button",{name:"Play solo",exact:true}).first().click();await page.waitForURL(BASE+"/library#quiz="+ids[0]);await page.getByRole("heading",{name:publicItems[0].title,exact:true}).waitFor();for(let i=0;i<10&&pulses()===0;i++)await page.waitForTimeout(500);assert.ok(pulses()>0);checks+=2;await context.close();
  }
+ {const dynamic=new Map();const viewer=await fixture(390,844,{dynamic});const player=await fixture(390,844,{dynamic});await viewer.page.goto(BASE+"/library");await viewer.page.getByText("Offline",{exact:true}).first().waitFor();await player.page.goto(BASE+"/library#quiz="+ids[0]);await player.page.getByRole("heading",{name:publicItems[0].title,exact:true}).waitFor();await viewer.page.getByText("1 online",{exact:true}).waitFor({timeout:20000});assert.equal(viewer.pulses(),0);assert.ok(player.pulses()>0);checks+=2;await viewer.context.close();await player.context.close();}
  console.log("PASS "+checks+" synthetic browser checks: viewport geometry, per-quiz display, modes, filters, disconnected fallback, empty library, real own-seat toast UI and private-name suppression, selected practice presence.");
 }finally{await browser.close();}
