@@ -2,12 +2,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { db } from "./model";
+import { studentSections, type StudentSection } from "./studentSections";
 
 type LinkedClass={id:string;className:string;studentName:string;verifiedAt:string};
 type OwnedClass={id:string;name:string;studentCount:number;codeExpiresAt?:string};
 type RosterRow={id:string;name:string;status:"verified"|"reset_required"|"not_linked";verifiedAt?:string;hasPIN:boolean};
-type History={date:string;title:string;subject:string;score:number;rank:number;total:number;correct:number};
-type Progress={className:string;studentName:string;history:History[]};
 type ClassCode={code:string;expiresAt:string};
 async function identity<T>(op:string,args:object={}):Promise<T> {
   const {data,error}=await db().rpc("quest_student_identity",{op,args});
@@ -16,14 +15,13 @@ async function identity<T>(op:string,args:object={}):Promise<T> {
   return data as T;
 }
 const humanDate=(value:string)=>new Date(value).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
-export default function StudentIdentity({initialTab="joined"}:{initialTab?:"joined"|"teacher"}){
+export default function StudentIdentity({initialTab="joined",initialSection}:{initialTab?:"joined"|"teacher";initialSection?:StudentSection}){
   const [tab,setTab]=useState<"joined"|"teacher">(initialTab);
   const [classes,setClasses]=useState<LinkedClass[]>([]);
   const [owned,setOwned]=useState<OwnedClass[]>([]);
   const [selected,setSelected]=useState("");
   const [roster,setRoster]=useState<RosterRow[]>([]);
   const [code,setCode]=useState<ClassCode>();
-  const [progress,setProgress]=useState<Progress>();
   const [confirm,setConfirm]=useState<string>();
   const [busy,setBusy]=useState(false);
   const [loading,setLoading]=useState(true);
@@ -50,7 +48,7 @@ export default function StudentIdentity({initialTab="joined"}:{initialTab?:"join
     .finally(()=>{if(alive)setLoading(false)});
     return()=>{alive=false;sequence.current++;};
   },[]);
-  useEffect(()=>{const {data:{subscription}}=db().auth.onAuthStateChange((event,session)=>{const uid=session?.user?.id??null;if(event==="SIGNED_OUT"||(sessionOwner.current&&uid!==sessionOwner.current)){sequence.current++;setClasses([]);setOwned([]);setRoster([]);setCode(undefined);setProgress(undefined);setFormOpen(false);if(pinRef.current)pinRef.current.value="";window.location.assign(uid?"/my-classes":"/login?next=/my-classes");return;}if(uid)sessionOwner.current=uid;});return()=>subscription.unsubscribe()},[]);
+  useEffect(()=>{const {data:{subscription}}=db().auth.onAuthStateChange((event,session)=>{const uid=session?.user?.id??null;if(event==="SIGNED_OUT"||(sessionOwner.current&&uid!==sessionOwner.current)){sequence.current++;setClasses([]);setOwned([]);setRoster([]);setCode(undefined);setFormOpen(false);if(pinRef.current)pinRef.current.value="";window.location.assign(uid?"/my-classes":"/login?next=/my-classes");return;}if(uid)sessionOwner.current=uid;});return()=>subscription.unsubscribe()},[]);
   useEffect(()=>{if(!code)return;const id=setTimeout(()=>setCode(undefined),60000);return()=>clearTimeout(id)},[code]);
   async function link(e:FormEvent<HTMLFormElement>){
     e.preventDefault();const form=e.currentTarget,data=new FormData(form);
@@ -59,7 +57,7 @@ export default function StudentIdentity({initialTab="joined"}:{initialTab?:"join
     await run(async()=>{await identity<{ok:true}>("link",args);await fetchClasses();setFormOpen(false);setMessage("Class connected. You can open your progress without entering your PIN again.")});
   }
   const current=owned.find(c=>c.id===selected);
-  const switchTab=(value:"joined"|"teacher")=>{if(busy)return;sequence.current++;setTab(value);setCode(undefined);setProgress(undefined);setConfirm(undefined);setError("");setMessage("");setRoster([]);setSelected("");setFormOpen(false);};
+  const switchTab=(value:"joined"|"teacher")=>{if(busy)return;sequence.current++;setTab(value);setCode(undefined);setConfirm(undefined);setError("");setMessage("");setRoster([]);setSelected("");setFormOpen(false);};
   return <main className="cq-identity">
     <section className="ci-heading">
       <div><span className="ci-eyebrow">STUDENT IDENTITY</span><h1>My classes</h1><p>Connect your existing class record to your account. Your grades stay with your class.</p></div>
@@ -81,14 +79,10 @@ export default function StudentIdentity({initialTab="joined"}:{initialTab?:"join
         <p className="ci-note">Your PIN is checked securely and never saved in this browser. Only one account can connect to each roster record.</p>
         <button className="ci-primary" disabled={busy} type="submit">{busy?"Checking…":"Verify & link class"}</button>
       </form>}
-      <section className="ci-list"><h2>Linked classes <small>{classes.length}</small></h2>
+      <section className="ci-list"><h2>{initialSection?"Choose class · "+studentSections[initialSection]:"Linked classes"} <small>{classes.length}</small></h2>
         {classes.length===0?<div className="ci-card ci-empty"><span className="ci-symbol" aria-hidden>◎</span><h3>No linked classes yet</h3><p>Connect to an existing student record to view your class results without repeating your PIN.</p><button className="ci-primary" onClick={()=>setFormOpen(true)} disabled={busy}>Link your first class</button></div>:
-          <div className="ci-grid">{classes.map(c=><article className="ci-card" key={c.id}><span className="ci-verified">✓ Verified student</span><h3>{c.className}</h3><p>{c.studentName}</p><small>Linked {humanDate(c.verifiedAt)}</small><button className="ci-primary" disabled={busy} onClick={()=>run(async()=>setProgress(await identity<Progress>("progress",{id:c.id})))}>View class progress</button><Link className="ci-join-game" href={"/join?link="+encodeURIComponent(c.id)}>Join class game →</Link></article>)}</div>}
+          <div className="ci-grid">{classes.map(c=><article className="ci-card" key={c.id}><span className="ci-verified">✓ Verified student</span><h3>{c.className}</h3><p>{c.studentName}</p><small>Linked {humanDate(c.verifiedAt)}</small><div className="ci-reward-actions" aria-label={"Class rewards for "+c.className}>{(["progress","collection","shop"] as StudentSection[]).map(section=><Link key={section} className={initialSection===section?"ci-reward-selected":""} href={"/student?link="+encodeURIComponent(c.id)+"&section="+section}>{studentSections[section]}</Link>)}</div><Link className="ci-join-game" href={"/join?link="+encodeURIComponent(c.id)}>Join class game →</Link></article>)}</div>}
       </section>
-      {progress&&<section className="ci-card ci-history"><div className="ci-line"><div><span className="ci-eyebrow">CLASS PROGRESS</span><h2>{progress.className}</h2><p>{progress.studentName}</p></div><button className="ci-small" onClick={()=>setProgress(undefined)}>Close</button></div>
-        <h3>Recent completed quizzes</h3>{progress.history.length===0?<p>No completed classroom games yet.</p>:<div className="ci-results">{progress.history.map((row,i)=><article key={i}><div><strong>{row.title}</strong><small>{humanDate(row.date)} {row.subject?" · "+row.subject:""}</small></div><div className="ci-stat"><strong>{row.score} pts</strong><small>{row.correct}/{row.total} correct · Rank {row.rank}</small></div></article>)}</div>}
-        <p className="ci-note">These are your existing class grades. Class games can recognize this linked record. Rewards purchases remain on their current verified path.</p>
-      </section>}
       <section className="ci-card ci-legacy"><div><h3>No email account?</h3><p>Students can still use a room code, Student ID and PIN.</p></div><Link href="/student">Use Student ID & PIN</Link></section>
     </>:<>
       <section className="ci-card ci-teacher"><h2>Teacher · Student links</h2><p>Only you can manage records in classes you own. Issue a class-link code, inspect verification status, or revoke an incorrect link. Grades remain untouched.</p>

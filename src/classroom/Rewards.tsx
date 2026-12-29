@@ -3,6 +3,7 @@ import { CharacterAvatar } from "@/components/CharacterAvatar";
 import { DEFAULT_LOOK } from "@/lib/characters";
 import { rpc } from "./model";
 import type { RecordCard } from "./Student";
+import { linkedRewardsRpc, linkedRewardsIdentity, linkedRewardsDenied, type RewardsIdentity } from "./linkedRewards";
 
 const goals = [
   { id: "finish", title: "Finish a graded quiz", target: 1, amount: 5 },
@@ -72,6 +73,7 @@ export function Rewards({
   card,
   identity,
   update,
+  onAccessLost,
   shopOnly,
   studentLabel,
   busy,
@@ -82,7 +84,8 @@ export function Rewards({
   studentLabel: string;
   busy: boolean;
   setBusy: (v: boolean) => void;
-  identity?: { code: string; student: string };
+  identity?: RewardsIdentity;
+  onAccessLost?: (message:string)=>void;
   update: (data: RecordCard) => void;
 }) {
   const [view, show] = useState(shopOnly ? "Hero shop" : "Missions"),
@@ -106,8 +109,9 @@ export function Rewards({
     setBusy(true);
     warn("");
     try {
-      const result = identity
-        ? await rpc<RecordCard>("progress", {
+      const result = linkedRewardsIdentity(identity)
+        ? await linkedRewardsRpc(a.action,{linkId:identity.linkId,item:a.id,...(a.action==="claim"?{day:card.day}:{})})
+        : identity ? await rpc<RecordCard>("progress", {
             ...identity,
             pin,
             action: a.action,
@@ -123,6 +127,7 @@ export function Rewards({
           : a.title + (a.action === "remove" ? " removed" : " equipped"),
       );
     } catch (e) {
+      if(linkedRewardsIdentity(identity)&&linkedRewardsDenied((e as Error).message)){onAccessLost?.((e as Error).message);return;}
       warn((e as Error).message);
     } finally {
       setBusy(false);
@@ -177,7 +182,7 @@ export function Rewards({
           method="post"
           onSubmit={(e) => {
             e.preventDefault();
-            const pin = String(new FormData(e.currentTarget).get("pin"));
+            const pin = linkedRewardsIdentity(identity)?"":String(new FormData(e.currentTarget).get("pin")??"");
             e.currentTarget.reset();
             void submit(request, pin);
           }}
@@ -194,7 +199,7 @@ export function Rewards({
               purchase
             </strong>
           )}
-          {identity && (
+          {identity && !linkedRewardsIdentity(identity) && (
             <label>
               Confirm with student PIN
               <input
@@ -209,6 +214,7 @@ export function Rewards({
               />
             </label>
           )}
+          {linkedRewardsIdentity(identity)&&<small>✓ Confirm using your signed-in class account. No PIN needed.</small>}
           {error && <p role="alert">{error}</p>}
           <div className="line">
             <button
