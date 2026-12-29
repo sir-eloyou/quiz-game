@@ -85,7 +85,9 @@ export default function Match() {
   const token = useRef(""),
     timer = useRef<number>(0),
     seq = useRef(0),
-    pending = useRef(false);
+    pending = useRef(false),
+    failures = useRef(0);
+  const [recovering, recover] = useState(false);
   async function sync(op: string, params: object = {}, solo = false) {
     if (pending.current || !token.current) return;
     const serial = ++seq.current;
@@ -95,8 +97,9 @@ export default function Match() {
       lock(true);
     }
     let delay = 1050;
+    let rejected = false;
     try {
-      const { data, error } = await db()
+      const { data, error, status } = await db()
         .rpc(isGroup.current ? "quest_group" : "quest_match", {
           op,
           args: { token: token.current, ...params },
@@ -104,8 +107,12 @@ export default function Match() {
         .abortSignal(AbortSignal.timeout(8000));
       if (serial !== seq.current) return;
       const state = data as State;
-      if (error || !state || state.error)
+      rejected =
+        !!state?.error || (status >= 400 && status < 500 && status !== 408);
+      if (error || !state?.phase || state.error)
         throw Error(state?.error || error?.message || "Connection interrupted");
+      failures.current = 0;
+      recover(false);
       warn("");
       show(state);
       if (done(state.phase)) {
@@ -114,21 +121,38 @@ export default function Match() {
         if (solo && code) location.assign("/library#quiz=" + code);
       } else {
         choose(state.code);
+        // Spread shared Wi-Fi traffic, waking promptly at server phase changes.
+        const interval = document.hidden
+          ? 5000
+          : state.phase === "waiting" || state.submitted
+            ? 1800
+            : 1050;
         delay = Math.max(
           180,
-          Math.min(state.left + 50, state.phase === "waiting" ? 1800 : 1050),
+          Math.min(state.left + 50, interval + Math.random() * 250),
         );
       }
     } catch (e) {
       if (serial !== seq.current) return;
       const message = e instanceof Error ? e.message : "Connection interrupted";
-      if (op === "find") {
+      if (op === "find" && rejected) {
         sessionStorage.removeItem(sessionKey);
         token.current = "";
         warn(message + ". Try again.");
       } else {
-        warn(message + ". Reconnecting…");
-        delay = 3000;
+        // The server may have accepted a join or answer before the reply
+        // was lost. Recover the same seat by reading state, never replay writes.
+        recover(true);
+        const throttled = message.includes("Too many requests");
+        warn(
+          throttled
+            ? "Busy network. We’ll reconnect automatically within a minute."
+            : "Checking your match connection…",
+        );
+        delay = throttled
+          ? 60000
+          : Math.min(8000, 650 * 2 ** Math.min(failures.current++, 4)) +
+            Math.random() * 350;
       }
     } finally {
       if (serial === seq.current) {
@@ -189,7 +213,7 @@ export default function Match() {
     };
   }, []);
   function find() {
-    if (!code || busy) return;
+    if (!code || busy || token.current) return;
     if (!nicknameOkay(nickname)) {
       warn(
         "Choose a playful nickname of 2–20 letters, numbers, spaces, or dashes. No contact details or offensive names.",
@@ -233,11 +257,19 @@ export default function Match() {
         <h1>{game?.title || "Find Match"}</h1>
         {error && (
           <div role="alert">
-            {error} <button onClick={() => location.reload()}>Retry</button>
+            {error}{" "}
+            <button
+              onClick={() =>
+                token.current ? void sync("state") : location.reload()
+              }
+            >
+              Retry
+            </button>
           </div>
         )}
         {!loaded && <p role="status">Connecting…</p>}
         {loaded &&
+          !recovering &&
           !game &&
           (!quizzes.length ? (
             <>
