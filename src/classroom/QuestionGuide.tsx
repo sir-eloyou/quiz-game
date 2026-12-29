@@ -74,9 +74,11 @@ export default function QuestionGuide({kind,teacher=false,timed=false,host=false
      const desired=popup.current.scrollHeight+4;
      const showAbove=below<desired&&above>below;
      const room=showAbove?above:below;
-     const maxHeight=Math.min(h-16,room<116?h-16:room);
+     const expanded=!!popup.current.querySelector("details[open]");
+     const fullPanel=room<116||(expanded&&desired>room&&room<Math.min(420,h-16));
+     const maxHeight=Math.min(h-16,fullPanel?h-16:room);
      const height=Math.min(desired,maxHeight);
-     const y=room<116?top+8:showAbove?Math.max(top+8,row.top-8-height):Math.max(top+8,Math.min(row.bottom+6,top+h-8-height));
+     const y=fullPanel?top+8:showAbove?Math.max(top+8,row.top-8-height):Math.max(top+8,Math.min(row.bottom+6,top+h-8-height));
      setPosition({left:Math.max(left+8,Math.min(a.left,left+w-width-8)),top:y,maxHeight:Math.min(maxHeight,top+h-8-y),width});
    }
    positionPopup();close.current?.focus({preventScroll:true});
