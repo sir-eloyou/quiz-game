@@ -1,3 +1,4 @@
+import { getCurrentUser } from "@/lib/supabase/server";
 import Room from "@/classroom/Room";
 import "@/classroom/style.css";
 export default async function Page({
@@ -8,7 +9,7 @@ export default async function Page({
   searchParams: Promise<{ student?: string }>;
 }) {
   return (
-    <Room
+    <Room account={(await getCurrentUser())?.id ?? "guest"}
       code={(await params).code}
       student={(await searchParams).student === "1"}
     />

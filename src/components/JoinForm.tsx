@@ -1,5 +1,6 @@
 "use client";
 
+import { saveSeat, seatToken } from "@/classroom/recovery";
 import { rpc } from "@/classroom/model";
 import { useEffect, useState } from "react";
 import { readLocalLook } from "@/lib/localLook";
@@ -18,10 +19,10 @@ import {
 const CODE_RE = /^[0-9]{6,7}$/;
 
 export function JoinForm({
-  hero,
+  account, hero,
   initialCode = "",
 }: {
-  hero?: string;
+  account: string; hero?: string;
   initialCode?: string;
 }) {
   const router = useRouter();
@@ -67,7 +68,7 @@ export function JoinForm({
       if (trimmedCode.length === 7) {
         const kind=admission??await rpc<"class"|"guest">("room_kind",{code:trimmedCode}).catch(()=>"class" as const);
         if(kind==="class"&&(!student.trim()||!pin.trim()))throw Error("Enter your class student ID and PIN.");
-        if(kind==="guest"&&sessionStorage.getItem("seat:"+trimmedCode)){
+        if(kind==="guest"&&seatToken(trimmedCode,account)){
           router.push("/room/"+trimmedCode+"?student=1");return;
         }
         const token = await rpc<string>("join", {
@@ -78,7 +79,7 @@ export function JoinForm({
           look,
           restore: !changed && !hero,
         });
-        sessionStorage.setItem("seat:" + trimmedCode, token);
+        saveSeat(trimmedCode, token, account);
         router.push("/room/" + trimmedCode + "?student=1");
         return;
       }

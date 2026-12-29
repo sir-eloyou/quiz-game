@@ -59,10 +59,16 @@ export function readDraft(draft: Draft, q: Question): string[] {
   const values: string[] = saved.values;
   switch (q.kind) {
     case "Word Scramble":
-    case "Mystery Word": return values.slice(0,1).map(v=>v.slice(0,q.wordLength));
-    case "Memory Match":return [...new Set(values.filter(v=>q.bank?.includes(v)))];
+    case "Mystery Word":
+      return values.slice(0, 1).map((v) => v.slice(0, q.wordLength));
+    case "Memory Match":
+      return [...new Set(values.filter((v) => q.bank?.includes(v)))];
     case "Speed Hunt":
-    case "Word search":return [...new Set(values.filter(v=>/^[A-ZÑ]{2,12}$/.test(v)))].slice(0,q.grid?.count??0);
+    case "Word search":
+      return [...new Set(values.filter((v) => /^[A-ZÑ]{2,12}$/.test(v)))].slice(
+        0,
+        q.grid?.count ?? 0,
+      );
     case "Matching":
       return values
         .slice(0, q.options.length)
@@ -84,4 +90,76 @@ export function readDraft(draft: Draft, q: Question): string[] {
         : valid.slice(0, 1);
     }
   }
+}
+
+// One active classroom seat per tab. The existing token stays out of the URL.
+const activeKey = "quiz.active-room.v1";
+const scopeKey = (code: string) => "quiz.seat-owner:" + code;
+export function forgetSeat(code: string) {
+  if (readSession(activeKey) === code) writeSession(activeKey, null);
+  for (const key of [
+    scopeKey(code),
+    "seat:" + code,
+    "pending:" + code,
+    draftKey(code),
+  ])
+    writeSession(key, null);
+}
+export function saveSeat(code: string, token: string, account: string) {
+  const old = readSession(activeKey);
+  if (typeof old === "string" && old !== code) forgetSeat(old);
+  if (sessionStorage.getItem("seat:" + code) !== token) forgetSeat(code);
+  sessionStorage.setItem(scopeKey(code), account);
+  sessionStorage.setItem("seat:" + code, token);
+}
+export function seatToken(code: string, account: string) {
+  const owner = sessionStorage.getItem(scopeKey(code));
+  if (owner !== null && owner !== account) {
+    forgetSeat(code);
+    return null;
+  }
+  return sessionStorage.getItem("seat:" + code);
+}
+export function rememberRoom(code: string, account: string, state: State) {
+  if (state.phase === "finished") {
+    if (readSession(activeKey) === code) writeSession(activeKey, null);
+    return;
+  }
+  if (
+    state.mine &&
+    state.board.some((p) => p.id === state.mine) &&
+    seatToken(code, account)
+  ) {
+    sessionStorage.setItem(scopeKey(code), account);
+    writeSession(activeKey, code);
+  }
+}
+export function activeRoom(account: string) {
+  const code = readSession(activeKey);
+  if (typeof code !== "string" || !/^\d{7}$/.test(code)) return null;
+  return seatToken(code, account) ? code : null;
+}
+export function seatDenied(e: unknown) {
+  return (
+    e instanceof Error &&
+    /^(Room not found|Rejoin using your PIN|Please rejoin with your PIN\.?)$/i.test(
+      e.message,
+    )
+  );
+}
+export function canRetryAnswer(
+  state: State,
+  data: { seat: string; idx: number; answer: string[] },
+) {
+  return (
+    !state.paused &&
+    !state.countdown &&
+    state.phase === "open" &&
+    state.left > 0 &&
+    state.idx === data.idx &&
+    state.mine === data.seat &&
+    Array.isArray(data.answer) &&
+    data.answer.every((v) => typeof v === "string") &&
+    state.board.some((p) => p.id === state.mine && !p.answered)
+  );
 }

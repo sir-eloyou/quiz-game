@@ -71,3 +71,25 @@ assert.deepEqual(readDraft(draft, question), []);
 console.log(
   "Draft recovery passed for ten types, isolation, hints, pauses, expiry and cleanup.",
 );
+
+const { saveSeat, activeRoom, rememberRoom, canRetryAnswer, seatDenied, forgetSeat } =
+  await import("../src/classroom/recovery.ts");
+const live={phase:"open",idx:1,mine:"seat",board:[{id:"seat"}],left:500};
+const answer={seat:"seat",idx:1,answer:["a"]};
+saveSeat(draft.code,"test-token","first");
+assert.equal(activeRoom("first"),null);
+rememberRoom(draft.code,"first",live);
+assert.equal(activeRoom("first"),draft.code);
+assert.equal(canRetryAnswer(live,answer),true);
+for(const different of [{paused:true},{countdown:1},{left:0},{idx:2},{mine:"other"},{board:[]},{board:[{id:"seat",answered:true}]},{phase:"finished"}])
+ assert.equal(canRetryAnswer({...live,...different},answer),false);
+assert.ok(seatDenied(Error("Rejoin using your PIN")));
+assert.ok(!seatDenied(Error("Network failed")));
+assert.equal(activeRoom("second"),null);
+assert.equal(activeRoom("first"),null);
+saveSeat(draft.code,"test-token","guest");
+rememberRoom(draft.code,"guest",live);
+rememberRoom(draft.code,"guest",{...live,phase:"finished"});
+assert.equal(activeRoom("guest"),null);
+forgetSeat(draft.code);
+console.log("Seat isolation, finished room, rejected credentials and replay filters passed");

@@ -9,7 +9,7 @@ import {LobbyShow,Signal,Intro,RoundShow,Awards,modes} from "./Show";
 import { ArenaStage } from "./ArenaStage";
 import { Battle, TeamLabel } from "./Battle";
 import { Circuit, PowerBar } from "./Circuit";
-import { clearStaleDraft } from "./recovery";
+import { clearStaleDraft, canRetryAnswer, rememberRoom, seatToken, seatDenied, forgetSeat } from "./recovery";
 import { Rehearsal } from "./demo";
 import { SoundToggle } from "@/components/SoundToggle";
 import {StudentDemoToolbar} from "./StudentDemoToolbar";
@@ -94,13 +94,14 @@ export function Standings({ s, autoOverview=true, settled=false }: { s: State; a
   );
 }
 export default function Room({
+  account="guest",
   code,
   student,
   demo = false,
 }: {
   code: string;
   student: boolean;
-  demo?: boolean;
+  account?:string; demo?: boolean;
 }) {
   const simulation = useRef<Rehearsal | null>(null);
   const chosenHero = useRef<CharacterLook | undefined>(undefined);
@@ -326,7 +327,7 @@ export default function Room({
   function args() {
     return {
       code,
-      token: student ? sessionStorage.getItem("seat:" + code) : null,
+      token: student ? seatToken(code,account) : null,
     };
   }
   useEffect(() => {
@@ -377,6 +378,8 @@ export default function Room({
       timer: ReturnType<typeof setTimeout>,
       running = false,
       requested = false;
+    let failures=0;
+    const offline=()=>connected(false);
     async function poll() {
       if (stop) return;
       if (running) {
@@ -390,11 +393,18 @@ export default function Room({
       try {
         if (student && !args().token)
           throw Error("Please rejoin with your PIN.");
-        const state = await rpc<State>("state", args());
+        const seat = args();
+        const state = await rpc<State>("state", seat, AbortSignal.timeout(8000));
         if (stop) return;
+        if (student && seat.token !== args().token) return;
         if (state.countdown) delay = Math.min(student?750:250, state.countdown + 25);
         else if (state.phase === "finished") delay = 30000;
-        if (student) clearStaleDraft(code, state);
+        if (student) {
+          if (!state.mine || !state.board.some(p=>p.id===state.mine)) throw Error("Rejoin using your PIN");
+          rememberRoom(code,account,state);
+          clearStaleDraft(code, state);
+        }
+        failures=0;
         acceptState(state);
         connected(true);
         warn("");
@@ -405,47 +415,56 @@ export default function Room({
           try{const advanced = await rpc<boolean>("auto_tick", { ...args(), phase: state.phase, idx: state.idx });
           if (advanced) requested = true;}finally{autoTickInFlight.current=false;}
         }
-        const saved = sessionStorage.getItem(key);
-        if (student && saved && !state.paused) {
-          const data = JSON.parse(saved);
-          if (
-            state.phase !== "open" ||
-            state.left <= 0 ||
-            state.idx !== data.idx ||
-            state.mine !== data.seat ||
-            state.board.find((p) => p.id === state.mine)?.answered
-          )
+        const saved = student ? sessionStorage.getItem(key) : null;
+        if (student && saved && !state.paused && !state.countdown && !manualInFlight.current) {
+          let data;
+          try { data=JSON.parse(saved); } catch { data=null; }
+          if (!data || !canRetryAnswer(state,data))
             sessionStorage.removeItem(key);
           else {
+            if(stop)return;
             await rpc("answer", {
               ...args(),
               idx: data.idx,
               answer: data.answer,
-            });
-            sessionStorage.removeItem(key);
+            }, AbortSignal.timeout(8000));
+            if(stop)return;
+            if(sessionStorage.getItem(key)===saved) sessionStorage.removeItem(key);
+            requested=true;
             warn("");
           }
         }
-        queue(!!sessionStorage.getItem(key));
+        if(student) queue(!!sessionStorage.getItem(key));
       } catch (e) {
+        if(stop)return;
+        if(seatDenied(e)){
+          stop=true;
+          if(student) forgetSeat(code);
+          set(undefined);
+          warn(student?"Seat unavailable. Rejoin the game.":"Room unavailable. Return to your classroom.");
+          return;
+        }
         connected(false);
-        warn((e as Error).message);
+        delay=Math.min(8000,1000 * 2 ** Math.min(failures++,3))+Math.random()*400;
+        warn("Connection interrupted. Retrying automatically…");
       } finally {
         running = false;
         if (!stop) timer = setTimeout(poll, requested ? 0 : delay);
       }
     }
     refresh.current = poll;
+    window.addEventListener("offline",offline);
     window.addEventListener("online", poll);
     document.addEventListener("visibilitychange", poll);
     void poll();
     return () => {
+      window.removeEventListener("offline",offline);
       window.removeEventListener("online", poll);
       document.removeEventListener("visibilitychange", poll);
       stop = true;
       clearTimeout(timer);
     };
-  }, [code, student, demo, studentDemo]);
+  }, [account, code, student, demo, studentDemo]);
   function resetDemo(
     count: number,
     teams: number,
@@ -538,7 +557,7 @@ export default function Room({
         queue(true);
         sessionStorage.setItem(key, JSON.stringify({ ...data, seat: s.mine }));
       }
-      await rpc(answer ? "answer" : op, { ...args(), ...data });
+      await rpc(answer ? "answer" : op, { ...args(), ...data }, answer ? AbortSignal.timeout(8000) : undefined);
       if (answer) sessionStorage.removeItem(key);
       refresh.current();
     } catch (e) {
@@ -552,7 +571,7 @@ export default function Room({
     return (
       <main className="desk">
         <p>{error || "Connecting…"}</p>
-        <a href="/join">Rejoin</a>
+        {student ? <a href="/join">Rejoin</a> : <a href="/classroom">My Classroom</a>}
       </main>
     );
   const list = rank(s.board, "score"),
@@ -593,7 +612,7 @@ export default function Room({
           <button
             className="primary"
             disabled={
-              pending || !list.length || s.paused || (lobby && needsPlayers) || racePending || holdAdvance(gate.current,stateCeremonyKey(s))
+              pending || !online || !list.length || s.paused || (lobby && needsPlayers) || racePending || holdAdvance(gate.current,stateCeremonyKey(s))
             }
             onClick={() => {
               // Rehearsals remain lightweight and can still use manual fullscreen.
@@ -679,8 +698,11 @@ export default function Room({
 
       </div>}
       {s.host&&!student&&(demo?<DemoTV state={s}/>:<RoomShare key={code} pin={code} lobby={lobby}/>)}
-      {!online && <p>Reconnecting…</p>}
-      {error && <p role="alert">{error}</p>}
+      {!demo && (lobby || !online) && <div className="line" role="status">
+        <strong className={online?"text-teal-200":"gold"}>{online?"● Connected":"Reconnecting… Keep this tab open."}</strong>
+        {!online && <button onClick={()=>refresh.current()}>Retry now</button>}
+      </div>}
+      {error && online && <p role="alert">{error}</p>}
       {reviewRound&&<div className="round-review-banner"><div><small>ROUND {s.idx+1} · REVIEW RESULTS</small><h2>Review before continuing</h2><p>See the question, answer breakdown and updated leaderboard below.</p></div><strong>{s.autoNext?(Number.isFinite(waitForReview)?"Auto Next in "+Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"Auto Next waits for the review"):"Manual · Next when ready"}</strong>{racePlayback?.complete&&racePresentationKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayRace}>Replay race</button>}{!ceremony&&stateCeremonyKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayCeremony}>{s.arena==="tug"?"Show Tug of War":s.arena==="boss"?"Show Boss Battle standings":"Show leaderboard focus"}</button>}</div>}
       {!reviewRound&&stageTools}
       {!reviewRound&&!studentDemo&&modeResults}
@@ -735,7 +757,7 @@ export default function Room({
             </div>
           )}
           <p>
-            {list.length} ready · {s.total} questions
+            {demo ? list.length+" ready" : list.length ? list.length+" joined" : "Waiting for players"} · {s.total} questions
             {s.guest&&<><br/>Guest room · no student ID, class PIN, or gradebook credit.</>}
           </p>
           {s.host && (

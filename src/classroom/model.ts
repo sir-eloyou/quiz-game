@@ -138,8 +138,9 @@ export type State = {
   board: Row[];
 };
 export const db = createBrowserSupabaseClient;
-export async function rpc<T>(op: string, args: object): Promise<T> {
-  const { data, error } = await db().rpc("classroom", { op, args });
+export async function rpc<T>(op: string, args: object, signal?: AbortSignal): Promise<T> {
+  const request = db().rpc("classroom", { op, args });
+  const { data, error } = await (signal ? request.abortSignal(signal) : request);
   if (error || data?.error) throw Error(error?.message || data.error);
   return data;
 }

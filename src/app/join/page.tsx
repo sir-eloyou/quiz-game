@@ -1,3 +1,4 @@
+import { getCurrentUser } from "@/lib/supabase/server";
 import { AccessCode } from "@/classroom/Sharing";
 import "@/classroom/style.css";
 import { Header } from "@/components/Header";
@@ -38,7 +39,7 @@ export default async function JoinPage({
           )}
         </div>
         {type !== "class" && type !== "quiz" && (
-          <JoinForm hero={hero} initialCode={code} />
+          <JoinForm account={(await getCurrentUser())?.id ?? "guest"} hero={hero} initialCode={code} />
         )}
       </main>
     </>
