@@ -35,3 +35,21 @@
   overflow: auto;
   overflow-wrap: anywhere;
 }
+.desk .history-list .history-pages {
+  justify-content: space-between;
+  gap: 5px;
+}
+.desk .history-list .history-pages button {
+  padding-inline: 8px;
+}
+.desk .history-list label {
+  min-width: 0;
+  flex: 1 1 225px;
+}
+.desk .history-list .line:has(label) {
+  align-items: end;
+}
+.history-list .result-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 310px;
+}

@@ -1,3 +1,4 @@
+import { sectionFor, sectionUrl } from "@/classroom/tabs";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { Header } from "@/components/Header";
@@ -10,20 +11,17 @@ export default async function Page({
 }) {
   const user = await getCurrentUser();
   const params = await searchParams;
-  const archive = params.tab === "archive" && !params.report && !params.create;
+  const tab = sectionFor(params.tab);
+  const report =
+    typeof params.report === "string" && /^\d{7}$/.test(params.report)
+      ? params.report
+      : undefined;
   if (!user)
     redirect(
-      archive
-        ? "/login?next=" + encodeURIComponent("/classroom?tab=archive")
-        : "/login?next=" +
-            encodeURIComponent(
-              params.tab === "classes"
-                ? "/classroom?tab=classes"
-                : params.tab==="history" ? "/classroom?tab=history"
-                : params.create
-                  ? "/classroom?create=1"
-                  : "/classroom",
-            ),
+      "/login?next=" +
+        encodeURIComponent(
+          params.create ? "/classroom?create=1" : sectionUrl(tab, report),
+        ),
     );
   return (
     <>
@@ -32,10 +30,8 @@ export default async function Page({
         key={JSON.stringify(params)}
         email={user.email || ""}
         ownerId={user.id}
-        classes={params.tab === "classes"}
-        historyTab={params.tab === "history"}
-        archive={archive}
-        report={params.report}
+        initialTab={tab}
+        report={report}
         create={!!params.create}
       />
     </>

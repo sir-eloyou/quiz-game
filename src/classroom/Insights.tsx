@@ -203,11 +203,13 @@ export function Insights({
   games,
   groups,
   initial,
+  onClass,
   edit,
 }: {
   games: Game[];
   groups: Group[];
   initial: string;
+  onClass?: (id:string)=>void;
   edit?: Edit;
 }) {
   const [group, setGroup] = useState(initial),
@@ -239,6 +241,7 @@ export function Insights({
               value={active}
               onChange={(e) => {
                 setGroup(e.target.value);
+                onClass?.(e.target.value);
                 setSubject("");
                 setQuarter("");
                 pick("");

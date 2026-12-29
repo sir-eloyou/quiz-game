@@ -1,6 +1,7 @@
 "use client";
-import { useState, useMemo } from "react";
-import type { Game } from "./model";
+import { useState, useMemo, useEffect } from "react";
+import { gameFields } from "./useGames";
+import { db, type Game } from "./model";
 import { earlierGame, compareGames } from "@/lib/quizProgress";
 import "./quiz-progress.css";
 function percent(n: number, total: number) {
@@ -9,25 +10,101 @@ function percent(n: number, total: number) {
 function delta(n: number) {
   return (n > 0 ? "+" : "") + n;
 }
-export function QuizProgress({ game, games }: { game: Game; games: Game[] }) {
+type Choice = Pick<Game, "code" | "created" | "archived"> & { title: string };
+
+export function QuizProgress({
+  game,
+  games,
+  ownerId,
+}: {
+  game: Game;
+  games?: Game[];
+  ownerId?: string;
+}) {
+  const [options, setOptions] = useState<Choice[]>();
+  const [error, fail] = useState(false);
+  useEffect(() => {
+    if (
+      !ownerId ||
+      games ||
+      game.phase !== "finished" ||
+      !game.roster.id ||
+      game.guest_room
+    )
+      return;
+    const controller = new AbortController();
+    async function load() {
+      const rows: Choice[] = [];
+      for (let offset = 0; !controller.signal.aborted; offset += 100) {
+        const { data, error } = await db()
+          .from("desk_games")
+          .select("code,created,archived,title:quiz->>title")
+          .eq("owner", ownerId)
+          .eq("roster->>id", game.roster.id)
+          .eq("phase", "finished")
+          .lt("created", game.created)
+          .order("created", { ascending: false })
+          .order("code", { ascending: false })
+          .range(offset, offset + 99)
+          .abortSignal(controller.signal);
+        if (error) throw error;
+        rows.push(...data);
+        if (data.length < 100) break;
+      }
+      if (!controller.signal.aborted) setOptions(rows);
+    }
+    void load().catch(() => {
+      if (!controller.signal.aborted) fail(true);
+    });
+    return () => controller.abort();
+  }, [game, games, ownerId]);
   const source = game.quiz.followUpSource;
   const choices = useMemo(
     () =>
       games
-        .filter((g) => earlierGame(g, game))
-        .sort((a, b) => Date.parse(b.created) - Date.parse(a.created)),
-    [game, games],
+        ? games
+            .filter((g) => earlierGame(g, game))
+            .sort((a, b) => Date.parse(b.created) - Date.parse(a.created))
+            .map((g) => ({ ...g, title: g.quiz.title }))
+        : (options ?? []),
+    [games, game, options],
   );
   const linked = choices.find(
     (g) => g.code === source?.code && g.created === source.created,
   );
   const [override, choose] = useState<string>();
   const [students, show] = useState(false);
-  const first = choices.find((g) => g.code === (override ?? linked?.code));
+  const selected = choices.find((g) => g.code === (override ?? linked?.code));
+  const [prior, showPrior] = useState<Game>();
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    if (!ownerId || games || !selected) return;
+    const controller = new AbortController();
+    setMissing(false);
+    db()
+      .from("desk_games")
+      .select(gameFields)
+      .eq("owner", ownerId)
+      .eq("code", selected.code)
+      .eq("created", selected.created)
+      .abortSignal(controller.signal)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (controller.signal.aborted) return;
+        if (error || !data || !earlierGame(data, game)) setMissing(true);
+        else showPrior(data);
+      });
+    return () => controller.abort();
+  }, [games, game, selected, ownerId]);
+  const first =
+    games?.find((g) => g.code === selected?.code) ??
+    (prior && prior.code === selected?.code ? prior : undefined);
   const result = useMemo(
     () => first && compareGames(first, game),
     [first, game],
   );
+  if (error) return <p role="alert">Comparison history unavailable.</p>;
+  if (!games && !options) return null;
   if (game.phase !== "finished" || (!choices.length && !source)) return null;
   const gain = result ? percent(result.after - result.before, result.total) : 0;
   return (
@@ -46,7 +123,7 @@ export function QuizProgress({ game, games }: { game: Game; games: Game[] }) {
         <label>
           Compare with
           <select
-            value={first?.code ?? ""}
+            value={selected?.code ?? ""}
             onChange={(e) => {
               choose(e.target.value);
               show(false);
@@ -55,13 +132,18 @@ export function QuizProgress({ game, games }: { game: Game; games: Game[] }) {
             <option value="">Choose an earlier game</option>
             {choices.map((g) => (
               <option value={g.code} key={g.code}>
-                {g.quiz.title} · {new Date(g.created).toLocaleDateString()} ·{" "}
+                {g.title} · {new Date(g.created).toLocaleDateString()} ·{" "}
                 {g.code}
                 {g.archived ? " (archived)" : ""}
               </option>
             ))}
           </select>
         </label>
+      )}
+      {selected && !first && (
+        <p role="status">
+          {missing ? "Comparison unavailable." : "Loading comparison…"}
+        </p>
       )}
       {first &&
         (!result ? (

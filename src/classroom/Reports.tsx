@@ -406,12 +406,14 @@ export function Book({
   all,
   groups,
   defaultGroup,
+  onClass,
   policy,
   change,
 }: {
   all: Game[];
   groups: Group[];
   defaultGroup: string;
+  onClass?: (id:string)=>void;
   policy: string;
   change: (s: string) => void;
 }) {
@@ -515,6 +517,7 @@ export function Book({
             value={group}
             onChange={(e) => {
               set(e.target.value);
+                onClass?.(e.target.value);
               pick(undefined);
             }}
           >

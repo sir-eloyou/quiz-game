@@ -1,12 +1,14 @@
 "use client";
-import { ResultStats } from "./ResultStats";
+import { History, type Summary } from "./History";
+import { useGames } from "./useGames";
+import { sections, sectionFor, sectionUrl } from "./tabs";
 import { Sharing, Joined } from "./Sharing";
 import { DeleteAction } from "@/components/DeleteAction";
 import { DeleteQuizButton, DeleteClassicGame } from "@/components/DeleteQuizButton";
 import Link from "next/link";
 import { removeItem } from "./delete";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   blank,
   question,
@@ -31,17 +33,13 @@ type OriginalGame={id:string;quiz_id:string;join_code:string;status:string;creat
 export default function Desk({
   email,
   ownerId,
-  classes: showClasses = false,
-  historyTab = false,
-  archive = false,
+  initialTab,
   report,
   create,
 }: {
   email: string;
   ownerId: string;
-  classes?: boolean;
-  historyTab?: boolean;
-  archive?: boolean;
+  initialTab: string;
   report?: string;
   create: boolean;
 }) {
@@ -50,10 +48,11 @@ export default function Desk({
     [originalGames,setOriginalGames] = useState<OriginalGame[]>([]),
     [originalWarning,setOriginalWarning] = useState(""),
     [groups, setG] = useState<Group[]>([]),
-    [games, history] = useState<Game[]>([]),
+    [revision, refresh] = useState(0),
+    [overview, expand] = useState(false),
     [policy, rule] = useState("Highest");
   const [tab, go] = useState(
-      report||historyTab ? "History" : archive ? "Archive" : showClasses ? "Classes" : "Quizzes",
+      report && initialTab !== "Archive" ? "History" : initialTab,
     ),
     [editing, edit] = useState<Quiz>(),
     [group, roster] = useState<Group>(),
@@ -93,18 +92,6 @@ export default function Desk({
       pick(classes.find((c) => !c.archived)?.id || "");
       rule(docs.find((r) => r.kind === "settings")?.data.policy || "Highest");
       const sessions: Game[] = [];
-      for (let i = 0; ; i += 100) {
-        const page = await client
-          .from("desk_games")
-          .select("code,created,phase,players,quiz,roster,archived,guest_room")
-          .eq("owner",ownerId)
-          .order("created", { ascending: false })
-          .range(i, i + 99);
-        if (page.error) throw page.error;
-        sessions.push(...page.data);
-        if (page.data.length < 100) break;
-      }
-      history(sessions);
       setLoaded(true);
       warn("");
       if (create) edit(blank());
@@ -164,28 +151,53 @@ export default function Desk({
   }
   const visibleOriginals=originals.filter(old=>!quizzes.some(q=>q.id===old.id&&!q.archived));
   const originalById=new Map(originals.map(q=>[q.id,q]));
-  const archived = tab === "Archive",
-    active = games.filter((g) => !g.archived && !g.guest_room && g.phase === "finished");
-  function changeTab(next: string) {
+  const archived = tab === "Archive";
+  const aggregate = tab === "Gradebook" || tab === "Analytics";
+  const scope = code
+    ? "report:" + code
+    : group?.name
+      ? "class:" + group.id
+      : aggregate || overview
+        ? "aggregate"
+        : "";
+  const { games, error: gameError, loading, retry } = useGames(scope, revision, ownerId);
+  const session = code ? games.find((g) => g.code === code) : undefined;
+  const stats = useMemo(() => {
+    let total = 0,
+      correct = 0;
+    if (overview && scope === "aggregate")
+      for (const g of games) {
+        total += g.players.length * g.quiz.questions.filter(graded).length;
+        for (const p of g.players)
+          for (const answer of Object.values(p.answers))
+            if (answer.correct) correct++;
+      }
+    return { total, correct };
+  }, [games, overview, scope]);
+  function changeTab(next: string, result?: string, push = true) {
+    if (push && (tab !== next || result !== code))
+      window.history.pushState(null, "", sectionUrl(next, result));
     go(next);
-    if (next === "Archive" || archived)
-      window.history.replaceState(
-        null,
-        "",
-        next === "Archive" ? "/classroom?tab=archive" : "/classroom",
-      );
-    view(undefined);
+    view(result);
     roster(undefined);
     filter("");
+    edit(undefined);
+    expand(false);
   }
-  const attempts = active.flatMap((g) =>
-    g.players.map((p) => ({
-      total: g.quiz.questions.filter(graded).length,
-      correct: Object.values(p.answers).filter((a) => a.correct).length,
-    })),
-  );
-  const total = attempts.reduce((n, p) => n + p.total, 0);
-  const session = games.find((g) => g.code === code);
+  useEffect(() => {
+    function back() {
+      const params = new URLSearchParams(location.search);
+      const result = params.get("report") || "";
+      const next = sectionFor(params.get("tab"));
+      changeTab(
+        result && next !== "Archive" ? "History" : next,
+        /^\d{7}$/.test(result) ? result : undefined,
+        false,
+      );
+    }
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
   if (editing)
     return (
       <main className="desk">
@@ -195,16 +207,22 @@ export default function Desk({
           save={save}
           back={() => {
             edit(undefined);
-            window.history.replaceState(null, "", "/classroom");
+            window.history.replaceState(null, "", sectionUrl(tab, code));
           }}
         />
       </main>
     );
-  function deleteResult(g: Game) {
+  function deleteResult(g: Summary | Game) {
     return (
       <DeleteAction
         kind="game"
-        name={g.quiz.title + " · " + g.roster.name + " · " + g.code}
+        name={
+          ("quiz" in g
+            ? g.quiz.title + " · " + g.roster.name
+            : g.title + " · " + g.className) +
+          " · " +
+          g.code
+        }
         disabled={busy}
         impact={
           (g.phase === "finished" ? "" : "Ends this room for everyone. ") +
@@ -212,14 +230,9 @@ export default function Desk({
         }
         onDelete={async () => {
           await removeItem({ kind: "game", code: g.code, created: g.created });
-          history((prev) => prev.filter((x) => x.code !== g.code));
+          refresh((n) => n + 1);
           view(undefined);
-          if (report)
-            window.history.replaceState(
-              null,
-              "",
-              archived ? "/classroom?tab=archive" : "/classroom",
-            );
+          if (code) window.history.replaceState(null, "", sectionUrl(tab));
           warn("Game deleted.");
         }}
       />
@@ -255,7 +268,7 @@ export default function Desk({
         <div className="cq-classroom-links">
           <a href="/demo">Try demo →</a>
         </div>
-        <details className="cq-classroom-overview">
+        <details className="cq-classroom-overview" open={overview} onToggle={e=>expand(e.currentTarget.open)} hidden={!!code || !!group}>
           <summary>Classroom overview</summary>
         <div className="stats">
           {[
@@ -266,13 +279,9 @@ export default function Desk({
                 .reduce((n, c) => n + c.students.length, 0),
               "Students",
             ],
-            [active.length, "Completed games"],
+            [loading || gameError ? "—" : games.length, "Completed games"],
             [
-              total
-                ? Math.round(
-                    (100 * attempts.reduce((n, p) => n + p.correct, 0)) / total,
-                  ) + "%"
-                : "—",
+              stats.total ? Math.round(100*stats.correct/stats.total)+"%" : "—",
               "Class accuracy",
             ],
           ].map(([v, k]) => (
@@ -285,21 +294,22 @@ export default function Desk({
         </details>
       </section>
       <nav ref={sectionBar} aria-label="Classroom sections" className="class-sections noPrint">
-        {[
-          "Quizzes",
-          "Classes",
-          "Gradebook",
-          "Analytics",
-          "History",
-          "Archive",
-        ].map((t) => (
+        {sections.map((t) => (
           <button key={t} aria-pressed={tab === t} onClick={() => changeTab(t)}>
             {t}
           </button>
         ))}
       </nav>
-      {tab==="Classes" && <Joined/>}
-      {loaded && tab==="History" && !games.some(g=>!g.archived) && !originalGames.length && <section className="sheet stack"><h2>No games in History</h2><p>Host a quiz to see attendance and results here. Archived games are in Archive.</p><button onClick={()=>changeTab("Quizzes")}>Choose a quiz →</button></section>}
+      {tab === "Classes" && <Joined />}
+      {loading && <p role="status">Loading results…</p>}
+      {gameError && (
+        <div role="alert">
+          {gameError} <button onClick={retry}>Retry</button>
+          {code && (
+            <button onClick={() => changeTab(tab)}>Back to {tab}</button>
+          )}
+        </div>
+      )}
       {msg && (
         <p role="status">
           {msg}{" "}
@@ -360,7 +370,7 @@ export default function Desk({
                   {!archived && (
                     <>
                       <button onClick={() => edit(q)}>Edit</button>
-                      <Sharing quiz={q} groups={groups}/>
+                      <Sharing quiz={q} groups={groups} />
                       <button
                         onClick={() =>
                           run(() =>
@@ -462,7 +472,7 @@ export default function Desk({
             <div className="line sheet" key={c.id}>
               <h2>{c.name}</h2>
               {c.students.length} students
-              {!archived && <Sharing group={c}/>}
+              {!archived && <Sharing group={c} />}
               <button
                 onClick={() => {
                   roster(c);
@@ -516,9 +526,10 @@ export default function Desk({
               />
             </div>
           ))}
-      {tab === "Analytics" && (
+      {loaded && !loading && !gameError && tab === "Analytics" && (
         <Insights
-          games={games.filter(g=>!g.guest_room)}
+          games={games}
+          onClass={pick}
           groups={groups}
           initial={selected}
           edit={(q, classId) => {
@@ -527,16 +538,17 @@ export default function Desk({
                 ? classId
                 : "",
             );
-            go("Quizzes");
+            changeTab("Quizzes");
             edit(q);
             window.scrollTo(0, 0);
           }}
         />
       )}
-      {tab === "Gradebook" && (
+      {loaded && !loading && !gameError && tab === "Gradebook" && (
         <Book
           groups={groups}
-          all={games.filter(g=>!g.guest_room)}
+          all={games}
+          onClass={pick}
           defaultGroup={selected}
           policy={policy}
           change={(policy) =>
@@ -547,20 +559,42 @@ export default function Desk({
           }
         />
       )}
-      {archived && !session && games.some((g) => g.archived) && (
-        <section className="stack">
-          <h2>Archived game results</h2>
-          <p>
-            These are saved sessions with student scores. Deleting a quiz leaves
-            these results intact.
-          </p>
-        </section>
+      {(tab === "History" || archived) && (
+        <div hidden={!!code}>
+          <History
+            key={tab}
+            archived={archived}
+            revision={revision}
+            busy={busy}
+            remove={deleteResult}
+            choose={() => changeTab("Quizzes")}
+            open={(id) => {
+              changeTab(tab, id);
+              window.scrollTo(0, 0);
+            }}
+            archive={(g) =>
+              run(async () => {
+                const { error } = await db()
+                  .from("desk_games")
+                  .update({ archived: !archived }).eq("owner",ownerId)
+                  .eq("code", g.code)
+                  .eq("created", g.created)
+                  .eq("archived", archived)
+                  .select("code")
+                  .single();
+                if (error) throw error;
+                refresh((n) => n + 1);
+                warn(archived ? "Game restored." : "Game archived.");
+              })
+            }
+          />
+        </div>
       )}
-      {tab==="History"&&!session&&!!originalGames.length&&<section className="stack cq-original-history"><h2>Existing game sessions</h2>{originalGames.map(g=>{const name=(originalById.get(g.quiz_id)?.title??"Quiz")+" · "+g.join_code;return <article key={g.id} className="sheet line"><Link className="grow" href={"/games/"+g.id}>{name} · {g.status} · {new Date(g.created_at).toLocaleDateString()}</Link><DeleteClassicGame id={g.id} name={name} after={()=>setOriginalGames(prev=>prev.filter(x=>x.id!==g.id))}/></article>})}</section>}
-      {session ? (
+      {tab==="History"&&!code&&!!originalGames.length&&<section className="stack cq-original-history"><h2>Existing game sessions</h2>{originalGames.map(g=>{const name=(originalById.get(g.quiz_id)?.title??"Quiz")+" · "+g.join_code;return <article key={g.id} className="sheet line"><Link className="grow" href={"/games/"+g.id}>{name} · {g.status} · {new Date(g.created_at).toLocaleDateString()}</Link><DeleteClassicGame id={g.id} name={name} after={()=>setOriginalGames(prev=>prev.filter(x=>x.id!==g.id))}/></article>})}</section>}
+      {session && (
         <>
           <div className="quiz-toolbar report-toolbar noPrint">
-            <button onClick={() => view(undefined)}>
+            <button onClick={() => changeTab(tab)}>
               ← {archived ? "Archive" : "History"}
             </button>
             {chooser}
@@ -578,54 +612,17 @@ export default function Desk({
             </button>
           </div>
           <div className="line noPrint">{deleteResult(session)}</div>
-          <QuizProgress key={"compare-"+session.code} game={session} games={games}/>
-          <FollowUp key={session.code} game={session} create={draft=>{edit(draft);window.scrollTo(0,0)}}/>
+          <QuizProgress ownerId={ownerId} key={"compare-" + session.code} game={session} />
+          <FollowUp
+            key={session.code}
+            game={session}
+            create={(draft) => {
+              edit(draft);
+              window.scrollTo(0, 0);
+            }}
+          />
           <Report g={session} />
         </>
-      ) : (
-        (tab === "History" || archived) &&
-        games
-          .filter((g) => g.archived === archived)
-          .map((g) => (
-            <article className="sheet stack result-card" key={g.code}>
-              <div className="grow">
-                <small>
-                  {archived && "Game result · "}
-                  {new Date(g.created).toLocaleString()} · {g.roster.name}
-                </small>
-                <h2>{g.quiz.title}</h2>
-                {g.quiz.subject || "General"} · {g.quiz.questions.length} {g.quiz.questions.length === 1 ? "question" : "questions"} · {g.phase}
-                {g.quiz.racing && " · Racing Mode"}
-                {g.quiz.teamCount ? " · " + g.quiz.teamCount + " teams" : ""}
-              </div>
-              <ResultStats game={g}/>
-              <div className="line">
-              {g.phase !== "finished" && (
-                <a href={"/room/" + g.code}>Resume {g.code}</a>
-              )}
-              <button className="primary" onClick={() => view(g.code)}>Results</button>
-              <button
-                onClick={() =>
-                  run(async () => {
-                    const { error } = await db()
-                      .from("desk_games")
-                      .update({ archived: !archived })
-                      .eq("code", g.code);
-                    if (error) throw error;
-                    history(
-                      games.map((x) =>
-                        x === g ? { ...g, archived: !archived } : x,
-                      ),
-                    );
-                  })
-                }
-              >
-                {archived ? "Restore" : "Archive"}
-              </button>
-              {deleteResult(g)}
-              </div>
-            </article>
-          ))
       )}
     </main>
   );
