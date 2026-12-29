@@ -7,7 +7,7 @@ export async function Header({ home = false }: { home?: boolean }) {
   return (
     <header className="quest-header cq-responsive-header mx-auto w-full max-w-6xl">
       <Link href="/" className="quest-brand" aria-label="Covenant Quest home">
-        <img src="/guiding-star.svg" alt="" width="40" height="40" />
+        <img src="/covenant-path.svg" alt="" width="40" height="40" />
         <span className="cq-brand-title">Covenant Quest<small>Explore. Learn. Become.</small></span>
       </Link>
       <HeaderMenu signedIn={!!user} home={home} />

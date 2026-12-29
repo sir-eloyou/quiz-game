@@ -31,7 +31,7 @@ export default function RootLayout({
         <div className="quest-footer-inner">
           <div className="quest-footer-identity">
             <Link href="/" className="quest-footer-brand" aria-label="Covenant Quest home">
-              <img src="/guiding-star.svg" alt="" width="48" height="48" className="shrink-0" />
+              <img src="/covenant-path.svg" alt="" width="48" height="48" className="shrink-0" />
               <span>Covenant Quest<small>Explore. Learn. Become.</small></span>
             </Link>
             <p>Learn together, challenge yourself, and grow through every quest.</p>
