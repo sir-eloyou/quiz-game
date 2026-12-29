@@ -122,7 +122,7 @@ export function Standings({
     setRises(moves);
   }, [spectator, signature, phase, lobby, limit]);
   // Same stable ordinal positions and equal-score labels as PodiumReveal.
-  const rank = (p: Entry) => sorted.indexOf(p) + 1;
+  const rank = (p: Entry) => spectator?1+sorted.filter(x=>x.score>p.score).length:sorted.indexOf(p)+1;
   const hasPoints = sorted.some((p) => p.score > 0);
   const mine = players.find((p) => p.name === me);
   return (

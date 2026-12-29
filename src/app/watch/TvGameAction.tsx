@@ -1,4 +1,5 @@
 "use client";
+import {useEffect} from "react";
 import {Monster} from "@/classroom/ArenaStage";
 import {useTvBossEffects} from "./useTvBossEffects";
 import {RaceRoad,useRaceMotion} from "@/classroom/RaceCameraTrack";
@@ -43,9 +44,11 @@ function Race({feed,action}:{feed:TvFeed;action:TvRace}) {
   {sorted.length>shown.length&&<p className="tv-action-sub">Top {shown.length} racers here · Full standings alongside.</p>}
  </section>;
 }
-function Boss({feed,action}:{feed:TvFeed;action:TvBoss}){
+function Boss({feed,action,onCeremony}:{feed:TvFeed;action:TvBoss;onCeremony?:(active:boolean)=>void}){
  const {remaining,defeated,percent}=bossView(action),reveal=feed.phase==="reveal";
  const cue=useTvBossEffects(feed.phase,action);
+ const ceremonyActive=cue.defeat!==null||!!cue.survived;
+ useEffect(()=>{onCeremony?.(ceremonyActive);return()=>onCeremony?.(false)},[ceremonyActive,onCeremony]);
  return <><section className="tv-action tv-boss" aria-label="Live Boss Battle action" data-scene="boss">
   <div className="tv-action-head"><div><small>BOSS BATTLE</small><h2>Crystal Titan</h2></div><div className="tv-boss-tools"><span>{label(feed)}</span><button type="button" aria-pressed={cue.sound} onClick={cue.toggleSound} className="tv-effect-toggle">{cue.sound?"Effects on":"Effects off"}</button></div></div>
   <div className="tv-monster" data-impact={cue.hit!==null}><Monster down={defeated} hit={cue.hit!==null}/></div>
@@ -108,10 +111,10 @@ function Tug({feed,action}:{feed:TvFeed;action:TvTug}){
   <p className="tv-action-sub">Highest average confirmed hits per player leads.</p>
  </section>;
 }
-export function TvGameAction({feed}:{feed:TvFeed}){
+export function TvGameAction({feed,onBossCeremony}:{feed:TvFeed;onBossCeremony?:(active:boolean)=>void}){
  const a=feed.action;
  if(feed.mode==="Racing"&&a?.kind==="race"&&a.distance>0&&Array.isArray(a.previous))return <Race feed={feed} action={a}/>;
- if(feed.mode==="Boss Battle"&&a?.kind==="boss")return <Boss feed={feed} action={a}/>;
+ if(feed.mode==="Boss Battle"&&a?.kind==="boss")return <Boss feed={feed} action={a} onCeremony={onBossCeremony}/>;
  if(feed.mode==="Tug of War"&&a?.kind==="tug"&&a.sides?.length===2)return <Tug feed={feed} action={a}/>;
  return <section className="tv-action" aria-label="Game action unavailable"><div className="tv-action-head"><h2>{feed.mode}</h2></div><p>Waiting for the confirmed game action feed. Released standings remain available.</p></section>;
 }
