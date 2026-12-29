@@ -1,4 +1,5 @@
 import { Header } from "@/components/Header";
+import Link from "next/link";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { Account } from "./Account";
@@ -39,6 +40,8 @@ export default async function Profile() {
           <section className="pf-rewards">
             <span className="pf-tag">For students</span>
             <h2>Class rewards</h2>
+            <Link href="/my-classes" className="pf-action">My Classes · Link student account →</Link>
+            <p>Use linked class access for your existing results. The legacy PIN route remains available for rewards and guests.</p>
             <form action="/student" method="get">
               <fieldset>
                 <legend>Choose what to open after verification</legend>
