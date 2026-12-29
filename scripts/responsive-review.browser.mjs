@@ -13,7 +13,7 @@ const record=async name=>{
  await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(150);
  const metrics=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,offscreen:[...document.querySelectorAll("body *")].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&(r.right>innerWidth+2||r.left< -2)&&!e.closest('[class*="scroll"],.class-sections,.hero-roster')&&getComputedStyle(e).position!=="absolute"}).slice(0,12).map(e=>e.tagName+"."+String(e.className).slice(0,80))}));
  const item={tag,name,url:page.url().replace(base,""),...metrics,errors:[...errors],overflow:metrics.scrollWidth>metrics.width+1};report.push(item);console.log(JSON.stringify(item));
- if(item.overflow||errors.length||["home","spectator-classic-lobby","spectator-classic-round","nav-menu-open","classroom","classic-preview","classic-footer","practice-open","hero-studio","public-home-empty","public-library-empty","public-home-populated","public-library-populated","local-classic-question","host-classic","profile"].includes(name)&&(/^(320|390|768|1366)/.test(tag))) await page.screenshot({path:out+"/"+tag+"-"+name+".png",fullPage:!["nav-menu-open","practice-open","classic-footer"].includes(name)});
+ if(item.overflow||errors.length||["home","host-racing-manual-return","spectator-classic-lobby","spectator-classic-round","nav-menu-open","classroom","classic-preview","classic-footer","practice-open","hero-studio","public-home-empty","public-library-empty","public-home-populated","public-library-populated","local-classic-question","host-classic","profile"].includes(name)&&(/^(320|390|768|1366)/.test(tag))) await page.screenshot({path:out+"/"+tag+"-"+name+".png",fullPage:!["nav-menu-open","practice-open","classic-footer"].includes(name)});
 };
 const check=async(name,action)=>{errors=[];try{await action();await record(name)}catch(e){console.log("UNVERIFIED",tag,name,e.message);report.push({tag,name,unverified:e.message});await page.screenshot({path:out+"/"+tag+"-"+name+"-error.png"}).catch(()=>{});}};
 const goto=async path=>{await page.goto(base+path,{waitUntil:"domcontentloaded"});await page.locator("main").first().waitFor();if(tag.endsWith("-large"))await page.addStyleTag({content:"html{font-size:125%}"});};
@@ -49,7 +49,7 @@ for(const [width,height,large] of cases){
      await host.getByRole("button",{name:/Reveal answers/}).waitFor({timeout:18000});
      page=tv;await tv.getByRole("heading",{name:/Round/}).waitFor({timeout:12000});
      await record("spectator-"+slug+"-round");
-     page=host;await host.getByRole("button",{name:/Reveal answers/}).click();await host.locator(".round-review").waitFor({timeout:18000});
+     page=host;await host.getByRole("button",{name:/Reveal answers/}).click();if(slug==="racing"){await host.getByRole("button",{name:/Return to results/}).waitFor({timeout:18000});await record("host-racing-manual-return");await host.getByRole("button",{name:/Return to results/}).click();}await host.locator(".round-review").waitFor({timeout:18000});
    });
    page=host;if(tv)await tv.close();
  }
