@@ -96,7 +96,9 @@ try{
     await page.getByText("Demo · Fictional classes and scores",{exact:true}).waitFor();
    }else if(type==="student"){
     await page.getByText("Demo · Sample results only",{exact:true}).waitFor();
-    await page.getByRole("heading",{name:"My progress",exact:true}).waitFor();
+    await page.getByRole("button",{name:"My Progress",exact:true}).waitFor();
+    assert.equal(await page.getByRole("button",{name:"My Progress",exact:true}).getAttribute("aria-pressed"),"true");
+    await page.getByRole("heading",{name:"Quiz history",exact:true}).waitFor();
    }
    console.log("PASS demo direct route",width,path);
   }
