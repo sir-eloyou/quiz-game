@@ -19,8 +19,17 @@ function PasswordField({id,name,label,autoComplete,hint}:{id:string;name:string;
 }
 function Feedback({state}:{state:MagicLinkState}) {return state.message?<p role={state.status==="error"?"alert":"status"} className={"cq-auth-message"+(state.status==="error"?" cq-auth-error":"")}>{state.message}</p>:null;}
 function MailIcon(){return <div className="cq-auth-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></div>}
+function useReturnToTab(attempt:string|undefined,next:string){
+  useEffect(()=>{
+    if(!attempt||!window.BroadcastChannel)return;
+    const channel=new BroadcastChannel("quiz-login-"+attempt);
+    channel.onmessage=({data})=>{if(data!=="confirmed")return;channel.postMessage("continuing");channel.close();window.focus();window.location.replace(next);};
+    return ()=>channel.close();
+  },[attempt,next]);
+}
 function Verification({state,next}:{state:MagicLinkState;next:string}) {
   const [resend,action,pending]=useActionState(resendVerificationAction,idle);
+  useReturnToTab(resend.attempt??state.attempt,next);
   return <div className="cq-auth-sent"><MailIcon/><h1>Check your email</h1><p>{state.message}</p><p><strong>{state.email}</strong></p>
   <form action={action}><input type="hidden" name="email" value={state.email}/><input type="hidden" name="next" value={next}/><button className="cq-auth-button cq-auth-secondary" disabled={pending}>{pending?"Sending…":"Resend email"}</button></form>
   <Feedback state={resend}/><Link className="cq-auth-link" href={path("signin",next)}>Back to sign in</Link></div>;
@@ -31,12 +40,7 @@ export function LoginForm({next,initialError,mode="signin"}:{next:string;initial
   const [state,action,pending]=useActionState(handler,initial);
   const [magic,magicAction,magicPending]=useActionState(sendMagicLinkAction,idle);
   const [email,setEmail]=useState("");
-  useEffect(()=>{
-    if(!magic.attempt||!window.BroadcastChannel)return;
-    const channel=new BroadcastChannel("quiz-login-"+magic.attempt);
-    channel.onmessage=({data})=>{if(data!=="confirmed")return;channel.postMessage("continuing");channel.close();window.focus();window.location.replace(next);};
-    return ()=>channel.close();
-  },[magic.attempt,next]);
+  useReturnToTab(magic.attempt,next);
   if(mode==="signup"&&state.status==="sent")return <Verification state={state} next={next}/>;
   if(magic.status==="sent") return <div className="cq-auth-sent"><MailIcon/><h1>Check your email</h1><p>{magic.message}</p><p><strong>{magic.email}</strong></p><p>Open the link in this browser to continue. The link works once and expires soon.</p><Link className="cq-auth-link" href={path("signin",next)} onClick={()=>window.location.reload()}>Back to sign in</Link></div>;
   if(state.status==="done")return <div className="cq-auth-sent"><h1>Password updated</h1><Feedback state={state}/><Link href="/login" className="cq-auth-link">Back to sign in</Link></div>;

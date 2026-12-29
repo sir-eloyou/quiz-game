@@ -49,30 +49,32 @@ export async function signUpAction(_prev: MagicLinkState, f:FormData):Promise<Ma
   if (!validEmail(email)) return fail(invalid,email);
   if (!validPassword(f)) return fail("Use matching passwords with 8–128 characters.",email);
   if (!isSupabaseConfigured()) return fail(unavailable,email);
+  const attempt=crypto.randomUUID();
   try {
-    const callback=await authCallback(); callback.searchParams.set("next",signInPath(f.get("next")));
+    const callback=await authCallback(); callback.searchParams.set("attempt",attempt); callback.searchParams.set("next",signInPath(f.get("next")));
     const supabase=await createClient();
-    const {data,error}=await supabase.auth.signUp({email,password:String(f.get("password")),options:{emailRedirectTo:callback.toString()}});
+    const {data}=await supabase.auth.signUp({email,password:String(f.get("password")),options:{emailRedirectTo:callback.toString()}});
     // Provider errors are deliberately not exposed for email-enumeration resistance.
     // Never reveal whether this address exists; require verified-email configuration for release.
     if (data.session) {
       await supabase.auth.signOut({scope:"local"});
       return fail(unavailable,email);
     }
-    return sent(signupNotice,email);
-  } catch { return sent(signupNotice,email); }
+    return sent(signupNotice,email,attempt);
+  } catch { return sent(signupNotice,email,attempt); }
 }
 export async function resendVerificationAction(_prev:MagicLinkState,f:FormData):Promise<MagicLinkState> {
   const email=input(f);
   if (!validEmail(email)) return fail(invalid,email);
   if (!isSupabaseConfigured()) return fail(unavailable,email);
+  const attempt=crypto.randomUUID();
   try {
-    const callback=await authCallback(); callback.searchParams.set("next",signInPath(f.get("next")));
+    const callback=await authCallback(); callback.searchParams.set("attempt",attempt); callback.searchParams.set("next",signInPath(f.get("next")));
     const supabase=await createClient();
-    const {error}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:callback.toString()}});
+    await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:callback.toString()}});
     // Always return the same verification notice.
   } catch { /* identical response for existing and unknown */ }
-  return sent(signupNotice,email);
+  return sent(signupNotice,email,attempt);
 }
 export async function sendMagicLinkAction(_prev: MagicLinkState,f: FormData):Promise<MagicLinkState> {
   const email=input(f);
