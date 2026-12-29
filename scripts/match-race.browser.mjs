@@ -43,7 +43,7 @@ async function create(name,viewport,group,record=false){
  await ctx.route("**/*",r=>r.request().url().startsWith(root)||r.request().url().startsWith("http://127.0.0.1:54321")||r.request().url().startsWith("data:")||r.request().url().startsWith("blob:")?r.continue():r.abort());
  return {ctx,page,name,viewport};
 }
-const capture=async(p,name)=>p.screenshot({path:output+"/"+name+".png",fullPage:true});
+const capture=async(p,name)=>p.screenshot({path:output+"/"+name+".png",fullPage:!name.startsWith("group-"),animations:"disabled",timeout:15000});
 const privateAbsent=async(p)=>{const s=await p.locator("body").innerText();assert(!/secret second answer|secret|PRIVATE_KEY/i.test(s));assert(!/\b(?:rain|ice|sun)\b/i.test(s),"TV must not show answers");};
 const fit=async(p)=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
 const geometry=async(p)=>assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll(".match-race-lane .road")].flatMap(road=>{const hero=road.querySelector(".race-hero");if(!hero)return ["no hero"];const a=road.getBoundingClientRect(),b=hero.getBoundingClientRect();return b.left<a.left-2||b.right>a.right+2||b.top<a.top-2||b.bottom>a.bottom+2?["clipped racer"]:[]})),[]);
@@ -67,13 +67,14 @@ try{
  for(const v of clients)await v.page.getByPlaceholder("Your answer").waitFor({timeout:35000});
  await tv.page.getByText("What falls from clouds?",{exact:true}).waitFor({timeout:12000});
  if(!before){await wait(tv.page,"[data-public-match=true]");for(const v of clients)await wait(v.page,"[data-public-match=true]");for(const v of [...clients,tv]){assert.equal(await v.page.locator("[data-public-match=true]").getAttribute("data-playback-state"),"settled");await fit(v.page);await geometry(v.page);}}
- await Promise.all([...clients,tv].map(v=>capture(v.page,v.name+(before?"-baseline":"")+"-question-active")));
+ // Keep the real 20s group answer deadline: rendering four full-page 3D screenshots before submitting can consume it on CI. Capture the actual TV immediately; client reveal views and full 1v1 active views below prove parity.
+ await Promise.all((group?[tv]:[...clients,tv]).map(v=>capture(v.page,v.name+(before?"-baseline":"")+"-question-active")));
  await answer(first,"ice");
  await first.getByText("Answer locked · Waiting for results").waitFor();
  // Another player's still-unreleased answer must not move any racer or expose a key.
  assert(lastWatch?.players.every(p=>p.score===0));assert.equal(lastWatch?.mode,"racing");
  assert(!JSON.stringify(lastWatch).includes("rain"));assert(!JSON.stringify(lastWatch).includes("secret"));await privateAbsent(tv.page);
- for(const v of clients.slice(1))await answer(v.page,"rain");
+ await Promise.all(clients.slice(1).map(v=>answer(v.page,"rain")));
  await first.getByRole("heading",{name:/\+0 points/}).waitFor({timeout:12000});
  await tv.page.getByText("ROUND REVEALED",{exact:true}).waitFor({timeout:12000});
  if(before){
@@ -95,8 +96,8 @@ try{
  for(const v of clients)await v.page.getByPlaceholder("Your answer").waitFor({timeout:18000});
  for(const v of clients)await v.page.getByText("What lights the daytime sky?",{exact:true}).waitFor({timeout:10000});
  await tv.page.getByText("What lights the daytime sky?",{exact:true}).waitFor({timeout:12000});
- if(!before){for(const v of [...clients,tv]){await wait(v.page,"[data-public-match=true]");assert.equal(await v.page.locator("[data-public-match=true]").getAttribute("data-playback-state"),"settled");assert(await v.page.locator(".match-race-track .race-window").evaluateAll(roads=>roads.some(r=>Number(r.dataset.position)>0)));}await Promise.all([...clients,tv].map(v=>capture(v.page,v.name+"-round2-active")));}
- await answer(first,"sun");for(const v of clients.slice(1))await answer(v.page,"ice");
+ if(!before){for(const v of [...clients,tv]){await wait(v.page,"[data-public-match=true]");assert.equal(await v.page.locator("[data-public-match=true]").getAttribute("data-playback-state"),"settled");assert(await v.page.locator(".match-race-track .race-window").evaluateAll(roads=>roads.some(r=>Number(r.dataset.position)>0)));}await Promise.all((group?[tv]:[...clients,tv]).map(v=>capture(v.page,v.name+"-round2-active")));}
+ await Promise.all(clients.map((v,i)=>answer(v.page,i===0?"sun":"ice")));
  await tv.page.getByText("ROUND REVEALED",{exact:true}).waitFor({timeout:12000});
  // A TV joining mid-round receives authoritative released scores but has no
  // observed prior snapshot, so must not replay made-up movement.
