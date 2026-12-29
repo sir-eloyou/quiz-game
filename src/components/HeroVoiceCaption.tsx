@@ -2,11 +2,8 @@
 import type { HeroVoice } from "./useHeroVoice";
 export function HeroVoiceCaption({ voice, controls = true, compact = false }: { voice: HeroVoice; controls?: boolean; compact?: boolean }) {
   const { line, revealed, status } = voice;
-  const quote =
-    line.kind !== "Inspired reflection" &&
-    line.kind !== "Original hero encouragement";
   return (
-    <div className={compact ? "hero-voice-control hero-voice-compact" : "hero-voice-control"} role="region" aria-label="Hero voice">
+    <div className={"hero-voice-control" + (compact ? " hero-voice-compact" : "") + (!controls ? " cq-voice-status-only" : "")} role="region" aria-label="Hero voice">
       {controls && <button
         type="button"
         className="hero-voice-icon"
@@ -48,37 +45,9 @@ export function HeroVoiceCaption({ voice, controls = true, compact = false }: { 
           </svg>
         </button>
       )}
-      <div aria-live="polite" className="hero-voice-inline">
-        {compact ? revealed && (status === "speaking" ? (
-          <span className="hero-voice-line">{voice.greeting ?? (quote ? <q>{line.text}</q> : line.text)}</span>
-        ) : status === "muted" || !voice.effects ? <small>Effects muted</small> : status === "unavailable" ? <small>Voice unavailable · Read message in Details</small> : null) : revealed && (
-          <>
-            {voice.greeting && <b className="block">{voice.greeting}</b>}
-            <span className="hero-voice-line">
-              {quote ? <q>{line.text}</q> : line.text}
-            </span>
-            <small>
-              {line.kind}
-              {line.reference && (
-                <>
-                  {" "}
-                  ·{" "}
-                  <a href={line.source} target="_blank" rel="noreferrer">
-                    {line.reference}
-                  </a>
-                </>
-              )}
-              {!voice.effects
-                ? " · Effects muted"
-                : status === "unavailable"
-                  ? " · Voice unavailable — caption shown"
-                  : status === "speaking"
-                    ? " · Speaking…"
-                    : ""}
-            </small>
-          </>
-        )}
-      </div>
+      <span className="cq-voice-announcement" role="status" aria-live="polite">
+        {revealed ? (status === "speaking" ? (voice.greeting ?? line.text) : !voice.effects ? "Effects muted" : status === "unavailable" ? "Voice unavailable" : "") : ""}
+      </span>
     </div>
   );
 }

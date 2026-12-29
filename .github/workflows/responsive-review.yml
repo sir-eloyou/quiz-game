@@ -1,0 +1,34 @@
+name: Covenant Quest responsive review
+on:
+  push:
+    branches: [review/quest-compact-responsive-20261229]
+  workflow_dispatch:
+jobs:
+  layouts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [phone, tablet, wide]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/quiz-responsive.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          node scripts/responsive-review.browser.mjs ${{ matrix.group }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: responsive-layouts-${{ matrix.group }}
+          path: responsive-review

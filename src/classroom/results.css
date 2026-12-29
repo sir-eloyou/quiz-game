@@ -35,24 +35,3 @@
   overflow: auto;
   overflow-wrap: anywhere;
 }
-.desk .class-sections {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 7px;
-}
-.desk .class-sections button {
-  padding: 9px 3px;
-  min-height: 44px;
-  font-size: clamp(0.78rem, 2vw, 1rem);
-  overflow-wrap: anywhere;
-}
-@media (max-width: 800px) {
-  .desk .class-sections {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@media (max-width: 360px) {
-  .desk .class-sections {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}

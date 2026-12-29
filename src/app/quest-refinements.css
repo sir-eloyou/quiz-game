@@ -21,20 +21,6 @@ body main :is(button,a)[class*="rounded"]{min-height:44px}
 body main :is(button,a){text-underline-offset:4px}
 body main :is(button,a):not(.hero-model,.race-hero):active{translate:0 1px}
 body main :is(section,article,div)[class*="bg-stage-800"]{background-image:linear-gradient(135deg,#647da30b,transparent);border-color:var(--quest-line)}
-/* Guest/host navigation uses visible, predictable destinations on narrow phones. */
-.quest-header{border-bottom:1px solid #43506b67;margin-bottom:16px}
-.quest-header a,.quest-header button{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
-.quest-header nav{flex-wrap:wrap;justify-content:flex-end}
-.quest-header .quest-brand{justify-content:flex-start}
-.quest-brand small{display:block;font-size:10px;color:var(--quest-muted);line-height:1.3;font-weight:800;letter-spacing:.08em}
-.quest-header .quest-primary{background:var(--quest-accent);color:var(--quest-bg);box-shadow:0 3px #779847}
-@media(max-width:600px){
- .quest-header{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:12px 14px}
- .quest-header nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-content:flex-start;gap:6px}
- .quest-header nav form,.quest-header nav form button{width:100%}
- .quest-header nav a,.quest-header nav button{flex:1 1 auto;padding:9px 11px;font-size:13px}
- .quest-header .quest-brand{width:max-content}
-}
 /* Home: immersive stage, quieter background, unskewed headings, visible practice route. */
 @media(min-width:741px){body .arena{grid-template-columns:1.12fr .88fr}}
 body .arena{background:linear-gradient(120deg,#303b61 0%,#24364b 63%,#2b5a60);border:1px solid #647590;border-radius:28px;box-shadow:0 16px 50px #090e1b55}
@@ -211,39 +197,3 @@ body .join-fields :is(.hero-color-swatch,.hero-accessories button)[aria-pressed=
 @media(min-width:820px){body .join-fields .hero-roster{grid-row:3}body .join-fields .hero-customization{grid-column:1/-1;grid-row:4}body .join-fields .hero-palette{grid-template-columns:repeat(8,minmax(0,1fr))}body .join-fields .hero-accessories{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:360px){body .join-fields .hero-customization{padding:10px}body .join-fields .hero-palette{gap:5px}}
 
-/* Approved guest navbar A: compact single row when labels fit, with a
-   deliberate two-row fallback on narrow phones. Signed-in teacher actions,
-   desktop/tablet header, existing hrefs and typography stay unchanged. */
-@media(max-width:600px){
- .quest-header.quest-header-guest-compact{padding:12px;gap:8px}
- .quest-header.quest-header-guest-compact .quest-brand{min-width:0;gap:6px}
- .quest-header.quest-header-guest-compact .quest-brand>span:last-child{white-space:nowrap;font-size:15px;line-height:1.2}
- .quest-header.quest-header-guest-compact .quest-brand small{font-size:10px;letter-spacing:0;line-height:1.35;white-space:nowrap}
- .quest-header.quest-header-guest-compact nav{gap:6px}
- .quest-header.quest-header-guest-compact nav a{min-width:44px;min-height:44px;white-space:nowrap;padding:8px 9px;font-size:12px;line-height:1.15}
- .quest-header.quest-header-guest-compact nav a:first-child{border:1px solid #43506b;background:#ffffff08}
- .quest-header.quest-header-guest-compact nav a:first-child:hover{background:#ffffff14}
- .quest-header.quest-header-guest-compact nav a:last-child{box-shadow:0 3px #779847}
- .quest-header.quest-header-guest-compact a:focus-visible{outline:2px solid var(--quest-accent);outline-offset:2px}
-}
-@media(min-width:420px) and (max-width:600px){
- .quest-header.quest-header-guest-compact{grid-template-columns:minmax(0,1fr) auto;align-items:center}
- .quest-header.quest-header-guest-compact .quest-brand{width:auto}
- .quest-header.quest-header-guest-compact nav{display:flex;flex-wrap:nowrap;justify-content:flex-end}
- .quest-header.quest-header-guest-compact nav a{flex:0 0 auto}
-}
-@media(max-width:419px){
- .quest-header.quest-header-guest-compact{grid-template-columns:minmax(0,1fr);gap:6px;padding:8px 12px 10px}
- .quest-header.quest-header-guest-compact .quest-brand{width:100%}
- .quest-header.quest-header-guest-compact .quest-brand>span:last-child{display:flex;flex:1 1 0;justify-content:space-between;align-items:center;min-width:0;gap:6px;font-size:14px}
- .quest-header.quest-header-guest-compact nav{grid-template-columns:repeat(3,minmax(0,1fr))}
- .quest-header.quest-header-guest-compact nav a{font-size:13px}
-}
-
-@media(max-width:700px){.quest-header:has(nav form){display:grid;grid-template-columns:minmax(0,1fr)}.quest-header:has(nav form) nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.quest-header:has(nav form) nav :is(a,button){padding:6px 2px;text-align:center;font-size:12px}}
-
-@media(max-width:700px){
- .quest-header:has(nav form) nav{grid-template-columns:repeat(6,minmax(0,1fr))}
- .quest-header:has(nav form) nav>*{grid-column:span 2}
- .quest-header:has(nav form) nav>:nth-child(n+4){grid-column:span 3}
-}

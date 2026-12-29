@@ -57,7 +57,7 @@ function Practice({kind}: {kind:Kind}){
 export default function QuestionGuide({kind,teacher=false,timed=false,host=false,instant=false}:{kind:Kind;teacher?:boolean;timed?:boolean;host?:boolean;instant?:boolean}) {
  const [open,setOpen]=useState(false),uid=useId(),g=questionGuides[kind];
  const button=useRef<HTMLButtonElement>(null),popup=useRef<HTMLDivElement>(null),close=useRef<HTMLButtonElement>(null);
- const [position,setPosition]=useState<{left:number;top:number;maxHeight:number}>({left:8,top:8,maxHeight:200});
+ const [position,setPosition]=useState<{left:number;top:number;maxHeight:number;width:number}>({left:8,top:8,maxHeight:200,width:280});
  const accessibleName=(teacher?"Question type guide ":"How to play ")+kind;
  function dismiss(restore=true){setOpen(false);if(restore)button.current?.focus();}
  useLayoutEffect(()=>{
@@ -65,22 +65,34 @@ export default function QuestionGuide({kind,teacher=false,timed=false,host=false
    function positionPopup(){
      const anchor=button.current;if(!anchor||!popup.current)return;
      const a=anchor.getBoundingClientRect();
-     if(a.bottom<0||a.top>innerHeight){setOpen(false);return;}
+     const vv=window.visualViewport;
+     const left=vv?.offsetLeft??0,top=vv?.offsetTop??0,w=vv?.width??innerWidth,h=vv?.height??innerHeight;
+     if(a.bottom<top||a.top>top+h){setOpen(false);return;}
      const row=anchor.closest(".qguide-anchor-row")?.getBoundingClientRect()||a;
-     const width=Math.min(310,innerWidth-16);
-     const above=Math.max(0,row.top-14),below=Math.max(0,innerHeight-row.bottom-14);
+     const width=Math.min(334,w-16);
+     const above=Math.max(0,row.top-top-14),below=Math.max(0,top+h-row.bottom-14);
      const desired=popup.current.scrollHeight+4;
      const showAbove=below<desired&&above>below;
-     const height=Math.min(desired,showAbove?above:below);
-     const top=showAbove?Math.max(8,row.top-8-height):Math.max(8,Math.min(row.bottom+6,innerHeight-8-height));
-     setPosition({left:Math.max(8,Math.min(a.left,innerWidth-width-8)),top,maxHeight:Math.max(70,showAbove?above:below)});
+     const room=showAbove?above:below;
+     const maxHeight=Math.min(h-16,room<116?h-16:room);
+     const height=Math.min(desired,maxHeight);
+     const y=room<116?top+8:showAbove?Math.max(top+8,row.top-8-height):Math.max(top+8,Math.min(row.bottom+6,top+h-8-height));
+     setPosition({left:Math.max(left+8,Math.min(a.left,left+w-width-8)),top:y,maxHeight,width});
    }
    positionPopup();close.current?.focus({preventScroll:true});
-   const key=(event:KeyboardEvent)=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();dismiss();}else if(event.key==="Tab"&&popup.current?.contains(document.activeElement)){event.preventDefault();dismiss();}};
+   const key=(event:KeyboardEvent)=>{
+     if(event.key==="Escape"){event.preventDefault();event.stopPropagation();dismiss();}
+     else if(event.key==="Tab"&&popup.current?.contains(document.activeElement)){
+       const focusable=[...popup.current.querySelectorAll<HTMLElement>("button:not(:disabled),summary,input:not(:disabled),select:not(:disabled),a[href],[tabindex='0']")].filter(el=>el.getClientRects().length);
+       if((event.shiftKey&&document.activeElement===focusable[0])||(!event.shiftKey&&document.activeElement===focusable.at(-1))){event.preventDefault();dismiss();}
+     }
+   };
    const outside=(event:PointerEvent)=>{const target=event.target as Node|null;if(target&&!popup.current?.contains(target)&&!button.current?.contains(target))dismiss(false);};
    document.addEventListener("keydown",key,true);document.addEventListener("pointerdown",outside,true);
    window.addEventListener("resize",positionPopup);window.addEventListener("scroll",positionPopup,true);
-   return()=>{document.removeEventListener("keydown",key,true);document.removeEventListener("pointerdown",outside,true);window.removeEventListener("resize",positionPopup);window.removeEventListener("scroll",positionPopup,true);};
+   const panel=popup.current; panel?.addEventListener("toggle",positionPopup,true);
+   window.visualViewport?.addEventListener("resize",positionPopup);window.visualViewport?.addEventListener("scroll",positionPopup);
+   return()=>{document.removeEventListener("keydown",key,true);document.removeEventListener("pointerdown",outside,true);window.removeEventListener("resize",positionPopup);window.removeEventListener("scroll",positionPopup,true);panel?.removeEventListener("toggle",positionPopup,true);window.visualViewport?.removeEventListener("resize",positionPopup);window.visualViewport?.removeEventListener("scroll",positionPopup);};
  },[open]);
  return <span className="qguide-inline"><button ref={button} type="button" className="qguide-icon" aria-label={accessibleName} title={accessibleName} aria-haspopup="dialog" aria-expanded={open} aria-controls={open?uid:undefined} onClick={()=>open?dismiss():setOpen(true)}><span aria-hidden="true">?</span></button>
    {open&&createPortal(<div ref={popup} id={uid} className="qguide-popup" role="dialog" aria-label={accessibleName} style={position}>

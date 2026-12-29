@@ -1,0 +1,112 @@
+/* Shared compact navigation, classroom and classic editor.
+   Preserve the existing Guiding Star, slate/navy palette and lime primary action. */
+body .cq-responsive-header {
+  position:relative;display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  padding:14px clamp(12px,3vw,24px);margin:0 auto 12px;min-width:0;
+  border-bottom:1px solid #43506b67;box-sizing:border-box;z-index:20;
+}
+body .cq-responsive-header .quest-brand {
+  display:flex;align-items:center;gap:8px;min-height:44px;min-width:0;flex:0 1 auto;
+  color:var(--quest-ink);text-decoration:none;
+}
+.cq-responsive-header .quest-brand img {flex:none;width:40px;height:40px}
+.cq-brand-title {font-family:var(--font-display);font-size:clamp(1.04rem,2vw,1.5rem);font-weight:750;line-height:1.05;min-width:0;overflow-wrap:anywhere}
+.cq-brand-title small {display:block;color:var(--quest-muted);font-size:.65rem;font-weight:800;line-height:1.35;margin-top:3px;letter-spacing:.045em}
+.cq-header-navigation {flex:none;min-width:0;position:relative}
+.cq-menu-trigger {display:none}
+.cq-navigation {display:flex;align-items:center;gap:6px}
+.cq-navigation form {display:flex;margin:0}
+.cq-navigation .cq-nav-link {display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 13px;border-radius:10px;color:var(--quest-ink);text-decoration:none;font-size:.9rem;font-weight:750;line-height:1.2;white-space:nowrap}
+.cq-navigation .cq-nav-link:hover {background:#ffffff14}
+.cq-navigation .cq-nav-link[aria-current=page]:not(.quest-primary) {background:#2b3955;color:var(--quest-accent)}
+.cq-navigation .quest-primary {background:var(--quest-accent);color:#17251b;border:1px solid var(--quest-accent);box-shadow:0 2px #779847}
+.cq-navigation .quest-primary:hover {background:#c4e976;color:#17251b}
+.cq-navigation .cq-signout {color:var(--quest-muted)}
+@media (max-width:960px) {
+  body .cq-responsive-header {padding:8px 12px;gap:8px;margin-bottom:6px}
+  .cq-responsive-header .quest-brand img {width:36px;height:36px}
+  .cq-brand-title {font-size:clamp(1rem,4.5vw,1.28rem);line-height:1.1}
+  .cq-brand-title small {font-size:.62rem;letter-spacing:0}
+  .cq-menu-trigger {display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:44px;padding:7px 9px;margin:0;border:1px solid #52617c;border-radius:11px;background:#233049;color:var(--quest-ink);font-size:.78rem;font-weight:800;line-height:1.1}
+  .cq-menu-trigger svg {flex:none}
+  .cq-menu-trigger[aria-expanded=true] {border-color:var(--quest-teal);background:#29485a}
+  .cq-navigation {display:none}
+  .cq-navigation[data-open=true] {display:grid;position:absolute;inset-inline-end:0;top:calc(100% + 7px);width:min(260px,calc(100vw - 28px));max-height:calc(100dvh - 76px);overflow-y:auto;overscroll-behavior:contain;padding:8px;box-sizing:border-box;gap:6px;background:#1b2941;border:1px solid #526783;border-radius:14px;box-shadow:0 14px 34px #070d21aa}
+  .cq-navigation form,.cq-navigation .cq-nav-link {width:100%;min-width:0}
+  .cq-navigation .cq-nav-link {justify-content:flex-start;white-space:normal;overflow-wrap:anywhere;padding:10px 12px;border-radius:9px}
+  .cq-navigation .quest-primary {justify-content:center}
+  .cq-navigation .cq-signout {border-top:1px solid #52617c;border-radius:7px}
+}
+@media (max-width:350px) { .cq-menu-trigger span {display:none} .cq-brand-title small {font-size:.59rem} }
+/* Classroom: a single scrollable segmented strip, no oversized six-tile grid. */
+body .desk.cq-classroom-desk {gap:14px}
+body .desk.cq-classroom-desk .cq-classroom-banner {padding:clamp(14px,2.4vw,23px);gap:10px}
+.cq-classroom-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;min-width:0}
+.cq-classroom-identity {flex:1 1 130px;min-width:0}
+body .desk.cq-classroom-desk .cq-classroom-identity h1 {font-size:clamp(1.6rem,4vw,2.8rem);line-height:1.06;margin:4px 0 0;overflow-wrap:anywhere}
+body .desk.cq-classroom-desk .cq-classroom-identity small {font-size:.78rem;overflow-wrap:anywhere}
+body .desk.cq-classroom-desk .cq-classroom-banner .cq-classroom-create {flex:none;min-height:44px;padding:9px 13px;font-size:.9rem;line-height:1.2;white-space:normal}
+.cq-classroom-links {display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+body .desk.cq-classroom-desk .cq-classroom-links a {display:inline-flex;align-items:center;min-height:44px;min-width:0;padding:6px 10px;border:1px solid #8ab2b1;border-radius:9px;background:#14263c80;color:#c0f5e8;font-size:.88rem;font-weight:750;line-height:1.2;white-space:normal;overflow-wrap:anywhere;text-decoration:none}
+body .desk.cq-classroom-desk .cq-classroom-links a:hover {background:#314a62}
+.cq-classroom-overview {border-top:1px solid #7793a16b;padding-top:4px}
+.cq-classroom-overview summary {display:list-item;min-height:44px;padding:10px 0;cursor:pointer;font-size:.9rem;color:var(--quest-muted);font-weight:750}
+body .desk.cq-classroom-desk .class-sections {display:flex;flex-wrap:nowrap;gap:5px;min-width:0;width:100%;box-sizing:border-box;max-width:100%;padding:5px;margin:0;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:#7389a6 #182235;background:#19243b;border:1px solid var(--quest-line);border-radius:13px;scroll-snap-type:x proximity}
+body .desk.cq-classroom-desk .class-sections button {flex:1 0 auto;min-width:max-content;min-height:44px;white-space:nowrap;padding:8px 13px;margin:0;font-size:.87rem;line-height:1.2;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--quest-muted);scroll-snap-align:start}
+body .desk.cq-classroom-desk .class-sections button[aria-pressed=true] {border-color:var(--quest-teal);background:#3c4d66;color:var(--quest-ink);box-shadow:none}
+body .desk.cq-classroom-desk .class-sections button:focus-visible {outline-offset:-3px}
+@media (max-width:600px) {
+  body .desk.cq-classroom-desk {padding-top:10px;gap:12px}
+  .cq-classroom-heading {gap:8px}
+  body .desk.cq-classroom-desk .cq-classroom-banner .cq-classroom-create {padding:8px 10px;font-size:.82rem}
+  .cq-classroom-links {gap:6px}
+  body .desk.cq-classroom-desk .cq-classroom-links a {flex:0 1 auto;font-size:.8rem;padding:7px 9px;min-height:44px}
+  body .desk.cq-classroom-desk .class-sections button {padding-inline:11px}
+  body .desk.cq-classroom-desk .quiz-toolbar {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  body .desk.cq-classroom-desk .quiz-toolbar>label {grid-column:1/-1;min-width:0}
+  body .desk.cq-classroom-desk .quiz-toolbar>button {height:auto;min-height:44px;line-height:1.2;white-space:normal;padding:7px 9px;font-size:.86rem}
+}
+/* Classic preview and editor: fixed controls remain within viewport, regardless of count. */
+.cq-quiz-editor {min-width:0;padding-bottom:calc(var(--cq-editor-footer-height,72px) + 16px)}
+.cq-preview-shell {min-width:0}
+.cq-preview-card {min-width:0}
+.cq-preview-meta>span {min-width:0;overflow-wrap:anywhere}
+.cq-preview-navigation {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:10px clamp(12px,3vw,30px)}
+.cq-preview-step {min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:7px 8px;border:1px solid #6d7c9a;border-radius:11px;background:#1d2942;color:var(--quest-ink);font-family:var(--font-display);font-size:.9rem;font-weight:700;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+.cq-preview-step:disabled {opacity:.48;cursor:not-allowed}
+.cq-preview-progress {display:grid;gap:4px;text-align:center;min-width:0;color:var(--quest-accent);font-weight:800;font-size:.86rem;font-variant-numeric:tabular-nums}
+.cq-preview-progress progress {width:100%;height:5px;min-height:5px;appearance:none;border:0;background:#43506b;border-radius:8px;overflow:hidden;accent-color:var(--quest-accent)}
+.cq-preview-progress progress::-webkit-progress-bar {background:#43506b}
+.cq-preview-progress progress::-webkit-progress-value {background:var(--quest-accent);border-radius:8px}
+.cq-preview-progress progress::-moz-progress-bar {background:var(--quest-accent);border-radius:8px}
+.cq-editor-footer {position:fixed;inset-inline:0;bottom:0;z-index:30;background:#10172ef0;backdrop-filter:blur(12px);border-top:1px solid #43506b;padding-bottom:env(safe-area-inset-bottom,0px)}
+.cq-editor-footer-inner {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;max-width:56rem;margin:auto;padding:8px clamp(12px,3vw,24px);min-width:0}
+.cq-editor-status {min-width:0;font-size:.85rem;line-height:1.35;font-weight:750;overflow-wrap:anywhere}
+.cq-editor-status p {margin:0}
+.cq-editor-actions {display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:0}
+.cq-editor-actions button {min-height:44px;border-radius:11px;line-height:1.15;white-space:normal;overflow-wrap:anywhere;min-width:0}
+body .cq-editor-footer .cq-editor-actions .delete-trigger.delete-trigger {padding:8px 11px;font-size:.85rem;border-radius:10px}
+.cq-editor-save {display:flex;align-items:center;justify-content:center;padding:9px 15px;background:var(--quest-accent);color:#17251b;border:1px solid var(--quest-accent);box-shadow:0 2px #8da651;font-family:var(--font-display);font-size:.94rem;font-weight:750}
+.cq-editor-save:disabled {opacity:.7;cursor:wait}
+.cq-action-short {display:none}
+.cq-editor-status[data-error=true] {grid-column:1/-1}
+.cq-editor-footer-inner:has(.cq-editor-status[data-error=true]) .cq-editor-actions {grid-column:2}
+body:has(.cq-editor-footer)>.quest-credits {margin-bottom:calc(var(--cq-editor-footer-height,72px) + 20px)}
+@media(max-width:600px){
+ .cq-preview-navigation {gap:6px;padding:9px 10px;grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr) minmax(0,1fr)}
+ .cq-preview-step {font-size:.8rem;padding:7px 4px;gap:3px}
+ .cq-preview-progress {font-size:.78rem}
+ .cq-editor-modes {display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;min-width:0}
+ .cq-editor-modes>button {min-width:0;padding:7px 5px;min-height:44px;line-height:1.15;white-space:normal;overflow-wrap:anywhere;font-size:.82rem}
+ .cq-editor-status {font-size:.82rem}
+ .cq-action-full {display:none}
+ .cq-action-short {display:inline}
+ .cq-editor-actions {gap:6px}
+ .cq-editor-save {min-width:74px;padding:8px 11px}
+}
+@media print {.cq-editor-footer{display:none!important}}
+
+
+/* A speech announcement remains accessible, without a second visible caption or layout jump. */
+body .hero-voice-control .cq-voice-announcement { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+body .hero-voice-control.cq-voice-status-only { position:absolute; inset:auto; width:1px; height:1px; margin:0; padding:0; gap:0; overflow:hidden; }

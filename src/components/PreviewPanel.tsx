@@ -27,7 +27,7 @@ export function PreviewPanel({
   const q = total > 0 ? questions[safeIndex] : null;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 pb-20 sm:px-6">
+    <div className="cq-preview-shell mx-auto w-full max-w-4xl pb-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-display text-sm font-semibold tracking-[0.2em] text-sun-400 uppercase">Big-screen preview</p>
@@ -49,8 +49,8 @@ export function PreviewPanel({
         </div>
       ) : (
         <>
-          <div className="animate-pop mt-6 overflow-hidden rounded-[2rem] border border-white/10 bg-stage-800/85 shadow-2xl shadow-black/50">
-            <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-white/5 px-5 py-4 sm:px-8">
+          <div className="cq-preview-card animate-pop mt-4 overflow-hidden rounded-[2rem] border border-white/10 bg-stage-800/85 shadow-2xl shadow-black/50">
+            <div className="cq-preview-meta flex items-center flex-wrap justify-between gap-2 border-b border-white/10 bg-white/5 px-4 py-3 sm:px-8">
               <span className="rounded-full bg-white/10 px-3 py-1 font-display text-sm font-semibold text-white">
                 Question {safeIndex + 1} of {total}
               </span>
@@ -82,7 +82,7 @@ export function PreviewPanel({
                         {opt.text || <span className="opacity-60">Answer {i + 1}</span>}
                       </span>
                       {opt.isCorrect ? (
-                        <span className="absolute -top-2.5 -right-2 rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-stage-900 shadow">
+                        <span className="absolute -top-2 right-2 rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-stage-900 shadow">
                           ✓ Correct
                         </span>
                       ) : null}
@@ -92,30 +92,28 @@ export function PreviewPanel({
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-white/5 px-5 py-4 sm:px-8">
+            <div className="cq-preview-navigation border-t border-white/10 bg-white/5" role="group" aria-label="Preview question navigation">
               <button
                 type="button"
                 onClick={() => onChangeIndex(safeIndex - 1)}
                 disabled={safeIndex === 0}
-                className="rounded-xl border-2 border-white/15 px-4 py-2 font-display text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
+                aria-label="Previous question"
+                className="cq-preview-step"
               >
-                ← Previous
+                <span aria-hidden="true">←</span><span>Previous</span>
               </button>
-              <div className="flex items-center gap-1.5" aria-hidden="true">
-                {questions.map((_, i) => (
-                  <span
-                    key={i}
-                    className={`h-2 rounded-full transition-all ${i === safeIndex ? "w-5 bg-sun-400" : "w-2 bg-white/25"}`}
-                  />
-                ))}
+              <div className="cq-preview-progress" aria-live="polite">
+                <span aria-label={`Question ${safeIndex + 1} of ${total}`}>{safeIndex + 1} / {total}</span>
+                <progress max={total} value={safeIndex + 1} aria-label="Question preview progress" />
               </div>
               <button
                 type="button"
                 onClick={() => onChangeIndex(safeIndex + 1)}
                 disabled={safeIndex >= total - 1}
-                className="rounded-xl border-2 border-white/15 px-4 py-2 font-display text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
+                aria-label="Next question"
+                className="cq-preview-step"
               >
-                Next →
+                <span>Next</span><span aria-hidden="true">→</span>
               </button>
             </div>
           </div>

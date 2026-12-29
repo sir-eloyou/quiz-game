@@ -4,7 +4,7 @@ import { Sharing, Joined } from "./Sharing";
 import { DeleteAction } from "@/components/DeleteAction";
 import { removeItem } from "./delete";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   blank,
   question,
@@ -48,6 +48,15 @@ export default function Desk({
     [group, roster] = useState<Group>(),
     [selected, pick] = useState(""),
     [code, view] = useState(report);
+  const sectionBar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const bar = sectionBar.current;
+    const currentTab = bar?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!bar || !currentTab) return;
+    const viewport = bar.getBoundingClientRect(), current = currentTab.getBoundingClientRect();
+    if (current.left < viewport.left) bar.scrollBy({left: current.left - viewport.left - 6});
+    else if (current.right > viewport.right) bar.scrollBy({left: current.right - viewport.right + 6});
+  }, [tab, editing]);
   const [loaded,setLoaded] = useState(false);
   const [msg, warn] = useState("Loading your classroom…"),
     [search, filter] = useState(""),
@@ -229,18 +238,22 @@ export default function Desk({
     </label>
   );
   return (
-    <main className="desk stack">
-      <section className="banner stack noPrint">
-        <small>{email}</small>
-        <div className="line">
-          <h1>My classroom</h1>
-          <a href="/demo">Try demo →</a>
-          <a className="quest-classic-quick-link" href="/quizzes">Classic quizzes →</a>
-          <button className="primary" onClick={() => edit(blank())}>
+    <main className="desk stack cq-classroom-desk">
+      <section className="banner stack noPrint cq-classroom-banner">
+        <div className="cq-classroom-heading">
+          <div className="cq-classroom-identity">
+            <small>{email}</small>
+            <h1>My classroom</h1>
+          </div>
+          <button className="primary cq-classroom-create" onClick={() => edit(blank())}>
             ＋ Create quiz
           </button>
         </div>
-        <details>
+        <div className="cq-classroom-links">
+          <a href="/demo">Try demo →</a>
+          <a className="quest-classic-quick-link" href="/quizzes">Classic quizzes →</a>
+        </div>
+        <details className="cq-classroom-overview">
           <summary>Classroom overview</summary>
         <div className="stats">
           {[
@@ -269,7 +282,7 @@ export default function Desk({
         </div>
         </details>
       </section>
-      <nav aria-label="Classroom sections" className="class-sections noPrint">
+      <nav ref={sectionBar} aria-label="Classroom sections" className="class-sections noPrint">
         {[
           "Quizzes",
           "Classes",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DeleteQuizButton } from "./DeleteQuizButton";
@@ -32,6 +32,19 @@ export function QuizEditor({ initial, startLocal = false }: { initial: QuizDraft
   const [previewIndex, setPreviewIndex] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const footerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const footer = footerRef.current;
+    if (!footer || mode === "local") return;
+    const update = () => document.documentElement.style.setProperty("--cq-editor-footer-height", footer.getBoundingClientRect().height + "px");
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(footer);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty("--cq-editor-footer-height");
+    };
+  }, [mode]);
 
   const [errors, setErrors] = useState<DraftErrors>(EMPTY_ERRORS);
   const [status, setStatus] = useState<{ type: "ok" | "error"; text: string } | null>(null);
@@ -154,7 +167,7 @@ export function QuizEditor({ initial, startLocal = false }: { initial: QuizDraft
 
   return (
     <>
-      <main className="mx-auto w-full max-w-4xl px-4 pb-36 sm:px-6">
+      <main className="cq-quiz-editor mx-auto w-full max-w-4xl px-4 sm:px-6">
         {mode === "local" ? (
           <LocalQuizPlayer title={title} questions={previewQuestions} onBack={() => setMode("edit")} />
         ) : mode === "preview" ? (
@@ -180,7 +193,7 @@ export function QuizEditor({ initial, startLocal = false }: { initial: QuizDraft
               <div
                 role="group"
                 aria-label="Editor mode"
-                className="inline-flex rounded-2xl border border-white/10 bg-stage-800/70 p-1 font-display text-sm font-bold"
+                className="cq-editor-modes inline-flex rounded-2xl border border-white/10 bg-stage-800/70 p-1 font-display text-sm font-bold"
               >
                 <button
                   type="button"
@@ -277,9 +290,9 @@ export function QuizEditor({ initial, startLocal = false }: { initial: QuizDraft
         )}
       </main>
 
-      {mode !== "local" && <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-stage-950/90 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="min-w-0 flex-1 text-sm font-semibold">
+      {mode !== "local" && <div ref={footerRef} className="cq-editor-footer">
+        <div className="cq-editor-footer-inner">
+          <div className="cq-editor-status" data-error={status?.type === "error"}>
             {status ? (
               <p
                 role={status.type === "error" ? "alert" : "status"}
@@ -288,24 +301,25 @@ export function QuizEditor({ initial, startLocal = false }: { initial: QuizDraft
                 {status.text}
               </p>
             ) : dirty ? (
-              <p className="text-sun-400">Unsaved changes</p>
+              <p className="text-sun-400" role="status"><span className="cq-action-full">Unsaved changes</span><span className="cq-action-short">Unsaved</span></p>
             ) : quizId ? (
-              <p className="text-white/55">All changes saved</p>
+              <p className="text-white/75" role="status"><span className="cq-action-full">All changes saved</span><span className="cq-action-short">Saved</span></p>
             ) : (
-              <p className="text-white/55">New quiz — not saved yet</p>
+              <p className="text-white/75" role="status"><span className="cq-action-full">New quiz — not saved yet</span><span className="cq-action-short">New draft</span></p>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="cq-editor-actions">
             {quizId ? (
-              <DeleteQuizButton quizId={quizId} title={initial.title || title} disabled={saving} after={()=>{setDirty(false);router.replace("/quizzes")}}/>
+              <DeleteQuizButton compact quizId={quizId} title={initial.title || title} disabled={saving} after={()=>{setDirty(false);router.replace("/quizzes")}}/>
             ) : null}
             <button
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="rounded-2xl bg-sun-400 px-6 py-3 font-display text-base font-bold text-stage-900 shadow-[0_4px_0_#b57f00] transition hover:bg-sun-500 active:translate-y-1 active:shadow-none disabled:cursor-wait disabled:opacity-70"
+              aria-label={saving ? "Saving…" : quizId ? "Save changes" : "Save quiz"}
+              className="cq-editor-save"
             >
-              {saving ? "Saving…" : quizId ? "Save changes" : "Save quiz"}
+              {saving ? "Saving…" : <><span className="cq-action-full">{quizId ? "Save changes" : "Save quiz"}</span><span className="cq-action-short" aria-hidden="true">Save</span></>}
             </button>
           </div>
         </div>

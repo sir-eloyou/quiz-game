@@ -8,11 +8,13 @@ export function DeleteQuizButton({
   title,
   disabled,
   after,
+  compact = false,
 }: {
   quizId: string;
   title: string;
   disabled?: boolean;
   after?: () => void;
+  compact?: boolean;
 }) {
   const router = useRouter();
   return (
@@ -20,6 +22,7 @@ export function DeleteQuizButton({
       kind="quiz"
       name={title || "Untitled quiz"}
       disabled={disabled}
+      children={compact ? <><span className="cq-action-full">Delete quiz</span><span className="cq-action-short" aria-hidden="true">Delete</span></> : undefined}
       impact="Deletes the classic questions, options and all linked classic games, players and answers. Classroom copies stay available."
       onDelete={async () => {
         const res = await deleteQuizAction(quizId);

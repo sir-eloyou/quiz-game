@@ -1,0 +1,51 @@
+import {chromium} from "playwright";
+import fs from "node:fs/promises";
+import server,{cookieValue,quizId,gameId} from "./responsive-review-fixture.mjs";
+const base="http://127.0.0.1:3000",mock="http://127.0.0.1:54321";
+const layouts={phone:[[320,740],[360,800],[390,844],[414,896]],tablet:[[768,1024],[844,390],[1024,768]],wide:[[1366,900],[390,844,true]]};
+const cases=layouts[process.argv[2]||"phone"],report=[];
+const out="responsive-review";await fs.mkdir(out,{recursive:true});
+await new Promise(r=>server.listen(54321,"127.0.0.1",r));
+const browser=await chromium.launch({args:["--no-sandbox"]});
+let page,tag,errors;
+const assert=(value,message)=>{if(!value)throw Error(message)};
+const record=async name=>{
+ await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(150);
+ const metrics=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,offscreen:[...document.querySelectorAll("body *")].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&(r.right>innerWidth+2||r.left< -2)&&!e.closest('[class*="scroll"],.class-sections,.hero-roster')&&getComputedStyle(e).position!=="absolute"}).slice(0,12).map(e=>e.tagName+"."+String(e.className).slice(0,80))}));
+ const item={tag,name,url:page.url().replace(base,""),...metrics,errors:[...errors],overflow:metrics.scrollWidth>metrics.width+1};report.push(item);console.log(JSON.stringify(item));
+ if(item.overflow||errors.length||["home","nav-menu","classroom","classic-preview","classic-footer","practice","hero-studio","local-classic-question","host-classic","profile"].includes(name)&&(/^(320|390|768|1366)/.test(tag))) await page.screenshot({path:out+"/"+tag+"-"+name+".png",fullPage:!["nav-menu","practice","classic-footer"].includes(name)});
+};
+const check=async(name,action)=>{errors=[];try{await action();await record(name)}catch(e){console.log("UNVERIFIED",tag,name,e.message);report.push({tag,name,unverified:e.message});await page.screenshot({path:out+"/"+tag+"-"+name+"-error.png"}).catch(()=>{});}};
+const goto=async path=>{await page.goto(base+path,{waitUntil:"domcontentloaded"});await page.locator("main").first().waitFor();if(tag.endsWith("-large"))await page.addStyleTag({content:"html{font-size:125%}"});};
+const fit=async loc=>{const r=await loc.boundingBox();assert(r&&r.x>=-1&&r.x+r.width<=page.viewportSize().width+1,"Control clipped: "+await loc.innerText());};
+const guest=[["home","/"],["join","/join?hero=ot-david"],["library","/library"],["matching","/match"],["heroes","/heroes"],["login","/login"],["student","/student"],["student-demo","/student?demo=1"],["demos","/demos"],["demo-lobby","/demo"],["creator-demo","/demo/creator"],["classes-demo","/demo/classes"],["analytics-demo","/demo/analytics"],["local-mode-selection","/demo/local-play"],["design-preview","/design-preview"],["classic-player-no-seat","/play/000000"],["classroom-player-no-seat","/room/0000000?student=1"],["watch-no-seat","/watch"]];
+try{
+for(const [width,height,large] of cases){
+ tag=width+"x"+height+(large?"-large":"");
+ const ctx=await browser.newContext({viewport:{width,height},reducedMotion:"reduce"});
+ await ctx.route("**/*",r=>/^(data:|blob:)/.test(r.request().url())||r.request().url().startsWith(base)||r.request().url().startsWith(mock)?r.continue():r.abort());
+ page=await ctx.newPage();page.setDefaultTimeout(8500);errors=[];page.on("pageerror",e=>errors.push(e.message));
+ for(const [name,path] of guest)await check(name,()=>goto(path));
+ for(const [mode,slug] of [["Classic","classic"],["Racing Mode","racing"],["Boss Battle","boss"],["Tug of War","tug"]]){
+  await check("local-"+slug+"-question",async()=>{await goto("/demo/local-play");await page.getByRole("button",{name:new RegExp("^"+mode+"\\b")}).first().click();await page.getByRole("button",{name:"Start "+mode,exact:true}).click();await page.getByRole("button",{name:"Mercury",exact:true}).waitFor()});
+  await check("local-"+slug+"-reveal",async()=>{await page.getByRole("button",{name:"Mercury",exact:true}).click();if(mode==="Tug of War"){await page.getByRole("button",{name:"Pass to Tide →"}).click();await page.getByRole("button",{name:"Ready",exact:true}).click();await page.getByRole("button",{name:"Venus",exact:true}).click()}await page.getByRole("button",{name:"Next question →"}).waitFor()});
+ }
+ for(const slug of ["classic","racing","boss","tug"])await check("host-"+slug,()=>goto("/demo?mode="+slug));
+ await ctx.addCookies([{name:"sb-127-auth-token",value:cookieValue,url:base}]);
+ await check("classroom",async()=>{await goto("/classroom");await page.getByRole("heading",{name:"My classroom",exact:true}).waitFor();const tabs=page.locator(".class-sections");assert(await tabs.getByRole("button").count()===6,"Missing classroom destination");const values=await tabs.getByRole("button").evaluateAll(els=>els.map(e=>e.getBoundingClientRect().y));assert(Math.max(...values)-Math.min(...values)<2,"Tabs wrap");await fit(page.getByRole("button",{name:/Create quiz/}).first())});
+ if(width<=960)await check("nav-menu",async()=>{const trigger=page.getByRole("button",{name:"Open navigation menu"});await trigger.click();const nav=page.getByRole("navigation",{name:"Main navigation"});for(const label of ["Join game","Play","My Classroom","Profile"])await fit(nav.getByRole("link",{name:label,exact:true}));await fit(nav.getByRole("button",{name:"Sign out",exact:true}));await record("nav-menu");await page.keyboard.press("Escape");assert(await trigger.getAttribute("aria-expanded")==="false","Escape fails");});
+ for(const section of ["Classes","Gradebook","Analytics","History","Archive"])await check("classroom-"+section.toLowerCase(),async()=>{await page.locator(".class-sections").getByRole("button",{name:section,exact:true}).click();assert(await page.locator(".class-sections").getByRole("button",{name:section,exact:true}).getAttribute("aria-pressed")==="true","Tab selection not retained")});
+ await check("classroom-results",async()=>{await page.locator(".class-sections").getByRole("button",{name:"History",exact:true}).click();await page.getByRole("button",{name:"Results",exact:true}).first().click();await page.getByRole("heading",{name:/Synthetic science review/}).waitFor()});
+ await check("classroom-editor",()=>goto("/classroom?create=1"));
+ await check("practice",async()=>{await page.getByRole("button",{name:/Question type guide Multiple choice/}).first().click();const dialog=page.getByRole("dialog",{name:/Question type guide/});await dialog.getByText("Try a practice example").click();const choices=dialog.getByRole("group",{name:"Practice choices"});assert(await choices.getByRole("button").count()===3,"Practice choices missing");await choices.getByRole("button",{name:"Bird",exact:true}).click();await dialog.getByRole("button",{name:"Check practice"}).click();assert((await dialog.getByRole("status").innerText()).includes("Correct"),"Practice feedback missing");await dialog.scrollIntoViewIfNeeded();await fit(dialog);const rect=await dialog.boundingBox();assert(rect.y>=-1&&rect.y+rect.height<=height+1,"Dialog vertically clipped");await record("practice");await dialog.getByRole("button",{name:"Reset practice"}).click();await page.keyboard.press("Escape")});
+ await check("classic-library",()=>goto("/quizzes"));
+ await check("classic-new",()=>goto("/quizzes/new"));
+ await check("classic-footer",async()=>{await goto("/quizzes/"+quizId);await page.getByLabel("Quiz title",{exact:true}).waitFor();await fit(page.locator(".cq-editor-footer"));assert((await page.locator(".cq-editor-footer").boundingBox()).height<130,"Editor footer too tall");});
+ await check("classic-preview",async()=>{await page.getByRole("button",{name:"Preview",exact:true}).click();const previous=page.getByRole("button",{name:"Previous question"}),next=page.getByRole("button",{name:"Next question"});for(let i=1;i<=10;i++){await fit(previous);await fit(next);assert((await page.locator(".cq-preview-progress").innerText()).includes(String(i)),"Question count missing");if(i<10)await next.click()}assert(await next.isDisabled(),"Next at final question must disable");await previous.click();});
+ await check("classic-host",()=>goto("/games/"+gameId));
+ await check("profile",()=>goto("/profile"));
+ await check("hero-studio",async()=>{await goto("/heroes");const body=page.locator("body");const tap=page.locator(".hero-model").first();if(await tap.count())await tap.click();assert(await body.locator(".hero-voice-line").count()===0,"Visible repeated caption still exists")});
+ await ctx.close();
+}
+}finally{await browser.close();await new Promise(r=>server.close(r));await fs.writeFile(out+"/report.json",JSON.stringify(report,null,2));}
+console.log("SUMMARY",JSON.stringify({checks:report.length,overflow:report.filter(r=>r.overflow).length,unverified:report.filter(r=>r.unverified).length,errors:report.filter(r=>r.errors?.length).length}));
