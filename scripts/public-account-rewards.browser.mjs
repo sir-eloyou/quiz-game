@@ -9,7 +9,14 @@ const initial={phase:"finished",players:[{name:"Blue Comet",hero:"dragon",score:
 await new Promise(r=>server.listen(54321,"127.0.0.1",r));await mkdir("public-rewards-preview",{recursive:true});const browser=await chromium.launch({headless:true});let checks=0;
 const ensure=(x,m)=>{assert.ok(x,m);checks++};
 const visible=async loc=>{await loc.first().waitFor({state:"visible",timeout:20000});checks++};
-async function finishPodium(page){const skip=page.getByRole("button",{name:"Skip reveal",exact:true}).first();if(await skip.isVisible()){await skip.click();await skip.waitFor({state:"hidden",timeout:15000});}await visible(page.getByRole("region",{name:"Public match rewards"}));}
+async function finishPodium(page){
+ const skip=page.getByRole("button",{name:"Skip reveal",exact:true}).first();
+ if(await skip.isVisible()){await skip.click();await skip.waitFor({state:"hidden",timeout:15000});}
+ const back=page.getByRole("button",{name:"Return to results",exact:true}).first();
+ if(await back.isVisible()){await back.click();await back.waitFor({state:"hidden",timeout:15000});}
+ const card=page.getByRole("region",{name:"Public match rewards"});await visible(card);await card.scrollIntoViewIfNeeded();
+ ensure(await card.evaluate(el=>{const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!hit&&(hit===el||el.contains(hit));}),"reward card visible and not covered by cinematic overlay");
+}
 async function fixture(width,signed=true,status="earned"){
  const ctx=await browser.newContext({viewport:{width,height:width>900?900:800}});let calls=[],wallet=structuredClone(original);
  await ctx.route("**/*",async r=>{
