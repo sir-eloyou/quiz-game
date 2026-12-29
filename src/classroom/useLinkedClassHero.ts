@@ -49,7 +49,8 @@ export function useLinkedClassHero(account?:string){
    if(error||data?.error)throw Error("Linked class unavailable");
    const classes=safeClasses(data?.classes);
    if(!classes.length){remember(undefined);setState({account,status:"none",classes});return;}
-   let saved=selectedRef.current;try{if(!saved&&storeKey)saved=sessionStorage.getItem(storeKey)??undefined;}catch{}
+   let saved=selectedRef.current;try{if(storeKey)saved=sessionStorage.getItem(storeKey)??undefined;}catch{}
+   // The most recent explicit same-tab choice wins even when Back restores a cached older page.
    const selected=classes.length===1?classes[0]:classes.find(c=>c.id===saved);
    if(!selected){remember(undefined);setState({account,status:"choose",classes});return;}
    // Only a user-selected multi-class choice is remembered. A sole class is not consent to choose it if a new class appears later.

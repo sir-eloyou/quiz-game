@@ -63,6 +63,7 @@ try{
  ensure((await m.page.getByRole("link",{name:/Hero Shop/}).getAttribute("href")).includes("link="+b),"selection persisted for same account on Profile");
  await hero(m.page).getByRole("combobox",{name:"Choose class for displayed hero"}).selectOption(a);await visible(hero(m.page).getByText("Puff",{exact:true}));
  ensure(await hero(m.page).getByText("Ember",{exact:true}).count()===0,"switch clears prior equipment");
+ await m.page.goBack();await visible(hero(m.page).getByText("Puff",{exact:true}));ensure(await hero(m.page).getByText("Ember",{exact:true}).count()===0,"Back restores latest explicit choice, not cached prior class");await m.page.goto(base+"/profile");await visible(hero(m.page).getByText("Puff",{exact:true}));
  m.changePet();await m.page.waitForTimeout(1600);await m.page.evaluate(()=>dispatchEvent(new Event("focus")));await visible(hero(m.page).getByText("Ember",{exact:true}));ensure(await hero(m.page).getByText("Puff",{exact:true}).count()===0,"re-read actual equipped gear on focus");
  m.revoke();await m.page.waitForTimeout(1600);await m.page.evaluate(()=>dispatchEvent(new Event("focus")));await visible(m.page.getByText("Home hero · This device",{exact:true}));ensure(await hero(m.page).count()===0,"revoked links immediately lose class hero");
  ensure(!(await m.page.evaluate(()=>JSON.stringify(sessionStorage))).includes("Puff"),"no reward record in browser selection storage");
