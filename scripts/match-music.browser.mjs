@@ -40,7 +40,7 @@ const wait=async(p,name)=>{try{await p.waitForFunction(n=>window.events.some(([k
 const make=async(muted,width=390,savedMusic=false)=>{const ctx=await browser.newContext({viewport:{width,height:width>1000?720:844}});
  let breakState=false;
  await ctx.addInitScript(({muted,savedMusic})=>{
- localStorage.setItem("quiz-sound",muted?"off":"on");localStorage.setItem("quiz-music",savedMusic?"on":"off");
+ localStorage.setItem("quiz-sound",muted?"off":"on");if(savedMusic===null)localStorage.removeItem("quiz-music");else localStorage.setItem("quiz-music",savedMusic?"on":"off");
  const clips=new WeakMap();window.events=[];
  const read=Response.prototype.arrayBuffer;Response.prototype.arrayBuffer=async function(){const data=await read.call(this);const name=this.url.match(/\/audio\/([^/]+)\.mp3/)?.[1];if(name)clips.set(data,name);return data};
  const decode=AudioContext.prototype.decodeAudioData;AudioContext.prototype.decodeAudioData=async function(data,...rest){const sound=await decode.call(this,data,...rest);clips.set(sound,clips.get(data));return sound};
@@ -57,28 +57,32 @@ const tb=(p,on)=>p.getByRole("button",{name:new RegExp("Game music "+(on?"on":"o
 const answer=async(p,value)=>{await p.getByPlaceholder("Your answer").fill(value);await p.getByRole("button",{name:"Submit answer",exact:true}).click()};
 try{
  for(const mode of ["classic","racing","tug"]){
-  const a=await make(false,390,true),b=await make(true),tv=await make(true,1280);
+  const a=await make(false,390,mode==="classic"?null:true),b=await make(true),tv=await make(true,1280);
   for(const [v,name] of [[a,"Blue Comet"],[b,"Sunny Owl"]]){await v.p.goto(root+"/match?mode="+mode+"&group=0");await v.p.getByLabel("Nickname").waitFor({timeout:15000});}
   // Saved on is not autoplay permission. No loop until a real pointer/keyboard gesture.
-  assert.equal((await loops(a.p,"start")).length,0);await a.p.getByLabel("Nickname").click();await waitLoops(a.p,"start",1);
-  assert.equal(await active(a.p),1);assert.equal((await loops(b.p,"start")).length,0);
+  assert.equal((await loops(a.p,"start")).length,0);await a.p.getByLabel("Nickname").click();
+  if(mode==="classic"){await a.p.waitForTimeout(250);assert.equal(await active(a.p),0,"first-time default requires deliberate join/ready, not nickname click");}else await waitLoops(a.p,"start",1);
+  assert.equal((await loops(b.p,"start")).length,0);
   for(const [v,name] of [[a,"Blue Comet"],[b,"Sunny Owl"]]){await v.p.getByLabel("Nickname").fill(name);await v.p.getByRole("button",{name:"Find opponent",exact:true}).click();}
+  await waitLoops(a.p,"start",1);assert.equal(await active(a.p),1);if(mode==="classic")assert.equal(await a.p.evaluate(()=>localStorage.getItem("quiz-music")),null,"automatic default does not write explicit classroom preference");
   await a.p.getByText("Spectator TV · Share link & QR",{exact:true}).click();await a.p.getByRole("button",{name:"Get TV link"}).click();await tv.p.goto(await a.p.getByLabel("Watch link").inputValue());
   await tb(tv.p,false).waitFor();assert.equal((await loops(tv.p,"start")).length,0);
   await tb(tv.p,false).click();await waitLoops(tv.p,"start",1);assert.equal(await active(tv.p),1);
   // TV music preference is separate from both TV effects/finale and device player prefs.
   assert.equal(await tv.p.evaluate(()=>localStorage.getItem("quiz-music")),"off");assert(await tv.p.getByRole("button",{name:"Game effects off",exact:true}).isVisible());assert(await tv.p.getByRole("button",{name:"Finale sound off",exact:true}).isVisible());
+  if(mode==="classic"){await mb(a.p,true).click();await waitLoops(a.p,"stop",1);assert.equal(await a.p.evaluate(()=>localStorage.getItem("quiz-music")),"off");}
   await a.p.getByRole("button",{name:"I’m ready",exact:true}).click();await b.p.getByRole("button",{name:"I’m ready",exact:true}).click();
   await a.p.getByPlaceholder("Your answer").waitFor({timeout:15000});await b.p.getByPlaceholder("Your answer").waitFor({timeout:15000});await tv.p.locator(".tv-clock").getByText(/Time left/).waitFor({timeout:12000});
   assert.equal((await loops(a.p,"start")).length,1);assert.equal((await loops(tv.p,"start")).length,1);
   if(mode==="classic"){
-   await mb(a.p,true).click();await waitLoops(a.p,"stop",1);assert.equal(await active(a.p),0);assert(await a.p.getByRole("button",{name:"Effects on",exact:true}).isVisible());
+   assert.equal(await active(a.p),0,"explicit OFF stayed off across ready");assert(await mb(a.p,false).isVisible());assert.equal(await a.p.evaluate(()=>localStorage.getItem("quiz-music")),"off");assert(await a.p.getByRole("button",{name:"Effects on",exact:true}).isVisible());
    await mb(a.p,false).click();await waitLoops(a.p,"start",2);assert.equal(await active(a.p),1);
    // Emulate normal hidden-page notification without changing production app state.
    await a.p.evaluate(()=>{Object.defineProperty(document,"hidden",{configurable:true,value:true});document.dispatchEvent(new Event("visibilitychange"))});await waitLoops(a.p,"stop",2);assert.equal(await active(a.p),0);
    await a.p.evaluate(()=>{Object.defineProperty(document,"hidden",{configurable:true,value:false});document.dispatchEvent(new Event("visibilitychange"))});await waitLoops(a.p,"start",3);assert.equal(await active(a.p),1);
    a.interrupt();await waitLoops(a.p,"stop",3);await waitLoops(a.p,"start",4);assert.equal(await active(a.p),1);
   }
+  assert.equal(await b.p.evaluate(()=>localStorage.getItem("quiz-music")),"off");assert.equal((await loops(b.p,"start")).length,0,"previous saved OFF remains silent after join and ready");
   const beforeA=(await loops(a.p,"start")).length,beforeTV=(await loops(tv.p,"start")).length;
   await answer(a.p,"rain");await answer(b.p,"ice");await tv.p.locator(".tv-clock").getByText("Scores updated",{exact:true}).waitFor({timeout:10000});
   assert.equal((await loops(a.p,"start")).length,beforeA);assert.equal((await loops(tv.p,"start")).length,beforeTV);

@@ -187,11 +187,20 @@ export function useQuizSounds({initialEnabled=true,persist=true,toggleCue="corre
       localStorage.setItem("quiz-music", music ? "off" : "on");
     } catch {}}
   }
+  // Find Match may enable the default music on a deliberate join/ready, only
+  // if this device has never set a preference. Do not persist that auto-default
+  // into other modes; only an explicit toggle writes quiz-music.
+  function enableDefaultMusic() {
+    if(!persist)return;
+    try { if(localStorage.getItem("quiz-music")!==null)return; } catch { return; }
+    unlockAudio(); setMusic(true);
+  }
   return {
     enabled,
     toggle,
     music,
     toggleMusic,
+    enableDefaultMusic,
     play,
     stopEffects,
     preparePodium,

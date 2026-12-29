@@ -262,6 +262,7 @@ export default function Match() {
       warn("Enable tab storage to play and reconnect.");
       return;
     }
+    matchAudio.enableDefaultMusic();
     void sync("find", {
       code,
       mode,
@@ -516,7 +517,7 @@ export default function Match() {
               <button
                 className="primary"
                 disabled={busy || mine?.ready}
-                onClick={() => sync("ready")}
+                onClick={() => {matchAudio.enableDefaultMusic();void sync("ready")}}
               >
                 {mine?.ready
                   ? group
