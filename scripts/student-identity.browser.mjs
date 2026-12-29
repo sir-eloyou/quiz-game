@@ -38,11 +38,11 @@ try{
   const {page,ctx}=await fixture(width,true);
   await visible(page.getByText(classCard.className));await visible(page.getByText("Verified student"));
   ensure(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"no responsive overflow "+width);
-  ensure(await page.getByRole("button",{name:"View class progress"}).count()===1,"one per class");
+  ensure(await page.getByRole("link",{name:"My Progress",exact:true}).count()===1,"one per class");
   await page.screenshot({path:"student-identity-preview/classes-"+width+".png",fullPage:true});
-  await page.getByRole("button",{name:"View class progress"}).click();await visible(page.getByText("Science review · Solar system"));await visible(page.getByText("8/10 correct · Rank 2"));
+  ensure((await page.getByRole("link",{name:"My Progress",exact:true}).getAttribute("href"))==="/student?link="+id+"&section=progress","direct verified class progress route");await visible(page.getByRole("link",{name:"My Collection",exact:true}));await visible(page.getByRole("link",{name:"Hero Shop",exact:true}));
   ensure(await page.locator('input[name="pin"]').count()===0,"linked progress no PIN prompt");
-  if(width===390||width===1366)await page.screenshot({path:"student-identity-preview/progress-"+width+".png",fullPage:true});
+  if(width===390||width===1366)await page.screenshot({path:"student-identity-preview/rewards-links-"+width+".png",fullPage:true});
   await ctx.close();
  }
  const {page,ctx}=await fixture(390,false);
@@ -63,5 +63,5 @@ try{
  await page.screenshot({path:"student-identity-preview/revoked-390.png",fullPage:true});await ctx.close();
  const desktop=await fixture(1366,true);await desktop.page.getByRole("button",{name:"Manage student links"}).click();await desktop.page.getByLabel("Select your class").selectOption(classId);await visible(desktop.page.getByText("Sample Student A"));
  await desktop.page.screenshot({path:"student-identity-preview/teacher-1366.png",fullPage:true});await desktop.ctx.close();
- console.log("PASS "+checks+" built app synthetic browser checks: 320/390/768/1024/1366, verified progress with no PIN, empty/link/error/success, PIN masked and cleared, teacher code and two-step unlink, no browser PIN storage.");
+ console.log("PASS "+checks+" built app synthetic browser checks: 320/390/768/1024/1366, verified direct class rewards links with no PIN, empty/link/error/success, PIN masked and cleared, teacher code and two-step unlink, no browser PIN storage.");
 }finally{await browser.close();await new Promise(r=>server.close(r))}

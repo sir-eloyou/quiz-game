@@ -20,6 +20,7 @@ import {
   type StudentSection,
 } from "./studentSections";
 import { db, rpc } from "./model";
+import { linkedRewardsRpc, linkedRewardsIdentity, linkedRewardsDenied, type RewardsIdentity } from "./linkedRewards";
 import { Progress, type Profile } from "./Studio";
 
 import { Rewards, styleFor, type RewardData } from "./Rewards";
@@ -38,6 +39,7 @@ type Attempt = {
 export type RecordCard = Profile &
   RewardData & {
     className: string;
+    studentName?: string;
     history: Attempt[];
     look: CharacterLook | null;
   };
@@ -101,13 +103,16 @@ function Dashboard({
   identity,
   section,
   change,
+  onAccessLost,
 }: {
   card: RecordCard;
   section: StudentSection;
   change: (v: StudentSection) => void;
-  identity?: { code: string; student: string };
+  identity?: RewardsIdentity;
+  onAccessLost?: (message:string)=>void;
 }) {
   const [card, update] = useState(initial);
+  useEffect(()=>{update(initial)},[initial]);
   const [heroCategory, setHeroCategory] = useState<HeroCategory>(() =>
     initial.look
       ? characterCategory(initial.look.characterId)
@@ -120,7 +125,7 @@ function Dashboard({
   const owns = (c: (typeof CHARACTERS)[number]) =>
     freeHeroes.includes(c) || unlocked.includes(c.id);
   const [saving, setSaving] = useState(false);
-  const studentLabel = identity
+  const studentLabel = linkedRewardsIdentity(identity) ? identity.studentName : identity
     ? "Student ••" +
       (identity.student.length > 2 ? identity.student.slice(-2) : "")
     : "Sample student";
@@ -239,6 +244,7 @@ function Dashboard({
           setBusy={setSaving}
           card={card}
           identity={identity}
+          onAccessLost={onAccessLost}
           update={update}
         />
       )}
@@ -437,16 +443,19 @@ export default function Student({
   initialSection = "progress",
   code,
   demo,
+  linkId,
 }: {
   initialSection?: StudentSection;
   code: string;
   demo: boolean;
+  linkId?: string;
 }) {
-  const [identity, setIdentity] = useState<{ code: string; student: string }>();
+  const [identity, setIdentity] = useState<RewardsIdentity>();
   const [card, display] = useState<RecordCard | null>(demo ? sample : null),
     [error, warn] = useState(""),
     [busy, pending] = useState(false);
   const [section, change] = useState(initialSection);
+  const [linkedMode,setLinkedMode]=useState(!!linkId);
   const generation = useRef(0);
   function endAccess() {
     generation.current++;
@@ -455,6 +464,7 @@ export default function Student({
     warn("");
     pending(false);
   }
+  useEffect(()=>{if(!linkId||demo||!linkedMode)return;const attempt=++generation.current;pending(true);warn("");display(null);linkedRewardsRpc("read",{linkId}).then(result=>{if(generation.current!==attempt)return;setIdentity({linkId,studentName:result.studentName||"Verified student"});display(result);}).catch(e=>{if(generation.current===attempt)warn((e as Error).message)}).finally(()=>{if(generation.current===attempt)pending(false)});return()=>{generation.current++}},[linkId,demo,linkedMode]);
   useEffect(() => {
     window.addEventListener("pagehide", endAccess);
     let unsubscribe: (() => void) | undefined;
@@ -482,20 +492,21 @@ export default function Student({
       window.removeEventListener("pagehide", endAccess);
     };
   }, []);
+  useEffect(()=>{if(!linkedRewardsIdentity(identity)||!card)return;let active=true;const check=async()=>{if(document.hidden)return;try{await linkedRewardsRpc("read",{linkId:identity.linkId});}catch(e){if(active&&linkedRewardsDenied((e as Error).message)){endAccess();warn((e as Error).message);}}};const timer=setInterval(check,30000);window.addEventListener("focus",check);return()=>{active=false;clearInterval(timer);window.removeEventListener("focus",check)}},[identity,card]);
   useEffect(() => {
-    if (!card) return;
+    if (!card||linkedRewardsIdentity(identity)) return;
     const timer = setTimeout(endAccess, 15 * 60 * 1000);
     return () => clearTimeout(timer);
   }, [card]);
   return (
     <main className="desk stack student">
       <nav className="line">
-        <Link href="/">← Home</Link>
+        <Link href={linkedMode?"/my-classes":"/"}>{linkedMode?"← My Classes":"← Home"}</Link>
         <Link href="/join" className="ml-auto">
           Join game →
         </Link>
         {card && (
-          <button onClick={endAccess}>
+          <button onClick={()=>{endAccess();if(linkedMode)setLinkedMode(false)}}>
             {card === sample ? "Exit demo" : "End access"}
           </button>
         )}
@@ -510,8 +521,14 @@ export default function Student({
             change={change}
             card={card}
             identity={card === sample ? undefined : identity}
+            onAccessLost={message=>{endAccess();warn(message);}}
           />
         </>
+      ) : linkedMode ? (
+        <section className="sheet student-login" aria-label="Linked class rewards access">
+          <h1>{studentSections[section]}</h1><p>Open your verified class rewards with your signed-in account.</p>
+          {busy?<p role="status">Checking linked class…</p>:<><p role="alert">{error||"Linked class rewards unavailable. Reopen a verified class."}</p><Link className="primary" href="/my-classes">Choose my class</Link><button type="button" onClick={()=>{endAccess();setLinkedMode(false)}}>Use Student ID &amp; PIN instead</button></>}
+        </section>
       ) : (
         <section className="sheet student-login">
           <CharacterAvatar {...sample.look} size={145} turn />
