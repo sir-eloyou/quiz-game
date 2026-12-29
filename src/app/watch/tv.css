@@ -272,3 +272,31 @@ body:has(.quest-tv) > footer.quest-credits {
 @media (max-height:500px) and (min-width:700px){
  .quest-tv .tv-racing-lane .road.race-window{--tv-runner-size:44px;height:54px}
 }
+
+/* Boss spectator effects are display-only and never control the host round.
+   The celebration occupies the action/leaderboard stage, not the question. */
+.tv-stage-action{position:relative;isolation:isolate}
+.tv-boss-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tv-boss-tools>span{font-size:clamp(.72rem,1.1vw,.95rem);color:#c2ffe8}
+.tv-effect-toggle{font-size:.78rem;font-weight:800;background:#142c3d;color:#c2fff0;border:1px solid #76c3b2;border-radius:10px;padding:6px 9px;min-height:40px}
+.tv-effect-toggle[aria-pressed=true]{background:#a5f5dd;color:#113940}
+.tv-boss-celebration{position:absolute;inset:0;z-index:8;border:2px solid #fce58d;border-radius:24px;background:radial-gradient(ellipse at center,#6f409a,#22214c 70%);display:grid;place-items:center;min-height:0;overflow:hidden;pointer-events:none;text-align:center}
+.tv-boss-celebration-content{position:relative;z-index:2;display:grid;justify-items:center;align-content:center;gap:5px;padding:12px;max-width:100%;height:100%;width:100%}
+.tv-boss-final-monster{height:clamp(75px,24vh,235px);width:min(45%,320px);display:grid;place-items:center}
+.tv-boss-final-monster .crystal{height:100%;width:100%;min-height:0;display:grid;place-items:center}
+.tv-boss-final-monster .crystal>:is(div,canvas,svg){max-width:100%;max-height:100%}
+.tv-boss-celebration-content>strong{font-size:clamp(1.55rem,4vw,4.25rem);color:#ffe794;line-height:1.08;text-shadow:0 4px 0 #4c354b}
+.tv-boss-celebration-content>span{font-size:clamp(.9rem,1.5vw,1.5rem);color:#caffed}
+.tv-boss-burst{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none}
+.tv-boss-burst>i{position:absolute;top:50%;left:50%;width:clamp(12px,2vw,26px);height:clamp(12px,2vw,26px);border-radius:15%;background:var(--ray-color);transform:rotate(var(--ray-angle)) translateX(clamp(70px,16vw,220px)) rotate(45deg);opacity:.9}
+@media (prefers-reduced-motion:no-preference){
+ .tv-monster[data-impact=true] .crystal{animation:tv-impact-shake .65s ease-out both}
+ @keyframes tv-impact-shake{0%,100%{transform:translateX(0) rotate(0);filter:brightness(1)}12%{transform:translateX(-11px) rotate(-6deg);filter:brightness(2.15) saturate(.7)}28%{transform:translateX(13px) rotate(5deg)}48%{transform:translateX(-7px) rotate(-3deg);filter:brightness(1.5)}70%{transform:translateX(4px) rotate(2deg)}}
+ .tv-boss-final-monster{animation:tv-titan-burst 5s ease-in-out both}
+ @keyframes tv-titan-burst{0%{opacity:1;transform:scale(.72)}18%{opacity:1;transform:scale(1.3);filter:brightness(1.5)}34%{opacity:1;transform:scale(1.55);filter:brightness(2.3)}48%{opacity:0;transform:scale(2.2);filter:brightness(3)}100%{opacity:0;transform:scale(2.2)}}
+ .tv-boss-burst>i{animation:tv-burst-rays 5s ease-out both}
+ @keyframes tv-burst-rays{0%,24%{opacity:0;transform:rotate(var(--ray-angle)) translateX(0) rotate(45deg) scale(.25)}43%{opacity:1;transform:rotate(var(--ray-angle)) translateX(clamp(80px,17vw,270px)) rotate(45deg) scale(1.2)}82%{opacity:.8;transform:rotate(var(--ray-angle)) translateX(clamp(100px,20vw,330px)) rotate(90deg) scale(.8)}100%{opacity:0;transform:rotate(var(--ray-angle)) translateX(clamp(120px,22vw,380px)) rotate(100deg) scale(.2)}}
+ .tv-boss-celebration-content>strong,.tv-boss-celebration-content>span{animation:tv-victory-title 5s ease-out both}
+ @keyframes tv-victory-title{0%,30%{opacity:0;transform:translateY(12px)}44%,90%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-5px)}}
+}
+@media (prefers-reduced-motion:reduce){.tv-boss-celebration *{animation:none!important;transition:none!important}}

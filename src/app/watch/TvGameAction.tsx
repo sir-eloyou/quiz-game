@@ -1,5 +1,6 @@
 "use client";
 import {Monster} from "@/classroom/ArenaStage";
+import {useTvBossEffects} from "./useTvBossEffects";
 import {RaceRoad,useRaceMotion} from "@/classroom/RaceCameraTrack";
 import {RaceHero} from "@/components/RaceHero";
 import {isCharacterId,characterDefaultColor,type CharacterLook} from "@/lib/characters";
@@ -44,16 +45,18 @@ function Race({feed,action}:{feed:TvFeed;action:TvRace}) {
 }
 function Boss({feed,action}:{feed:TvFeed;action:TvBoss}){
  const {remaining,defeated,percent}=bossView(action),reveal=feed.phase==="reveal";
- const hit=reveal&&action.roundHits>0;
- return <section className="tv-action tv-boss" aria-label="Live Boss Battle action" data-scene="boss">
-  <div className="tv-action-head"><div><small>BOSS BATTLE</small><h2>Crystal Titan</h2></div><span>{label(feed)}</span></div>
-  <div className="tv-monster"><Monster down={defeated} hit={hit}/></div>
+ const cue=useTvBossEffects(feed.phase,action);
+ return <><section className="tv-action tv-boss" aria-label="Live Boss Battle action" data-scene="boss">
+  <div className="tv-action-head"><div><small>BOSS BATTLE</small><h2>Crystal Titan</h2></div><div className="tv-boss-tools"><span>{label(feed)}</span><button type="button" aria-pressed={cue.sound} onClick={cue.toggleSound} className="tv-effect-toggle">{cue.sound?"Effects on":"Effects off"}</button></div></div>
+  <div className="tv-monster" data-impact={cue.hit!==null}><Monster down={defeated} hit={cue.hit!==null}/></div>
   <strong className="tv-health-number" aria-live="polite">{!action.health?"Waiting for the arena":defeated?"Titan defeated!":feed.phase==="finished"?"Titan survived":remaining+" HP left"}</strong>
   <div className="hp-meter" role="meter" aria-label="Titan health" aria-valuenow={remaining} aria-valuemin={0} aria-valuemax={action.health||1}><div style={{width:percent+"%"}}/></div>
   <div className="tv-boss-stats"><b>{action.hits} confirmed hits</b><span>{action.health} HP target</span></div>
   {reveal&&<p className="tv-round-signal">+{action.roundHits} hits this round</p>}
   <p className="tv-action-sub">Every correct answer deals one hit after the round is revealed.</p>
- </section>;
+ </section>
+ {cue.defeat!==null&&<div className="tv-boss-celebration" role="status" aria-label="Titan defeated celebration" data-duration="5000"><div className="tv-boss-burst" aria-hidden="true">{Array.from({length:12},(_,i)=><i key={i} style={{"--ray-angle":i*30+"deg","--ray-color":i%2?"#fdde80":"#8affdf"} as React.CSSProperties}/>)}</div><div className="tv-boss-celebration-content"><div className="tv-boss-final-monster"><Monster down={false} hit={false}/></div><strong>TITAN DEFEATED!</strong><span>Team victory · {action.hits} confirmed hits</span></div></div>}
+ </>;
 }
 function Tug({feed,action}:{feed:TvFeed;action:TvTug}){
  const view=tugView(action),reveal=feed.phase==="reveal",finished=feed.phase==="finished";
