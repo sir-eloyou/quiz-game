@@ -36,7 +36,10 @@ export async function passwordSignInAction(_prev: MagicLinkState, f:FormData):Pr
   try {
     const supabase=await createClient();
     const {data,error}=await supabase.auth.signInWithPassword({email,password});
-    if (error || !data.session) return fail(error?.status===429 ? slow : credentials,email);
+    if (error || !data.session || !data.user?.email_confirmed_at) {
+      if(data.session) await supabase.auth.signOut({scope:"local"});
+      return fail(error?.status===429 ? slow : credentials,email);
+    }
     const jar=await cookies(); jar.set(RECOVERY_COOKIE,"",{...recoveryCookieOptions,maxAge:0});
   } catch { return fail(credentials,email); }
   redirect(signInPath(f.get("next")));
@@ -50,8 +53,7 @@ export async function signUpAction(_prev: MagicLinkState, f:FormData):Promise<Ma
     const callback=await authCallback(); callback.searchParams.set("next",signInPath(f.get("next")));
     const supabase=await createClient();
     const {data,error}=await supabase.auth.signUp({email,password:String(f.get("password")),options:{emailRedirectTo:callback.toString()}});
-    if (error?.status === 429) return fail(slow,email);
-    if (error?.code === "weak_password") return fail("Choose a stronger, unique password.",email);
+    // Provider errors are deliberately not exposed for email-enumeration resistance.
     // Never reveal whether this address exists; require verified-email configuration for release.
     if (data.session) {
       await supabase.auth.signOut({scope:"local"});
@@ -68,7 +70,7 @@ export async function resendVerificationAction(_prev:MagicLinkState,f:FormData):
     const callback=await authCallback(); callback.searchParams.set("next",signInPath(f.get("next")));
     const supabase=await createClient();
     const {error}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:callback.toString()}});
-    if(error?.status===429) return fail(slow,email);
+    // Always return the same verification notice.
   } catch { /* identical response for existing and unknown */ }
   return sent(signupNotice,email);
 }
@@ -94,7 +96,7 @@ export async function resetPasswordAction(_prev:MagicLinkState,f:FormData):Promi
     const callback=await authCallback(); callback.searchParams.set("flow","recovery");
     const supabase=await createClient();
     const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:callback.toString()});
-    if (error?.status===429) return fail(slow,email);
+    // Always return the same recovery notice, including per-address throttling.
   } catch { /* identical response */ }
   return sent(resetNotice,email);
 }
@@ -112,7 +114,8 @@ export async function updatePasswordAction(_prev:MagicLinkState,f:FormData):Prom
     if (error) return fail(error.status===429 ? slow : "Could not update the password. Try a stronger password or request a new link.");
     jar.set(RECOVERY_COOKIE,"",{...recoveryCookieOptions,maxAge:0});
     // Revoke refresh sessions and require a fresh sign-in with the new password.
-    await supabase.auth.signOut({scope:"global"});
+    const {error:signOutError}=await supabase.auth.signOut({scope:"global"});
+    if(signOutError) await supabase.auth.signOut({scope:"local"});
     return {status:"done",message:"Password updated. Sign in with your new password."};
   } catch { return fail("Could not update the password. Request a new recovery link."); }
 }

@@ -27,7 +27,8 @@ export async function GET(request: NextRequest) {
       const {data,error}=await supabase.auth.exchangeCodeForSession(code);
       if (!error) {
         session=data.session;
-        verifiedRecovery=data.redirectType==="recovery" || data.redirectType==="PASSWORD_RECOVERY";
+        // Auth JS returns redirectType at runtime (documented response), but the public AuthTokenResponse type omits it.
+        verifiedRecovery=(data as typeof data & {redirectType?:unknown}).redirectType==="recovery";
       }
     } else if (tokenHash && type && acceptedTypes.has(type)) {
       const {data,error}=await supabase.auth.verifyOtp({token_hash:tokenHash,type});

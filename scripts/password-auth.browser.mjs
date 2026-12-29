@@ -42,7 +42,7 @@ try{
  await page.getByRole("button",{name:"Send reset link"}).click();await page.getByRole("status").filter({hasText:"If an account exists"}).waitFor();await snapshot(page,"reset-390");
  await page.goto(BASE+"/auth/update-password");await visible(page,"Recovery link expired");
  await page.goto(BASE+"/login?mode=reset");await page.getByLabel("Email",{exact:true}).fill("magic@example.invalid");await page.getByRole("button",{name:"Send reset link"}).click();await page.getByRole("status").filter({hasText:"If an account exists"}).waitFor();
- await page.goto(BASE+"/auth/callback?type=recovery&token_hash="+encodeURIComponent("recovery|magic@example.invalid"));await page.waitForURL(BASE+"/auth/update-password");await visible(page,"Choose a new password");await snapshot(page,"new-password-390");
+ await page.goto(BASE+"/auth/callback?flow=recovery&code="+encodeURIComponent("recovery|magic@example.invalid"));await page.waitForURL(BASE+"/auth/update-password");await visible(page,"Choose a new password");await snapshot(page,"new-password-390");
  await page.getByLabel("New password",{exact:true}).fill("RecoveredFixture!123");await page.getByLabel("Confirm password",{exact:true}).fill("RecoveredFixture!123");await page.getByRole("button",{name:"Update password"}).click();await visible(page,"Password updated");
  await page.getByRole("link",{name:"Back to sign in"}).click();await signIn(page,"magic@example.invalid","RecoveredFixture!123");await page.waitForURL(BASE+"/classroom");await page.goto(BASE+"/profile");await visible(page,"magic@example.invalid");await c.close();
  }
@@ -55,5 +55,6 @@ try{
  const {c,page}=await pageFor(390,844);
  await page.goto(BASE+"/login?next="+encodeURIComponent("//evil.invalid/steal"));await signIn(page,"existing@example.invalid","ExistingFixture!123");await page.waitForURL(BASE+"/classroom");assert.equal(new URL(page.url()).origin,BASE);await c.close();
  }
+ { const {c,page}=await pageFor(390,844); await page.goto(BASE+"/login?next="+encodeURIComponent("/.//evil.invalid/steal")); await signIn(page,"existing@example.invalid","ExistingFixture!123"); await page.waitForURL(BASE+"/classroom"); assert.equal(new URL(page.url()).origin,BASE); await c.close(); }
  console.log("PASS: auth UI at 320,390,768,1366; sign-in failure and persistence, signup verification/resend, passwordless recovery, magic link, unverified recovery rejection, safe redirect.");
 }finally{await browser.close();}
