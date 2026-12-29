@@ -2,11 +2,11 @@ import Link from "next/link";
 import { signOutAction } from "@/app/auth/actions";
 import { getCurrentUser } from "@/lib/supabase/server";
 
-export async function Header() {
+export async function Header({ home = false }: { home?: boolean }) {
   const user = await getCurrentUser();
 
   return (
-    <header className={`quest-header mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-6${user ? "" : " quest-header-guest-compact"}`}>
+    <header className={`quest-header mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-6${user ? "" : home ? " quest-home-guest" : " quest-header-guest-compact"}`}>
       <Link href="/" className="quest-brand group flex items-center gap-2 sm:gap-3">
         <span className="grid grid-cols-2 gap-0.5 rounded-lg bg-white/10 p-1.5 ring-1 ring-white/15 transition group-hover:rotate-6">
           <span className="h-2.5 w-2.5 rounded-[3px] bg-answer-red" />
@@ -18,13 +18,17 @@ export async function Header() {
       </Link>
 
       <nav className="flex min-w-0 items-center gap-1 text-xs font-bold sm:gap-2 sm:text-sm">
-        <Link
-          href="/join"
-          className={`rounded-full px-2.5 py-2 text-white/80 transition hover:bg-white/10 hover:text-white sm:px-3`}
-        >
-          Join game
-        </Link>
-        <Link href="/library" className="rounded-full px-3 py-2">Play</Link>
+        {!home && (
+          <>
+            <Link
+              href="/join"
+              className={`rounded-full px-2.5 py-2 text-white/80 transition hover:bg-white/10 hover:text-white sm:px-3`}
+            >
+              Join game
+            </Link>
+            <Link href="/library" className="rounded-full px-3 py-2">Play</Link>
+          </>
+        )}
         {user ? (
           <>
             <Link

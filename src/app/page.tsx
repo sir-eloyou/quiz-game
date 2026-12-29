@@ -14,7 +14,7 @@ const steps = [
 export default async function HomePage() {
   const user = await getCurrentUser();
   return <>
-    <Header />
+    <Header home />
     <main className="mx-auto w-full max-w-6xl px-4 pb-14 sm:px-6">
       <ContinuePlaying account={user?.id ?? "guest"} />
       <Arena signedIn={!!user} />

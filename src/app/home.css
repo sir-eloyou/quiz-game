@@ -410,3 +410,16 @@ body .quest-landscape .actions a:first-child {
     grid-row: 5;
   }
 }
+
+.quest-header.quest-home-guest {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.quest-home-guest nav {
+  display: flex;
+  flex: none;
+}
+.quest-home-guest nav a {
+  white-space: nowrap;
+}
