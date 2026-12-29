@@ -247,3 +247,9 @@ body .join-fields :is(.hero-color-swatch,.hero-accessories button)[aria-pressed=
 }
 
 @media(max-width:700px){.quest-header:has(nav form){display:grid;grid-template-columns:minmax(0,1fr)}.quest-header:has(nav form) nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.quest-header:has(nav form) nav :is(a,button){padding:6px 2px;text-align:center;font-size:12px}}
+
+@media(max-width:700px){
+ .quest-header:has(nav form) nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .quest-header:has(nav form) nav>*{grid-column:span 2}
+ .quest-header:has(nav form) nav>:nth-child(n+4){grid-column:span 3}
+}

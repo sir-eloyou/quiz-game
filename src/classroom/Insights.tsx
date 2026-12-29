@@ -1,4 +1,5 @@
 "use client";
+import { ResultStats } from "./ResultStats";
 import { useMemo, useState } from "react";
 import { analyze, breakdown, reviewQuiz, type summarize } from "./analytics";
 import { describe, type Game, type Group, type Quiz } from "./model";
@@ -72,16 +73,14 @@ function Detail({ round, edit }: { round: Round; edit?: Edit }) {
           </small>
           <h2>{game.quiz.title}</h2>
         </div>
-        <strong className="gold">{pct(accuracy)} accuracy</strong>
+
       </div>
+      <ResultStats game={game}/>
       <div className="line">
-        <span>
-          {game.players.length} of {game.roster.students.length} attended
-        </span>
         {!!absent.length && (
           <details>
             <summary>Absent ({absent.length})</summary>
-            <p>{absent.map((s) => s.name).join(", ")}</p>
+            <p className="absent-names" tabIndex={0}>{absent.map((s) => s.name).join(", ")}</p>
           </details>
         )}
       </div>

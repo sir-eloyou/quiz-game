@@ -63,12 +63,12 @@ try{
    // Existing read-only authenticated fixture: current actions, never
    // sign out, create a quiz, send an email or touch real user data.
    await ctx.addCookies([{name:"sb-127-auth-token",value:cookieValue,url:base}]);await page.goto(base);await header.waitFor();
-   assert.equal(await header.locator("nav").getByRole("link",{name:"My Quizzes",exact:true}).getAttribute("href"),"/classroom");
-   assert.equal(await header.locator("nav").getByRole("link",{name:"My Classes",exact:true}).getAttribute("href"),"/classroom?tab=classes");
+   assert.equal(await header.locator("nav").getByRole("link",{name:"My Classroom",exact:true}).getAttribute("href"),"/classroom");
+   assert.equal(await header.locator(`nav a[href^="/classroom"]`).count(),1);
    assert.equal(await header.getByRole("button",{name:"Sign out",exact:true}).count(),1);assert.equal(await header.getByRole("link",{name:"Sign in",exact:true}).count(),0);
    assert.equal(await header.evaluate(x=>x.classList.contains("quest-header-guest-compact")),false);
    const signed=await header.evaluate(geometry);validate(signed,w,tag+" signed");
-   assert.equal(signed.actions.length,6);
+   assert.equal(signed.actions.length,5);
    await header.screenshot({path:out+"/"+tag+"-teacher.png"});
    assert.equal(errors.length,0,tag+" page errors "+errors.join(" | "));
    results.push({engine,width:w,height:h,before,after,signed,blockedExternal:external});

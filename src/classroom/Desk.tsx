@@ -1,4 +1,5 @@
 "use client";
+import { ResultStats } from "./ResultStats";
 import { Sharing, Joined } from "./Sharing";
 import { DeleteAction } from "@/components/DeleteAction";
 import { removeItem } from "./delete";
@@ -47,6 +48,7 @@ export default function Desk({
     [group, roster] = useState<Group>(),
     [selected, pick] = useState(""),
     [code, view] = useState(report);
+  const [loaded,setLoaded] = useState(false);
   const [msg, warn] = useState("Loading your classroom…"),
     [search, filter] = useState(""),
     [busy, wait] = useState(false);
@@ -78,6 +80,7 @@ export default function Desk({
         if (page.data.length < 100) break;
       }
       history(sessions);
+      setLoaded(true);
       warn("");
       if (create) edit(blank());
     } catch (e) {
@@ -227,7 +230,6 @@ export default function Desk({
   );
   return (
     <main className="desk stack">
-      {tab==="Classes" && <Joined/>}
       <section className="banner stack noPrint">
         <small>{email}</small>
         <div className="line">
@@ -238,6 +240,8 @@ export default function Desk({
             ＋ Create quiz
           </button>
         </div>
+        <details>
+          <summary>Classroom overview</summary>
         <div className="stats">
           {[
             [quizzes.filter((q) => !q.archived).length, "Quizzes"],
@@ -263,8 +267,9 @@ export default function Desk({
             </div>
           ))}
         </div>
+        </details>
       </section>
-      <nav className="line noPrint">
+      <nav aria-label="Classroom sections" className="class-sections noPrint">
         {[
           "Quizzes",
           "Classes",
@@ -278,6 +283,8 @@ export default function Desk({
           </button>
         ))}
       </nav>
+      {tab==="Classes" && <Joined/>}
+      {loaded && tab==="History" && !games.some(g=>!g.archived) && <section className="sheet stack"><h2>No games in History</h2><p>Host a quiz to see attendance and results here. Archived games are in Archive.</p><button onClick={()=>changeTab("Quizzes")}>Choose a quiz →</button></section>}
       {msg && (
         <p role="status">
           {msg}{" "}
@@ -554,21 +561,23 @@ export default function Desk({
         games
           .filter((g) => g.archived === archived)
           .map((g) => (
-            <div className="sheet line" key={g.code}>
+            <article className="sheet stack result-card" key={g.code}>
               <div className="grow">
                 <small>
                   {archived && "Game result · "}
                   {new Date(g.created).toLocaleString()} · {g.roster.name}
                 </small>
                 <h2>{g.quiz.title}</h2>
-                {g.players.length} players · {g.phase}
+                {g.quiz.subject || "General"} · {g.quiz.questions.length} {g.quiz.questions.length === 1 ? "question" : "questions"} · {g.phase}
                 {g.quiz.racing && " · Racing Mode"}
                 {g.quiz.teamCount ? " · " + g.quiz.teamCount + " teams" : ""}
               </div>
+              <ResultStats game={g}/>
+              <div className="line">
               {g.phase !== "finished" && (
                 <a href={"/room/" + g.code}>Resume {g.code}</a>
               )}
-              <button onClick={() => view(g.code)}>Results</button>
+              <button className="primary" onClick={() => view(g.code)}>Results</button>
               <button
                 onClick={() =>
                   run(async () => {
@@ -588,7 +597,8 @@ export default function Desk({
                 {archived ? "Restore" : "Archive"}
               </button>
               {deleteResult(g)}
-            </div>
+              </div>
+            </article>
           ))
       )}
     </main>

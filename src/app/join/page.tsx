@@ -14,9 +14,9 @@ export default async function JoinPage({
       <Header />
       <main className="mx-auto w-full max-w-4xl px-4 pt-8 pb-20 sm:px-6">
         <div className="desk stack quest-entry">
-          <nav className="line sheet" aria-label="Join options">
-            <a href="/join" aria-current={!type ? "page" : undefined}>
-              Live game PIN
+          <nav className="join-segments" aria-label="Join options">
+            <a href="/join" aria-current={type !== "quiz" && type !== "class" ? "page" : undefined}>
+              Game PIN
             </a>
             <a
               href="/join?type=class"

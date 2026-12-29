@@ -94,3 +94,9 @@
   padding-block: 14px;
   cursor: pointer;
 }
+
+.join-segments {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px;background:#0c1327;border:1px solid #35415b;border-radius:19px}
+.quest-entry .join-segments a {border-radius:13px;min-height:52px;justify-content:center;text-align:center;background:#222f4c;color:white;padding:6px;line-height:1.16;font-size:clamp(.82rem,3vw,1rem);text-decoration:none;overflow-wrap:anywhere}
+.quest-entry .join-segments a[aria-current] {background:#78efda;color:#122036;font-weight:950}
+.quest-entry .join-segments a:focus-visible {outline:3px solid #ffce69;outline-offset:2px}
+@media(max-width:300px){.join-segments{grid-template-columns:1fr}}
