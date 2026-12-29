@@ -17,12 +17,9 @@ const routes=[
  ["/demo/classes","Student cards","roster"],
  ["/demo/analytics","Class analytics","analytics"],
  ["/student?demo=1","Student progress","student"],
- ["/design-preview","Scripture study preview","preview"],
- ["/design-preview?track=quests","Scripture Quests","study"],
- ["/design-preview?track=verse","Verse Mastery","study"],
- ["/design-preview?track=ponder","Ponder & Apply","study"],
 ];
 routes.push(...routes.filter(r=>r[2]==="presentation"||r[2]==="room").map(([path,title])=>[path.replace("/demo?","/demo/student?"),title,"student-play"]));
+const retired=["/design-preview","/design-preview?track=quests","/design-preview?track=verse","/design-preview?track=ponder"];
 const browser=await chromium.launch({args:["--no-sandbox","--disable-webgl"]});
 try{
  for(const width of [390,635,1440]){
@@ -54,7 +51,10 @@ try{
   await fits();assert(await page.getByText("Practice only",{exact:true}).isVisible());
   const list=await page.locator("main a").evaluateAll(links=>links.map(a=>a.getAttribute("href")).filter(h=>h!=="/"));
   assert.deepEqual([...list].sort(),[...routes.map(r=>r[0]),"/demo/student?set=learning"].sort(),"All actual demos exactly once");
+  assert.equal(await page.locator('main a[href^="/design-preview"]').count(),0);
+  assert(!/Scripture study|Verse Mastery|Ponder & Apply|Scripture Quests/i.test(await page.locator("main").innerText()),"Retired study cards are absent");
   await page.locator("main").screenshot({path:"covenant-demo-hub-"+width+".png"});
+  for(const retiredPath of retired){await page.goto(base+retiredPath);await page.waitForURL(base+"/demos");await page.getByRole("heading",{name:"Demo library",exact:true}).waitFor();await fits()}
   // Exercise every actual link at mobile and desktop. The mid-width is a
   // layout/interaction check matching the annotated viewport.
   if(width!==635)for(const [path,title,type] of routes){
@@ -97,12 +97,6 @@ try{
    }else if(type==="student"){
     await page.getByText("Demo · Sample results only",{exact:true}).waitFor();
     await page.getByRole("heading",{name:"My progress",exact:true}).waitFor();
-   }else if(type==="preview"){
-    await page.getByRole("heading",{name:/Seek wisdom/}).waitFor();
-    await page.getByText(/Sample questions, no saved scores or live room/).waitFor();
-   }else if(type==="study"){
-    await page.getByRole("heading",{name:title,exact:true}).waitFor();
-    await page.getByText(/Sample questions, no saved scores or live room/).waitFor();
    }
    console.log("PASS demo direct route",width,path);
   }

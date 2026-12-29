@@ -3,7 +3,7 @@ import Link from "next/link";
 import {Header} from "@/components/Header";
 import styles from "./demos.module.css";
 
-export const metadata:Metadata={title:"Demos | Covenant Quest",description:"Explore sample game modes, classroom tools and scripture practice without changing real grades or progress."};
+export const metadata:Metadata={title:"Demos | Covenant Quest",description:"Explore sample game modes, classroom and learner tools without changing real grades or progress."};
 type DemoLink={title:string;description:string;href:string;tag:string;accent:string;icon:string};
 const icons={
  classic:"M8 4h8v3H8z M6 6H4v14h16V6h-2 M8 12h8 M8 16h5",
@@ -17,8 +17,6 @@ const icons={
  progress:"M6 3h12v6a6 6 0 0 1-12 0z M6 5H2q0 7 5 7 M18 5h4q0 7-5 7 M12 15v6 M7 21h10",
  scripture:"m3 4 9 2 9-2v16l-9-2-9 2z M12 6v12",
  quests:"M12 2 9 9 2 12l7 3 3 7 3-7 7-3-7-3z",
- verse:"M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5",
- ponder:"M3 4h18v13H9l-6 4z M7 8h10 M7 12h6",
 };
 const modes:DemoLink[]=[
 {title:"Classic",description:"Rehearse questions, scoring and the final podium with simulated players.",href:"/demo?mode=classic",tag:"Simulated classroom",accent:"#91e5ce",icon:icons.classic},
@@ -40,12 +38,6 @@ const teacher:DemoLink[]=[
 {title:"Class analytics",description:"Explore reporting with fictional class scores and patterns.",href:"/demo/analytics",tag:"Sample results",accent:"#8cccf7",icon:icons.analytics},
 {title:"Student progress",description:"Preview achievements, quiz history and learner statistics.",href:"/student?demo=1",tag:"Sample results",accent:"#ffd074",icon:icons.progress},
 ];
-const study:DemoLink[]=[
-{title:"Scripture study preview",description:"Explore the interactive study arena and try sample questions.",href:"/design-preview",tag:"Interactive trial",accent:"#91e5ce",icon:icons.scripture},
-{title:"Scripture Quests",description:"Answer story questions to unlock the next practice stage.",href:"/design-preview?track=quests",tag:"Temporary trial",accent:"#bda5ff",icon:icons.quests},
-{title:"Verse Mastery",description:"Match a scripture passage with its meaning and review your understanding.",href:"/design-preview?track=verse",tag:"Temporary trial",accent:"#8cccf7",icon:icons.verse},
-{title:"Ponder & Apply",description:"Read a passage and reflect privately. Your reflection is not stored or submitted.",href:"/design-preview?track=ponder",tag:"Private trial",accent:"#ff9db3",icon:icons.ponder},
-];
 function DemoCard({item,studentPlayable=false}:{item:DemoLink;studentPlayable?:boolean}){
  const descriptionId="demo-"+item.href.replace(/[^a-z0-9]+/gi,"-");
  const card=<Link href={item.href} aria-label={item.title+" · "+item.tag} aria-describedby={descriptionId} className={styles.card} style={{"--demo-accent":item.accent} as React.CSSProperties}>
@@ -58,12 +50,11 @@ function DemoCard({item,studentPlayable=false}:{item:DemoLink;studentPlayable?:b
 export default function Demos(){
  return <><Header/><main className={styles.hub}>
    <Link className={styles.back} href="/">← Back to Covenant Quest</Link>
-   <header className={styles.intro}><div><p className={styles.eyebrow}>TRY BEFORE YOU PLAY</p><h1>Demo library</h1><p>Explore Covenant Quest at your own pace. Try a game mode, classroom tools, and scripture study without using real learner records.</p></div><aside className={styles.safe}><strong>Practice only</strong><span>No live room codes, no real student grades. Sample results and temporary practice stay separate from your actual classroom.</span></aside></header>
+   <header className={styles.intro}><div><p className={styles.eyebrow}>TRY BEFORE YOU PLAY</p><h1>Demo library</h1><p>Explore Covenant Quest at your own pace. Try a game mode or explore classroom and learner tools without using real learner records.</p></div><aside className={styles.safe}><strong>Practice only</strong><span>No live room codes, no real student grades. Sample results and temporary practice stay separate from your actual classroom.</span></aside></header>
    <section className={styles.section} aria-labelledby="presentation-demos"><div className={styles.sectionTitle}><h2 id="presentation-demos">Presentation styles</h2><span>Choose how the quiz flows</span></div><div className={styles.grid}>{presentations.map(item=><DemoCard key={item.href} item={item} studentPlayable/>)}</div></section>
    <section className={styles.section} aria-labelledby="game-demos"><div className={styles.sectionTitle}><h2 id="game-demos">Game modes</h2><span>Four simulated classroom modes</span></div><div className={styles.grid}>{modes.map(item=><DemoCard key={item.href} item={item} studentPlayable/>)}</div>
      <Link href="/demo/local-play" className={styles.solo}><span className={styles.soloIcon}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={icons.solo}/></svg></span><div><strong>Solo practice</strong><p>Play Classic, Racing, Boss Battle or take turns in Tug of War on this device. No room code or grades submitted.</p></div><span className={styles.soloAction}>Open practice</span></Link>
    </section>
    <section className={styles.section} aria-labelledby="teacher-demos"><div className={styles.sectionTitle}><h2 id="teacher-demos">Classroom & learner tools</h2><span>Fictional or temporary examples</span></div><div className={styles.grid}>{teacher.map(item=><DemoCard key={item.href} item={item} studentPlayable={item.href==="/demo?set=learning"}/>)}</div></section>
-   <section className={styles.section} aria-labelledby="study-demos"><div className={styles.sectionTitle}><h2 id="study-demos">Scripture study</h2><span>Private, interactive previews</span></div><div className={styles.grid}>{study.map(item=><DemoCard key={item.href} item={item}/>)}</div></section>
  </main></>
 }
