@@ -280,23 +280,75 @@ body:has(.quest-tv) > footer.quest-credits {
 .tv-boss-tools>span{font-size:clamp(.72rem,1.1vw,.95rem);color:#c2ffe8}
 .tv-effect-toggle{font-size:.78rem;font-weight:800;background:#142c3d;color:#c2fff0;border:1px solid #76c3b2;border-radius:10px;padding:6px 9px;min-height:40px}
 .tv-effect-toggle[aria-pressed=true]{background:#a5f5dd;color:#113940}
-.tv-boss-celebration{position:absolute;inset:0;z-index:8;border:2px solid #fce58d;border-radius:24px;background:radial-gradient(ellipse at center,#6f409a,#22214c 70%);display:grid;place-items:center;min-height:0;overflow:hidden;pointer-events:none;text-align:center}
-.tv-boss-celebration-content{position:relative;z-index:2;display:grid;justify-items:center;align-content:center;gap:5px;padding:12px;max-width:100%;height:100%;width:100%}
-.tv-boss-final-monster{height:clamp(75px,24vh,235px);width:min(45%,320px);display:grid;place-items:center}
-.tv-boss-final-monster .crystal{height:100%;width:100%;min-height:0;display:grid;place-items:center}
+
+/* A complete 5-second zero-HP cinematic: charge → detonation → shockwave →
+   crystal debris → victory title → standings. The prompt stays above it. */
+.tv-boss-celebration.tv-boss-bigbang{position:absolute;inset:0;z-index:8;border:2px solid #caa7ff;border-radius:24px;background:#0b0929;display:grid;place-items:center;container-type:size;overflow:hidden;isolation:isolate;pointer-events:none;text-align:center}
+.tv-stage-action:has(.tv-boss-bigbang){min-height:clamp(280px,53vh,530px)}
+.tv-boss-nebula{position:absolute;inset:0;background:
+ radial-gradient(ellipse at 50% 48%,#6440ae99 0%,#192b5c9c 34%,#0d0a2b 76%),
+ radial-gradient(circle at 25% 48%,#834b9f 0%,transparent 36%),
+ radial-gradient(circle at 75% 45%,#217392 0%,transparent 32%),
+ #08081c}
+.tv-boss-nebula::before{content:"";position:absolute;inset:0;opacity:.64;background-image:radial-gradient(circle,#f1e7ff 0 1px,transparent 2px),radial-gradient(circle,#75dfff 0 1px,transparent 2px);background-size:53px 67px,91px 89px;background-position:4px 8px,32px 45px;mask-image:radial-gradient(ellipse,transparent 8%,black 70%)}
+.tv-boss-final-monster{position:absolute;z-index:3;left:50%;top:50%;width:min(68cqw,470px);height:min(73cqh,310px);display:grid;place-items:center;transform:translate(-50%,-50%)}
+.tv-boss-final-monster .crystal{height:100%;width:100%;min-height:0;display:grid;place-items:center;filter:drop-shadow(0 0 28px #9871ff)}
 .tv-boss-final-monster .crystal>:is(div,canvas,svg){max-width:100%;max-height:100%}
-.tv-boss-celebration-content>strong{font-size:clamp(1.55rem,4vw,4.25rem);color:#ffe794;line-height:1.08;text-shadow:0 4px 0 #4c354b}
-.tv-boss-celebration-content>span{font-size:clamp(.9rem,1.5vw,1.5rem);color:#caffed}
-.tv-boss-burst{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none}
-.tv-boss-burst>i{position:absolute;top:50%;left:50%;width:clamp(12px,2vw,26px);height:clamp(12px,2vw,26px);border-radius:15%;background:var(--ray-color);transform:rotate(var(--ray-angle)) translateX(clamp(70px,16vw,220px)) rotate(45deg);opacity:.9}
+.tv-boss-energy,.tv-boss-bloom,.tv-boss-shockwaves,.tv-boss-shards,.tv-boss-sparks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tv-boss-energy{z-index:2}
+.tv-boss-energy>i,.tv-boss-shockwaves>i{position:absolute;left:50%;top:50%;width:min(64cqw,92cqh);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);border:3px solid #89d7ff;box-shadow:0 0 18px #73dfff,inset 0 0 14px #8f65f8}
+.tv-boss-energy>i:nth-child(2){border-color:#bd82ff;border-width:5px;width:min(76cqw,112cqh);box-shadow:0 0 24px #b274ff,inset 0 0 22px #a88aff}
+.tv-boss-energy>i:nth-child(3){border-color:#f7d9ff;border-style:dashed;width:min(51cqw,68cqh);box-shadow:0 0 17px #f1bfff}
+.tv-boss-bloom{z-index:4;display:grid;place-items:center;background:radial-gradient(ellipse at center,#fff 0%,#eaffff 7%,#94f4ffce 16%,#996dffb2 34%,#dc95f334 50%,transparent 73%);opacity:0}
+.tv-boss-shockwaves{z-index:5}
+.tv-boss-shockwaves>i{width:min(54cqw,82cqh);border:5px solid #f6ffff;box-shadow:0 0 25px 6px #79eaff,inset 0 0 22px #a284ff;background:radial-gradient(circle,transparent 61%,#a8f1ff31 69%,transparent 73%);opacity:0}
+.tv-boss-shockwaves>i:nth-child(2){width:min(60cqw,88cqh);border-color:#b69cff;border-width:8px;box-shadow:0 0 30px #af75ff}
+.tv-boss-shockwaves>i:nth-child(3){width:min(47cqw,72cqh);border-color:#ffe0a1;border-width:2px;box-shadow:0 0 17px #ffd08f}
+.tv-boss-shards,.tv-boss-sparks{z-index:6}
+.tv-boss-shards>i{position:absolute;top:50%;left:50%;width:clamp(9px,var(--size),42px);height:calc(clamp(9px,var(--size),42px)*1.6);clip-path:polygon(45% 0%,100% 33%,75% 82%,26% 100%,0 49%);background:linear-gradient(125deg,#fff 0%,var(--crystal-color) 35%,#7246cc 72%,#301b73 100%);filter:drop-shadow(0 0 6px var(--crystal-color));opacity:0;transform:translate(-50%,-50%)}
+.tv-boss-shards>i:nth-child(3n){clip-path:polygon(28% 0,100% 26%,58% 100%,0 69%);height:calc(clamp(9px,var(--size),42px)*2.1)}
+.tv-boss-shards>i:nth-child(4n){clip-path:polygon(0 0,87% 18%,100% 80%,34% 100%);height:clamp(9px,var(--size),42px)}
+.tv-boss-sparks>i{position:absolute;top:50%;left:50%;height:3px;width:var(--spark-length);border-radius:8px;background:linear-gradient(90deg,transparent,#a3ddff 35%,#fff 100%);box-shadow:0 0 10px #a7e9ff;opacity:0;transform-origin:0 50%}
+.tv-boss-celebration-content{position:absolute;z-index:7;inset:0;display:grid;justify-items:center;align-content:center;gap:8px;padding:12px;max-width:100%;text-shadow:0 3px 10px #0c082a}
+.tv-boss-celebration-content>strong{font-size:clamp(1.7rem,6.5cqw,5rem);font-weight:950;color:#fff3ba;line-height:1.02;letter-spacing:.025em;text-shadow:0 4px 0 #674d7b,0 0 25px #ffda79}
+.tv-boss-celebration-content>span{font-size:clamp(.9rem,2.35cqw,1.7rem);color:#d4ffef;font-weight:800}
+.tv-boss-celebration-content>.tv-boss-victory-kicker{font-size:clamp(.7rem,1.4cqw,1.05rem);color:#d3b6ff;font-weight:850;letter-spacing:.17em}
 @media (prefers-reduced-motion:no-preference){
  .tv-monster[data-impact=true] .crystal{animation:tv-impact-shake .65s ease-out both}
  @keyframes tv-impact-shake{0%,100%{transform:translateX(0) rotate(0);filter:brightness(1)}12%{transform:translateX(-11px) rotate(-6deg);filter:brightness(2.15) saturate(.7)}28%{transform:translateX(13px) rotate(5deg)}48%{transform:translateX(-7px) rotate(-3deg);filter:brightness(1.5)}70%{transform:translateX(4px) rotate(2deg)}}
- .tv-boss-final-monster{animation:tv-titan-burst 5s ease-in-out both}
- @keyframes tv-titan-burst{0%{opacity:1;transform:scale(.72)}18%{opacity:1;transform:scale(1.3);filter:brightness(1.5)}34%{opacity:1;transform:scale(1.55);filter:brightness(2.3)}48%{opacity:0;transform:scale(2.2);filter:brightness(3)}100%{opacity:0;transform:scale(2.2)}}
- .tv-boss-burst>i{animation:tv-burst-rays 5s ease-out both}
- @keyframes tv-burst-rays{0%,24%{opacity:0;transform:rotate(var(--ray-angle)) translateX(0) rotate(45deg) scale(.25)}43%{opacity:1;transform:rotate(var(--ray-angle)) translateX(clamp(80px,17vw,270px)) rotate(45deg) scale(1.2)}82%{opacity:.8;transform:rotate(var(--ray-angle)) translateX(clamp(100px,20vw,330px)) rotate(90deg) scale(.8)}100%{opacity:0;transform:rotate(var(--ray-angle)) translateX(clamp(120px,22vw,380px)) rotate(100deg) scale(.2)}}
- .tv-boss-celebration-content>strong,.tv-boss-celebration-content>span{animation:tv-victory-title 5s ease-out both}
- @keyframes tv-victory-title{0%,30%{opacity:0;transform:translateY(12px)}44%,90%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-5px)}}
+ .tv-boss-bigbang{animation:tv-bigbang-return 5s linear both}
+ @keyframes tv-bigbang-return{0%{opacity:0}4%,91%{opacity:1}100%{opacity:0}}
+ .tv-boss-final-monster{animation:tv-bigbang-monster 5s cubic-bezier(.22,.61,.35,1) both}
+ @keyframes tv-bigbang-monster{0%{opacity:1;transform:translate(-50%,-50%) scale(.8);filter:brightness(1)}14%{transform:translate(-50%,-50%) scale(1.08);filter:brightness(1.28)}23%{transform:translate(-50%,-50%) scale(1.22);filter:brightness(1.75) drop-shadow(0 0 25px #dfbdff)}28%{opacity:1;transform:translate(-50%,-50%) scale(1.24);filter:brightness(2.6) drop-shadow(0 0 35px #f4f7ff)}37%,100%{opacity:0;transform:translate(-50%,-50%) scale(1.6);filter:brightness(2.8)}}
+ .tv-boss-energy>i{animation:tv-bigbang-charge 5s ease-in-out both}
+ .tv-boss-energy>i:nth-child(2){animation-name:tv-bigbang-charge-reverse}
+ .tv-boss-energy>i:nth-child(3){animation-name:tv-bigbang-charge-inner}
+ @keyframes tv-bigbang-charge{0%{opacity:0;transform:translate(-50%,-50%) scale(1.45)}9%{opacity:.45}24%{opacity:1;transform:translate(-50%,-50%) scale(.72)}29%,100%{opacity:0;transform:translate(-50%,-50%) scale(.25)}}
+ @keyframes tv-bigbang-charge-reverse{0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}12%{opacity:.45;transform:translate(-50%,-50%) scale(1.15)}23%{opacity:.8;transform:translate(-50%,-50%) scale(.88)}30%,100%{opacity:0;transform:translate(-50%,-50%) scale(.32)}}
+ @keyframes tv-bigbang-charge-inner{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}16%{opacity:.75;transform:translate(-50%,-50%) scale(1.25)}26%{opacity:.7;transform:translate(-50%,-50%) scale(.6)}32%,100%{opacity:0}}
+ .tv-boss-bloom{animation:tv-bigbang-bloom 5s ease-out both}
+ @keyframes tv-bigbang-bloom{0%,24%{opacity:0;transform:scale(.18)}28%{opacity:.95;transform:scale(.54)}35%{opacity:.7;transform:scale(1.15)}50%{opacity:.22;transform:scale(1.25)}67%,100%{opacity:0;transform:scale(1.45)}}
+ .tv-boss-shockwaves>i{animation:tv-bigbang-shock 5s ease-out both}
+ .tv-boss-shockwaves>i:nth-child(2){animation-name:tv-bigbang-shock-second}
+ .tv-boss-shockwaves>i:nth-child(3){animation-name:tv-bigbang-shock-third}
+ @keyframes tv-bigbang-shock{0%,25%{opacity:0;transform:translate(-50%,-50%) scale(.04)}29%{opacity:1;transform:translate(-50%,-50%) scale(.38)}40%{opacity:.8;transform:translate(-50%,-50%) scale(1.65)}56%,100%{opacity:0;transform:translate(-50%,-50%) scale(3.1)}}
+ @keyframes tv-bigbang-shock-second{0%,28%{opacity:0;transform:translate(-50%,-50%) scale(.05)}33%{opacity:.9;transform:translate(-50%,-50%) scale(.46)}46%{opacity:.6;transform:translate(-50%,-50%) scale(1.75)}64%,100%{opacity:0;transform:translate(-50%,-50%) scale(3.3)}}
+ @keyframes tv-bigbang-shock-third{0%,32%{opacity:0;transform:translate(-50%,-50%) scale(.1)}37%{opacity:.75;transform:translate(-50%,-50%) scale(.52)}50%{opacity:.6;transform:translate(-50%,-50%) scale(1.85)}70%,100%{opacity:0;transform:translate(-50%,-50%) scale(3.6)}}
+ .tv-boss-shards>i{animation:tv-bigbang-shard 5s cubic-bezier(.18,.73,.39,1) both}
+ @keyframes tv-bigbang-shard{0%,26%{opacity:0;transform:translate(-50%,-50%) scale(.15) rotate(0)}32%{opacity:1;transform:translate(calc(var(--dx)*.27 - 50%),calc(var(--dy)*.27 - 50%)) scale(1.1) rotate(85deg)}52%{opacity:1;transform:translate(calc(var(--dx)*.87 - 50%),calc(var(--dy)*.87 - 50%)) scale(.85) rotate(var(--turn))}77%{opacity:.52;transform:translate(calc(var(--dx)*1.05 - 50%),calc(var(--dy)*1.05 - 50% + 12px)) scale(.5) rotate(calc(var(--turn) + 90deg))}92%,100%{opacity:0;transform:translate(calc(var(--dx)*1.22 - 50%),calc(var(--dy)*1.22 - 50% + 24px)) scale(.2) rotate(calc(var(--turn) + 140deg))}}
+ .tv-boss-sparks>i{animation:tv-bigbang-spark 5s ease-out both}
+ @keyframes tv-bigbang-spark{0%,25%{opacity:0;transform:translate(0,0) rotate(var(--angle)) scale(.2)}30%{opacity:1;transform:translate(calc(var(--dx)*.2),calc(var(--dy)*.2)) rotate(var(--angle)) scale(1.6)}47%{opacity:.9;transform:translate(calc(var(--dx)*.85),calc(var(--dy)*.85)) rotate(var(--angle)) scale(1)}65%,100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--angle)) scale(.2)}}
+ .tv-boss-nebula{animation:tv-bigbang-recoil 5s linear both}
+ @keyframes tv-bigbang-recoil{0%,25%,40%,100%{transform:translate(0,0) scale(1)}28%{transform:translate(-7px,4px) scale(1.03)}30%{transform:translate(6px,-3px) scale(1.03)}33%{transform:translate(-3px,2px) scale(1.02)}36%{transform:translate(2px,-1px) scale(1.01)}}
+ .tv-boss-celebration-content{animation:tv-bigbang-title 5s ease-out both}
+ @keyframes tv-bigbang-title{0%,43%{opacity:0;transform:translateY(12px)}54%,91%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-3px)}}
 }
-@media (prefers-reduced-motion:reduce){.tv-boss-celebration *{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){
+ .tv-boss-celebration *{animation:none!important;transition:none!important}
+ .tv-boss-final-monster{opacity:.25;transform:translate(-50%,-50%) scale(.8)}
+ .tv-boss-energy>i{opacity:.12}
+ .tv-boss-shockwaves>i:first-child{opacity:.24;transform:translate(-50%,-50%) scale(1.4)}
+ .tv-boss-shards>i{opacity:.48;transform:translate(calc(var(--dx)*.8 - 50%),calc(var(--dy)*.8 - 50%)) rotate(var(--turn)) scale(.62)}
+ .tv-boss-celebration-content{background:radial-gradient(ellipse,#090d28cc 0%,transparent 68%)}
+}
+@media (max-width:600px){.tv-boss-celebration.tv-boss-bigbang{border-radius:16px}.tv-stage-action:has(.tv-boss-bigbang){min-height:300px}.tv-boss-final-monster{width:76cqw;height:min(62cqh,240px)}}

@@ -55,8 +55,30 @@ function Boss({feed,action}:{feed:TvFeed;action:TvBoss}){
   {reveal&&<p className="tv-round-signal">+{action.roundHits} hits this round</p>}
   <p className="tv-action-sub">Every correct answer deals one hit after the round is revealed.</p>
  </section>
- {cue.defeat!==null&&<div className="tv-boss-celebration" role="status" aria-label="Titan defeated celebration" data-duration="5000"><div className="tv-boss-burst" aria-hidden="true">{Array.from({length:12},(_,i)=><i key={i} style={{"--ray-angle":i*30+"deg","--ray-color":i%2?"#fdde80":"#8affdf"} as React.CSSProperties}/>)}</div><div className="tv-boss-celebration-content"><div className="tv-boss-final-monster"><Monster down={false} hit={false}/></div><strong>TITAN DEFEATED!</strong><span>Team victory · {action.hits} confirmed hits</span></div></div>}
+ {cue.defeat!==null&&<BossBigBang hits={action.hits}/>}
  </>;
+}
+function BossBigBang({hits}:{hits:number}){
+ // Deterministic radial visuals, independent of scores and game state.
+ // One animation run only, as controlled by the confirmed defeat cue.
+ const shards=Array.from({length:44},(_,i)=>{
+  const angle=i*Math.PI*2/44+(i%4)*.025,dist=.52+(i%7)*.09;
+  return {x:Math.cos(angle)*dist*48,y:Math.sin(angle)*dist*48,angle:angle*180/Math.PI,size:12+(i%7)*4,color:["#b28aff","#62f5ff","#ffe3a0","#f3b8ff"][i%4]};
+ });
+ const sparks=Array.from({length:30},(_,i)=>{
+  const angle=(i+.4)*Math.PI*2/30,dist=.78+(i%4)*.08;
+  return {x:Math.cos(angle)*dist*52,y:Math.sin(angle)*dist*52,angle:angle*180/Math.PI};
+ });
+ return <div className="tv-boss-celebration tv-boss-bigbang" role="status" aria-label="Titan defeated celebration" data-duration="5000">
+  <div className="tv-boss-nebula" aria-hidden="true"/>
+  <div className="tv-boss-energy" aria-hidden="true"><i/><i/><i/></div>
+  <div className="tv-boss-final-monster" aria-hidden="true"><Monster down={false} hit={false}/></div>
+  <div className="tv-boss-bloom" aria-hidden="true"/>
+  <div className="tv-boss-shockwaves" aria-hidden="true"><i/><i/><i/></div>
+  <div className="tv-boss-shards" aria-hidden="true">{shards.map((shard,i)=><i key={i} style={{"--dx":shard.x+"cqw","--dy":shard.y+"cqh","--turn":shard.angle+240+"deg","--size":shard.size+"px","--crystal-color":shard.color,"--shape":i%3} as React.CSSProperties}/>)}</div>
+  <div className="tv-boss-sparks" aria-hidden="true">{sparks.map((spark,i)=><i key={i} style={{"--dx":spark.x+"cqw","--dy":spark.y+"cqh","--angle":spark.angle+"deg","--spark-length":(18+i%5*10)+"px"} as React.CSSProperties}/>)}</div>
+  <div className="tv-boss-celebration-content"><span className="tv-boss-victory-kicker">BOSS BATTLE · CLASS VICTORY</span><strong>TITAN DEFEATED!</strong><span>Team victory · {hits} confirmed hits</span></div>
+ </div>;
 }
 function Tug({feed,action}:{feed:TvFeed;action:TvTug}){
  const view=tugView(action),reveal=feed.phase==="reveal",finished=feed.phase==="finished";
