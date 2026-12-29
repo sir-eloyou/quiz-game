@@ -411,3 +411,14 @@ body .quest-landscape .actions a:first-child {
   }
 }
 
+
+/* Compact, honest public queue badges below card metadata. */
+.shelf-copy .shelf-live{display:flex;align-items:center;flex-wrap:wrap;gap:5px 6px;margin:10px 0 0;min-height:24px;}
+.shelf-badge{display:inline-flex;align-items:center;gap:5px;border:1px solid #ffffff19;border-radius:999px;padding:3px 8px;font-size:12px;font-weight:700;line-height:1.2;max-width:100%;overflow-wrap:anywhere;}
+.shelf-badge::before{content:"";width:6px;height:6px;border-radius:50%;flex:0 0 6px;background:currentColor;}
+.shelf-badge.waiting{color:#ffd98c;background:#74542335;border-color:#e8b35c45;}
+.shelf-badge.ready{color:#bbf6a4;background:#426b423d;border-color:#8bd77c45;}
+.shelf-badge.muted{color:#b8b3cf;background:#ffffff08;}
+.shelf-copy .shelf-actions{gap:0 15px;margin-top:2px;}
+.shelf-copy a.shelf-join{color:#c9f99a;}
+@media(max-width:740px){.shelf-copy .shelf-live{margin-top:6px;gap:4px;}.shelf-badge{font-size:11px;padding:3px 6px;}.shelf-copy .shelf-actions{gap:0 12px;}}
