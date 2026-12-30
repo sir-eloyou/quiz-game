@@ -133,7 +133,7 @@ export default function Watch() {
         if (!data.left && data.phase !== "finished") delay = 1800;
       } catch {
         if (!active || current.signal.aborted) return;
-        if (room||matchHistory||publicTug) set(undefined);
+        set(undefined);
         matchHistory=undefined;publicTug=false;
         say("Connection interrupted · Reconnecting…");
       }
@@ -146,7 +146,17 @@ export default function Watch() {
       say("Connecting to the match…");
       void poll();
     }
+    function offline() {
+      if (location.hash.startsWith("#demo:")) return;
+      request?.abort();
+      clearTimeout(timer);
+      matchHistory=undefined;
+      publicTug=false;
+      set(undefined);
+      say("Connection interrupted · Reconnecting…");
+    }
     window.addEventListener("hashchange", change);
+    window.addEventListener("offline", offline);
     window.addEventListener("online", poll);
     document.addEventListener("visibilitychange", poll);
     document.addEventListener("fullscreenchange", screen);
@@ -157,6 +167,7 @@ export default function Watch() {
       request?.abort();
       clearTimeout(timer);
       window.removeEventListener("hashchange", change);
+      window.removeEventListener("offline", offline);
       window.removeEventListener("online", poll);
       document.removeEventListener("visibilitychange", poll);
       document.removeEventListener("fullscreenchange", screen);
