@@ -9,3 +9,10 @@
 .shelf-copy .shelf-actions.pq-card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:3px 0 10px}
 .shelf-copy .pq-card-actions a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:5px 7px;border:1px solid #6c638e;background:#302949;color:#ddd3ff;border-radius:11px;font-weight:900;font-size:13px;text-decoration:none}
 .shelf-copy .pq-card-actions a:last-child{background:#84efdc;color:#1a2638;border-color:#84efdc}.shelf-copy .pq-card-actions a:only-child{grid-column:1/-1}
+@media(max-width:740px){
+ .quiz-shelf article.pq-shelf-card{flex-direction:column;border-radius:16px}
+ .pq-shelf-card .shelf-art{height:72px;width:100%;flex:none}
+ .pq-shelf-card .shelf-art svg{width:48px;max-width:48px}
+ .pq-shelf-card .shelf-copy{padding:12px}
+ .pq-shelf-card .shelf-actions.pq-card-actions{margin-bottom:0}
+}

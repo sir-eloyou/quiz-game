@@ -57,7 +57,7 @@ export function PublicShelf({signedIn,account}:{signedIn:boolean;account?:string
             const joinable = waiting > 0 && activity?.joinMode != null && activity?.joinGroup != null;
             const matchHref = "/match?quiz=" + encodeURIComponent(q.code) + (joinable ? "&mode=" + activity.joinMode + "&group=" + (activity.joinGroup ? "1" : "0") : "");
             return (
-              <article key={q.code}>
+              <article key={q.code} className="pq-shelf-card">
                 <div className={"shelf-art art-" + art} aria-hidden>
                   <svg
                     viewBox="0 0 48 48"

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {mkdir} from "node:fs/promises";
 import server,{cookieValue} from "./responsive-review-fixture.mjs";
 const base="http://127.0.0.1:3000",mock="http://127.0.0.1:54321";
-const codes=["11111111-1111-4111-8111-111111111111","22222222-2222-4222-8222-222222222222","33333333-3333-4333-8333-333333333333"];
+const codes=["6dea511c-8763-430e-bdce-137997ee49e5","0db09fa3-77d6-4ccf-979e-1e9098b4f398","e052aeab-9ba8-4e57-9b58-37f68ca31a64"];
 const quizzes=codes.map((code,i)=>({code,title:["Come, Follow Me 2027 | Jan 11–17 | John 1","Come, Follow Me 2027 | Jan 4–10 | Matthew 2 & Luke 2","Come, Follow Me 2027 | Dec 28–Jan 3 | Matthew 1 & Luke 1"][i],access:"public",count:15}));
 const next=new Date(Date.now()+5.5*86400000).toISOString();
 const status={ [codes[0]]:{earned:0,remaining:5,nextRewardAt:null,status:"available"},[codes[1]]:{earned:2,remaining:3,nextRewardAt:next,status:"quiz_cooldown"},[codes[2]]:{earned:5,remaining:0,nextRewardAt:null,status:"complete"}};
@@ -44,6 +44,7 @@ try{
   check(await page.getByText("+5 coins · +20 XP",{exact:true}).isVisible(),"available state "+width);
   check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"home no overflow "+width);
   check(await page.locator(".shelf-actions a:last-child").count()===3,"match remains available for all states "+width);
+  check(await page.locator(".shelf-actions a[href^='/study/']").count()===3,"Study Guide retained for all states "+width);
   check(requests.filter(x=>x.api==="quest_public_reward_eligibility").every(x=>Object.keys(x.body).join(",")==="codes"&&x.body.codes.length<=50),"only bounded quiz codes sent "+width);
   if(width===390||width===1366)await page.locator(".public-shelf").screenshot({path:"reward-cadence-proof/home-"+width+".png"});
   await page.goto(base+"/library");await page.getByText("5/5 earned",{exact:true}).waitFor();
