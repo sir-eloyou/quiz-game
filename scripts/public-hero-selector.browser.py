@@ -24,6 +24,8 @@ def signed(browser,w,saver=True):
  panel.get_by_role("button",name="Character Fox",exact=True).click()
  assert panel.get_by_role("button",name="Use Fox for this match",exact=True).is_visible()
  assert panel.get_by_role("button",name="Set as Main Hero",exact=True).is_visible()
+ assert panel.get_by_role("button",name="Use Fox for this match",exact=True).evaluate("e=>getComputedStyle(e).backgroundColor")=="rgb(130, 238, 216)"
+ assert panel.get_by_role("button",name="Set as Main Hero",exact=True).evaluate("e=>getComputedStyle(e).borderTopColor")=="rgb(217, 181, 111)"
  assert summary.locator(".match-main-badge").count()==1 and state["default"]["hero"]=="owl"
  assert not any(x[0]=="quest_hero_play" and x[1]!="read" for x in calls)
  p.screenshot(path=evidence/f"other-{w}-{'saver' if saver else '3d'}.png",full_page=True,animations="disabled",timeout=90000)

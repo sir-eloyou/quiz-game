@@ -197,8 +197,9 @@ body main.desk.duel .match-head-actions :is(button,a):focus-visible {
 .match-gallery-choice{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:12px}
 .match-gallery-choice .match-main-badge{flex:0 0 auto}
 .match-gallery-choice button{flex:1 1 146px;min-height:44px}
-.duel .match-gallery-choice .match-use-choice{background:#82eed8;color:#183a38;border-color:#82eed8;font-weight:900}
-.duel .match-gallery-choice .match-save-main{border:1px solid #d9b56f;color:#ffdf90;background:transparent}
+body main.desk.duel .match-gallery .match-gallery-choice button.match-use-choice:not(.hero-model){background:#82eed8;color:#183a38;border:1px solid #82eed8;font-weight:900;box-shadow:none}
+body main.desk.duel .match-gallery .match-gallery-choice button.match-save-main:not(.hero-model){border:1px solid #d9b56f;color:#ffdf90;background:transparent;box-shadow:none}
+body main.desk.duel .match-gallery .match-gallery-choice button:focus-visible{outline:2px solid #ffdf90;outline-offset:2px}
 .match-gallery .hero-tile .match-main-badge{font-size:.58rem;padding:2px 5px}
 .match-gallery .hero-tile:has(.match-main-badge){min-height:78px}
 @media(max-width:420px){.match-current-choice .match-main-badge{flex-basis:auto}.match-gallery-choice button{flex-basis:100%}}
