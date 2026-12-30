@@ -6,7 +6,8 @@ import {setup,room,teacher,classId,quiz,students,pin,pool} from "./p1-fixture.mj
 
 const base="http://127.0.0.1:3581",api="http://127.0.0.1:54888";
 const run=async(actor,op,args)=>(await room(actor,op,args)).value;
-const cases=["accepted","unaccepted","late","advanceAccepted","advanceMiss","offline","tabs"];
+const observe=process.env.OBSERVE_ADVANCE==="1";
+const cases=observe?["advanceAccepted","advanceMiss","advanceAccepted","advanceMiss"]:["accepted","unaccepted","late","advanceAccepted","advanceMiss","offline","tabs"];
 const tests=new Map(),errors=[];
 const server=http.createServer(async(req,res)=>{
  res.setHeader("Access-Control-Allow-Origin",base);
@@ -88,7 +89,22 @@ try{
   await until(()=>t.start);
   if(other)await submit(other,"Sand");
   const changed=kind.startsWith("advance");
-  if(changed){await wait(6400);await advance("open",0);await advance("reveal",0)}
+  const offset=observe&&index<2?500:6400;
+  let observation;
+  if(changed){
+   await wait(offset);
+   await advance("open",0);
+   await advance("reveal",0);
+   const advanced=performance.now();
+   if(observe){
+    // Start watching before the browser abort to include early screen changes.
+    observation=page.waitForFunction(()=>Array.from(document.querySelectorAll("h2"))
+      .some(el=>el.textContent.trim()==="Second question"&&el.getClientRects().length&&getComputedStyle(el).visibility==="visible"),
+      null,{polling:"raf"}).then(()=>({
+     offset,advanceMs:Math.round(advanced-t.start),visibleMs:Math.round(performance.now()-advanced)
+    }));
+   }
+  }
   if(kind==="offline"){await wait(7200);t.blockReads=true}
   await until(()=>t.abort);
   assert(t.abort>=7700&&t.abort<9800,"expected real 8s browser abort");
@@ -116,7 +132,7 @@ try{
   assert.deepEqual(delta,hit?[25,10]:[0,0]);
   await assert.rejects(advance("reveal",1));
   assert.deepEqual(await balances(),after);
-  console.log(JSON.stringify({kind,abortMs:t.abort,firstCommittedMs:t.commit??null,writes:t.writes,score:players[0].score,delta}));
+  console.log(JSON.stringify({kind,...(observation?await observation:{}),abortMs:t.abort,firstCommittedMs:t.commit??null,writes:t.writes,score:players[0].score,delta}));
  }
  assert.deepEqual(errors,[]);
 }finally{await browser.close();server.closeAllConnections();server.close();await pool.end()}
