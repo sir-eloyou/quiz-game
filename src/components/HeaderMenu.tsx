@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { ModerationRole } from "@/lib/supabase/moderation";
+import { DataSaverToggle } from "@/components/DataSaverToggle";
 import { signOutAction } from "@/app/auth/actions";
 
 export function HeaderMenu({ signedIn, home, role = null }: { signedIn: boolean; home: boolean; role?: ModerationRole | null }) {
@@ -25,7 +26,7 @@ export function HeaderMenu({ signedIn, home, role = null }: { signedIn: boolean;
         trigger.current?.focus({ preventScroll: true });
       }
     };
-    const wide = window.matchMedia("(min-width: 961px)");
+    const wide = window.matchMedia("(min-width: 1101px)");
     const resize = () => { if (wide.matches) setOpen(false); };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", key);
@@ -88,6 +89,7 @@ export function HeaderMenu({ signedIn, home, role = null }: { signedIn: boolean;
             </form>
           </>
         ) : link("/login", "Sign in", true)}
+        <div className="cq-nav-data"><DataSaverToggle /></div>
       </nav>
     </div>
   );
