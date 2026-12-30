@@ -71,3 +71,15 @@
 }
 .bank-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:12px}
 .bank-filters select{width:100%;min-width:0}
+.desk .smart .preview-confirm {
+  margin: auto;
+  width: min(26rem, 92vw);
+  border: 1px solid #8576dc;
+  border-radius: 20px;
+  padding: 20px;
+  background: #241d45;
+  color: white;
+}
+.preview-confirm::backdrop { background: #090525cc; }
+.preview-confirm p { margin: 12px 0 18px; }
+.preview-confirm .line { flex-wrap: wrap; }

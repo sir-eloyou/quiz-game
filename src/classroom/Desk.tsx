@@ -24,6 +24,7 @@ import { Roster } from "./Roster";
 import { FollowUp } from "./FollowUp";
 import { QuizProgress } from "./QuizProgress";
 import { Editor } from "./Question";
+import {backups,checkpoint,type Backup} from "./creatorRecovery";
 import { Insights } from "./Insights";
 import "./insights.css";
 import { Book, Report } from "./Reports";
@@ -68,6 +69,12 @@ export default function Desk({
     else if (current.right > viewport.right) bar.scrollBy({left: current.right - viewport.right + 6});
   }, [tab, editing]);
   const [loaded,setLoaded] = useState(false);
+  const [drafts,setDrafts]=useState<Backup[]>([]);
+  const [restored,restore]=useState<Backup>();
+  const recoveryPanel=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    if(!editing&&drafts.length)recoveryPanel.current?.scrollIntoView({block:"start"});
+  },[drafts,editing]);
   const [msg, warn] = useState("Loading your classroom…"),
     [search, filter] = useState(""),
     [busy, wait] = useState(false);
@@ -94,7 +101,9 @@ export default function Desk({
       const sessions: Game[] = [];
       setLoaded(true);
       warn("");
-      if (create) edit(blank());
+      const pending=backups(ownerId);
+      setDrafts(pending);
+      if (create && !pending.length) edit(blank());
     } catch (e) {
       warn((e as Error).message);
     }
@@ -184,6 +193,8 @@ export default function Desk({
     roster(undefined);
     filter("");
     edit(undefined);
+    restore(undefined);
+    setDrafts(backups(ownerId));
     expand(false);
   }
   useEffect(() => {
@@ -204,10 +215,15 @@ export default function Desk({
     return (
       <main className="desk">
         <Editor
+          key={editing.id}
+          ownerId={ownerId}
+          recovery={restored}
           initial={editing}
           library={quizzes}
           save={save}
           back={() => {
+            restore(undefined);
+            setDrafts(backups(ownerId));
             edit(undefined);
             window.history.replaceState(null, "", sectionUrl(tab, code));
           }}
@@ -257,6 +273,17 @@ export default function Desk({
   );
   return (
     <main className="desk stack cq-classroom-desk">
+      {drafts.map((b,index)=><section ref={index===0?recoveryPanel:undefined} key={b.quiz.id} className="sheet stack" aria-label="Unsaved quiz">
+        <strong>Unsaved in this tab · {b.quiz.title||"Untitled quiz"}</strong>
+        <p>{b.quiz.questions.length} questions · {b.staged?.items.length||0} in preview. Restore as a copy to keep the saved version intact.</p>
+        <div className="line">
+          <button className="primary" onClick={()=>{
+            restore(b);
+            edit({...b.quiz,id:crypto.randomUUID(),title:(b.quiz.title||"Untitled quiz").replace(/ \(recovered\)$/,"")+" (recovered)"});
+          }}>Restore copy</button>
+          <button onClick={()=>{if(window.confirm("Discard these unsaved edits from this tab?")){checkpoint(ownerId,b.quiz,false);setDrafts(backups(ownerId))}}}>Discard draft</button>
+        </div>
+      </section>)}
       <section className="banner stack noPrint cq-classroom-banner">
         <div className="cq-classroom-heading">
           <div className="cq-classroom-identity">

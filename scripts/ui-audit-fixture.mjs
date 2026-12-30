@@ -21,7 +21,7 @@ const token=`${b64({alg:"HS256",typ:"JWT"})}.${b64({sub:ownerId,exp:Math.floor(D
 export const cookieValue="base64-"+b64({access_token:token,refresh_token:"synthetic-test",token_type:"bearer",expires_in:86400,expires_at:Math.floor(Date.now()/1000)+86400,user});
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,"http://127.0.0.1:54321");
- res.setHeader("Access-Control-Allow-Origin","http://127.0.0.1:3000");
+ res.setHeader("Access-Control-Allow-Origin","http://127.0.0.1:"+Number(process.env.CREATOR_PORT||3000));
  res.setHeader("Access-Control-Allow-Headers","*");
  res.setHeader("Access-Control-Allow-Methods","GET, OPTIONS");
  res.setHeader("Content-Type","application/json");

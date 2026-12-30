@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { CharacterPicker } from "@/components/CharacterPicker";
+import { ContinuePlaying } from "./ContinuePlaying";
 import {
   freeHeroes,
   isCharacterId,
@@ -186,6 +187,8 @@ export function JoinForm({
         character.
       </p>
 
+      {canonical.length===7 && !initialLink && !submitting &&
+        <ContinuePlaying key={account+canonical} account={account} roomCode={canonical}/>}
       <form
         onSubmit={handleSubmit}
         className="join-fields mt-6 space-y-4"

@@ -110,9 +110,10 @@ async function run(i) {
   await page.close();
 }
 try {
-  const results = await Promise.allSettled(
-    Array.from({ length: 6 }, (_, i) => run(i)),
-  );
+  const results = [];
+  const batch=process.env.MATCH_SERIAL==="1"?1:6;
+  for(let i=0;i<6;i+=batch)
+    results.push(...await Promise.allSettled(Array.from({length:batch},(_,j)=>run(i+j))));
   for (const r of results) if (r.status === "rejected") console.error(r.reason);
   assert(results.every((r) => r.status === "fulfilled"));
 } finally {
