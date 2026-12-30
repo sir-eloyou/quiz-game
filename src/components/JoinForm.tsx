@@ -3,7 +3,7 @@
 import { saveSeat, seatToken, saveLinkedSeat } from "@/classroom/recovery";
 import { rpc } from "@/classroom/model";
 import { linkedRoomRpc,type LinkedRoomPreview,type LinkedRoomJoin } from "@/classroom/linkedRoom";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useId } from "react";
 import {SHORT_CODE,LEGACY_ROOM,normalizeGameEntry,resolveShortCode} from "@/lib/shortCodes";
 import { readLocalLook } from "@/lib/localLook";
 import { useRouter } from "next/navigation";
@@ -11,6 +11,7 @@ import Link from "next/link";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {heroPlay,type HeroPlayOptions} from "@/lib/heroJourney";
 import { CharacterPicker } from "@/components/CharacterPicker";
+import { CharacterPicture } from "@/components/CharacterPicture";
 import { ContinuePlaying } from "./ContinuePlaying";
 import {
   freeHeroes,
@@ -83,6 +84,32 @@ export function JoinForm({
   const [personal,setPersonal]=useState<HeroPlayOptions|null>(null),[personalLoading,setPersonalLoading]=useState(false),[personalMessage,setPersonalMessage]=useState("");
   const personalContext=linked&&!manual&&admission==="class"&&account!=="guest"?linked:null;
   const personalKey=personalContext?personalContext.roomCode+":"+personalContext.linkId:"";
+  const signed=account!=="guest";
+  const [accountMain,setAccountMain]=useState<Pick<HeroPlayOptions,"mainHero">|null>(null),[accountMainLoading,setAccountMainLoading]=useState(false),[customizeOpen,setCustomizeOpen]=useState(false);
+  const customizeId=useId();
+  useEffect(()=>{
+   let active=true;setAccountMain(null);setCustomizeOpen(false);setAccountMainLoading(signed);
+   if(!signed)return;
+   // Only this account's own current hero; private gear is never used for legacy join.
+   void heroPlay(account,"read",{context:"solo"}).then(v=>{if(active)setAccountMain({mainHero:v.mainHero})},()=>{}).finally(()=>{if(active)setAccountMainLoading(false)});
+   const client=createBrowserSupabaseClient();
+   const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{
+    if(event==="SIGNED_OUT"||(session?.user&&session.user.id!==account)){active=false;setAccountMain(null);setAccountMainLoading(false);setCustomizeOpen(false)}
+   });
+   return()=>{active=false;subscription.unsubscribe()};
+  },[account,signed]);
+  const knownMain=personal&&personalContext?personal.mainHero:accountMain?.mainHero;
+  const mainIsFree=!!knownMain&&freeHeroes.some(c=>c.id===knownMain);
+  useEffect(()=>{
+   if(!personalKey&&accountMain?.mainHero&&freeHeroes.some(c=>c.id===accountMain.mainHero)&&!changed&&!hero){
+    const id=accountMain.mainHero;setLook({characterId:id,color:characterDefaultColor(id),item:"none"});
+   }
+  },[personalKey,accountMain?.mainHero,changed,hero]);
+  const previewMainBeforeCode=!!knownMain&&!canonical&&!changed&&!hero&&!personalContext;
+  const selectedHero=personal&&personalContext||freeHeroes.some(c=>c.id===look.characterId)?look.characterId:DEFAULT_LOOK.characterId;
+  const shownHero=previewMainBeforeCode?knownMain!:selectedHero;
+  const freeFallback=!!knownMain&&!mainIsFree&&!!canonical&&!personalContext&&!(canonical.length===7&&verification==="checking");
+
   useEffect(()=>{
    let active=true;personalEpoch.current++;setPersonal(null);setPersonalMessage("");setPersonalLoading(false);
    if(!personalContext){setLook(old=>freeHeroes.some(c=>c.id===old.characterId)?{characterId:old.characterId,color:old.color,item:old.item,hair:old.hair,outfit:old.outfit,face:old.face}:DEFAULT_LOOK);return()=>{active=false}};
@@ -115,6 +142,8 @@ export function JoinForm({
     setError(null);
     const trimmedCode = canonical;
     const trimmedName = nickname.trim();
+    // Legacy admission is free-only. Never forward a private linked hero/gear after a context change.
+    const legacyLook:CharacterLook=freeHeroes.some(c=>c.id===look.characterId)?{characterId:look.characterId,color:look.color,item:look.item,hair:look.hair,outfit:look.outfit,face:look.face}:DEFAULT_LOOK;
     if (!LEGACY_ROOM.test(trimmedCode)) {
       setError(SHORT_CODE.test(code)?"Code unavailable. Check the code and try again.":"Enter a 6-character game code or an existing 6- or 7-digit code.");
       return;
@@ -129,7 +158,7 @@ export function JoinForm({
       if (trimmedCode.length === 7) {
         const kind=admission;
         if(kind==="class"&&linked?.roomCode===trimmedCode&&!manual){
-          const seat=await linkedRoomRpc<LinkedRoomJoin>("join",{code:trimmedCode,linkId:linked.linkId,name:trimmedName,look:personal?{characterId:look.characterId,color:look.color,item:"none"}:look,restore:personal?false:!changed&&!hero,...(personal&&personal.eligible.includes(look.characterId)?{personalHero:look.characterId}:{})});
+          const seat=await linkedRoomRpc<LinkedRoomJoin>("join",{code:trimmedCode,linkId:linked.linkId,name:trimmedName,look:personal?{characterId:look.characterId,color:look.color,item:"none"}:legacyLook,restore:personal?false:!changed&&!hero,...(personal&&personal.eligible.includes(look.characterId)?{personalHero:look.characterId}:{})});
           if(!seat.ok||seat.linkId!==linked.linkId)throw Error("Linked classroom access unavailable.");
           saveLinkedSeat(trimmedCode,seat.linkId,account);
           router.push("/room/"+trimmedCode+"?student=1");return;
@@ -145,7 +174,7 @@ export function JoinForm({
           student:kind==="class"?student:undefined,
           pin:kind==="class"?pin:undefined,
           name: trimmedName,
-          look,
+          look:legacyLook,
           restore: !changed && !hero,
         });
         saveSeat(trimmedCode, token, account);
@@ -156,9 +185,9 @@ export function JoinForm({
       const { data, error: rpcError } = await supabase.rpc("join_game", {
         p_code: trimmedCode,
         p_nickname: trimmedName,
-        p_character_id: look.characterId,
-        p_character_color: look.color,
-        p_character_item: look.item,
+        p_character_id: legacyLook.characterId,
+        p_character_color: legacyLook.color,
+        p_character_item: legacyLook.item,
       });
       if (rpcError) {
         setError(rpcError.message || "Could not join the game.");
@@ -185,9 +214,9 @@ export function JoinForm({
             gameId: row.game_id,
             nickname: trimmedName,
             quizTitle: row.quiz_title,
-            characterId: row.character_id ?? look.characterId,
-            characterColor: row.character_color ?? look.color,
-            characterItem: row.character_item ?? look.item,
+            characterId: row.character_id ?? legacyLook.characterId,
+            characterColor: row.character_color ?? legacyLook.color,
+            characterItem: row.character_item ?? legacyLook.item,
           }),
         );
       } catch {
@@ -292,24 +321,28 @@ export function JoinForm({
           </div>
         )}
         {personalContext&&personalLoading&&<p role="status" className="rounded-xl bg-white/5 p-3 text-sm">Checking your Hero Vault…</p>}
-        {personal&&personalContext&&<section className="rounded-2xl border border-teal-300/40 bg-teal-400/10 p-3 space-y-2" aria-label="Main Hero selection">
-          <p className="font-display text-lg font-bold">Main Hero · {personal.mainHero?characterName(personal.mainHero):"Choose a hero"}</p>
-          <p className="text-sm text-white/80">{personal.classHero?"This class has a saved hero preference.":"This class follows your Main Hero."} Choose another owned hero for this game only.</p>
-          <div className="flex flex-wrap gap-2">
+        {signed&&<section className="join-main-hero rounded-2xl border border-teal-300/40 bg-teal-400/10 p-3" aria-label="Main Hero selection">
+          <div className="flex items-center gap-3"><div className="h-12 w-12 sm:h-16 sm:w-16 shrink-0 rounded-xl bg-stage-900/60 p-1"><CharacterPicture characterId={shownHero} color={characterDefaultColor(shownHero)} item="none" rewards={personal&&personalContext?look.rewards:undefined}/></div>
+          <div className="min-w-0 flex-1"><p className="font-display text-base font-bold">{knownMain?"Main Hero · "+characterName(knownMain):accountMainLoading?"Checking Main Hero…":"Choose your hero"}</p>
+          <p className="text-xs text-white/75">{previewMainBeforeCode?"Eligibility is checked after you enter the game code.":("Selected for this game · "+characterName(selectedHero))}</p></div>
+          <button type="button" aria-expanded={customizeOpen} aria-controls={customizeId} disabled={personalLoading} className="min-h-11 shrink-0 rounded-xl border border-teal-300/40 px-2 sm:px-3 py-2 text-xs sm:text-sm font-bold" onClick={()=>setCustomizeOpen(v=>!v)}>{customizeOpen?"Done":"Customize hero"}</button></div>
+          {freeFallback&&<p className="mt-2 text-sm text-white/80">This join type uses free heroes only. Your saved Main Hero remains unchanged.</p>}
+          {personal&&personalContext&&<p className="mt-2 text-sm text-white/80">{personal.classHero?"This class has a saved hero preference.":"This class follows your Main Hero."} Choose another owned hero for this game only.</p>}
+          {customizeOpen&&personal&&personalContext&&<div className="mt-2 flex flex-wrap gap-2">
           <button type="button" disabled={personalLoading||look.characterId===personal.mainHero} className="min-h-11 rounded-xl border border-white/20 px-3 text-sm" onClick={()=>void savePersonalChoice("set_main")}>Set as Main Hero</button>
           <button type="button" disabled={personalLoading||look.characterId===personal.classHero} className="min-h-11 rounded-xl border border-white/20 px-3 text-sm" onClick={()=>void savePersonalChoice("set_class")}>Use for this class</button>
-          {personal.classHero&&<button type="button" disabled={personalLoading} className="min-h-11 rounded-xl border border-white/20 px-3 text-sm" onClick={()=>void savePersonalChoice("clear_class")}>Follow Main Hero</button>}</div>
+          {personal.classHero&&<button type="button" disabled={personalLoading} className="min-h-11 rounded-xl border border-white/20 px-3 text-sm" onClick={()=>void savePersonalChoice("clear_class")}>Follow Main Hero</button>}</div>}
         </section>}
         {personalMessage&&<p role="status" className="text-sm text-teal-200">{personalMessage}</p>}
-        <CharacterPicker
+        <div id={customizeId} hidden={signed&&!customizeOpen}>{(!signed||customizeOpen)&&<CharacterPicker
           matchIdentityOnly={!!personal&&!!personalContext}
-          allowedHeroIds={personal&&personalContext?personal.eligible:undefined}
+          allowedHeroIds={personal&&personalContext?personal.eligible:signed?freeHeroes.map(c=>c.id):undefined}
           value={look}
           onChange={(v) => {
             mark(true);
             setLook(personal&&personalContext?{characterId:v.characterId,color:characterDefaultColor(v.characterId),item:"none",rewards:Object.values(personal.gear??{}).join(",")}:v);
           }}
-        />
+        />}</div>
 
         {error ? (
           <p

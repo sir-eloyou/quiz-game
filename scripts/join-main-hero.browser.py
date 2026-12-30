@@ -1,0 +1,45 @@
+from pathlib import Path
+import importlib.util
+from playwright.sync_api import sync_playwright
+spec=importlib.util.spec_from_file_location("vault_fixture",Path(__file__).with_name("unified-hero-vault.browser.py"))
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+evidence=Path("../join-main-hero-proof");evidence.mkdir(exist_ok=True)
+def generic(browser,w):
+ ctx,p,calls,state=m.fixture(browser,w)
+ p.goto(m.base+"/join",timeout=120000);region=p.get_by_role("region",name="Main Hero selection")
+ region.get_by_text("Main Hero · Dragon",exact=True).wait_for(timeout=60000)
+ assert region.get_by_text("Eligibility is checked after you enter the game code.",exact=True).is_visible()
+ assert not p.get_by_role("group",name="Hero categories").count()
+ p.screenshot(path=evidence/f"join-main-{w}.png",full_page=True,timeout=60000)
+ p.get_by_placeholder("K7F3QX").fill("123456")
+ region.get_by_text("This join type uses free heroes only.",exact=False).wait_for(timeout=60000)
+ assert region.get_by_text("Selected for this game · Deborah",exact=True).is_visible()
+ assert state["default"]["hero"]=="dragon"
+ region.get_by_role("button",name="Customize hero").click();p.get_by_role("button",name="Classic",exact=True).click()
+ assert not p.get_by_role("button",name="Character Dragon",exact=True).count()
+ p.get_by_role("button",name="Character Fox",exact=True).click()
+ region.get_by_role("button",name="Done",exact=True).click();assert not p.get_by_role("group",name="Hero categories").count()
+ region.get_by_text("Selected for this game · Fox",exact=True).wait_for()
+ p.screenshot(path=evidence/f"join-fallback-{w}.png",full_page=True,timeout=60000)
+ p.get_by_placeholder("Your name").fill("Sample guest")
+ p.get_by_role("button",name="Join game",exact=True).click();p.wait_for_url("**/play/123456",timeout=60000)
+ payload=next(x[2] for x in calls if x[0]=="join_game")
+ assert payload["p_character_id"]=="fox" and "rewards" not in payload and "gear" not in payload
+ assert state["default"]["hero"]=="dragon" and not any(x[0]=="quest_hero_play" and x[1]!="read" for x in calls)
+ p.goto(m.base+"/join?code=123456&hero=panda",timeout=120000);region.get_by_text("Main Hero · Dragon",exact=True).wait_for(timeout=60000)
+ assert region.get_by_text("Selected for this game · Panda",exact=True).is_visible()
+ state["default"]["hero"]="fox";p.goto(m.base+"/join?code=123456",timeout=120000);region.get_by_text("Main Hero · Fox",exact=True).wait_for(timeout=60000)
+ region.get_by_text("Selected for this game · Fox",exact=True).wait_for();assert not region.get_by_text("This join type uses free heroes only.",exact=False).count()
+ assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+ ctx.close();print("PASS signed generic join Main Hero/fallback/explicit legacy payload",w,flush=True)
+def guest(browser,w):
+ ctx,p,calls,state=m.fixture(browser,w,signed=False);p.goto(m.base+"/join",timeout=120000)
+ p.get_by_role("group",name="Hero categories").wait_for(timeout=60000)
+ assert not p.get_by_role("region",name="Main Hero selection").count()
+ assert all(x[0]!="quest_hero_play" for x in calls)
+ ctx.close();print("PASS guest picker unchanged",w,flush=True)
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path="/tmp/chromium",args=["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"])
+ for w in [390,768,1366]:generic(b,w)
+ guest(b,390);m.class_join(b,390);m.class_join(b,768);m.public_match(b,390,True);m.public_match(b,390,False)
+ b.close()

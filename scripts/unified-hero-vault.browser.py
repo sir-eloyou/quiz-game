@@ -22,7 +22,7 @@ def fixture(browser,w,saver=True,signed=True,locked_wreath=False):
   if url.startswith(mock+"/rest/v1/rpc/"):
    headers={"Access-Control-Allow-Origin":base,"Access-Control-Allow-Headers":"*","Access-Control-Allow-Methods":"POST,OPTIONS","Content-Type":"application/json"}
    if r.request.method=="OPTIONS":return r.fulfill(status=204,headers=headers)
-   api=url.split("/")[-1];body=r.request.post_data_json or {};op=body.get("op");args=body.get("args",{});calls.append((api,op,args))
+   api=url.split("/")[-1];body=r.request.post_data_json or {};op=body.get("op");args=body.get("args",body if api=="join_game" else {});calls.append((api,op,args))
    if api=="quest_hero_journey":
     assert signed
     res={"account":account,"default":state["default"],"classes":classes,"public":{"xp":420,"coins":45,"rewardedMatches":21},"journey":{"xp":1240,"level":7,"nextXp":1400,"recentClassCompleted":24,"recentClassGraded":25,"recentClassCorrect":21,"verifiedQuests":45,"achievements":["First class quest","First public reward","Hero collector","Wardrobe unlocked"]}}
@@ -41,6 +41,9 @@ def fixture(browser,w,saver=True,signed=True,locked_wreath=False):
     res={"eligible":eligible,"mainHero":main if main in eligible else None,"selected":main if main in eligible else "fox"}
     if public:res["mainEligible"]=main in eligible
     else:res.update({"classHero":state["classHero"],"selected":state["classHero"] or main,"gear":state["default"]["gear"]})
+   elif api=="join_game":
+    assert body["p_character_id"] in free and "rewards" not in body
+    res={"game_id":quiz,"join_code":"123456","player_id":seat,"quiz_title":"Synthetic classic game","character_id":body["p_character_id"],"character_color":body["p_character_color"],"character_item":body["p_character_item"]}
    elif api=="classroom" and op=="room_kind":res="class"
    elif api=="quest_linked_room" and op=="preview":res={"eligible":True,"linkId":link,"roomCode":code,"className":"Synthetic Science","studentName":"Sample player"}
    elif api=="quest_linked_room" and op=="join":
@@ -96,6 +99,8 @@ def class_join(browser,w):
  page.goto(base+"/join?code="+code+"&link="+link,timeout=120000)
  page.get_by_role("region",name="Main Hero selection").wait_for(timeout=60000)
  assert page.get_by_text("Main Hero · Dragon",exact=True).is_visible()
+ assert not page.get_by_role("button",name="Character Owl").count()
+ page.get_by_role("button",name="Customize hero").click()
  page.get_by_role("button",name="Character Owl").click();assert state["default"]["hero"]=="dragon"
  assert page.get_by_role("button",name="Set as Main Hero").is_enabled()
  page.get_by_role("button",name="Use for this class").click()
