@@ -1,8 +1,9 @@
+import { ShopRewardArt } from "./ShopRewardArt";
 import { SCRIPTURE_HEROES } from "@/lib/scriptureHeroes";
 import { colorHex, type CharacterColorId, type CharacterItemId } from "@/lib/characters";
 import { faceCode } from "@/lib/faces";
 type Hero = (typeof SCRIPTURE_HEROES)[number];
-export function ScripturePicture({hero:s,className,title,color,face,hairStyle,outfit,item}:{hero:Hero;className?:string;title?:string;color?:CharacterColorId;face?:string;hairStyle?:string;outfit?:string;item?:CharacterItemId}){
+export function ScripturePicture({hero:s,className,title,color,face,hairStyle,outfit,item,rewards}:{hero:Hero;className?:string;title?:string;color?:CharacterColorId;face?:string;hairStyle?:string;outfit?:string;item?:CharacterItemId;rewards?:string}){
   const clothColor=color&&color!==s.defaultColor?colorHex(color):s.cloth;
   const code=faceCode(s.id,face);const shape=Number(code[0]),eye=Number(code[1]),mouth=Number(code[5]);
   const effectiveHair=({short:"cropped",tails:"double-braids",buns:"high-bun",spikes:"wavy"} as Record<string,string>)[hairStyle??""]??s.hairStyle;
@@ -45,6 +46,7 @@ export function ScripturePicture({hero:s,className,title,color,face,hairStyle,ou
       s.prop==="harp"?<g><path d="M88 114Q84 80 110 88L110 113Z" stroke="#795634" strokeWidth="3" fill="none"/>{[90,95,100,105].map(x=><path key={x} d={`M${x} 93v20`} stroke="#c8a16c"/>)}</g>:
       s.prop==="fabric-bolt"||s.prop==="spindle"||s.prop==="folded-cloth"?<g><rect x="88" y="91" width="24" height="25" rx="4" fill={s.prop==="fabric-bolt"?"#8063a3":s.trim} stroke="#795634"/><path d="M90 97h20m-20 5h20m-20 5h20" stroke="#f0e0b8"/></g>:
       <g><rect x="87" y="88" width="26" height="29" rx="4" fill="#d7c6a2" stroke="#795634"/><path stroke="#9c8059" d="M92 96h15m-15 5h15m-15 5h12"/></g>}
+    <ShopRewardArt rewards={rewards} scripture/>
   </svg>;
 }
 

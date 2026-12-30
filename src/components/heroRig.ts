@@ -126,7 +126,6 @@ export function dress(
         ? scripture.cloth
         : colorHex(color as CharacterColorId),
     );
-    rewards = undefined;
     if (!["short", "tails", "buns", "spikes"].includes(hair ?? ""))
       hair = undefined;
     if (!["armor", "scarf", "suit"].includes(outfit ?? "")) outfit = undefined;

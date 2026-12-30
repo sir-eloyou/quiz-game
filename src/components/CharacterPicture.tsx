@@ -1,4 +1,5 @@
 import { scriptureHero } from "@/lib/scriptureHeroes";
+import { ShopRewardArt } from "./ShopRewardArt";
 import { ScripturePicture } from "./ScripturePicture";
 import { faceCode } from "@/lib/faces";
 import {
@@ -40,7 +41,7 @@ export function CharacterPicture({
   title?: string;
 }) {
   const scripture = scriptureHero(characterId);
-  if (scripture) return <ScripturePicture hero={scripture} className={className} title={title} color={color} face={face} hairStyle={style} outfit={outfit} item={item} />;
+  if (scripture) return <ScripturePicture hero={scripture} className={className} title={title} color={color} face={face} hairStyle={style} outfit={outfit} item={item} rewards={rewards} />;
   const has = (sku: string) => rewards?.split(",").includes(sku);
   const [shape, eye, pupil, brow, nose, mouth] = faceCode(characterId, face)
     .split("")
@@ -431,6 +432,7 @@ export function CharacterPicture({
           <circle cx="104" cy="96" r="2" fill="#160b29" />
         </g>
       )}
+      <ShopRewardArt rewards={rewards}/>
     </svg>
   );
 }
