@@ -30,6 +30,7 @@ async function fixture(w,signed=true){
    else if(api==="quest_public_rewards")data={xp:0,coins:state.coins,unlocked:[],equipped:"fox",dailyEarned:0,dailyCap:6,lastAward:null,day:"2026-12-31"};
    else if(api==="quest_access"&&op==="library")data=[quiz];
    else if(api==="quest_access"&&op==="open"&&args.code===quiz.code)data=quiz;
+   else if(api==="quest_group_watch"||api==="quest_watch")data={title:quiz.title,mode:"classic",phase:"open",round:2,total:15,left:19000,players:[{name:"Blue Comet",hero:rare,score:850,ready:true},{name:"Sunny Owl",hero:"fox",score:650,ready:true}]};
    else if(api==="quest_match"||api==="quest_group"){matchRequests.push(args);data={phase:"waiting",players:[{name:"Blue Comet",hero:args.hero??state.mainHero??"fox",score:0,ready:false}],seat:0,title:quiz.title,mode:"classic",code:quiz.code,round:0,total:15,left:60};}
    else data={error:"Unmodeled synthetic request"};
    return r.fulfill({status:200,headers:cors,body:JSON.stringify(data)});
@@ -94,6 +95,15 @@ try{
   }
   await page.getByRole("button",{name:/Find group/}).click();await page.waitForTimeout(800);
   check(f.matchRequests.some(a=>a.hero===rare),"actual public match request uses owned variant "+width);
+  await page.locator('.match-board svg[aria-label="Esther · Courage Edition"]').first().waitFor();
+  check(await page.locator('.match-board svg[aria-label="Esther · Courage Edition"]').count()>=1,"player lobby standings renders actual premium identity "+width);
+  if(width===1366){
+   await page.addInitScript(()=>localStorage.setItem("cq-data-saver-v1","on"));
+   await page.goto(base+"/watch#group:33333333-3333-4333-8333-333333333333");await page.reload();
+   const tv=page.locator(".tv-leaderboard");await tv.locator('[aria-label="Esther · Courage Edition"]').first().waitFor();
+   check(await tv.locator('[aria-label="Esther · Courage Edition"]').count()>=1,"TV spectator standings retains premium identity without WebGL");
+   await tv.screenshot({path:"mastery-preview/premium-tv-1366.png"});
+  }
   await ctx.close();
  }
  const guest=await fixture(390,false);await guest.page.goto(base+"/profile/collection?tab=mastery");check(new URL(guest.page.url()).pathname==="/login"&&new URL(guest.page.url()).searchParams.get("next")==="/profile/collection?tab=mastery","unsigned mastery view gated with deep-link return");await guest.ctx.close();

@@ -1,7 +1,7 @@
 "use client";
 import { hasEqualScore } from "@/lib/podiumReveal";
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
-import { CHARACTERS } from "@/lib/characters";
+import { publicHeroCatalog } from "@/lib/characters";
 import { useQuizSounds } from "@/lib/sounds";
 import { PodiumReveal, prewarmPodium } from "@/classroom/PodiumReveal";
 import { CharacterPicture } from "@/components/CharacterPicture";
@@ -10,7 +10,7 @@ import type { Row } from "@/classroom/model";
 import "./standings.css";
 type Entry = { name: string; score: number; hero: string; ready?: boolean };
 const character = (id: string) =>
-  CHARACTERS.find((c) => c.id === id) ?? CHARACTERS[0];
+  publicHeroCatalog.find((c) => c.id === id) ?? publicHeroCatalog[0];
 export function Standings({
   players,
   phase,
