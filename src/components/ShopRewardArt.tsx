@@ -1,0 +1,15 @@
+import { SHOP_ITEMS } from "@/lib/shopCatalog";
+/** Accessible visual parity for Data Saver, unsupported WebGL and small avatars. */
+export function ShopRewardArt({rewards,scripture=false}:{rewards?:string;scripture?:boolean}){
+ const has=new Set(rewards?.split(",")??[]);
+ return <g aria-hidden="true">{SHOP_ITEMS.filter(i=>has.has(i.id)&&(scripture||!["puff","ember","orbit","comet","mantle"].includes(i.id))).map(i=>{
+  const gold="#f3ce72",ivory="#fff5df",ink="#302840",blue="#7cb7ff",green="#77ad72";
+  if(i.slot==="pet"){
+   const lamb=i.id==="little-lamb",dove=i.id==="peace-dove",sparrow=i.id==="desert-sparrow",coat=lamb?ivory:dove?"#f2f8ff":sparrow?"#b78d65":i.id==="puff"?"#5ae7cd":"#ff8751";
+   return <g key={i.id} data-reward={i.id} transform="translate(18 98)"><ellipse rx="13" ry="11" fill={coat}/><circle cy="-9" r="8" fill={lamb?"#bc9b86":coat}/>{[-1,1].map(d=><g key={d}>{lamb?<><ellipse cx={d*7} cy="-12" rx="4" ry="6" fill={ivory}/><rect x={d*7-2} y="8" width="4" height="9" rx="2" fill="#bc9b86"/></>:<path d={`M0 2Q${d*8} -16 ${d*15} -10Q${d*14} 8 0 5Z`} fill={dove?"#dbeeff":coat}/>}<circle cx={d*3} cy="-10" r="1.6" fill={ink}/></g>)}{!lamb&&<path d="M-2 -6L0 -2 2 -6Z" fill={gold}/>}</g>
+  }
+  if(i.slot==="hair")return <g key={i.id} data-reward={i.id}>{Array.from({length:9},(_,k)=>{const a=-1.22+2.44*k/8,x=60+Math.sin(a)*(scripture?31:43),y=29-13*Math.cos(a);return i.id==="olive-wreath"?<g key={k} transform={`translate(${x} ${y}) rotate(${a*45})`}><ellipse rx="3.2" ry="6.2" fill={green}/>{k%2===0&&<circle cy="4" r="2" fill={gold}/>}</g>:i.id==="lily-crown"?<g key={k}>{Array.from({length:5},(_,j)=><ellipse key={j} cx={x+3*Math.cos(j*1.257)} cy={y+3*Math.sin(j*1.257)} rx="2.7" ry="3.1" fill={ivory}/>)}<circle cx={x} cy={y} r="1.8" fill={gold}/></g>:<g key={k}><circle cx={x} cy={y} r="4" fill={gold}/>{k%2===0&&<path d={`M${x} ${y-4}l3 4-3 4-3-4Z`} fill={i.id==="sapphire-band"?blue:"#64ecd7"}/>}</g>})}</g>
+  if(i.slot==="outfit"){const c=i.id==="jordan-blue"?"#4d84c9":i.id==="cedar-green"?"#437e58":i.id==="scarlet-sash"?"#b93f4b":"#8848c5";return <g key={i.id} data-reward={i.id}><path d={i.id==="scarlet-sash"?"M31 87L43 86 86 115 78 120 27 93Z":"M28 89L43 85 60 99 77 85 92 90 99 117 77 102 60 110 41 102 20 117Z"} fill={c} stroke={gold} strokeWidth="2"/><path d="M57 99L60 95 64 99 60 103Z" fill={gold}/></g>}
+  return <g key={i.id} data-reward={i.id}>{[-1,1].flatMap(d=>[0,1,2].map(k=>{const x=60+d*(47+3*Math.sin(k)),y=31+k*17,c=i.id==="night-sky"?"#b7b5ff":i.id==="bethlehem-star"?ivory:gold;return i.id==="dawn-rays"?<path key={d+":"+k} d={`M${x} ${y}l${d*5} -7`} stroke={c} strokeWidth="3" strokeLinecap="round"/>:<path key={d+":"+k} d={`M${x} ${y-6}l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z`} fill={c}/>;}))}</g>
+ })}{scripture&&["spark","wings","nova"].filter(id=>has.has(id)).map(id=><g key={id} data-reward={id}>{id==="wings"?<path d="M36 85L2 65Q3 90 35 98M84 85L118 65Q117 90 85 98" fill="#65efd7"/>:<path d="M10 55l4 8-4 8-4-8zM110 55l4 8-4 8-4-8z" fill={id==="nova"?"#ffe08a":"#e9c564"}/>}</g>)}</g>
+}

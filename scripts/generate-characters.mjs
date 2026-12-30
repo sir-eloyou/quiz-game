@@ -1,6 +1,7 @@
 // Generate the shared hero rigs, wardrobe meshes and animations in public/characters/.
 // Run: node scripts/generate-characters.mjs
 import * as THREE from "three";
+import { addShopRewards } from "./shop-reward-rigs.mjs";
 import { buildScriptureHero, scriptureClips } from "./scripture-hero-rigs.mjs";
 import { SCRIPTURE_HEROES } from "../src/lib/scriptureHeroes.ts";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
@@ -960,6 +961,7 @@ async function main() {
     const M = materialsFor(spec);
     const scripture = "hairStyle" in spec;
     const r = scripture ? buildScriptureHero(spec, { mat, ell, add, loft, sculptFace, BOX, CYL, CONE }) : buildHero(M, spec);
+    addShopRewards(r, spec, scripture);
     // Put the feet on the ground plane.
     r.root.position.y = -0.03;
 

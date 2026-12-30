@@ -257,3 +257,25 @@ body .desk.student .student-sections button[aria-pressed="true"]:not(.hero-model
 
 /* The legacy .desk button rule is more specific than a plain collection selector. */
 .desk .linked-hero-grid>button:not(.hero-model){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:118px;padding:10px 5px;white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.2;font-size:14px}.desk .linked-hero-grid>button:not(.hero-model)>svg{width:52px;height:52px;flex:0 0 52px;display:block;margin:0 auto}.desk .linked-hero-grid>button:not(.hero-model)>b,.desk .linked-hero-grid>button:not(.hero-model)>small{display:block;width:100%;min-width:0;max-width:100%;text-align:center;white-space:normal;overflow-wrap:anywhere}.desk .linked-hero-grid>button[data-owned="false"]:not(.hero-model){background:#252337;border-color:#a18a4d}.desk .linked-hero-grid>button[data-owned="true"]:not(.hero-model){background:#1b2b3d;border-color:#4f7286}.desk .linked-hero-grid>button[aria-pressed="true"]:not(.hero-model){background:#344958;border-color:#92f6d8;outline:2px solid #92f6d8}.desk .linked-hero-grid>button:not(.hero-model)>small{font-size:12px;line-height:1.25}
+
+/* Compact, separate class-wallet shop; one preview renderer at a time. */
+.reward-shop-expanded{display:grid;gap:14px;min-width:0}
+.shop-wallet{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border:1px solid #47516d;border-radius:14px;background:#17213a;flex-wrap:wrap}
+.shop-wallet>div{display:grid;gap:3px}.shop-wallet strong{font-size:1.5rem}
+.shop-preview-label{display:grid;gap:5px;text-align:center}.shop-preview-label p{margin:0;font-size:.84rem}
+.shop-categories{display:flex;gap:6px;flex-wrap:wrap}.shop-categories button{font-size:.82rem;padding:8px 10px;border-radius:999px}
+.shop-catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.shop-catalog button{display:grid;gap:4px;text-align:left;padding:11px;min-width:0;white-space:normal;overflow-wrap:anywhere;border-radius:10px}
+.shop-catalog button small{font-size:.72rem;opacity:.85}.shop-catalog button .gold{font-size:.78rem;float:none}
+.shop-catalog button[aria-pressed=true]{outline:2px solid #f5ce68;outline-offset:-2px}
+@media(max-width:580px){.reward-shop-expanded .reward-shop{grid-template-columns:1fr}.shop-wallet{padding:10px}.shop-catalog{gap:6px}.shop-catalog button{padding:9px}.shop-categories button{padding:7px 9px}}
+/* Override the shared .desk button flex row so names remain readable at 320px. */
+.student .reward-shop-expanded .shop-catalog > button:not(.hero-model){
+ display:grid;justify-content:stretch;justify-items:start;align-content:start;
+ grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;
+ gap:4px;text-align:left;min-height:76px;white-space:normal;overflow-wrap:normal;
+ word-break:normal;padding:10px 12px;line-height:1.25;
+}
+.student .reward-shop-expanded .shop-catalog > button strong{font-size:clamp(.82rem,2.7vw,.98rem);line-height:1.2;overflow-wrap:break-word}
+.student .reward-shop-expanded .shop-catalog > button small,.student .reward-shop-expanded .shop-catalog > button .gold{white-space:nowrap;line-height:1.2}
+.student .reward-shop-expanded .shop-categories > button:not(.hero-model){font-size:.82rem;min-height:42px;padding:6px 9px}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
+import { SHOP_ITEMS as shop, SHOP_CATEGORIES, type ShopItem, type ShopCategory } from "@/lib/shopCatalog";
 import { DEFAULT_LOOK } from "@/lib/characters";
 import { rpc } from "./model";
 import type { RecordCard } from "./Student";
@@ -9,13 +10,6 @@ const goals = [
   { id: "finish", title: "Finish a graded quiz", target: 1, amount: 5 },
   { id: "correct", title: "Get 3 answers right", target: 3, amount: 10 },
   { id: "streak", title: "Get 3 right in a row", target: 3, amount: 15 },
-];
-const shop = [
-  { id: "puff", title: "Puff", slot: "pet", amount: 35 },
-  { id: "ember", title: "Ember", slot: "pet", amount: 50 },
-  { id: "orbit", title: "Orbit", slot: "gear", amount: 20 },
-  { id: "comet", title: "Comet", slot: "hair", amount: 25 },
-  { id: "mantle", title: "Royal mantle", slot: "outfit", amount: 40 },
 ];
 type Action = {
   id: string;
@@ -67,7 +61,7 @@ function simulate(card: RecordCard, { action, id, slot, amount }: Action) {
   return {
     ...card,
     gear,
-    ...(action === "buy"
+    ...(action === "buy" && !card.inventory.includes(id)
       ? { inventory: [...card.inventory, id], coins: card.coins - amount }
       : {}),
   };
@@ -95,7 +89,7 @@ export function Rewards({
 }) {
   const [view, show] = useState(shopOnly ? "Hero shop" : "Missions"),
     [period, setPeriod] = useState("week"),
-    [item, preview] = useState(shop[0]);
+    [item, preview] = useState<ShopItem>(shop[0]), [category, setCategory] = useState<ShopCategory>("All");
   const [request, confirm] = useState<Action>(),
     [message, tell] = useState(""),
     [error, warn] = useState("");
@@ -274,16 +268,14 @@ export function Rewards({
           </div>
         </>
       ) : view === "Hero shop" ? (
-        <div className="reward-shop">
+        <div className="reward-shop-expanded"><div className="shop-wallet"><div><small>CLASS COINS</small><strong className="gold">● {card.coins.toLocaleString()}</strong></div><small>{card.inventory.filter(id=>shop.some(x=>x.id===id)).length} / {shop.length} owned · No real money</small></div><div className="reward-shop">
           <div className="reward-tile stack">
             <CharacterAvatar
               {...(card.look ?? DEFAULT_LOOK)}
               size={190}
               rewards={styleFor(card, { ...card.gear, [item.slot]: item.id })}
             />
-            <strong>
-              {item.title} · {worn ? "Equipped" : "Preview"}
-            </strong>
+            <div className="shop-preview-label"><small>{worn?"YOUR EQUIPPED ITEM":"LIVE PREVIEW · Not equipped until confirmed"}</small><strong>{item.title} · {worn ? "Equipped" : owned ? "Owned" : "Preview"}</strong><p>{item.description}</p></div>
             <button
               className="primary"
               disabled={busy || (!owned && card.coins < item.amount)}
@@ -300,8 +292,8 @@ export function Rewards({
                 : label}
             </button>
           </div>
-          <div className="stack">
-            {shop.map((i) => (
+          <div className="stack"><div className="shop-categories" role="group" aria-label="Shop category">{SHOP_CATEGORIES.map(([key,label])=><button type="button" key={key} aria-pressed={category===key} disabled={busy} onClick={()=>setCategory(key)}>{label}</button>)}</div><div className="shop-catalog">
+            {shop.filter(i=>category==="All"||i.slot===category).map((i) => (
               <button
                 disabled={busy}
                 key={i.id}
@@ -311,7 +303,7 @@ export function Rewards({
                   tell("");
                 }}
               >
-                {i.title} · {i.slot}{" "}
+                <strong>{i.title}</strong><small>{SHOP_CATEGORIES.find(x=>x[0]===i.slot)?.[1]}</small>
                 <span className="gold">
                   {card.gear[i.slot] === i.id
                     ? "Equipped"
@@ -321,8 +313,8 @@ export function Rewards({
                 </span>
               </button>
             ))}
-          </div>
-        </div>
+          </div></div>
+        </div></div>
       ) : (
         <>
           <div className="line">
