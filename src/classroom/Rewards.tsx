@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ShopItemThumbnail } from "@/components/ShopItemThumbnail";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
 import { SHOP_ITEMS as shop, SHOP_CATEGORIES, type ShopItem, type ShopCategory } from "@/lib/shopCatalog";
 import { DEFAULT_LOOK } from "@/lib/characters";
@@ -6,6 +7,7 @@ import { rpc } from "./model";
 import type { RecordCard } from "./Student";
 import { linkedRewardsRpc, linkedRewardsIdentity, linkedRewardsDenied, type RewardsIdentity } from "./linkedRewards";
 
+const SHOP_PAGE_SIZE = 6;
 const goals = [
   { id: "finish", title: "Finish a graded quiz", target: 1, amount: 5 },
   { id: "correct", title: "Get 3 answers right", target: 3, amount: 10 },
@@ -89,10 +91,15 @@ export function Rewards({
 }) {
   const [view, show] = useState(shopOnly ? "Hero shop" : "Missions"),
     [period, setPeriod] = useState("week"),
-    [item, preview] = useState<ShopItem>(shop[0]), [category, setCategory] = useState<ShopCategory>("All");
+    [item, preview] = useState<ShopItem>(shop[0]), [category, setCategory] = useState<ShopCategory>("All"), [shopPage, setShopPage] = useState(0);
   const [request, confirm] = useState<Action>(),
     [message, tell] = useState(""),
     [error, warn] = useState("");
+  const filteredItems = shop.filter(i=>category==="All"||i.slot===category);
+  const pages = Math.max(1, Math.ceil(filteredItems.length / SHOP_PAGE_SIZE));
+  const page = Math.min(shopPage, pages-1);
+  const visibleItems = filteredItems.slice(page*SHOP_PAGE_SIZE,(page+1)*SHOP_PAGE_SIZE);
+  function chooseCategory(value:ShopCategory){setCategory(value);setShopPage(0);if(value!=="All"&&item.slot!==value){const first=shop.find(i=>i.slot===value);if(first)preview(first);}tell("");warn("");}
   const rows = card.seasons.filter((r) => r.period === period);
   const current = stages.filter((s) => card.xp >= s.xp).at(-1),
     next = stages.find((s) => s.xp > card.xp);
@@ -292,8 +299,8 @@ export function Rewards({
                 : label}
             </button>
           </div>
-          <div className="stack"><div className="shop-categories" role="group" aria-label="Shop category">{SHOP_CATEGORIES.map(([key,label])=><button type="button" key={key} aria-pressed={category===key} disabled={busy} onClick={()=>setCategory(key)}>{label}</button>)}</div><div className="shop-catalog">
-            {shop.filter(i=>category==="All"||i.slot===category).map((i) => (
+          <div className="stack"><div className="shop-categories" role="group" aria-label="Shop category">{SHOP_CATEGORIES.map(([key,label])=><button type="button" key={key} aria-pressed={category===key} disabled={busy} onClick={()=>chooseCategory(key)}>{label}</button>)}</div><div className="shop-catalog">
+            {visibleItems.map((i) => (
               <button
                 disabled={busy}
                 key={i.id}
@@ -303,7 +310,7 @@ export function Rewards({
                   tell("");
                 }}
               >
-                <strong>{i.title}</strong><small>{SHOP_CATEGORIES.find(x=>x[0]===i.slot)?.[1]}</small>
+                <ShopItemThumbnail item={i}/><strong>{i.title}</strong><small>{SHOP_CATEGORIES.find(x=>x[0]===i.slot)?.[1]}</small>
                 <span className="gold">
                   {card.gear[i.slot] === i.id
                     ? "Equipped"
@@ -313,7 +320,7 @@ export function Rewards({
                 </span>
               </button>
             ))}
-          </div></div>
+          </div><div className="shop-pagination" aria-label="Shop pagination"><p role="status" aria-live="polite">Showing {page*SHOP_PAGE_SIZE+1}–{Math.min((page+1)*SHOP_PAGE_SIZE,filteredItems.length)} of {filteredItems.length} items</p>{pages>1&&<div className="shop-page-actions"><button type="button" aria-label="Previous shop page" disabled={busy||page===0} onClick={()=>setShopPage(page-1)}>← Previous</button><span aria-label="Current page">Page {page+1}/{pages}</span><button type="button" aria-label="Next shop page" disabled={busy||page===pages-1} onClick={()=>setShopPage(page+1)}>Next →</button></div>}</div></div>
         </div></div>
       ) : (
         <>
