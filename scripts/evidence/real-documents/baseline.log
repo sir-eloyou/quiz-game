@@ -1,0 +1,20 @@
+{"name":"80.docx","ms":361,"chars":66239,"units":80,"first":1,"ordered":true}
+{"name":"100.pptx","ms":385,"chars":33599,"units":100,"first":1,"ordered":true}
+{"name":"moved.pptx","ms":110,"chars":33599,"units":100,"first":1,"ordered":false}
+{"name":"120.pdf","ms":1351,"chars":148559,"units":120,"first":1,"ordered":true}
+{"name":"121.pdf","message":"Use up to 120 PDF pages at once."}
+{"name":"broken.pdf","message":"Invalid PDF structure."}
+{"name":"broken.docx","message":"invalid zip data"}
+{"name":"broken.pptx","message":"invalid zip data"}
+{"name":"invalid.docx","message":"Invalid document XML."}
+{"name":"expanded.docx","message":"This document is too large when expanded."}
+{"name":"over.pdf","message":"Choose a nonempty file up to 10 MB."}
+{"name":"over.docx","message":"Choose a nonempty file up to 10 MB."}
+{"name":"over.pptx","message":"Choose a nonempty file up to 10 MB."}
+cancel control 0
+retained source after hide false
+overflow 320 0
+overflow 390 0
+overflow 768 0
+overflow 1440 0
+PASS preview recovery, no stored lesson, zero AI calls or quiz saves
