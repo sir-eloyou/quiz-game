@@ -18,18 +18,55 @@ async function archive(data: Uint8Array, include: (name: string) => boolean) {
     },
   });
 }
-export async function readLesson(file: File) {
+function parseXml(data: Uint8Array) {
+  const xml = new TextDecoder().decode(data);
+  if (/<!DOCTYPE/i.test(xml)) throw Error("Unsupported XML document.");
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  if (doc.querySelector("parsererror")) throw Error("Invalid document XML.");
+  return doc;
+}
+
+// PowerPoint preserves slide filenames when slides are moved.
+function slideOrder(parts: Record<string, Uint8Array>) {
+  const presentation = parts["ppt/presentation.xml"];
+  const relations = parts["ppt/_rels/presentation.xml.rels"];
+  if (!presentation || !relations) throw Error("Missing PowerPoint slide order.");
+  const paths = new Map<string, string>();
+  for (const rel of parseXml(relations).getElementsByTagNameNS("*", "Relationship")) {
+    const target = rel.getAttribute("Target") ?? "";
+    if (!rel.getAttribute("Type")?.endsWith("/slide") || rel.getAttribute("TargetMode") === "External") continue;
+    const path = target.startsWith("/") ? target.slice(1) : "ppt/" + target.replace(/^\.\//, "");
+    if (/^ppt\/slides\/slide\d+\.xml$/.test(path)) paths.set(rel.getAttribute("Id") ?? "", path);
+  }
+  const list = parseXml(presentation).getElementsByTagNameNS("*", "sldIdLst")[0];
+  if (!list) throw Error("Missing PowerPoint slide order.");
+  const slides = new Set<string>();
+  for (const slide of list.children) {
+    if (slide.localName !== "sldId") continue;
+    const id = Array.from(slide.attributes).find(a => a.localName === "id" && a.namespaceURI?.endsWith("/relationships"))?.value;
+    const path = id && paths.get(id);
+    if (!path || !parts[path] || slides.has(path)) throw Error("Invalid PowerPoint slide reference.");
+    slides.add(path);
+  }
+  return Array.from(slides);
+}
+
+export async function readLesson(file: File, signal?: AbortSignal) {
+  signal?.throwIfAborted();
   const data = await bytes(file);
+  signal?.throwIfAborted();
   const ext = file.name.split(".").pop()?.toLowerCase();
   const chunks: string[] = [];
   if (ext === "pdf") {
     const pdf = await import("pdfjs-dist");
     pdf.GlobalWorkerOptions.workerSrc = "/quiz-pdf.worker.min.mjs";
+    signal?.throwIfAborted();
     const task = pdf.getDocument({ data });
     try {
       const doc = await task.promise;
       if (doc.numPages > 120) throw Error("Use up to 120 PDF pages at once.");
       for (let i = 1; i <= doc.numPages; i++) {
+        signal?.throwIfAborted();
         const page = await doc.getPage(i);
         const content = await page.getTextContent();
         chunks.push(
@@ -46,17 +83,20 @@ export async function readLesson(file: File) {
     const parts = await archive(data, (n) =>
       ext === "docx"
         ? n === "word/document.xml"
-        : /^ppt\/slides\/slide\d+\.xml$/.test(n),
+        : n === "ppt/presentation.xml" || n === "ppt/_rels/presentation.xml.rels" ||
+          /^ppt\/slides\/slide\d+\.xml$/.test(n),
     );
-    for (const name of Object.keys(parts).sort((a, b) =>
-      a.localeCompare(b, "en", { numeric: true }),
-    )) {
-      const xml = new TextDecoder().decode(parts[name]);
-      if (/<!DOCTYPE/i.test(xml)) throw Error("Unsupported XML document.");
-      const doc = new DOMParser().parseFromString(xml, "application/xml");
-      if (doc.querySelector("parsererror"))
-        throw Error("Invalid document XML.");
+    signal?.throwIfAborted();
+    const names = ext === "pptx" ? slideOrder(parts) : Object.keys(parts);
+    let lastYield = performance.now();
+    for (const name of names) {
+      const doc = parseXml(parts[name]);
       for (const p of Array.from(doc.getElementsByTagNameNS("*", "p"))) {
+        if (performance.now() - lastYield > 16) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+          signal?.throwIfAborted();
+          lastYield = performance.now();
+        }
         const line = Array.from(
           p.getElementsByTagNameNS("*", "t"),
           (t) => t.textContent,
@@ -67,6 +107,7 @@ export async function readLesson(file: File) {
       }
     }
   } else throw Error("Choose a PDF, DOCX or PPTX.");
+  signal?.throwIfAborted();
   const text = chunks.join("\n").trim();
   if (!text)
     throw Error(
