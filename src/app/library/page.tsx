@@ -9,10 +9,11 @@ export default async function Page({
   searchParams: Promise<{ class?: string }>;
 }) {
   const params = await searchParams;
+  const user=await getCurrentUser();
   return (
     <>
       <Header />
-      <Library signedIn={!!(await getCurrentUser())} classId={params.class} />
+      <Library signedIn={!!user&&!user.is_anonymous} account={user&&!user.is_anonymous?user.id:undefined} classId={params.class} />
     </>
   );
 }

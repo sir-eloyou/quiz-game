@@ -10,6 +10,7 @@ import {MatchTugBoard} from "./MatchTugBoard";
 import type {TvTug} from "@/lib/tvAction";
 import { useEffect, useRef, useState } from "react";
 import { db, type Question } from "@/classroom/model";
+import {heroPlay,type HeroPlayOptions} from "@/lib/heroJourney";
 import {publicRewards,publicRewardExplanation,type PublicWallet,type PublicRewardOutcome} from "@/classroom/publicRewards";
 import { pulseActivity, releaseActivity } from "@/classroom/liveActivity";
 import { Response } from "@/classroom/Question";
@@ -87,7 +88,7 @@ function Avatar({ id }: { id: CharacterId }) {
     </div>
   );
 }
-export default function Match({signedIn=false}:{signedIn?:boolean}) {
+export default function Match({signedIn=false,account}:{signedIn?:boolean;account?:string}) {
   const [quizzes, list] = useState<Quiz[]>([]),
     [code, choose] = useState(""),
     [mode, setMode] = useState("classic"),
@@ -96,8 +97,24 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
     [gallery, showGallery] = useState(false),
     [preview, setPreview] = useState<CharacterId>("fox");
   const [publicWallet,setPublicWallet]=useState<PublicWallet>();
-  const availableHeroes=heroes.filter(c=>freeHeroes.some(x=>x.id===c.id)||publicWallet?.unlocked.includes(c.id));
-  useEffect(()=>{if(!signedIn)return;let active=true;publicRewards("read").then(w=>{if(active){setPublicWallet(w);if(w.equipped){setPreview(w.equipped);pick(prev=>prev==="random"?w.equipped!:prev);}}}).catch(()=>{});const {data:{subscription}}=db().auth.onAuthStateChange(e=>{if(e==="SIGNED_OUT"){active=false;setPublicWallet(undefined);setPreview("fox");pick("random");}});return()=>{active=false;subscription.unsubscribe()}},[signedIn]);
+  const [mainOptions,setMainOptions]=useState<HeroPlayOptions|null>(null),[mainNotice,setMainNotice]=useState(""),[mainBusy,setMainBusy]=useState(false);
+  const availableHeroes=heroes.filter(c=>freeHeroes.some(x=>x.id===c.id)||publicWallet?.unlocked.includes(c.id)||mainOptions?.eligible.includes(c.id));
+  const userPicked=useRef(false),accountEpoch=useRef(0);
+  useEffect(()=>{if(!signedIn)return;let active=true;accountEpoch.current++;userPicked.current=false;
+   void Promise.allSettled([publicRewards("read"),account?heroPlay(account,"read",{context:"public"}):Promise.reject(new Error("Guest"))]).then(([wallet,options])=>{
+    if(!active)return;if(wallet.status==="fulfilled")setPublicWallet(wallet.value);
+    if(options.status==="fulfilled"){setMainOptions(options.value);if(!userPicked.current){setPreview(options.value.selected);pick(options.value.selected);}}
+    else if(wallet.status==="fulfilled"&&wallet.value.equipped&&!userPicked.current){setPreview(wallet.value.equipped);pick(wallet.value.equipped);}
+   });
+   const {data:{subscription}}=db().auth.onAuthStateChange((e,s)=>{if(e==="SIGNED_OUT"||(account&&s?.user&&s.user.id!==account)){active=false;accountEpoch.current++;setPublicWallet(undefined);setMainOptions(null);setMainNotice("");setPreview("fox");pick("random");}});
+   return()=>{active=false;subscription.unsubscribe()}
+  },[signedIn,account]);
+  async function setMainPublic(){
+   if(!account||!mainOptions||mainBusy||!mainOptions.eligible.includes(preview))return;
+   const epoch=accountEpoch.current;setMainBusy(true);setMainNotice("");
+   try{const v=await heroPlay(account,"set_main",{context:"public",hero:preview});if(epoch!==accountEpoch.current)return;setMainOptions(v);setMainNotice("Main Hero saved. This quiz choice stays temporary until you continue.");}
+   catch(e){if(epoch===accountEpoch.current)setMainNotice((e as Error).message)}finally{if(epoch===accountEpoch.current)setMainBusy(false)}
+  }
   const [game, show] = useState<State>(),
     [error, warn] = useState(""),
     [busy, lock] = useState(false),
@@ -439,6 +456,7 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
                     </button>
                   </div>
                 </div>
+                {mainOptions&&<p className="match-tug-help">{mainOptions.mainEligible?`Main Hero · ${characterName(mainOptions.mainHero!)}. Choose another hero for this match only.`:"Your saved Main Hero is not public-eligible. Choose a free or public-owned hero; private class gear stays private."}</p>}
                 {gallery && (
                   <div className="match-gallery">
                     <div className="duel-pair">
@@ -446,7 +464,7 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
                         type="button"
                         aria-pressed={hero === "random"}
                         onClick={() => {
-                          pick("random");
+                          userPicked.current=true;pick("random");
                           showGallery(false);
                         }}
                       >
@@ -455,7 +473,7 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
                       <button
                         type="button"
                         onClick={() => {
-                          pick(preview);
+                          userPicked.current=true;pick(preview);
                           showGallery(false);
                         }}
                       >
@@ -470,8 +488,10 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
                         color: characterDefaultColor(preview),
                         item: "none",
                       }}
-                      onChange={(v) => setPreview(v.characterId)}
+                      onChange={(v) => {userPicked.current=true;setPreview(v.characterId)}}
                     />
+                    {mainOptions&&account&&<button type="button" disabled={mainBusy||preview===mainOptions.mainHero||!mainOptions.eligible.includes(preview)} onClick={()=>void setMainPublic()}>{preview===mainOptions.mainHero?"Current Main Hero":"Set as Main Hero"}</button>}
+                    {mainNotice&&<p role="status">{mainNotice}</p>}
                     <small>
                       {signedIn?"Choose free or unlocked public heroes. Your class collection stays separate.":"Guests can choose any of the 40 free heroes. Sign in to unlock premium public heroes."}
                     </small>

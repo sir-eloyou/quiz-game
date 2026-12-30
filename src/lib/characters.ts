@@ -119,6 +119,8 @@ export const scriptureOutfitLabels={hoodie:"Signature",armor:"Layered vest",scar
 export const hairstyles = ["short", "tails", "buns", "spikes"] as const;
 export const outfits = ["hoodie", "armor", "scarf", "suit"] as const;
 export type CharacterLook = {
+  /** Read-only server marker on an admitted personal classroom seat. */
+  personalSnapshot?: boolean;
   face?: string;
   rewards?: string;
   characterId: CharacterId;

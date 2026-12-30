@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { PersonalCollection } from "./PersonalCollection";
 import "../profile.css";
+import "../hero-vault.css";
 import "./collection.css";
 export default async function CollectionPage(){
  const user=await getCurrentUser();

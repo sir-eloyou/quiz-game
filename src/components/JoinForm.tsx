@@ -9,10 +9,12 @@ import { readLocalLook } from "@/lib/localLook";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import {heroPlay,type HeroPlayOptions} from "@/lib/heroJourney";
 import { CharacterPicker } from "@/components/CharacterPicker";
 import { ContinuePlaying } from "./ContinuePlaying";
 import {
   freeHeroes,
+  characterName,
   isCharacterId,
   characterDefaultColor,
   DEFAULT_LOOK,
@@ -77,6 +79,32 @@ export function JoinForm({
       : DEFAULT_LOOK,
   );
   useEffect(()=>{const saved=readLocalLook();if(hero&&saved?.characterId===hero&&freeHeroes.some(c=>c.id===hero))setLook(saved)},[hero]);
+  const personalEpoch=useRef(0);
+  const [personal,setPersonal]=useState<HeroPlayOptions|null>(null),[personalLoading,setPersonalLoading]=useState(false),[personalMessage,setPersonalMessage]=useState("");
+  const personalContext=linked&&!manual&&admission==="class"&&account!=="guest"?linked:null;
+  const personalKey=personalContext?personalContext.roomCode+":"+personalContext.linkId:"";
+  useEffect(()=>{
+   let active=true;personalEpoch.current++;setPersonal(null);setPersonalMessage("");setPersonalLoading(false);
+   if(!personalContext){setLook(old=>freeHeroes.some(c=>c.id===old.characterId)?{characterId:old.characterId,color:old.color,item:old.item,hair:old.hair,outfit:old.outfit,face:old.face}:DEFAULT_LOOK);return()=>{active=false}};
+   setPersonalLoading(true);
+   const args={context:"class",code:personalContext.roomCode,linkId:personalContext.linkId};
+   void heroPlay(account,"read",args).then(v=>{
+    if(!active)return;setPersonal(v);
+    const choice=isCharacterId(hero)&&v.eligible.includes(hero)?hero:v.selected;
+    setLook({characterId:choice,color:characterDefaultColor(choice),item:"none",rewards:Object.values(v.gear??{}).join(",")});
+   },()=>{if(active)setPersonalMessage("Personal hero unavailable. You can still use the existing classroom hero.")}).finally(()=>{if(active)setPersonalLoading(false)});
+   return()=>{active=false};
+  // Code/link identity, rather than a newly created object, controls this read.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[personalKey,account,hero]);
+  async function savePersonalChoice(op:"set_main"|"set_class"|"clear_class"){
+   if(!personalContext||!personal||personalLoading)return;
+   const epoch=personalEpoch.current;setPersonalLoading(true);setPersonalMessage("");
+   try{const v=await heroPlay(account,op,{context:"class",code:personalContext.roomCode,linkId:personalContext.linkId,hero:look.characterId});if(epoch!==personalEpoch.current)return;setPersonal(v);
+    if(op==="clear_class")setLook({characterId:v.selected,color:characterDefaultColor(v.selected),item:"none",rewards:Object.values(v.gear??{}).join(",")});
+    setPersonalMessage(op==="set_main"?"Main Hero saved.":op==="set_class"?"Class hero preference saved.":"This class now follows your Main Hero.");
+   }catch(e){if(epoch===personalEpoch.current)setPersonalMessage((e as Error).message)}finally{if(epoch===personalEpoch.current)setPersonalLoading(false)}
+  }
   const [submitting, setSubmitting] = useState(false);
   const pendingJoin=useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -101,7 +129,7 @@ export function JoinForm({
       if (trimmedCode.length === 7) {
         const kind=admission;
         if(kind==="class"&&linked?.roomCode===trimmedCode&&!manual){
-          const seat=await linkedRoomRpc<LinkedRoomJoin>("join",{code:trimmedCode,linkId:linked.linkId,name:trimmedName,look,restore:!changed&&!hero});
+          const seat=await linkedRoomRpc<LinkedRoomJoin>("join",{code:trimmedCode,linkId:linked.linkId,name:trimmedName,look:personal?{characterId:look.characterId,color:look.color,item:"none"}:look,restore:personal?false:!changed&&!hero,...(personal&&personal.eligible.includes(look.characterId)?{personalHero:look.characterId}:{})});
           if(!seat.ok||seat.linkId!==linked.linkId)throw Error("Linked classroom access unavailable.");
           saveLinkedSeat(trimmedCode,seat.linkId,account);
           router.push("/room/"+trimmedCode+"?student=1");return;
@@ -263,11 +291,23 @@ export function JoinForm({
             </label>
           </div>
         )}
+        {personalContext&&personalLoading&&<p role="status" className="rounded-xl bg-white/5 p-3 text-sm">Checking your Hero Vault…</p>}
+        {personal&&personalContext&&<section className="rounded-2xl border border-teal-300/40 bg-teal-400/10 p-3 space-y-2" aria-label="Main Hero selection">
+          <p className="font-display text-lg font-bold">Main Hero · {personal.mainHero?characterName(personal.mainHero):"Choose a hero"}</p>
+          <p className="text-sm text-white/80">{personal.classHero?"This class has a saved hero preference.":"This class follows your Main Hero."} Choose another owned hero for this game only.</p>
+          <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={personalLoading||look.characterId===personal.mainHero} className="min-h-11 rounded-xl border border-white/20 px-3 text-sm" onClick={()=>void savePersonalChoice("set_main")}>Set as Main Hero</button>
+          <button type="button" disabled={personalLoading||look.characterId===personal.classHero} className="min-h-11 rounded-xl border border-white/20 px-3 text-sm" onClick={()=>void savePersonalChoice("set_class")}>Use for this class</button>
+          {personal.classHero&&<button type="button" disabled={personalLoading} className="min-h-11 rounded-xl border border-white/20 px-3 text-sm" onClick={()=>void savePersonalChoice("clear_class")}>Follow Main Hero</button>}</div>
+        </section>}
+        {personalMessage&&<p role="status" className="text-sm text-teal-200">{personalMessage}</p>}
         <CharacterPicker
+          matchIdentityOnly={!!personal&&!!personalContext}
+          allowedHeroIds={personal&&personalContext?personal.eligible:undefined}
           value={look}
           onChange={(v) => {
             mark(true);
-            setLook(v);
+            setLook(personal&&personalContext?{characterId:v.characterId,color:characterDefaultColor(v.characterId),item:"none",rewards:Object.values(personal.gear??{}).join(",")}:v);
           }}
         />
 
@@ -282,7 +322,7 @@ export function JoinForm({
 
         <button
           type="submit"
-          disabled={submitting||resolving||!canonical||(canonical.length===7&&(admissionCode!==canonical||!admission))||(canonical.length===7&&account!=="guest"&&verification==="checking")||(canonical.length===7&&!!initialLink&&!linked&&!manual&&admission!=="guest")}
+          disabled={submitting||personalLoading||resolving||!canonical||(canonical.length===7&&(admissionCode!==canonical||!admission))||(canonical.length===7&&account!=="guest"&&verification==="checking")||(canonical.length===7&&!!initialLink&&!linked&&!manual&&admission!=="guest")}
           className="w-full rounded-2xl bg-sun-400 px-5 py-3.5 font-display text-lg font-bold text-stage-900 shadow-[0_5px_0_#b57f00] transition hover:bg-sun-500 active:translate-y-1 active:shadow-none disabled:cursor-wait disabled:opacity-70"
         >
           {submitting ? "Joining…" : "Join game"}

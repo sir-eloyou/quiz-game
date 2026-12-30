@@ -12,7 +12,8 @@ import {
 } from "./model";
 import { Response } from "./Question";
 import { HeroModel } from "@/components/CharacterPicker";
-import { CHARACTERS, DEFAULT_LOOK } from "@/lib/characters";
+import {PracticeHeroPicker,usePracticeHero} from "@/components/PracticeHeroPicker";
+import {characterName} from "@/lib/characters";
 import "./sharing.css";
 import { ReviewPreview } from "./ReviewPreview";
 import { AdminReview } from "./AdminReview";
@@ -377,9 +378,11 @@ export function Joined() {
 }
 export function Library({
   signedIn,
+  account,
   classId,
 }: {
   signedIn: boolean;
+  account?:string;
   classId?: string;
 }) {
   const [code, setCode] = useState(""),
@@ -391,9 +394,8 @@ export function Library({
     [answers, save] = useState<string[][]>([]),
     [result, finish] = useState<Result>(),
     [status, say] = useState("");
-  const [name, nick] = useState("Blue Comet"),
-    [hero, pick] = useState("Default"),
-    [started, start] = useState(false);
+  const [name, nick] = useState("Blue Comet"),[started, start] = useState(false);
+  const practiceHero=usePracticeHero(signedIn?account:undefined,!!quiz);
   usePracticePresence(!classId && quiz?.access==="public"&&!result ? code : undefined);
   const { message, busy, run } = useTask();
   useEffect(() => {
@@ -423,7 +425,7 @@ export function Library({
     );
   const items = entries.filter((v) => !classId || classId === v.classId);
   const current = quiz?.questions[answers.length];
-  const chosen = CHARACTERS.find((c) => c.name === hero);
+  const hero=characterName(practiceHero.look.characterId);
   return (
     <main className="desk stack quest-library">
       {message}
@@ -461,21 +463,7 @@ export function Library({
                 official grades
               </small>
               <h1>{quiz.title}</h1>
-              {!signedIn && (!started || result) && (
-                <div className="guest-preview">
-                  <HeroModel
-                    value={
-                      chosen
-                        ? {
-                            characterId: chosen.id,
-                            color: chosen.defaultColor,
-                            item: "none",
-                          }
-                        : DEFAULT_LOOK
-                    }
-                  />
-                </div>
-              )}
+              {result&&<div className="guest-preview"><HeroModel value={practiceHero.look}/></div>}
               {result ? (
                 <>
                   <h2>
@@ -510,20 +498,10 @@ export function Library({
                           ))}
                         </select>
                       </label>
-                      <label>
-                        Hero (optional)
-                        <select
-                          value={hero}
-                          onChange={(e) => pick(e.target.value)}
-                        >
-                          {["Default", "Fox", "Panda", "Robot"].map((n) => (
-                            <option key={n}>{n}</option>
-                          ))}
-                        </select>
-                      </label>
                     </>
                   )}
-                  <button className="primary" onClick={() => start(true)}>
+                  <PracticeHeroPicker state={practiceHero}/>
+                  <button className="primary" disabled={practiceHero.loading} onClick={() => start(true)}>
                     Start practice
                   </button>
                 </>
@@ -531,7 +509,7 @@ export function Library({
                 current && (
                   <>
                     <small>
-                      {!signedIn && name + " · " + hero + " · "}Question{" "}
+                      {(!signedIn?name+" · ":"")+hero+" · "}Question{" "}
                       {answers.length + 1} of {quiz.questions.length}
                     </small>
                     <Response

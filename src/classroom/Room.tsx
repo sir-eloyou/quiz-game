@@ -905,10 +905,10 @@ export default function Room({
           {mine && s.profile && (
             <>
               <Progress profile={s.profile} />
-              <button onClick={() => edit(!editing)}>
+              {mine.look.personalSnapshot?<p className="text-sm">Hero selected for this quiz. Change your Main Hero in the Hero Vault for future games.</p>:<button onClick={() => edit(!editing)}>
                 {editing ? "Close studio" : "Customize hero"}
-              </button>
-              {editing && (
+              </button>}
+              {editing && !mine.look.personalSnapshot && (
                 <Studio
                   initial={mine.look}
                   profile={s.profile}

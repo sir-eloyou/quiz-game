@@ -7,7 +7,7 @@ export default async function Page() {
   return (
     <>
       <Header />
-      <Match signedIn={!!user}/>
+      <Match signedIn={!!user&&!user.is_anonymous} account={user&&!user.is_anonymous?user.id:undefined}/>
     </>
   );
 }

@@ -13,7 +13,7 @@ import { Monster } from "@/classroom/ArenaStage";
 import "@/classroom/circuit.css";
 import "@/classroom/arena.css";
 import { DEFAULT_LOOK } from "@/lib/characters";
-import { readLocalLook } from "@/lib/localLook";
+import {PracticeHeroPicker,usePracticeHero} from "./PracticeHeroPicker";
 import { answerStyle } from "@/lib/answer";
 import {
   advance, accuracy, bossStatus, currentTeam, questionIndex, start, styles, submit,
@@ -58,8 +58,7 @@ function LocalRaceTrack({game,total,look,onComplete,active}:{game:LocalGame;tota
  </section>
 }
 export function LocalQuizPlayer({title,questions,onBack}:{title:string;questions:LocalQuestion[];onBack:()=>void}){
- const [look,setLook]=useState(DEFAULT_LOOK);
- useEffect(()=>{const saved=readLocalLook();if(saved)setLook(saved)},[]);
+ const practiceHero=usePracticeHero(undefined,true);const look=practiceHero.look;
  const [mode,setMode]=useState<PlayStyle>("classic");
  const [game,setGame]=useState<LocalGame|null>(null);
  const [now,setNow]=useState(0);
@@ -116,7 +115,7 @@ export function LocalQuizPlayer({title,questions,onBack}:{title:string;questions
      <div role="group" aria-label="Play style" className="mt-4 grid gap-3 sm:grid-cols-2">
        {styles.map(m=><button type="button" key={m} aria-pressed={mode===m} className={"quest-mode-card rounded-2xl border p-4 text-left "+(mode===m?"border-sun-400 bg-white/10":"border-white/20 hover:bg-white/5")} onClick={()=>setMode(m)} style={{"--quest-mode-color":modeIcons[m].color} as React.CSSProperties}><svg className="quest-mode-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={modeIcons[m].path}/></svg><b className="block text-lg">{labels[m]}</b><span className="text-sm text-white/70">{descriptions[m]}</span></button>)}
      </div>
-     <p className="mt-5 text-sm text-white/70">Uses your quiz questions on one device. No room code, simulated students, database results, or grades. Progress is not synced and resets on refresh.</p>
+     <PracticeHeroPicker state={practiceHero}/><p className="mt-5 text-sm text-white/70">Uses your quiz questions on one device. No room code, simulated students, database results, or grades. Progress is not synced and resets on refresh.</p>
      {!validQuestions(questions)&&<p role="alert" className="mt-3 text-red-300">Complete each question, its choices, and one correct answer before playing.</p>}
      <button type="button" disabled={!validQuestions(questions)} onClick={begin} className={primary+" mt-5 w-full"}>Start {labels[mode]}</button>
    </div>:<div className="space-y-4">
