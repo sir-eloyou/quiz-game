@@ -64,8 +64,8 @@ try {
     );
   const grade = smart.getByPlaceholder("Grade 6", {exact:true});
   await grade.fill("Grade 8");
-  await smart.getByLabel("Difficulty", {exact:true}).selectOption("Hard");
-  await smart.getByLabel("Language", {exact:true}).selectOption("Filipino");
+  await smart.getByRole("combobox", {name:/Difficulty/}).selectOption("Hard");
+  await smart.getByRole("combobox", {name:/Language/}).selectOption("Filipino");
   await smart.getByText("Generate locally").click();
   const prompt = smart.getByLabel("Prompt 1", { exact: true });
   await prompt.fill("Which planet has two small moons?");
@@ -75,8 +75,8 @@ try {
   if(process.env.CREATOR_SCREENSHOT)await page.screenshot({path:process.env.CREATOR_SCREENSHOT,fullPage:true});
   await restore.click();
   assert.equal(await grade.inputValue(), "Grade 8");
-  assert.equal(await smart.getByLabel("Difficulty", {exact:true}).inputValue(), "Hard");
-  assert.equal(await smart.getByLabel("Language", {exact:true}).inputValue(), "Filipino");
+  assert.equal(await smart.getByRole("combobox", {name:/Difficulty/}).inputValue(), "Hard");
+  assert.equal(await smart.getByRole("combobox", {name:/Language/}).inputValue(), "Filipino");
   assert.equal(await smart.getByPlaceholder(/Paste a lesson/).inputValue(), "");
   assert.equal(await prompt.inputValue(),"Which planet has two small moons?");
   assert.equal(writes.length,0);
