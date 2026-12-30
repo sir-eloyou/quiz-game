@@ -451,5 +451,6 @@ export const SCRIPTURE_HERO_MOTION = {
   ]
 } as const;
 export function scriptureHeroMotion(id: string) {
-  return SCRIPTURE_HERO_MOTION[id as keyof typeof SCRIPTURE_HERO_MOTION];
+  const base=({"mastery-esther-courage":"ot-esther","mastery-moses-covenant":"ot-moses","mastery-paul-witness":"nt-paul"} as Record<string,string>)[id]??id;
+  return SCRIPTURE_HERO_MOTION[base as keyof typeof SCRIPTURE_HERO_MOTION];
 }

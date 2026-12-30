@@ -1,4 +1,5 @@
 import type { CharacterId } from "./characters";
+import type {MasteryHeroId} from "./scriptureHeroes";
 
 // One index per feature, in a fixed order for saved classroom looks.
 export const features = [
@@ -9,7 +10,7 @@ export const features = [
   ["Nose", "Button", "Pointed", "Freckled", "Bridge"],
   ["Mouth", "Smile", "Grin", "Smirk", "Surprised", "Calm"],
 ] as const;
-export const signature: Record<CharacterId, string> = {
+export const signature: Record<Exclude<CharacterId,MasteryHeroId>, string> = {
   fox: "003100",
   panda: "111021",
   dino: "424232",
@@ -74,7 +75,7 @@ export const presets = {
 export function faceCode(id: CharacterId, face?: string) {
   return typeof face === "string" && /^[0-4]{4}[0-3][0-4]$/.test(face)
     ? face
-    : (signature[id] ?? signature.fox);
+    : (signature[id==="mastery-esther-courage"?"ot-esther":id==="mastery-moses-covenant"?"ot-moses":id==="mastery-paul-witness"?"nt-paul":id] ?? signature.fox);
 }
 export function faceNodes(id: CharacterId, face?: string) {
   const [shape, eye, iris, brow, nose, mouth] = faceCode(id, face);

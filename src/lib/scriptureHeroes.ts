@@ -579,5 +579,19 @@ export const SCRIPTURE_HEROES = [
     "source": "https://www.churchofjesuschrist.org/study/scriptures/nt/acts/4?lang=eng"
   }
 ] as const;
-export type ScriptureHeroId = (typeof SCRIPTURE_HEROES)[number]["id"];
-export function scriptureHero(id: string) { return SCRIPTURE_HEROES.find((hero) => hero.id === id); }
+// Earned public-only cosmetic variants: keep all original 32 scripture identities free.
+const originalEsther=SCRIPTURE_HEROES.find(h=>h.id==="ot-esther")!;
+const originalMoses=SCRIPTURE_HEROES.find(h=>h.id==="ot-moses")!;
+const originalPaul=SCRIPTURE_HEROES.find(h=>h.id==="nt-paul")!;
+export const SCRIPTURE_MASTERY_HEROES=[
+ {...originalEsther,id:"mastery-esther-courage",baseId:"ot-esther",name:"Esther · Courage Edition",defaultColor:"teal",cloth:"#187986",trim:"#f5dc91",masteryTier:"Rare",cost:10,threshold:80,target:2},
+ {...originalMoses,id:"mastery-moses-covenant",baseId:"ot-moses",name:"Moses · Covenant Edition",defaultColor:"purple",cloth:"#633b91",trim:"#e9c976",masteryTier:"Epic",cost:20,threshold:85,target:3},
+ {...originalPaul,id:"mastery-paul-witness",baseId:"nt-paul",name:"Paul · Witness Edition",defaultColor:"blue",cloth:"#385783",trim:"#f0c65e",masteryTier:"Legendary",cost:30,threshold:90,target:5}
+] as const;
+export type MasteryHeroId=(typeof SCRIPTURE_MASTERY_HEROES)[number]["id"];
+export type OriginalScriptureHeroId=(typeof SCRIPTURE_HEROES)[number]["id"];
+export type ScriptureHeroId=OriginalScriptureHeroId|MasteryHeroId;
+export type ScriptureHero=(typeof SCRIPTURE_HEROES)[number]|(typeof SCRIPTURE_MASTERY_HEROES)[number];
+export function scriptureHero(id:string):ScriptureHero|undefined{return SCRIPTURE_HEROES.find(h=>h.id===id)||SCRIPTURE_MASTERY_HEROES.find(h=>h.id===id);}
+export function masteryHero(id:string){return SCRIPTURE_MASTERY_HEROES.find(h=>h.id===id);}
+export function originalHeroId<T extends string>(id:T):Exclude<T,MasteryHeroId>|OriginalScriptureHeroId{return (masteryHero(id)?.baseId??id) as Exclude<T,MasteryHeroId>|OriginalScriptureHeroId;}

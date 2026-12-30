@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import {ScriptureMasteryPanel} from "@/components/ScriptureMasteryPanel";
 import {JourneyProgress} from "../HeroJourneyPanel";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {HeroModel} from "@/components/CharacterPicker";
@@ -29,7 +30,8 @@ export function PersonalCollection({account}:{account:string}){
  const [items,setItems]=useState<Receipt[]|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
  const [wallets,setWallets]=useState<Wallet[]>([]),[payer,setPayer]=useState(""),[pendingBuy,setPendingBuy]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  const [saved,setSaved]=useState<Outfit|null>(null),[draft,setDraft]=useState<Outfit>(base);
- const [vaultTab,setVaultTab]=useState<Kind|"progress">("hero");
+ const [vaultTab,setVaultTab]=useState<Kind|"progress"|"mastery">("hero");
+ useEffect(()=>{if(new URLSearchParams(location.search).get("section")==="mastery")setVaultTab("mastery");},[]);
  const [kind,setKind]=useState<Kind>("hero"),[filter,setFilter]=useState<Filter>("All"),[page,setPage]=useState(0);
  const [tryOn,setTryOn]=useState(false),[previewHero,setPreviewHero]=useState(false),[selected,setSelected]=useState<{kind:Kind;sku:string}>({kind:"hero",sku:DEFAULT_LOOK.characterId});
  const generation=useRef(0),initial=useRef(false),operation=useRef(false);
@@ -116,8 +118,8 @@ export function PersonalCollection({account}:{account:string}){
  return <>
  <Link className="hc-back" href="/profile">← My profile</Link>
  <div className="hc-title"><div><span className="pf-tag">Your account</span><h1>Hero Vault</h1><p>One collection. All your verified rewards.</p></div><button className="pf-outline" disabled={loading||busy} onClick={()=>void refresh()}>{loading?"Checking…":"Refresh collection"}</button></div>
- <div className="hv-vault-tabs" role="tablist" aria-label="Hero Vault sections">{(["hero","cosmetic","progress"] as const).map(t=><button role="tab" key={t} disabled={busy} aria-selected={vaultTab===t} onClick={()=>{setVaultTab(t);setTryOn(false);setPreviewHero(false);if(t!=="progress"){setKind(t);setPage(0);setFilter("All");setPendingBuy(false);select(t,t==="hero"?(saved?.hero??base.hero):(SHOP_ITEMS.find(i=>owned("cosmetic",i.id))?.id??SHOP_ITEMS[0].id))}}}>{t==="hero"?"Heroes":t==="cosmetic"?"Gear & Pets":"Progress"}</button>)}</div>
- {vaultTab==="progress"?<JourneyProgress account={account}/>:<>
+ <div className="hv-vault-tabs" role="tablist" aria-label="Hero Vault sections">{(["hero","cosmetic","progress","mastery"] as const).map(t=><button role="tab" key={t} disabled={busy} aria-selected={vaultTab===t} onClick={()=>{setVaultTab(t);setTryOn(false);setPreviewHero(false);if(t==="hero"||t==="cosmetic"){setKind(t);setPage(0);setFilter("All");setPendingBuy(false);select(t,t==="hero"?(saved?.hero??base.hero):(SHOP_ITEMS.find(i=>owned("cosmetic",i.id))?.id??SHOP_ITEMS[0].id))}}}>{t==="hero"?"Heroes":t==="cosmetic"?"Gear & Pets":t==="mastery"?"Scripture Mastery":"Progress"}</button>)}</div>
+ {vaultTab==="mastery"?<ScriptureMasteryPanel account={account}/>:vaultTab==="progress"?<JourneyProgress account={account}/>:<>
  <div className="hc-notice"><strong>Personal ownership · Separate class wallets</strong><span>Choose one class wallet only when purchasing. Main Hero is the default for eligible games; current seats and class/public balances stay separate.</span></div>
  {error&&<p role="alert" className="hc-alert">{error}</p>}{notice&&<p role="status" className="hc-feedback">{notice}</p>}
  {loading&&items===null&&<p role="status">Checking verified ownership…</p>}

@@ -20,7 +20,7 @@ import {isDataSaverEnabled} from "@/lib/dataSaver";
 import {matchPollDelay,matchPendingOutcome,validPending,type MatchPending} from "@/lib/connectionPolicy";
 import { HeroModel, CharacterPicker } from "@/components/CharacterPicker";
 import {
-  CHARACTERS,
+  publicHeroCatalog,
   freeHeroes,
   characterDefaultColor,
   characterName,
@@ -68,7 +68,7 @@ const sessionKey = "quest.duel.v1";
 const pendingKey="quest.answer.pending.v1";
 const done = (phase: string) =>
   ["finished", "cancelled", "expired", "unavailable"].includes(phase);
-const heroes = CHARACTERS;
+const heroes = publicHeroCatalog;
 function nicknameOkay(value: string) {
   const nick = value.trim();
   return (
@@ -483,6 +483,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                     </div>
                     <CharacterPicker
                       matchIdentityOnly
+                      publicVariants
                       allowedHeroIds={availableHeroes.map(c=>c.id)}
                       value={{
                         characterId: preview,

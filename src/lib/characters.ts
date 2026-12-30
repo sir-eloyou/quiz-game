@@ -1,5 +1,5 @@
 // Preserve original identifiers and first eight starter heroes.
-import { SCRIPTURE_HEROES, scriptureHero, type HeroCategory } from "./scriptureHeroes";
+import { SCRIPTURE_HEROES, SCRIPTURE_MASTERY_HEROES, scriptureHero, type HeroCategory } from "./scriptureHeroes";
 
 export const CHARACTER_IDS = [
   "fox",
@@ -54,6 +54,9 @@ export const CHARACTER_IDS = [
   "nt-matthew",
   "nt-timothy",
   "nt-barnabas",
+  "mastery-esther-courage",
+  "mastery-moses-covenant",
+  "mastery-paul-witness",
 ] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 
@@ -106,12 +109,14 @@ export const CHARACTERS: {
   { id: "sun", name: "Sun", defaultColor: "yellow" },
   ...SCRIPTURE_HEROES.map(({ id, name, defaultColor }) => ({ id, name, defaultColor })),
 ];
+// Public-only variant catalog is excluded from all existing class/solo/shop lists.
+export const publicHeroCatalog=[...CHARACTERS,...SCRIPTURE_MASTERY_HEROES.map(({id,name,defaultColor})=>({id,name,defaultColor}))];
 export const scriptureHeroes = CHARACTERS.filter((hero) => SCRIPTURE_HEROES.some((s) => s.id === hero.id));
 // Preserve the original Classic starter/collectible entitlement rules alongside Scripture heroes.
 export const starters = CHARACTERS.slice(0, 8);
 export const freeHeroes = [...starters, ...scriptureHeroes];
 export function characterCategory(id: CharacterId): HeroCategory { return scriptureHero(id)?.category??"Classic"; }
-export function heroesForCategory(category: HeroCategory, freeOnly=false) { return (freeOnly ? freeHeroes : CHARACTERS).filter(c=>characterCategory(c.id)===category); }
+export function heroesForCategory(category: HeroCategory, freeOnly=false,publicVariants=false) { return (freeOnly ? freeHeroes : publicVariants?publicHeroCatalog:CHARACTERS).filter(c=>characterCategory(c.id)===category); }
 export const heroCost = 30;
 export const scriptureItems = [{id:"none",label:"None"},{id:"hat",label:"Woven headband"},{id:"glasses",label:"Shoulder brooch"},{id:"crown",label:"Belt charm"}] as const;
 export const scriptureHairLabels={short:"Short",tails:"Braided",buns:"Buns",spikes:"Wavy"} as const;
@@ -168,14 +173,14 @@ export function itemLabel(id: CharacterItemId): string {
 }
 
 export function characterName(id: CharacterId): string {
-  return CHARACTERS.find((c) => c.id === id)?.name ?? "Fox";
+  return publicHeroCatalog.find((c) => c.id === id)?.name ?? "Fox";
 }
 
 export function characterDefaultColor(id: CharacterId): CharacterColorId {
-  return CHARACTERS.find((c) => c.id === id)?.defaultColor ?? "orange";
+  return publicHeroCatalog.find((c) => c.id === id)?.defaultColor ?? "orange";
 }
 
 export function characterModelUrl(id: CharacterId): string {
-  return `/characters/${id}.glb?v=${scriptureHeroes.some(hero => hero.id === id) ? 16 : 9}`;
+  return `/characters/${id}.glb?v=${scriptureHero(id) ? 16 : 9}`;
 }
 

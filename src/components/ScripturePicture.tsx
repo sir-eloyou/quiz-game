@@ -1,14 +1,15 @@
 import { ShopRewardArt } from "./ShopRewardArt";
-import { SCRIPTURE_HEROES } from "@/lib/scriptureHeroes";
+import { originalHeroId,type ScriptureHero } from "@/lib/scriptureHeroes";
 import { colorHex, type CharacterColorId, type CharacterItemId } from "@/lib/characters";
 import { faceCode } from "@/lib/faces";
-type Hero = (typeof SCRIPTURE_HEROES)[number];
+type Hero=ScriptureHero;
 export function ScripturePicture({hero:s,className,title,color,face,hairStyle,outfit,item,rewards}:{hero:Hero;className?:string;title?:string;color?:CharacterColorId;face?:string;hairStyle?:string;outfit?:string;item?:CharacterItemId;rewards?:string}){
+  const identity=originalHeroId(s.id);
   const clothColor=color&&color!==s.defaultColor?colorHex(color):s.cloth;
   const code=faceCode(s.id,face);const shape=Number(code[0]),eye=Number(code[1]),mouth=Number(code[5]);
   const effectiveHair=({short:"cropped",tails:"double-braids",buns:"high-bun",spikes:"wavy"} as Record<string,string>)[hairStyle??""]??s.hairStyle;
   const feminine=s.gender==="female";
-  const older=["scripture-lehi","scripture-king-benjamin","scripture-moroni","ot-moses","ot-samuel","nt-paul"].includes(s.id);
+  const older=["scripture-lehi","scripture-king-benjamin","scripture-moroni","ot-moses","ot-samuel","nt-paul"].includes(identity);
   const long=["long-gray","shoulder","shawl","tied-back","side-braid","double-braids","half-up"].includes(effectiveHair)||(feminine&&effectiveHair==="headband");
   return <svg className={className} viewBox="0 0 120 120" role="img" aria-label={title??s.name}>
     <title>{title??s.name}</title>
@@ -46,6 +47,9 @@ export function ScripturePicture({hero:s,className,title,color,face,hairStyle,ou
       s.prop==="harp"?<g><path d="M88 114Q84 80 110 88L110 113Z" stroke="#795634" strokeWidth="3" fill="none"/>{[90,95,100,105].map(x=><path key={x} d={`M${x} 93v20`} stroke="#c8a16c"/>)}</g>:
       s.prop==="fabric-bolt"||s.prop==="spindle"||s.prop==="folded-cloth"?<g><rect x="88" y="91" width="24" height="25" rx="4" fill={s.prop==="fabric-bolt"?"#8063a3":s.trim} stroke="#795634"/><path d="M90 97h20m-20 5h20m-20 5h20" stroke="#f0e0b8"/></g>:
       <g><rect x="87" y="88" width="26" height="29" rx="4" fill="#d7c6a2" stroke="#795634"/><path stroke="#9c8059" d="M92 96h15m-15 5h15m-15 5h12"/></g>}
+    {s.id==="mastery-esther-courage"&&<g><path d="M38 31 44 18 54 26 60 14 67 26 77 18 82 31Z" fill="#e6bc61" stroke="#f9e1a0" strokeWidth="1.5"/><circle cx="60" cy="25" r="3" fill="#118c9d"/><circle cx="60" cy="102" r="5" fill="#f6d981"/></g>}
+    {s.id==="mastery-moses-covenant"&&<g><path d="M23 98h14m45 0h13M21 104h15m49 0h13" stroke="#dab874" strokeWidth="2.5"/><circle cx="99" cy="81" r="6" fill="#e8c475"/><circle cx="99" cy="81" r="3" fill="#dbc7ef"/></g>}
+    {s.id==="mastery-paul-witness"&&<g><path d="M24 99h12m-14 6h14" stroke="#e5ba5e" strokeWidth="3"/><circle cx="100" cy="109" r="5" fill="#a74031" stroke="#ecc86b" strokeWidth="1.5"/></g>}
     <ShopRewardArt rewards={rewards} scripture/>
   </svg>;
 }
