@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {parseRange,formatRange,assemble,firstFit} from "../src/classroom/lessonRange.ts";
+const units=["first","","third","fourth"];
+const selected=parseRange("4, 1–3, 1, 3-4",4);
+assert.equal(selected.error,"");
+assert.equal(formatRange(selected.chosen),"1–4");
+assert.equal(assemble(units,selected.chosen),"first\nthird\nfourth");
+for(const invalid of ["2,","0","5","3-2","1-9","1.5","1,,2","2x","-1","3−4"])assert(parseRange(invalid,4).error);
+assert.equal(firstFit(["a".repeat(23998),"b","c"]),2);
+assert.equal(firstFit(["a".repeat(24001),"b"]),0);
+assert.equal(firstFit(["","a".repeat(24000),""]),3);
+assert.equal(assemble(["a".repeat(23998),"b"],new Set([1,2])).length,24000);
+console.log("PASS range syntax, order, duplicates, blanks, exact separator counts and first-fit limits");

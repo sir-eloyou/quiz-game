@@ -60,4 +60,16 @@ with ZipFile(out/'invalid.docx','w') as z:
     z.writestr('word/document.xml','<document><p>incomplete')
 with ZipFile(out/'expanded.docx','w',ZIP_DEFLATED) as z:
     z.writestr('word/document.xml',' '* (40*1024*1024+1))
+
+pdf = Canvas(str(out/'blank.pdf'), invariant=True)
+for marker in ['Visible first page. '+line, '', 'Visible third page. '+line]:
+    if marker:
+        pdf.drawString(45, 780, marker)
+    pdf.showPage()
+pdf.save()
+
+for length in [29, 30, 24000, 24001]:
+    word = Document()
+    word.add_paragraph('X'*length)
+    word.save(out/f'length{length}.docx')
 (out/'complete').touch()
