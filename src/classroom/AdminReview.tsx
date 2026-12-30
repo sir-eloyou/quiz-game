@@ -10,6 +10,10 @@ type Revision = {
   created: string;
   reported: boolean;
 };
+type OwnerReports = {
+  independentReviewers: number;
+  reports: { code: string; title: string; questionCount: number; reportCount: number }[];
+};
 type Mine = {
   pending: Revision[];
   history: {
@@ -25,6 +29,11 @@ async function review<T>(op: string, args: object = {}): Promise<T> {
   if (error) throw Error(error.message);
   return data;
 }
+async function ownerReportStatus(): Promise<OwnerReports> {
+  const { data, error } = await db().rpc("quest_owner_report_status");
+  if (error) throw Error(error.message);
+  return data;
+}
 export function AdminReview({
   children,
   count,
@@ -35,8 +44,28 @@ export function AdminReview({
   refresh: () => Promise<void>;
 }) {
   const [eligible, allow] = useState(false),
-    [mine, show] = useState(false),
+    [tab, show] = useState<"queue" | "mine" | "reports">("queue"),
     [data, set] = useState<Mine>();
+  const [reports, setReports] = useState<OwnerReports>();
+  const [reportsBusy, setReportsBusy] = useState(false);
+  const [reportsError, setReportsError] = useState(false);
+  const reportGeneration = useRef(0);
+  async function loadReports() {
+    const generation = ++reportGeneration.current;
+    setReportsBusy(true);
+    setReportsError(false);
+    try {
+      const result = await ownerReportStatus();
+      if (generation === reportGeneration.current) setReports(result);
+    } catch {
+      if (generation === reportGeneration.current) {
+        setReports(undefined);
+        setReportsError(true);
+      }
+    } finally {
+      if (generation === reportGeneration.current) setReportsBusy(false);
+    }
+  }
   const [busy, wait] = useState(false),
     [error, warn] = useState(""),
     [notice, say] = useState("");
@@ -56,7 +85,11 @@ export function AdminReview({
       if (event === "SIGNED_OUT" || event === "SIGNED_IN") {
         allow(false);
         set(undefined);
-        show(false);
+        show("queue");
+        reportGeneration.current++;
+        setReports(undefined);
+        setReportsBusy(false);
+        setReportsError(false);
         pick(undefined);
         write("");
         say("");
@@ -69,6 +102,10 @@ export function AdminReview({
       subscription.unsubscribe();
     };
   }, []);
+  useEffect(() => {
+    if (eligible) void loadReports();
+    return () => { reportGeneration.current++; };
+  }, [eligible]);
   if (!eligible) return <>{children}</>;
   async function load() {
     wait(true);
@@ -114,28 +151,58 @@ export function AdminReview({
       <div className="review-tabs" role="group" aria-label="Review queues">
         <button
           disabled={busy}
-          aria-pressed={!mine}
-          onClick={() => show(false)}
+          aria-pressed={tab === "queue"}
+          onClick={() => show("queue")}
         >
           Review queue ({count})
         </button>
         <button
           disabled={busy}
-          aria-pressed={mine}
+          aria-pressed={tab === "mine"}
           onClick={() => {
-            show(true);
+            show("mine");
             say("");
             void load();
           }}
         >
           My submissions
         </button>
+        <button
+          disabled={busy}
+          aria-pressed={tab === "reports"}
+          onClick={() => {
+            show("reports");
+            void loadReports();
+          }}
+        >
+          Reports on my quizzes{reports ? " (" + reports.reports.length + ")" : ""}
+        </button>
       </div>
-      {!mine ? (
+      {tab === "queue" ? (
         <>
           {!count && <p>No other submissions to review.</p>}
           {children}
         </>
+      ) : tab === "reports" ? (
+        <div className="stack" aria-label="Reports on my published quizzes">
+          <div className="line">
+            <h3>Reports on my quizzes</h3>
+            <button type="button" onClick={() => void loadReports()} disabled={reportsBusy}>Refresh</button>
+          </div>
+          <p>These reports are saved against the public quiz edition, not a specific question. An independent reviewer must resolve them.</p>
+          {reportsBusy && <p role="status">Loading reports…</p>}
+          {reportsError && <p role="alert">Cannot load your reports. Refresh to try again.</p>}
+          {reports && <>
+            {reports.independentReviewers === 0 && <p role="status">No independent reviewer is assigned. Reports cannot be dismissed by the quiz owner.</p>}
+            {!reports.reports.length && <p>No active reports on your public quizzes.</p>}
+            {reports.reports.map(v => <article className="review-card stack" key={v.code}>
+              <div className="line"><small>{v.questionCount} questions</small><small>Revision {v.code.slice(0,8)}</small></div>
+              <h3>{v.title}</h3>
+              <p>{v.reportCount} {v.reportCount === 1 ? "report" : "reports"} · Awaiting independent review</p>
+              <a href={"/library?reported=1#quiz=" + encodeURIComponent(v.code)}>Open published quiz →</a>
+            </article>)}
+          </>}
+        </div>
       ) : (
         <>
           {notice && <p role="status">{notice}</p>}

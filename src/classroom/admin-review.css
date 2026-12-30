@@ -3,7 +3,7 @@
 }
 .admin-review .review-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 .admin-review h3 {
@@ -46,6 +46,12 @@
   }
   body .desk .admin-review button:not(.hero-model) {
     padding: 10px 7px;
+  }
+  .admin-review .review-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-review .review-tabs > :last-child {
+    grid-column: 1 / -1;
   }
   .admin-review .review-card {
     padding: 13px;
