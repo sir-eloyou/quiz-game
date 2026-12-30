@@ -24,6 +24,12 @@ async function run(i) {
     if (url.hostname !== "127.0.0.1") return route.abort();
     if (!url.pathname.startsWith("/rest/v1/rpc/")) return route.continue();
     const { op, args } = req.postDataJSON();
+    if (url.pathname.endsWith("/quest_live_activity")) {
+      assert.equal(op, "pulse");
+      assert.equal(args.kind, group ? "group" : "duel");
+      assert(tokens.has(args.token));
+      return route.fulfill({json:{ok:true}});
+    }
     if (op === "library")
       return route.fulfill({
         json: [{ code: "TEST", title: "Fixture", count: 2, access: "public" }],

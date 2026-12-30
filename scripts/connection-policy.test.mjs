@@ -11,9 +11,13 @@ assert.equal(classroomPollDelay({phase:"open",left:0,countdown:2000},true,true,t
 assert.equal(classroomPollDelay({phase:"finished",left:0},true,true,true),30000);
 assert.equal(matchPollDelay({...open,submitted:true},true,false),2400);
 assert.equal(matchPollDelay({...open,left:300,submitted:true},true,true),350);
+assert.equal(classroomPollDelay({...open,left:85},true,false,false),180);
+assert.equal(classroomPollDelay({...open,left:0},true,false,false),1300);
+assert.equal(classroomPollDelay({...open,left:0},true,true,false),2400);
+assert.equal(classroomPollDelay({...open,left:-1},true,true,true),5000);
 const p={token:"fixture-token",round:1,answer:["a"]},state={phase:"open",round:1,left:2000,submitted:false};
 assert(validPending(p));assert(!validPending({...p,answer:[]}));assert(!validPending({...p,round:-1}));assert(!validPending({...p,answer:Array(13).fill("a")}));
 assert.equal(matchPendingOutcome(p,p.token,state),"restore");
 for(const bad of [{phase:"reveal"},{round:2},{left:0},{submitted:true}])assert.equal(matchPendingOutcome(p,p.token,{...state,...bad}),"discard");
 assert.equal(matchPendingOutcome(p,"other",state),"discard");assert.equal(matchPendingOutcome(undefined,p.token,state),"none");
-console.log("PASS 21 policy checks: timer-adaptive reads and safe exact-match answer reconciliation");
+console.log("PASS 25 policy checks: timer-adaptive reads and safe exact-match answer reconciliation");

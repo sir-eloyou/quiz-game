@@ -402,7 +402,13 @@ export default function Room({
       running = false,
       requested = false;
     let failures=0;
-    const offline=()=>connected(false);
+    // Cancel stale reads on disconnect. Writes reconcile against the next state.
+    let activeRead:AbortController|undefined;
+    const offline=()=>{
+      clearTimeout(timer);
+      activeRead?.abort();
+      connected(false);
+    };
     async function poll() {
       if (stop) return;
       if(!navigator.onLine){connected(false);clearTimeout(timer);return;}
@@ -418,8 +424,18 @@ export default function Room({
         if (student && !args().token && !args().linkId)
           throw Error("Please rejoin with your PIN.");
         const seat = args();
-        const state = await roomRpc<State>("state", seat, AbortSignal.timeout(8000));
-        if (stop) return;
+        const read = new AbortController();
+        activeRead = read;
+        const timeout = setTimeout(() => read.abort(), 8000);
+        let state: State;
+        try {
+          state = await roomRpc<State>("state", seat, read.signal);
+          read.signal.throwIfAborted();
+        } finally {
+          clearTimeout(timeout);
+          activeRead = undefined;
+        }
+        if (stop || !navigator.onLine) return;
         if (student && (seat.token !== args().token || seat.linkId!==args().linkId)) return;
         delay=classroomPollDelay({...state,submitted:state.board.some(p=>p.id===state.mine&&p.answered)},student,isDataSaverEnabled(),document.hidden);
         if (student) {
@@ -472,7 +488,7 @@ export default function Room({
         warn("Connection interrupted. Retrying automatically…");
       } finally {
         running = false;
-        if (!stop) timer = setTimeout(poll, requested ? 0 : delay);
+        if (!stop && navigator.onLine) timer = setTimeout(poll, requested ? 0 : delay);
       }
     }
     refresh.current = poll;
@@ -485,6 +501,7 @@ export default function Room({
       window.removeEventListener("online", poll);
       document.removeEventListener("visibilitychange", poll);
       stop = true;
+      activeRead?.abort();
       clearTimeout(timer);
     };
   }, [account, code, student, demo, studentDemo]);
