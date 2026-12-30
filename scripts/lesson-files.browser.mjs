@@ -127,6 +127,17 @@ try{
   if(name==="expanded.docx")assert.match(message,/expanded/);
   await preserve();console.log("PASS rejection",name);
  }
+ for(const name of ["80.docx","100.pptx"]){
+  await smart.evaluate(el=>{
+   const observer=new MutationObserver(()=>{
+    const button=Array.from(el.querySelectorAll("button")).find(b=>b.textContent==="Cancel import");
+    if(button){observer.disconnect();button.click()}
+   });
+   observer.observe(el,{subtree:true,childList:true});
+  });
+  await upload(name);await smart.getByText(/Import cancelled/).waitFor();
+  await preserve();console.log("PASS cancel",name);
+ }
  await upload("120.pdf");await smart.getByRole("button",{name:"Cancel import"}).click();await preserve();
  await upload("120.pdf");await page.keyboard.press("Escape");await preserve();
  await upload("120.pdf");await toggle.click();await toggle.click();await preserve();
@@ -140,6 +151,13 @@ try{
  await apply.click();await btn("Replace lesson").click();await preserve(selected);
  await generate.click();await smart.getByText("Keep preview").click();await preserve(selected);
  assert.equal(recorded.length,0);
+ await ctx.grantPermissions(["clipboard-read","clipboard-write"],{origin:base});
+ await smart.getByText(/Use ChatGPT · Copy/).click();
+ await smart.getByRole("button",{name:"Copy quiz prompt"}).click();
+ await smart.getByText(/Prompt copied/).waitFor();
+ const copied=await page.evaluate(()=>navigator.clipboard.readText());
+ assert.equal(JSON.parse(copied.split("\n").at(-1)).lesson,selected);assert(!copied.includes("Unit002"));
+ console.log("PASS copied prompt selection");
  await smart.getByText(/Generate with Gemini ·/).click();
  await smart.getByPlaceholder("For this request only").fill("synthetic-local-only-test");
  await smart.getByRole("checkbox",{name:/My Google/}).check();

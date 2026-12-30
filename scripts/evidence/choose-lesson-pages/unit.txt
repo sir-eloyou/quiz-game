@@ -1,0 +1,2 @@
+PASS range syntax, order, duplicates, blanks, exact separator counts and first-fit limits
+Passed ID collisions, leading zeros, generated PINs, local formats, valid and invalid choices.
