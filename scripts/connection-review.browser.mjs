@@ -19,6 +19,7 @@ async function fixture(width,{teacher=false,student=false,linked=false,home=fals
     if(home)sessionStorage.setItem("quiz.active-room.v1",JSON.stringify({value:code,expires:Date.now()+7200000}));
     localStorage.setItem("cq-data-saver-v1","on");
   },{student,linked,home,ownerId,code,link});
+  let writing=false,overlaps=0;
   let currentPhase=phase,added=false,accepted=false,answers=0,denyNetwork=false;
   const calls=[];const state=()=>({title:"Synthetic connection review",total:2,phase:currentPhase,idx:currentPhase==="lobby"?-1:0,left:currentPhase==="lobby"?0:added?39000:29000,q:currentPhase==="lobby"?null:q,mine:teacher?null:seat,host:teacher,paused:false,countdown:0,board:board.map(p=>({...p,answered:p.id===seat&&accepted})),teamCount:0,racing:false,guest:false,autoNext:false,roundExtraMs:added?10000:0,...(teacher?{enrolled:4,connectionRecent:{[seat]:true,[board[1].id]:false},extraTimeUsed:added}:{})});
   await ctx.route("**/*",async r=>{
@@ -29,9 +30,14 @@ async function fixture(width,{teacher=false,student=false,linked=false,home=fals
       calls.push({api,op,args});let result;
       if(api==="classroom"||api==="quest_linked_room"){
         if(denyNetwork)return r.abort("failed");
-        if(op==="state")result=state();
+        if(op==="state"){if(writing)overlaps++;result=state();}
         else if(op==="add_time"){if(!teacher)throw Error("unexpected learner add time");added=true;result=true;}
-        else if(op==="answer"){answers++;if(answers===1){accepted=acceptedLost;return r.abort("failed");}accepted=true;result=true;}
+        else if(op==="answer"){answers++;if(answers===1){
+          if(process.env.POLL_REVIEW){
+            writing=true;
+            await new Promise(resolve=>setTimeout(resolve,1800));
+            writing=false;
+          }accepted=acceptedLost;return r.abort("failed");}accepted=true;result=true;}
         else if(op==="host")result="7654321";
         else result=true;
       }else if(api==="quest_access")result=[];
@@ -49,7 +55,7 @@ async function fixture(width,{teacher=false,student=false,linked=false,home=fals
   });
   const page=await ctx.newPage();
   page.setDefaultTimeout(60000);page.setDefaultNavigationTimeout(120000);
-  return {ctx,page,calls,setPhase:p=>currentPhase=p,setOffline:value=>denyNetwork=value};
+  return {ctx,page,calls,overlaps:()=>overlaps,setPhase:p=>currentPhase=p,setOffline:value=>denyNetwork=value};
 }
 try{
  if(!process.env.CONNECTION_REVIEW_LANE||process.env.CONNECTION_REVIEW_LANE==="host")for(const width of [320,390,768,1366]){
@@ -83,6 +89,10 @@ try{
   await f.page.getByRole("button",{name:"Submit answer",exact:true}).click();
   await f.page.getByText(/Answer saved · Locked in/).waitFor();checks++;
   const writes=f.calls.filter(x=>x.op==="answer");
+  if(process.env.POLL_REVIEW){
+    console.log(JSON.stringify({width,acceptedLost,overlaps:f.overlaps(),writes:writes.length}));
+    if(process.env.POLL_REVIEW==="candidate")equ(f.overlaps(),0);
+  }
   equ(writes.length,acceptedLost?1:2);
   okay(writes.every(w=>w.args.idx===0&&w.args.answer[0]==="a"));
   await f.page.screenshot({path:"connection-review/student-"+width+".png",fullPage:true});

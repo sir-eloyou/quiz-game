@@ -169,6 +169,7 @@ export default function Room({
     [pending, busy] = useState(false),
     [online, connected] = useState(true);
   const manualInFlight = useRef(false);
+  const answerInFlight = useRef(false);
   const autoTickInFlight = useRef(false);
   const [cinematic,setCinematic]=useState(true);
   const cinematicRef=useRef(true);
@@ -503,7 +504,15 @@ export default function Room({
         warn("Connection interrupted. Retrying automatically…");
       } finally {
         running = false;
-        if (!stop && navigator.onLine) timer = setTimeout(poll, requested ? 0 : delay);
+        if (!stop && navigator.onLine) {
+          timer = setTimeout(() => {
+            // The write already requests fresh state on success or failure.
+            // Skip at most one routine read. Keep explicit refreshes immediate.
+            if (!requested && student && answerInFlight.current) {
+              timer = setTimeout(poll, Math.min(delay, 1300));
+            } else void poll();
+          }, requested ? 0 : delay);
+        }
       }
     }
     refresh.current = poll;
@@ -596,6 +605,7 @@ export default function Room({
     }
     if (!s || manualInFlight.current || pending || (answer && (s.paused || queued))) return;
     manualInFlight.current = true;
+    answerInFlight.current = !!answer;
     busy(true);
     warn("");
     const data = {
@@ -621,6 +631,7 @@ export default function Room({
       if(answer){connected(false);refresh.current();}
     } finally {
       manualInFlight.current = false;
+      answerInFlight.current = false;
       busy(false);
     }
   }
