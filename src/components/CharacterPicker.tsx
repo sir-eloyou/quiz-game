@@ -9,6 +9,7 @@ import {
   useCallback,
   useEffect,
   useState,
+  useRef,
   type ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
@@ -16,6 +17,7 @@ import { scriptureHeroMotion } from "@/lib/scriptureHeroMotion";
 import { scriptureHero, type HeroCategory } from "@/lib/scriptureHeroes";
 import { HeroCategoryTabs } from "./HeroCategoryTabs";
 import { CharacterPicture } from "@/components/CharacterPicture";
+import { startHeroRender, selectHeroRender, failHeroRender, readyHeroRender, retryHeroRender } from "@/lib/heroRenderAttempt";
 import {
   heroesForCategory,
   characterCategory,
@@ -69,8 +71,12 @@ export function HeroModel({
 }) {
   const saver=useDataSaver();
   const [canRender3D, setCanRender3D] = useState(false);
-  const [failed3d, setFailed3d] = useState(false);
-  const [loadedChar, setLoadedChar] = useState<CharacterId | null>(null);
+  const [savedAttempt, setAttempt] = useState(() => startHeroRender(value.characterId, saver));
+  // Reset before rendering children, not in a parent effect that could race
+  // the new model's onReady. Keep a healthy Canvas mounted on hero changes.
+  const attempt = selectHeroRender(savedAttempt, value.characterId, saver);
+  if (attempt !== savedAttempt) setAttempt(attempt);
+  const previewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if(saver||isDataSaverEnabled()){setCanRender3D(false);return;}
@@ -86,12 +92,21 @@ export function HeroModel({
     setCanRender3D(ok);
   }, [saver]);
 
-  const handleReady = useCallback((id: CharacterId) => setLoadedChar(id), []);
-  const handleError = useCallback(() => setFailed3d(true), []);
+  const generation = attempt.generation;
+  const handleReady = useCallback((id: CharacterId) => setAttempt(previous => readyHeroRender(previous, generation, id)), [generation]);
+  const handleError = useCallback(() => setAttempt(previous => failHeroRender(previous, generation)), [generation]);
 
-  const show3d = !saver && canRender3D && !failed3d;
-  // The picture shows until the 3D model is ready (or forever if WebGL is not available).
-  const showPicture = !show3d || loadedChar !== value.characterId;
+  const show3d = !saver && canRender3D && !attempt.failed;
+  // Keep an illustration until the current generation really is ready.
+  const showPicture = !show3d || !attempt.ready;
+  useEffect(() => {
+    const preview = previewRef.current;
+    if (!show3d || !preview) return;
+    // Browser WebGL context loss does not necessarily reach React's ErrorBoundary.
+    const onContextLost = (event: Event) => { event.preventDefault(); handleError(); };
+    preview.addEventListener("webglcontextlost", onContextLost, true);
+    return () => preview.removeEventListener("webglcontextlost", onContextLost, true);
+  }, [show3d, handleError]);
 
   const { move, perform } = useHeroMove(
     value.characterId,
@@ -106,7 +121,11 @@ export function HeroModel({
       data-renderer={showPicture ? "illustration" : "3d"}
       aria-label={tapLabel ?? `Random move with ${characterName(value.characterId)}`}
       aria-describedby={describedBy}
-      onClick={()=>{perform();onTap?.()}}
+      onClick={()=>{
+        // Retry once on a deliberate tap; never auto-loop after a GPU failure.
+        if (canRender3D && attempt.failed && !saver) setAttempt(retryHeroRender);
+        perform();onTap?.();
+      }}
     >
       {showPicture ? (
         <div
@@ -127,7 +146,7 @@ export function HeroModel({
         </div>
       ) : null}
       {show3d ? (
-        <div className="absolute inset-0">
+        <div ref={previewRef} className="absolute inset-0">
           <PreviewErrorBoundary onError={handleError}>
             <CharacterPreview3D
               close={close}
