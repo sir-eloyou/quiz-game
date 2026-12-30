@@ -18,9 +18,10 @@ import { Response } from "@/classroom/Question";
 import {DataSaverToggle} from "@/components/DataSaverToggle";
 import {isDataSaverEnabled} from "@/lib/dataSaver";
 import {matchPollDelay,matchPendingOutcome,validPending,type MatchPending} from "@/lib/connectionPolicy";
+import {masteryHero} from "@/lib/scriptureHeroes";
 import { HeroModel, CharacterPicker } from "@/components/CharacterPicker";
 import {
-  CHARACTERS,
+  publicHeroCatalog,
   freeHeroes,
   characterDefaultColor,
   characterName,
@@ -68,7 +69,7 @@ const sessionKey = "quest.duel.v1";
 const pendingKey="quest.answer.pending.v1";
 const done = (phase: string) =>
   ["finished", "cancelled", "expired", "unavailable"].includes(phase);
-const heroes = CHARACTERS;
+const heroes = publicHeroCatalog;
 function nicknameOkay(value: string) {
   const nick = value.trim();
   return (
@@ -113,7 +114,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
   async function setMainPublic(){
    if(!account||!mainOptions||mainBusy||!mainOptions.eligible.includes(preview))return;
    const epoch=accountEpoch.current;setMainBusy(true);setMainNotice("");
-   try{const v=await heroPlay(account,"set_main",{context:"public",hero:preview});if(epoch!==accountEpoch.current)return;setMainOptions(v);setMainNotice("Main Hero saved. Use for this match to apply it to this game.");}
+   try{const v=await heroPlay(account,"set_main",{context:"public",hero:preview});if(epoch!==accountEpoch.current)return;setMainOptions(v);setMainNotice(masteryHero(preview)?"Public Main Hero saved. Your personal/class main stays unchanged. Use for this match to apply it to this game.":"Main Hero saved. Use for this match to apply it to this game.");}
    catch(e){if(epoch===accountEpoch.current)setMainNotice((e as Error).message)}finally{if(epoch===accountEpoch.current)setMainBusy(false)}
   }
   const [game, show] = useState<State>(),
@@ -456,7 +457,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                     </div>
                   </div>
                 </div>
-                {mainOptions&&<p className="match-tug-help">{mainOptions.mainEligible?`Main Hero · ${characterName(mainOptions.mainHero!)}. Choose another hero for this match only.`:"Your saved Main Hero is not public-eligible. Choose a free or public-owned hero; private class gear stays private."}</p>}
+                {mainOptions&&<p className="match-tug-help">{mainOptions.mainEligible?`${mainOptions.mainHero&&masteryHero(mainOptions.mainHero)?"Public Main Hero":"Main Hero"} · ${characterName(mainOptions.mainHero!)}. Choose another hero for this match only.`:"Your saved Main Hero is not public-eligible. Choose a free or public-owned hero; private class gear stays private."}</p>}
                 <div id="match-hero-gallery" hidden={!gallery}>
                 {gallery&&<div className="match-gallery">
                     <div className="match-gallery-heading">
@@ -465,6 +466,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                     </div>
                     <CharacterPicker
                       matchIdentityOnly
+                      publicVariants
                       allowedHeroIds={availableHeroes.map(c=>c.id)}
                       mainHeroId={mainOptions?.mainEligible?mainOptions.mainHero??undefined:undefined}
                       value={{characterId:preview,color:characterDefaultColor(preview),item:"none"}}
@@ -473,10 +475,10 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                     <div className="match-gallery-choice">
                       {mainOptions?.mainEligible&&preview===mainOptions.mainHero&&<span className="match-main-badge">✦ Current Main Hero</span>}
                       <button type="button" className="match-use-choice" disabled={!availableHeroes.some(h=>h.id===preview)} onClick={()=>{if(!availableHeroes.some(h=>h.id===preview))return;userPicked.current=true;pick(preview);showGallery(false)}}>Use {characterName(preview)} for this match</button>
-                      {mainOptions&&account&&preview!==mainOptions.mainHero&&mainOptions.eligible.includes(preview)&&<button type="button" className="match-save-main" disabled={mainBusy} onClick={()=>void setMainPublic()}>{mainBusy?"Saving…":"Set as Main Hero"}</button>}
+                      {mainOptions&&account&&preview!==mainOptions.mainHero&&mainOptions.eligible.includes(preview)&&<button type="button" className="match-save-main" disabled={mainBusy} onClick={()=>void setMainPublic()}>{mainBusy?"Saving…":masteryHero(preview)?"Set Public Main Hero":"Set as Main Hero"}</button>}
                     </div>
                     {mainNotice&&<p role="status">{mainNotice}</p>}
-                    <small>{signedIn?"Use for this match is temporary. Set as Main Hero saves your personal default. Private class heroes and gear stay separate.":"Guests can choose any of the 40 free heroes. Sign in to unlock premium public heroes."}</small>
+                    <small>{signedIn?"Use for this match is temporary. Scripture Mastery variants can be saved as your Public Main Hero; ordinary heroes retain the personal Main Hero behavior. Private class heroes and gear stay separate.":"Guests can choose any of the 40 free heroes. Sign in to unlock premium public heroes."}</small>
                   </div>}
                 </div>
                 <button

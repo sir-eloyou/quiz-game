@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { addShopRewards } from "./shop-reward-rigs.mjs";
 import { buildScriptureHero, scriptureClips } from "./scripture-hero-rigs.mjs";
-import { SCRIPTURE_HEROES } from "../src/lib/scriptureHeroes.ts";
+import { SCRIPTURE_HEROES,SCRIPTURE_MASTERY_HEROES } from "../src/lib/scriptureHeroes.ts";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -957,7 +957,7 @@ async function main() {
   const exporter = new GLTFExporter();
   const clips = buildClips();
 
-  for (const spec of [...SPECS, ...SCRIPTURE_HEROES]) {
+  for (const spec of [...SPECS, ...SCRIPTURE_HEROES,...SCRIPTURE_MASTERY_HEROES]) {
     const M = materialsFor(spec);
     const scripture = "hairStyle" in spec;
     const r = scripture ? buildScriptureHero(spec, { mat, ell, add, loft, sculptFace, BOX, CYL, CONE }) : buildHero(M, spec);

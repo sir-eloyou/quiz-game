@@ -2,8 +2,9 @@
 // Book of Mormon excerpts are checked against the digitized 1830 print edition, not its modern annotations;
 // "Inspired reflection" is original copy, not speech falsely attributed to a scriptural person.
 import type { CharacterId } from "./characters";
+import type {MasteryHeroId} from "./scriptureHeroes";
 export type HeroLine={text:string;kind:string;reference?:string;source?:string};
-export const HERO_LINES:Record<CharacterId,HeroLine> = {
+export const HERO_LINES:Record<Exclude<CharacterId,MasteryHeroId>,HeroLine> = {
   "scripture-nephi": {
     "text": "I will go and do the things which the Lord hath commanded.",
     "reference": "1 Nephi 3:7",
@@ -277,4 +278,4 @@ export const HERO_LINES:Record<CharacterId,HeroLine> = {
     "kind": "Original hero encouragement"
   }
 };
-export function heroLine(id:CharacterId){return HERO_LINES[id]}
+export function heroLine(id:CharacterId){return HERO_LINES[id==="mastery-esther-courage"?"ot-esther":id==="mastery-moses-covenant"?"ot-moses":id==="mastery-paul-witness"?"nt-paul":id]}
