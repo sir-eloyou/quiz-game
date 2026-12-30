@@ -1,6 +1,7 @@
 "use client";
 import { chatPrompt, parseReply } from "./draftPrompt";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type {Staged} from "./creatorRecovery";
 import { describe, issue, type Quiz, type Question } from "./model";
 import {
   convert,
@@ -16,6 +17,8 @@ import "./smart.css";
 const example =
   "Mars is called the Red Planet because iron oxides color its surface. Jupiter is the largest planet in our solar system. Mercury travels closest to the Sun. Saturn has bright rings made mostly of ice particles. Earth has one natural satellite called the Moon.";
 type Props = {
+  restored?:Staged;
+  onStage?:(value?:Staged)=>void;
   library: Quiz[];
   existing: Question[];
   grade: string;
@@ -24,6 +27,7 @@ type Props = {
   demo?: boolean;
 };
 export default function Smart({
+  restored,onStage,
   library,
   existing,
   grade,
@@ -35,14 +39,15 @@ export default function Smart({
   const confirmed = useRef<HTMLInputElement>(null);
   const [reply, paste] = useState("");
   const [manual, setManual] = useState("");
-  const [tab, choose] = useState(0),
+  const [tab, choose] = useState(restored?.tab??0),
     [source, write] = useState(demo ? example : ""),
     [busy, wait] = useState(false),
     [error, warn] = useState(""),
     [message, say] = useState("");
-  const [items, stage] = useState<Question[]>([]),
-    [selected, pick] = useState<number[]>([]),
+  const [items, stage] = useState<Question[]>(restored?.items??[]),
+    [selected, pick] = useState<number[]>(restored?.selected??[]),
     [query, search] = useState("");
+  useLayoutEffect(()=>{onStage?.(items.length?{items,selected,tab}:undefined)},[items,selected,tab]);
   const [settings, set] = useState<Settings>({
     kind: "Multiple choice",
     difficulty: "Medium",

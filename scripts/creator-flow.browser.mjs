@@ -2,13 +2,13 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import server, { cookieValue, quizId } from "./ui-audit-fixture.mjs";
-const base = "http://127.0.0.1:3000",
-  mock = "http://127.0.0.1:54321";
+const base = "http://127.0.0.1:"+Number(process.env.CREATOR_PORT||3000),
+  mock = "http://127.0.0.1:"+Number(process.env.CREATOR_MOCK_PORT||54321);
 const browser = await chromium.launch({
   executablePath: process.env.QUIZ_TEST_BROWSER,
   args: ["--no-sandbox", "--disable-webgl"],
 });
-await new Promise((resolve) => server.listen(54321, "127.0.0.1", resolve));
+await new Promise((resolve) => server.listen(Number(new URL(mock).port), "127.0.0.1", resolve));
 try {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -39,6 +39,9 @@ try {
     return r.abort();
   });
   const page = await context.newPage();
+  page.setDefaultTimeout(90000);
+  page.on("pageerror",e=>console.error(e.message.slice(0,160)));
+  page.setDefaultNavigationTimeout(180000);
   await page.goto(base + "/classroom");
   await page
     .locator("article")
@@ -62,10 +65,21 @@ try {
   await smart.getByText("Generate locally").click();
   const prompt = smart.getByLabel("Prompt 1", { exact: true });
   await prompt.fill("Which planet has two small moons?");
+  await page.reload();
+  const restore=page.getByRole("button",{name:"Restore copy"});
+  await restore.waitFor();
+  if(process.env.CREATOR_SCREENSHOT)await page.screenshot({path:process.env.CREATOR_SCREENSHOT,fullPage:true});
+  await restore.click();
+  assert.equal(await prompt.inputValue(),"Which planet has two small moons?");
+  assert.equal(writes.length,0);
   await smart.getByRole("button", { name: /Add to quiz/ }).click();
+  await page.reload();
+  await restore.click();
+  assert.equal(writes.length,0);
+  await page.getByRole("button",{name:/Save & close/}).click();
   await page.getByText("Synthetic save failed", { exact: true }).waitFor();
   assert.equal(writes.length, 1);
-  assert.equal(writes[0].id, quizId);
+  assert.notEqual(writes[0].id, quizId);
   assert(
     writes[0].data.questions.some(
       (q) => q.text === "Which planet has two small moons?",
@@ -73,11 +87,12 @@ try {
   );
   await page.getByRole("button", { name: /Save & close/ }).click();
   await page
-    .getByRole("heading", { name: "Synthetic science review" })
+    .getByRole("heading", { name: /Synthetic science review .*recovered/ })
     .waitFor();
   assert.deepEqual(writes, [writes[0], writes[0]]);
+  assert.equal(await restore.count(),0);
   console.log(
-    "PASS existing question excluded, local generation, edited preview, failed autosave retained and identical manual retry",
+    "PASS bank duplicate guard, local generation, preview reload, pre-autosave reload, separate copy, failed save and identical retry",
   );
 } finally {
   await browser.close();

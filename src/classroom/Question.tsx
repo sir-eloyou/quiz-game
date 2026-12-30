@@ -5,6 +5,7 @@ import {LearningGame,GameSettings} from "./LearningGames";
 import type {SoundName} from "@/lib/sounds";
 import {WordGrid,WordSettings} from "./WordSearch";
 import Smart from "./Smart";
+import {checkpoint,type Backup,type Staged} from "./creatorRecovery";
 import QuestionGuide from "./QuestionGuide";
 import { preparePicture, pictureError } from "./pictureUpload";
 import { useEffect, useRef, useState } from "react";
@@ -249,17 +250,32 @@ export function Response({
   );
 }
 export function Editor({
+  ownerId,recovery,
   library,
   initial,
   save,
   back,
 }: {
   library: Quiz[];
+  ownerId?: string;
+  recovery?: Backup;
   initial: Quiz;
   save: (q: Quiz) => Promise<void>;
   back: () => void;
 }) {
-  const [smart, openSmart] = useState(false);
+  const [smart, openSmart] = useState(!!recovery?.staged);
+  const staged=useRef<Staged|undefined>(recovery?.staged);
+  const [backupFailed,failed]=useState(false);
+  const recovered=useRef(recovery);
+  function backup(dirty:boolean){
+    if(!ownerId)return;
+    const ok=checkpoint(ownerId,current.current,dirty,staged.current);
+    failed(!ok);
+    if(ok&&recovered.current){
+      checkpoint(ownerId,recovered.current.quiz,false);
+      recovered.current=undefined;
+    }
+  }
   const [transferring, uploading] = useState<Transfer|null>(null);
   const [quiz, set] = useState(initial),
     [i, select] = useState(0),
@@ -275,6 +291,7 @@ export function Editor({
   const q = quiz.questions[i];
   function edit(p: Partial<Quiz>) {
     current.current = { ...current.current, ...p };
+    backup(true);
     set(current.current);
     status("Unsaved changes");
   }
@@ -290,7 +307,8 @@ export function Editor({
     queue.current = queue.current.catch(() => {}).then(() => save(doc));
     return queue.current
       .then(() => {
-        if (current.current === doc) status("Saved");
+        saved.current=doc;
+        if (current.current === doc) {backup(false);status("Saved");}
       })
       .catch((e) => {
         status(e.message);
@@ -334,14 +352,15 @@ export function Editor({
       <div className="line">
         <button
           onClick={() =>
-            void persist(quiz)
-              .then(back)
+            void (clearTimeout(timerRef.current),persist(quiz))
+              .then(()=>{if(current.current===quiz)back()})
               .catch(() => {})
           }
         >
           ← Save & close
         </button>
         <span role="status">{msg}</span>
+        {backupFailed&&<p role="alert">Tab backup unavailable. Save before refreshing.</p>}
         <button
           className="primary"
           onClick={() => {
@@ -398,6 +417,12 @@ export function Editor({
       </section>
       <div hidden={!smart}>
         <Smart
+          restored={recovery?.staged}
+          onStage={value=>{
+            if(!value&&!staged.current)return;
+            staged.current=value;
+            backup(current.current!==saved.current||!!recovered.current);
+          }}
           active={smart}
           library={library}
           existing={quiz.questions}
@@ -646,6 +671,7 @@ export function Editor({
                 clearTimeout(timerRef.current);
                 await persist(doc);
                 saved.current = current.current = doc;
+                backup(false);
                 set(doc);
                 status("Saved");
                 select(Math.max(0, i - 1));
