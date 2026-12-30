@@ -1,0 +1,7 @@
+{"kind":"accepted","abortMs":7987,"firstCommittedMs":12,"writes":1,"score":1000,"delta":[25,10]}
+{"kind":"unaccepted","abortMs":8014,"firstCommittedMs":null,"writes":2,"score":1000,"delta":[25,10]}
+{"kind":"late","abortMs":7976,"firstCommittedMs":8496,"writes":2,"score":1000,"delta":[25,10]}
+{"kind":"advanceAccepted","abortMs":7979,"firstCommittedMs":6,"writes":1,"score":1000,"delta":[25,10]}
+{"kind":"advanceMiss","abortMs":7968,"firstCommittedMs":null,"writes":1,"score":0,"delta":[0,0]}
+{"kind":"offline","abortMs":7978,"firstCommittedMs":null,"writes":2,"score":1000,"delta":[25,10]}
+{"kind":"tabs","abortMs":7953,"firstCommittedMs":33,"writes":2,"score":1000,"delta":[25,10]}

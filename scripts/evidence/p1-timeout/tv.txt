@@ -1,0 +1,9 @@
+PASS Classic
+PASS Racing
+PASS Tug of War
+PASS Teams
+PASS Survival
+PASS Remix
+PASS Quest
+PASS Boss Battle
+PASS revoked
