@@ -29,7 +29,20 @@ export async function heroJourney(account:string):Promise<Journey>{
 }
 export type HeroPlayOptions={eligible:CharacterId[];selected:CharacterId;mainHero:CharacterId|null;classHero?:CharacterId|null;mainEligible?:boolean;gear?:Record<string,string>};
 export async function heroPlay(account:string,op:"read"|"set_main"|"set_class"|"clear_class",args:Record<string,unknown>):Promise<HeroPlayOptions>{
- const client=await verifiedClient(account);const {data,error}=await client.rpc("quest_hero_play",{op,args:op==="read"?args:{...args,expectedAccount:account}});
+ return playWithClient(await verifiedClient(account),account,op,args);
+}
+
+// One class preview only. Never reuse verification across code or account changes.
+export function prepareClassHeroRead(account:string){
+ const checked=verifiedClient(account).catch(()=>null);
+ return async (code:string,linkId:string)=>{
+  const client=await checked;
+  if(!client)throw Error("Sign in again to see your hero.");
+  return playWithClient(client,account,"read",{context:"class",code,linkId});
+ };
+}
+async function playWithClient(client:Awaited<ReturnType<typeof verifiedClient>>,account:string,op:"read"|"set_main"|"set_class"|"clear_class",args:Record<string,unknown>):Promise<HeroPlayOptions>{
+ const {data,error}=await client.rpc("quest_hero_play",{op,args:op==="read"?args:{...args,expectedAccount:account}});
  if(error||data?.error||!Array.isArray(data?.eligible)||!isCharacterId(data?.selected))throw Error(typeof data?.error==="string"?data.error:"Hero selection unavailable. Try again.");
  const eligible:CharacterId[]=data.eligible.filter(isCharacterId);
  if(!eligible.includes(data.selected))throw Error("Hero selection unavailable.");

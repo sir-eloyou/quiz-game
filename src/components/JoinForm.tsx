@@ -9,7 +9,7 @@ import { readLocalLook } from "@/lib/localLook";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
-import {heroPlay,type HeroPlayOptions} from "@/lib/heroJourney";
+import {heroPlay,prepareClassHeroRead,type HeroPlayOptions} from "@/lib/heroJourney";
 import { CharacterPicker } from "@/components/CharacterPicker";
 import { ContinuePlaying } from "./ContinuePlaying";
 import {
@@ -46,9 +46,10 @@ export function JoinForm({
   const [admission,setAdmission]=useState<"class"|"guest"|null>(null);
   const [linked,setLinked]=useState<LinkedRoomPreview|null>(null);
   const [verification,setVerification]=useState<"idle"|"checking"|"verified"|"unavailable">("idle");
+  const prepared=useRef<{preview:LinkedRoomPreview;account:string;read:ReturnType<typeof prepareClassHeroRead>}|null>(null);
   const [manual,setManual]=useState(false);
   useEffect(()=>{
-    const controller=new AbortController();let active=true;setAdmission(null);setAdmissionCode("");setLinked(null);setVerification("idle");setManual(false);
+    const controller=new AbortController();let active=true;prepared.current=null;setAdmission(null);setAdmissionCode("");setLinked(null);setVerification("idle");setManual(false);
     if(canonical.length!==7)return()=>{active=false;controller.abort()};
     if(account!=="guest")setVerification("checking");
     void (async()=>{
@@ -59,9 +60,11 @@ export function JoinForm({
       setAdmission(kind);setAdmissionCode(canonical);
       if(kind!=="class"||account==="guest"){setVerification("idle");return;}
       try{
+        const read=prepareClassHeroRead(account);
         const value=await linkedRoomRpc<LinkedRoomPreview>("preview",{code:canonical,...(initialLink?{linkId:initialLink}:{})},controller.signal);
         if(!active)return;
         if(value.eligible!==true||value.roomCode!==canonical||!value.linkId)throw Error("Verification unavailable");
+        prepared.current={preview:value,account,read};
         setLinked(value);setVerification("verified");
         setNickname(n=>n||value.studentName.trim().slice(0,20));setStudent("");setPin("");
       }catch{if(active){setLinked(null);setVerification("unavailable");if(!initialLink)setManual(true);}}
@@ -88,7 +91,12 @@ export function JoinForm({
    if(!personalContext){setLook(old=>freeHeroes.some(c=>c.id===old.characterId)?{characterId:old.characterId,color:old.color,item:old.item,hair:old.hair,outfit:old.outfit,face:old.face}:DEFAULT_LOOK);return()=>{active=false}};
    setPersonalLoading(true);
    const args={context:"class",code:personalContext.roomCode,linkId:personalContext.linkId};
-   void heroPlay(account,"read",args).then(v=>{
+   const pending=prepared.current;
+   prepared.current=null;
+   const options=pending?.preview===personalContext&&pending.account===account
+    ?pending.read(personalContext.roomCode,personalContext.linkId)
+    :heroPlay(account,"read",args);
+   void options.then(v=>{
     if(!active)return;setPersonal(v);
     const choice=isCharacterId(hero)&&v.eligible.includes(hero)?hero:v.selected;
     setLook({characterId:choice,color:characterDefaultColor(choice),item:"none",rewards:Object.values(v.gear??{}).join(",")});
