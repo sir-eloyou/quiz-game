@@ -1,0 +1,1234 @@
+{
+  "success": true,
+  "drops": 70,
+  "recovered": 70,
+  "attempts": 3742,
+  "unexpectedErrorRate": 0,
+  "scope": "Classic synthetic PIN over loopback HTTP, 24 connections. Injected 150-400ms round trip on joins, reconnects and answer/poll bursts. 10% post-commit answer reply loss with 500ms retry delay.",
+  "setupInfo": {
+    "database": "PostgreSQL 19.0 on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 7.5.0-3ubuntu1~18.04) 7.5.0, 64-bit",
+    "migrations": [
+      "0001_quiz_editor.sql",
+      "0002_game_lobby.sql",
+      "0003_question_loop.sql",
+      "0004_scoring.sql",
+      "0005_character_avatars.sql",
+      "0006_classroom.sql",
+      "20261224175247_quiz_stage.sql",
+      "20261224234643_quiz_heroes.sql",
+      "20261224235801_quiz_student_progress.sql",
+      "20261225000437_quiz_teams.sql",
+      "20261225001630_quiz_ai_quota.sql",
+      "20261225001938_quiz_student_cards.sql",
+      "20261225065000_quiz_face_presets.sql",
+      "20261225130000_quiz_teacher_delete.sql",
+      "20261226120000_quiz_racing.sql",
+      "20261226150000_quiz_progression.sql",
+      "20261226170000_quiz_arena.sql",
+      "20261227130000_quiz_scripture_collection.sql",
+      "20261227140000_quiz_bible_heroes.sql",
+      "20261227170000_quiz_auto_next.sql",
+      "20261228110000_quiz_show.sql",
+      "20261228120000_quiz_challenges.sql",
+      "20261229120000_speed_hunt.sql",
+      "20261230120000_quest_sharing.sql",
+      "20261231120000_quest_matches.sql",
+      "20270101120000_quest_tv.sql",
+      "20270102120000_quest_groups.sql",
+      "20270103120000_room_tv.sql",
+      "20270105120000_match_tv_prompt.sql",
+      "20270106120000_quest_match_guest_profile.sql",
+      "20270107120000_quiz_unified_host.sql",
+      "20270108120000_parallel_class_joins.sql",
+      "20270109120000_classroom_history.sql",
+      "20270109120000_room_watch_action.sql",
+      "20270110120000_owner_review.sql",
+      "20270111120000_public_game_short_codes.sql",
+      "supabase/review/student_identity.sql",
+      "supabase/review/linked_room_admission.sql",
+      "supabase/review/linked_student_rewards.sql",
+      "supabase/review/linked_hero_unlock.sql",
+      "supabase/review/room_connection_controls.sql",
+      "supabase/review/lobby_snapshot_v1.sql"
+    ],
+    "candidate": true
+  },
+  "unexpectedErrors": 0,
+  "expectedAuthorizationRejections": 12,
+  "errors": [],
+  "measurements": [
+    {
+      "players": 50,
+      "mode": "classic",
+      "stage": "simultaneous PIN join",
+      "count": 50,
+      "p50Ms": 5165,
+      "p95Ms": 6138.6,
+      "maxMs": 6145.9,
+      "wallMs": 6148.2,
+      "requestsPerSecond": 8.1,
+      "responseBytesMax": 38,
+      "responseBytesTotal": 1900,
+      "peakPool": 24,
+      "peakQueued": 25,
+      "adapterPeakRSSMiB": 127,
+      "adapterCPUCoreSeconds": 1.392,
+      "poolWait": {
+        "count": 50,
+        "p50Ms": 1491.2,
+        "p95Ms": 2946.3,
+        "maxMs": 3197.1
+      },
+      "transaction": {
+        "count": 50,
+        "p50Ms": 2262,
+        "p95Ms": 5003.1,
+        "maxMs": 5286.2
+      }
+    },
+    {
+      "players": 50,
+      "mode": "classic",
+      "stage": "round 1 concurrent answer + poll",
+      "count": 100,
+      "p50Ms": 1107.8,
+      "p95Ms": 1610.3,
+      "maxMs": 1714.5,
+      "wallMs": 1715.5,
+      "requestsPerSecond": 58.3,
+      "responseBytesMax": 14199,
+      "responseBytesTotal": 709668,
+      "peakPool": 24,
+      "peakQueued": 64,
+      "adapterPeakRSSMiB": 124.8,
+      "adapterCPUCoreSeconds": 1.191,
+      "poolWait": {
+        "count": 105,
+        "p50Ms": 289.9,
+        "p95Ms": 665.5,
+        "maxMs": 694.9
+      },
+      "transaction": {
+        "count": 105,
+        "p50Ms": 171.9,
+        "p95Ms": 951.1,
+        "maxMs": 1265.5
+      }
+    },
+    {
+      "players": 50,
+      "mode": "classic",
+      "stage": "round 1 duplicate conflicting answer retry",
+      "count": 50,
+      "p50Ms": 173.8,
+      "p95Ms": 206.9,
+      "maxMs": 208,
+      "wallMs": 232.9,
+      "requestsPerSecond": 214.7,
+      "responseBytesMax": 4,
+      "responseBytesTotal": 200,
+      "peakPool": 24,
+      "peakQueued": 26,
+      "adapterPeakRSSMiB": 125.2,
+      "adapterCPUCoreSeconds": 0.217,
+      "poolWait": {
+        "count": 50,
+        "p50Ms": 34.5,
+        "p95Ms": 124.5,
+        "maxMs": 130.2
+      },
+      "transaction": {
+        "count": 50,
+        "p50Ms": 82.9,
+        "p95Ms": 127.9,
+        "maxMs": 135.3
+      }
+    },
+    {
+      "players": 50,
+      "mode": "classic",
+      "stage": "round 1 simultaneous Auto Next reveal",
+      "count": 8,
+      "p50Ms": 50.7,
+      "p95Ms": 68.8,
+      "maxMs": 68.8,
+      "wallMs": 69.8,
+      "requestsPerSecond": 114.6,
+      "responseBytesMax": 5,
+      "responseBytesTotal": 39,
+      "peakPool": 24,
+      "peakQueued": 0,
+      "adapterPeakRSSMiB": 125.3,
+      "adapterCPUCoreSeconds": 0.044,
+      "poolWait": {
+        "count": 8,
+        "p50Ms": 0,
+        "p95Ms": 0,
+        "maxMs": 0
+      },
+      "transaction": {
+        "count": 8,
+        "p50Ms": 43.3,
+        "p95Ms": 59.2,
+        "maxMs": 59.2
+      }
+    },
+    {
+      "players": 50,
+      "mode": "classic",
+      "stage": "existing token reconnect",
+      "count": 50,
+      "p50Ms": 582.3,
+      "p95Ms": 744.6,
+      "maxMs": 758.1,
+      "wallMs": 758.9,
+      "requestsPerSecond": 65.9,
+      "responseBytesMax": 16485,
+      "responseBytesTotal": 824250,
+      "peakPool": 24,
+      "peakQueued": 11,
+      "adapterPeakRSSMiB": 127.7,
+      "adapterCPUCoreSeconds": 0.387,
+      "poolWait": {
+        "count": 50,
+        "p50Ms": 0,
+        "p95Ms": 118.4,
+        "maxMs": 124.6
+      },
+      "transaction": {
+        "count": 50,
+        "p50Ms": 154.6,
+        "p95Ms": 251.9,
+        "maxMs": 279.3
+      }
+    },
+    {
+      "players": 50,
+      "mode": "classic",
+      "stage": "concurrent PIN reconnect",
+      "count": 50,
+      "p50Ms": 3065.4,
+      "p95Ms": 4078.4,
+      "maxMs": 4142.3,
+      "wallMs": 4143.7,
+      "requestsPerSecond": 12.1,
+      "responseBytesMax": 38,
+      "responseBytesTotal": 1900,
+      "peakPool": 24,
+      "peakQueued": 26,
+      "adapterPeakRSSMiB": 129.8,
+      "adapterCPUCoreSeconds": 0.44,
+      "poolWait": {
+        "count": 50,
+        "p50Ms": 386.2,
+        "p95Ms": 2537.1,
+        "maxMs": 2583.6
+      },
+      "transaction": {
+        "count": 50,
+        "p50Ms": 1645.7,
+        "p95Ms": 2781.4,
+        "maxMs": 3065.2
+      }
+    },
+    {
+      "players": 50,
+      "mode": "classic",
+      "stage": "reconnect state polling",
+      "count": 50,
+      "p50Ms": 436.7,
+      "p95Ms": 538.5,
+      "maxMs": 544.6,
+      "wallMs": 575.6,
+      "requestsPerSecond": 86.9,
+      "responseBytesMax": 16485,
+      "responseBytesTotal": 824250,
+      "peakPool": 24,
+      "peakQueued": 26,
+      "adapterPeakRSSMiB": 141.6,
+      "adapterCPUCoreSeconds": 0.479,
+      "poolWait": {
+        "count": 50,
+        "p50Ms": 145,
+        "p95Ms": 246.4,
+        "maxMs": 331.4
+      },
+      "transaction": {
+        "count": 50,
+        "p50Ms": 215.8,
+        "p95Ms": 256.3,
+        "maxMs": 269.6
+      }
+    },
+    {
+      "players": 50,
+      "mode": "classic",
+      "stage": "round 1 concurrent next / finish",
+      "count": 8,
+      "p50Ms": 27.8,
+      "p95Ms": 44.5,
+      "maxMs": 44.5,
+      "wallMs": 45.9,
+      "requestsPerSecond": 174.4,
+      "responseBytesMax": 5,
+      "responseBytesTotal": 39,
+      "peakPool": 24,
+      "peakQueued": 0,
+      "adapterPeakRSSMiB": 141.6,
+      "adapterCPUCoreSeconds": 0.041,
+      "poolWait": {
+        "count": 8,
+        "p50Ms": 0,
+        "p95Ms": 0.1,
+        "maxMs": 0.1
+      },
+      "transaction": {
+        "count": 8,
+        "p50Ms": 14.2,
+        "p95Ms": 30.9,
+        "maxMs": 30.9
+      }
+    },
+    {
+      "players": 50,
+      "mode": "classic",
+      "stage": "round 2 concurrent answer + poll",
+      "count": 100,
+      "p50Ms": 1377.2,
+      "p95Ms": 2186.8,
+      "maxMs": 2550.6,
+      "wallMs": 2550.8,
+      "requestsPerSecond": 39.2,
+      "responseBytesMax": 14427,
+      "responseBytesTotal": 720992,
+      "peakPool": 24,
+      "peakQueued": 26,
+      "adapterPeakRSSMiB": 152.1,
+      "adapterCPUCoreSeconds": 1.745,
+      "poolWait": {
+        "count": 105,
+        "p50Ms": 258.5,
+        "p95Ms": 451.1,
+        "maxMs": 452.9
+      },
+      "transaction": {
+        "count": 105,
+        "p50Ms": 193.5,
+        "p95Ms": 1410.5,
+        "maxMs": 1895.7
+      }
+    },
+    {
+      "players": 50,
+      "mode": "classic",
+      "stage": "round 2 duplicate conflicting answer retry",
+      "count": 50,
+      "p50Ms": 324.8,
+      "p95Ms": 423.1,
+      "maxMs": 429.9,
+      "wallMs": 462.3,
+      "requestsPerSecond": 108.2,
+      "responseBytesMax": 4,
+      "responseBytesTotal": 200,
+      "peakPool": 24,
+      "peakQueued": 26,
+      "adapterPeakRSSMiB": 163.1,
+      "adapterCPUCoreSeconds": 0.663,
+      "poolWait": {
+        "count": 50,
+        "p50Ms": 129.9,
+        "p95Ms": 201.5,
+        "maxMs": 204.6
+      },
+      "transaction": {
+        "count": 50,
+        "p50Ms": 170.3,
+        "p95Ms": 241.1,
+        "maxMs": 262
+      }
+    },
+    {
+      "players": 50,
+      "mode": "classic",
+      "stage": "round 2 simultaneous Auto Next reveal",
+      "count": 8,
+      "p50Ms": 48.6,
+      "p95Ms": 52.8,
+      "maxMs": 52.8,
+      "wallMs": 55.9,
+      "requestsPerSecond": 143.1,
+      "responseBytesMax": 5,
+      "responseBytesTotal": 39,
+      "peakPool": 24,
+      "peakQueued": 0,
+      "adapterPeakRSSMiB": 163.1,
+      "adapterCPUCoreSeconds": 0.039,
+      "poolWait": {
+        "count": 8,
+        "p50Ms": 0,
+        "p95Ms": 1,
+        "maxMs": 1
+      },
+      "transaction": {
+        "count": 8,
+        "p50Ms": 34.9,
+        "p95Ms": 38.4,
+        "maxMs": 38.4
+      }
+    },
+    {
+      "players": 50,
+      "mode": "classic",
+      "stage": "round 2 concurrent next / finish",
+      "count": 8,
+      "p50Ms": 75.7,
+      "p95Ms": 79.4,
+      "maxMs": 79.4,
+      "wallMs": 81.6,
+      "requestsPerSecond": 98,
+      "responseBytesMax": 5,
+      "responseBytesTotal": 39,
+      "peakPool": 24,
+      "peakQueued": 0,
+      "adapterPeakRSSMiB": 163.4,
+      "adapterCPUCoreSeconds": 0.076,
+      "poolWait": {
+        "count": 8,
+        "p50Ms": 0,
+        "p95Ms": 0.1,
+        "maxMs": 0.1
+      },
+      "transaction": {
+        "count": 8,
+        "p50Ms": 69.8,
+        "p95Ms": 72.8,
+        "maxMs": 72.8
+      }
+    },
+    {
+      "players": 50,
+      "mode": "classic",
+      "stage": "stale final retries",
+      "count": 8,
+      "p50Ms": 20.3,
+      "p95Ms": 32.9,
+      "maxMs": 32.9,
+      "wallMs": 39,
+      "requestsPerSecond": 205.1,
+      "responseBytesMax": 5,
+      "responseBytesTotal": 40,
+      "peakPool": 24,
+      "peakQueued": 0,
+      "adapterPeakRSSMiB": 163.5,
+      "adapterCPUCoreSeconds": 0.051,
+      "poolWait": {
+        "count": 8,
+        "p50Ms": 0,
+        "p95Ms": 0.1,
+        "maxMs": 0.1
+      },
+      "transaction": {
+        "count": 8,
+        "p50Ms": 12.9,
+        "p95Ms": 25.3,
+        "maxMs": 25.3
+      }
+    },
+    {
+      "players": 100,
+      "mode": "classic",
+      "stage": "simultaneous PIN join",
+      "count": 100,
+      "p50Ms": 4799.3,
+      "p95Ms": 8769.8,
+      "maxMs": 8900,
+      "wallMs": 8900.2,
+      "requestsPerSecond": 11.2,
+      "responseBytesMax": 38,
+      "responseBytesTotal": 3800,
+      "peakPool": 24,
+      "peakQueued": 74,
+      "adapterPeakRSSMiB": 164.8,
+      "adapterCPUCoreSeconds": 0.826,
+      "poolWait": {
+        "count": 100,
+        "p50Ms": 2239.5,
+        "p95Ms": 5816.2,
+        "maxMs": 6217
+      },
+      "transaction": {
+        "count": 100,
+        "p50Ms": 1905.3,
+        "p95Ms": 3018.6,
+        "maxMs": 3633.7
+      }
+    },
+    {
+      "players": 100,
+      "mode": "classic",
+      "stage": "round 1 concurrent answer + poll",
+      "count": 200,
+      "p50Ms": 2404.9,
+      "p95Ms": 3206.5,
+      "maxMs": 3571.6,
+      "wallMs": 3572.2,
+      "requestsPerSecond": 56,
+      "responseBytesMax": 27602,
+      "responseBytesTotal": 2757222,
+      "peakPool": 24,
+      "peakQueued": 164,
+      "adapterPeakRSSMiB": 180.9,
+      "adapterCPUCoreSeconds": 2.038,
+      "poolWait": {
+        "count": 210,
+        "p50Ms": 1205.9,
+        "p95Ms": 2395.2,
+        "maxMs": 2451.4
+      },
+      "transaction": {
+        "count": 210,
+        "p50Ms": 121,
+        "p95Ms": 1255.2,
+        "maxMs": 2041.3
+      }
+    },
+    {
+      "players": 100,
+      "mode": "classic",
+      "stage": "round 1 duplicate conflicting answer retry",
+      "count": 100,
+      "p50Ms": 342.9,
+      "p95Ms": 556.3,
+      "maxMs": 561.7,
+      "wallMs": 602.1,
+      "requestsPerSecond": 166.1,
+      "responseBytesMax": 4,
+      "responseBytesTotal": 400,
+      "peakPool": 24,
+      "peakQueued": 69,
+      "adapterPeakRSSMiB": 191.1,
+      "adapterCPUCoreSeconds": 0.545,
+      "poolWait": {
+        "count": 100,
+        "p50Ms": 166.6,
+        "p95Ms": 314.4,
+        "maxMs": 324.7
+      },
+      "transaction": {
+        "count": 100,
+        "p50Ms": 121.4,
+        "p95Ms": 168.7,
+        "maxMs": 181.3
+      }
+    },
+    {
+      "players": 100,
+      "mode": "classic",
+      "stage": "round 1 simultaneous Auto Next reveal",
+      "count": 8,
+      "p50Ms": 60.2,
+      "p95Ms": 65.3,
+      "maxMs": 65.3,
+      "wallMs": 69.2,
+      "requestsPerSecond": 115.7,
+      "responseBytesMax": 5,
+      "responseBytesTotal": 39,
+      "peakPool": 24,
+      "peakQueued": 0,
+      "adapterPeakRSSMiB": 192.4,
+      "adapterCPUCoreSeconds": 0.043,
+      "poolWait": {
+        "count": 8,
+        "p50Ms": 0,
+        "p95Ms": 0.4,
+        "maxMs": 0.4
+      },
+      "transaction": {
+        "count": 8,
+        "p50Ms": 43,
+        "p95Ms": 48.1,
+        "maxMs": 48.1
+      }
+    },
+    {
+      "players": 100,
+      "mode": "classic",
+      "stage": "existing token reconnect",
+      "count": 100,
+      "p50Ms": 1170.7,
+      "p95Ms": 1512.8,
+      "maxMs": 1518.5,
+      "wallMs": 1519.5,
+      "requestsPerSecond": 65.8,
+      "responseBytesMax": 32138,
+      "responseBytesTotal": 3213700,
+      "peakPool": 24,
+      "peakQueued": 76,
+      "adapterPeakRSSMiB": 218,
+      "adapterCPUCoreSeconds": 0.911,
+      "poolWait": {
+        "count": 100,
+        "p50Ms": 209.9,
+        "p95Ms": 798.6,
+        "maxMs": 916.3
+      },
+      "transaction": {
+        "count": 100,
+        "p50Ms": 232.1,
+        "p95Ms": 514.1,
+        "maxMs": 574.7
+      }
+    },
+    {
+      "players": 100,
+      "mode": "classic",
+      "stage": "concurrent PIN reconnect",
+      "count": 100,
+      "p50Ms": 4659.2,
+      "p95Ms": 7554.4,
+      "maxMs": 7578.9,
+      "wallMs": 7579.3,
+      "requestsPerSecond": 13.2,
+      "responseBytesMax": 38,
+      "responseBytesTotal": 3800,
+      "peakPool": 24,
+      "peakQueued": 76,
+      "adapterPeakRSSMiB": 238.4,
+      "adapterCPUCoreSeconds": 0.756,
+      "poolWait": {
+        "count": 100,
+        "p50Ms": 2468.3,
+        "p95Ms": 5957.6,
+        "maxMs": 6090.7
+      },
+      "transaction": {
+        "count": 100,
+        "p50Ms": 1605.4,
+        "p95Ms": 2486.7,
+        "maxMs": 2608.3
+      }
+    },
+    {
+      "players": 100,
+      "mode": "classic",
+      "stage": "reconnect state polling",
+      "count": 100,
+      "p50Ms": 1238.5,
+      "p95Ms": 1598.6,
+      "maxMs": 1616.8,
+      "wallMs": 1622.9,
+      "requestsPerSecond": 61.6,
+      "responseBytesMax": 32138,
+      "responseBytesTotal": 3213700,
+      "peakPool": 24,
+      "peakQueued": 29,
+      "adapterPeakRSSMiB": 247.8,
+      "adapterCPUCoreSeconds": 1.253,
+      "poolWait": {
+        "count": 100,
+        "p50Ms": 0,
+        "p95Ms": 600.6,
+        "maxMs": 1009.5
+      },
+      "transaction": {
+        "count": 100,
+        "p50Ms": 289,
+        "p95Ms": 612.9,
+        "maxMs": 621
+      }
+    },
+    {
+      "players": 100,
+      "mode": "classic",
+      "stage": "round 1 concurrent next / finish",
+      "count": 8,
+      "p50Ms": 36.5,
+      "p95Ms": 43.7,
+      "maxMs": 43.7,
+      "wallMs": 45.4,
+      "requestsPerSecond": 176.1,
+      "responseBytesMax": 5,
+      "responseBytesTotal": 39,
+      "peakPool": 24,
+      "peakQueued": 0,
+      "adapterPeakRSSMiB": 247.8,
+      "adapterCPUCoreSeconds": 0.024,
+      "poolWait": {
+        "count": 8,
+        "p50Ms": 0,
+        "p95Ms": 0.1,
+        "maxMs": 0.1
+      },
+      "transaction": {
+        "count": 8,
+        "p50Ms": 30.8,
+        "p95Ms": 38.9,
+        "maxMs": 38.9
+      }
+    },
+    {
+      "players": 100,
+      "mode": "classic",
+      "stage": "round 2 concurrent answer + poll",
+      "count": 200,
+      "p50Ms": 1366.4,
+      "p95Ms": 2004.3,
+      "maxMs": 2383.4,
+      "wallMs": 2383.5,
+      "requestsPerSecond": 83.9,
+      "responseBytesMax": 28052,
+      "responseBytesTotal": 2802210,
+      "peakPool": 24,
+      "peakQueued": 157,
+      "adapterPeakRSSMiB": 249.2,
+      "adapterCPUCoreSeconds": 1.178,
+      "poolWait": {
+        "count": 210,
+        "p50Ms": 729.2,
+        "p95Ms": 1186.3,
+        "maxMs": 1212.7
+      },
+      "transaction": {
+        "count": 210,
+        "p50Ms": 78.7,
+        "p95Ms": 805.1,
+        "maxMs": 1556.3
+      }
+    },
+    {
+      "players": 100,
+      "mode": "classic",
+      "stage": "round 2 duplicate conflicting answer retry",
+      "count": 100,
+      "p50Ms": 145.6,
+      "p95Ms": 191.1,
+      "maxMs": 196.5,
+      "wallMs": 202.3,
+      "requestsPerSecond": 494.3,
+      "responseBytesMax": 4,
+      "responseBytesTotal": 400,
+      "peakPool": 24,
+      "peakQueued": 74,
+      "adapterPeakRSSMiB": 249.2,
+      "adapterCPUCoreSeconds": 0.154,
+      "poolWait": {
+        "count": 100,
+        "p50Ms": 90.2,
+        "p95Ms": 146.6,
+        "maxMs": 149.4
+      },
+      "transaction": {
+        "count": 100,
+        "p50Ms": 31.8,
+        "p95Ms": 84.7,
+        "maxMs": 100.3
+      }
+    },
+    {
+      "players": 100,
+      "mode": "classic",
+      "stage": "round 2 simultaneous Auto Next reveal",
+      "count": 8,
+      "p50Ms": 14.5,
+      "p95Ms": 18.6,
+      "maxMs": 18.6,
+      "wallMs": 18.9,
+      "requestsPerSecond": 422.6,
+      "responseBytesMax": 5,
+      "responseBytesTotal": 39,
+      "peakPool": 24,
+      "peakQueued": 0,
+      "adapterPeakRSSMiB": 249.2,
+      "adapterCPUCoreSeconds": 0.011,
+      "poolWait": {
+        "count": 8,
+        "p50Ms": 0,
+        "p95Ms": 0.1,
+        "maxMs": 0.1
+      },
+      "transaction": {
+        "count": 8,
+        "p50Ms": 11.8,
+        "p95Ms": 16.7,
+        "maxMs": 16.7
+      }
+    },
+    {
+      "players": 100,
+      "mode": "classic",
+      "stage": "round 2 concurrent next / finish",
+      "count": 8,
+      "p50Ms": 19.1,
+      "p95Ms": 21.9,
+      "maxMs": 21.9,
+      "wallMs": 22.4,
+      "requestsPerSecond": 357.3,
+      "responseBytesMax": 5,
+      "responseBytesTotal": 39,
+      "peakPool": 24,
+      "peakQueued": 0,
+      "adapterPeakRSSMiB": 249.2,
+      "adapterCPUCoreSeconds": 0.009,
+      "poolWait": {
+        "count": 8,
+        "p50Ms": 0,
+        "p95Ms": 0.2,
+        "maxMs": 0.2
+      },
+      "transaction": {
+        "count": 8,
+        "p50Ms": 17.1,
+        "p95Ms": 19.7,
+        "maxMs": 19.7
+      }
+    },
+    {
+      "players": 100,
+      "mode": "classic",
+      "stage": "stale final retries",
+      "count": 8,
+      "p50Ms": 8.2,
+      "p95Ms": 10.3,
+      "maxMs": 10.3,
+      "wallMs": 10.7,
+      "requestsPerSecond": 748.1,
+      "responseBytesMax": 5,
+      "responseBytesTotal": 40,
+      "peakPool": 24,
+      "peakQueued": 0,
+      "adapterPeakRSSMiB": 249.2,
+      "adapterCPUCoreSeconds": 0.007,
+      "poolWait": {
+        "count": 8,
+        "p50Ms": 0,
+        "p95Ms": 0,
+        "maxMs": 0
+      },
+      "transaction": {
+        "count": 8,
+        "p50Ms": 6.4,
+        "p95Ms": 9,
+        "maxMs": 9
+      }
+    },
+    {
+      "players": 200,
+      "mode": "classic",
+      "stage": "simultaneous PIN join",
+      "count": 200,
+      "p50Ms": 8569.1,
+      "p95Ms": 13962,
+      "maxMs": 14036.6,
+      "wallMs": 14036.8,
+      "requestsPerSecond": 14.2,
+      "responseBytesMax": 38,
+      "responseBytesTotal": 7600,
+      "peakPool": 24,
+      "peakQueued": 172,
+      "adapterPeakRSSMiB": 256,
+      "adapterCPUCoreSeconds": 1.318,
+      "poolWait": {
+        "count": 200,
+        "p50Ms": 6216.9,
+        "p95Ms": 11188.3,
+        "maxMs": 12090.7
+      },
+      "transaction": {
+        "count": 200,
+        "p50Ms": 1602.6,
+        "p95Ms": 2477.6,
+        "maxMs": 3075.5
+      }
+    },
+    {
+      "players": 200,
+      "mode": "classic",
+      "stage": "round 1 concurrent answer + poll",
+      "count": 400,
+      "p50Ms": 2729.9,
+      "p95Ms": 5562.5,
+      "maxMs": 6064.1,
+      "wallMs": 6064.3,
+      "requestsPerSecond": 66,
+      "responseBytesMax": 54403,
+      "responseBytesTotal": 10864494,
+      "peakPool": 24,
+      "peakQueued": 362,
+      "adapterPeakRSSMiB": 286.5,
+      "adapterCPUCoreSeconds": 3.346,
+      "poolWait": {
+        "count": 420,
+        "p50Ms": 1632.8,
+        "p95Ms": 4228.7,
+        "maxMs": 4464.2
+      },
+      "transaction": {
+        "count": 420,
+        "p50Ms": 135.2,
+        "p95Ms": 1090.9,
+        "maxMs": 3771.8
+      }
+    },
+    {
+      "players": 200,
+      "mode": "classic",
+      "stage": "round 1 duplicate conflicting answer retry",
+      "count": 200,
+      "p50Ms": 629.5,
+      "p95Ms": 850.4,
+      "maxMs": 858.8,
+      "wallMs": 904.1,
+      "requestsPerSecond": 221.2,
+      "responseBytesMax": 4,
+      "responseBytesTotal": 800,
+      "peakPool": 24,
+      "peakQueued": 114,
+      "adapterPeakRSSMiB": 304.5,
+      "adapterCPUCoreSeconds": 0.892,
+      "poolWait": {
+        "count": 200,
+        "p50Ms": 259.5,
+        "p95Ms": 327.8,
+        "maxMs": 331.5
+      },
+      "transaction": {
+        "count": 200,
+        "p50Ms": 84.4,
+        "p95Ms": 164.2,
+        "maxMs": 178.8
+      }
+    },
+    {
+      "players": 200,
+      "mode": "classic",
+      "stage": "round 1 simultaneous Auto Next reveal",
+      "count": 8,
+      "p50Ms": 53.5,
+      "p95Ms": 59.7,
+      "maxMs": 59.7,
+      "wallMs": 60.8,
+      "requestsPerSecond": 131.5,
+      "responseBytesMax": 5,
+      "responseBytesTotal": 39,
+      "peakPool": 24,
+      "peakQueued": 0,
+      "adapterPeakRSSMiB": 304.6,
+      "adapterCPUCoreSeconds": 0.037,
+      "poolWait": {
+        "count": 8,
+        "p50Ms": 0,
+        "p95Ms": 0,
+        "maxMs": 0
+      },
+      "transaction": {
+        "count": 8,
+        "p50Ms": 48.7,
+        "p95Ms": 56.4,
+        "maxMs": 56.4
+      }
+    },
+    {
+      "players": 200,
+      "mode": "classic",
+      "stage": "existing token reconnect",
+      "count": 200,
+      "p50Ms": 2492.2,
+      "p95Ms": 3661.5,
+      "maxMs": 3682.1,
+      "wallMs": 3682.5,
+      "requestsPerSecond": 54.3,
+      "responseBytesMax": 63412,
+      "responseBytesTotal": 12682026,
+      "peakPool": 24,
+      "peakQueued": 170,
+      "adapterPeakRSSMiB": 358.7,
+      "adapterCPUCoreSeconds": 1.801,
+      "poolWait": {
+        "count": 200,
+        "p50Ms": 1006.1,
+        "p95Ms": 2436.9,
+        "maxMs": 2543
+      },
+      "transaction": {
+        "count": 200,
+        "p50Ms": 400.7,
+        "p95Ms": 574.5,
+        "maxMs": 769.1
+      }
+    },
+    {
+      "players": 200,
+      "mode": "classic",
+      "stage": "concurrent PIN reconnect",
+      "count": 200,
+      "p50Ms": 6557.7,
+      "p95Ms": 12190.8,
+      "maxMs": 12315.2,
+      "wallMs": 12315.5,
+      "requestsPerSecond": 16.2,
+      "responseBytesMax": 38,
+      "responseBytesTotal": 7600,
+      "peakPool": 24,
+      "peakQueued": 174,
+      "adapterPeakRSSMiB": 380.4,
+      "adapterCPUCoreSeconds": 1.164,
+      "poolWait": {
+        "count": 200,
+        "p50Ms": 4596,
+        "p95Ms": 10187.2,
+        "maxMs": 10798.9
+      },
+      "transaction": {
+        "count": 200,
+        "p50Ms": 1433.1,
+        "p95Ms": 2084.1,
+        "maxMs": 2332.3
+      }
+    },
+    {
+      "players": 200,
+      "mode": "classic",
+      "stage": "reconnect state polling",
+      "count": 200,
+      "p50Ms": 1416.9,
+      "p95Ms": 2439,
+      "maxMs": 2455.4,
+      "wallMs": 2473.4,
+      "requestsPerSecond": 80.9,
+      "responseBytesMax": 63411,
+      "responseBytesTotal": 12681826,
+      "peakPool": 24,
+      "peakQueued": 76,
+      "adapterPeakRSSMiB": 407.3,
+      "adapterCPUCoreSeconds": 1.267,
+      "poolWait": {
+        "count": 200,
+        "p50Ms": 487.1,
+        "p95Ms": 791.5,
+        "maxMs": 850.2
+      },
+      "transaction": {
+        "count": 200,
+        "p50Ms": 266.9,
+        "p95Ms": 482.1,
+        "maxMs": 923.9
+      }
+    },
+    {
+      "players": 200,
+      "mode": "classic",
+      "stage": "round 1 concurrent next / finish",
+      "count": 8,
+      "p50Ms": 35.7,
+      "p95Ms": 43.7,
+      "maxMs": 43.7,
+      "wallMs": 44.4,
+      "requestsPerSecond": 180.3,
+      "responseBytesMax": 5,
+      "responseBytesTotal": 39,
+      "peakPool": 24,
+      "peakQueued": 0,
+      "adapterPeakRSSMiB": 407.4,
+      "adapterCPUCoreSeconds": 0.017,
+      "poolWait": {
+        "count": 8,
+        "p50Ms": 0,
+        "p95Ms": 1.1,
+        "maxMs": 1.1
+      },
+      "transaction": {
+        "count": 8,
+        "p50Ms": 31.5,
+        "p95Ms": 41.1,
+        "maxMs": 41.1
+      }
+    },
+    {
+      "players": 200,
+      "mode": "classic",
+      "stage": "round 2 concurrent answer + poll",
+      "count": 400,
+      "p50Ms": 1869.1,
+      "p95Ms": 3101,
+      "maxMs": 3547.7,
+      "wallMs": 3547.8,
+      "requestsPerSecond": 112.7,
+      "responseBytesMax": 55303,
+      "responseBytesTotal": 11044674,
+      "peakPool": 24,
+      "peakQueued": 344,
+      "adapterPeakRSSMiB": 432.6,
+      "adapterCPUCoreSeconds": 1.844,
+      "poolWait": {
+        "count": 420,
+        "p50Ms": 1046.5,
+        "p95Ms": 2219.8,
+        "maxMs": 2398.5
+      },
+      "transaction": {
+        "count": 420,
+        "p50Ms": 66.4,
+        "p95Ms": 638.9,
+        "maxMs": 1491.5
+      }
+    },
+    {
+      "players": 200,
+      "mode": "classic",
+      "stage": "round 2 duplicate conflicting answer retry",
+      "count": 200,
+      "p50Ms": 326.4,
+      "p95Ms": 543,
+      "maxMs": 557.3,
+      "wallMs": 569.2,
+      "requestsPerSecond": 351.4,
+      "responseBytesMax": 4,
+      "responseBytesTotal": 800,
+      "peakPool": 24,
+      "peakQueued": 171,
+      "adapterPeakRSSMiB": 432.6,
+      "adapterCPUCoreSeconds": 0.46,
+      "poolWait": {
+        "count": 200,
+        "p50Ms": 247.7,
+        "p95Ms": 391,
+        "maxMs": 400.1
+      },
+      "transaction": {
+        "count": 200,
+        "p50Ms": 66.1,
+        "p95Ms": 127.2,
+        "maxMs": 146.7
+      }
+    },
+    {
+      "players": 200,
+      "mode": "classic",
+      "stage": "round 2 simultaneous Auto Next reveal",
+      "count": 8,
+      "p50Ms": 27.2,
+      "p95Ms": 29.4,
+      "maxMs": 29.4,
+      "wallMs": 29.6,
+      "requestsPerSecond": 270.4,
+      "responseBytesMax": 5,
+      "responseBytesTotal": 39,
+      "peakPool": 24,
+      "peakQueued": 0,
+      "adapterPeakRSSMiB": 432.6,
+      "adapterCPUCoreSeconds": 0.013,
+      "poolWait": {
+        "count": 8,
+        "p50Ms": 0,
+        "p95Ms": 0.2,
+        "maxMs": 0.2
+      },
+      "transaction": {
+        "count": 8,
+        "p50Ms": 21.2,
+        "p95Ms": 24.8,
+        "maxMs": 24.8
+      }
+    },
+    {
+      "players": 200,
+      "mode": "classic",
+      "stage": "round 2 concurrent next / finish",
+      "count": 8,
+      "p50Ms": 20.7,
+      "p95Ms": 26.4,
+      "maxMs": 26.4,
+      "wallMs": 26.9,
+      "requestsPerSecond": 297,
+      "responseBytesMax": 5,
+      "responseBytesTotal": 39,
+      "peakPool": 24,
+      "peakQueued": 0,
+      "adapterPeakRSSMiB": 432.6,
+      "adapterCPUCoreSeconds": 0.011,
+      "poolWait": {
+        "count": 8,
+        "p50Ms": 0,
+        "p95Ms": 0,
+        "maxMs": 0
+      },
+      "transaction": {
+        "count": 8,
+        "p50Ms": 18.7,
+        "p95Ms": 24,
+        "maxMs": 24
+      }
+    },
+    {
+      "players": 200,
+      "mode": "classic",
+      "stage": "stale final retries",
+      "count": 8,
+      "p50Ms": 9.6,
+      "p95Ms": 13.3,
+      "maxMs": 13.3,
+      "wallMs": 14,
+      "requestsPerSecond": 571.7,
+      "responseBytesMax": 5,
+      "responseBytesTotal": 40,
+      "peakPool": 24,
+      "peakQueued": 0,
+      "adapterPeakRSSMiB": 432.6,
+      "adapterCPUCoreSeconds": 0.012,
+      "poolWait": {
+        "count": 8,
+        "p50Ms": 0,
+        "p95Ms": 0.1,
+        "maxMs": 0.1
+      },
+      "transaction": {
+        "count": 8,
+        "p50Ms": 7.2,
+        "p95Ms": 11.1,
+        "maxMs": 11.1
+      }
+    },
+    {
+      "players": 50,
+      "stage": "isolated PIN check",
+      "count": 50,
+      "p50Ms": 1573,
+      "p95Ms": 2231.5,
+      "maxMs": 2240.3,
+      "wallMs": 2241
+    },
+    {
+      "players": 100,
+      "stage": "isolated PIN check",
+      "count": 100,
+      "p50Ms": 2205.9,
+      "p95Ms": 4399.9,
+      "maxMs": 4450.7,
+      "wallMs": 4451
+    },
+    {
+      "players": 200,
+      "stage": "isolated PIN check",
+      "count": 200,
+      "p50Ms": 6082.7,
+      "p95Ms": 10850.8,
+      "maxMs": 11041,
+      "wallMs": 11043
+    }
+  ],
+  "browserMetrics": [],
+  "browserFailures": [],
+  "postgresStats": [
+    {
+      "datname": "capacity_fixture",
+      "xact_commit": "4196",
+      "xact_rollback": "12",
+      "blks_read": "14",
+      "blks_hit": "941625",
+      "temp_files": "0",
+      "temp_bytes": "0",
+      "deadlocks": "0"
+    }
+  ],
+  "processMaxRSSMiB": 432.6
+}
