@@ -32,14 +32,16 @@ const mbytes=b=>Number((b/1048576).toFixed(1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const timeout=()=>AbortSignal.timeout(90000);
 
+let sample;
 async function withRole(role,fn){
- const c=await pool.connect();
+ const t=performance.now(), c=await pool.connect(), got=performance.now();
  try{
   await c.query("begin");
   await c.query(role==="student"?"set local role anon":"set local role authenticated");
   await c.query("select set_config('test.uid',$1,true)",[role==="teacher"?teacher:role==="other"?other:""]);
   const val=await fn(c);
   await c.query("commit");
+  if(sample)sample.push([got-t,performance.now()-got]);
   return val;
  }catch(e){await c.query("rollback").catch(()=>{});throw e}
  finally{c.release();}
@@ -61,7 +63,9 @@ async function setup(){
    await pool.query(await fs.readFile(file,"utf8"));files.push(file);
   }
  }
- return {database:r.version,migrations:files};
+ const candidate=weak&&process.env.P1_CANDIDATE==="1";
+ if(candidate)await pool.query(await fs.readFile("scripts/fixtures/p1-pin-writes.sql","utf8"));
+ return {database:r.version,migrations:files,candidate};
 }
 async function adapter(){
  server=http.createServer(async(req,res)=>{
@@ -112,11 +116,13 @@ async function rpc(role,op,args,allowError=false,networkIndex=-1){
 }
 async function call(role,op,args,allowError=false){return (await rpc(role,op,args,allowError)).data}
 async function batch(n,mode,label,requests){
+ if(weak)sample=[];
  const start=performance.now(),cpu=process.cpuUsage(),rss0=process.memoryUsage().rss;let peakRSS=rss0,peakPool=pool.totalCount,peakQueued=pool.waitingCount;
  const sampler=setInterval(()=>{peakRSS=Math.max(peakRSS,process.memoryUsage().rss);peakPool=Math.max(peakPool,pool.totalCount);peakQueued=Math.max(peakQueued,pool.waitingCount)},25);
  let result;try{result=await Promise.all(requests.map(fn=>fn()))}finally{clearInterval(sampler)}
  const wall=performance.now()-start,used=process.cpuUsage(cpu);
  const metrics={players:n,mode,stage:label,...stats(result.map(x=>x.ms)),wallMs:Number(wall.toFixed(1)),requestsPerSecond:Number((result.length*1000/wall).toFixed(1)),responseBytesMax:Math.max(...result.map(x=>x.bytes)),responseBytesTotal:result.reduce((s,x)=>s+x.bytes,0),peakPool,peakQueued,adapterPeakRSSMiB:mbytes(Math.max(peakRSS,process.memoryUsage().rss)),adapterCPUCoreSeconds:Number(((used.user+used.system)/1e6).toFixed(3))};
+ if(sample?.length){metrics.poolWait=stats(sample.map(x=>x[0]));metrics.transaction=stats(sample.map(x=>x[1]));sample=undefined;}
  measurements.push(metrics);console.log(JSON.stringify(metrics));return result.map(x=>x.data);
 }
 const questions=[0,1].map(i=>({kind:"Multiple choice",text:"Synthetic capacity question "+(i+1),seconds:120,points:1000,options:[{id:"a",text:"Correct response"},{id:"b",text:"Other response"},{id:"c",text:"Alternative"},{id:"d",text:"Different alternative"}],key:["a"],note:"Synthetic capacity exercise."}));
@@ -236,6 +242,13 @@ async function scenario(n,mode){
   scores(state,expected,n,mode);
   assert.equal(await call("teacher","auto_tick",{...room,phase:"reveal",idx}),false,"server reveal delay must hold");
   if(idx===0){
+   if(weak){
+     const resumed=await batch(n,mode,"existing token reconnect",seats.map((seat,i)=>()=>rpc("student","state",seat,false,i)));
+     assert(resumed.every((s,i)=>s.mine===state.board.find(p=>p.name===group[i].name).id && s.phase==="reveal" && !s.host));
+     assert(!JSON.stringify(resumed).includes(tokens[0]));
+     const bad=await rpc("student","state",{code,token:randomUUID()},true);
+     assert.equal(bad.status,400);
+   }
    const restored=await batch(n,mode,"concurrent PIN reconnect",group.map((s,i)=>()=>rpc("student","join",payload(code,s),false,i)));
    assert.deepEqual(restored,tokens,"each real seat token was restored");
    const states=await batch(n,mode,"reconnect state polling",seats.map(seat=>()=>rpc("student","state",seat)));
@@ -294,7 +307,7 @@ try{
  for(const n of sizes)await scenario(n,"classic");
  if(!profile&&!soak)for(const mode of modes.slice(1))await scenario(100,mode);
  if(weak){assert.equal(drops,70);assert.equal(recovered,drops)}
- if(profile&&!weak){
+ if(profile){
   // Measure the same verification cost without a game lock or seat update.
   for(const n of sizes){
    const started=performance.now();
