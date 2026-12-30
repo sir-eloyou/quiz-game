@@ -1,4 +1,6 @@
 "use client";
+import LessonPicker from "./LessonPicker";
+import type { Lesson } from "./lessonRange";
 import { chatPrompt, parseReply } from "./draftPrompt";
 import { useLayoutEffect, useRef, useState } from "react";
 import type {Staged} from "./creatorRecovery";
@@ -98,34 +100,61 @@ export default function Smart({
       available.set(key, item);
   }
   const importTask = useRef<AbortController | null>(null);
+  const upload = useRef<HTMLInputElement>(null);
+  const [documentLesson, selectLesson] = useState<Lesson | null>(null);
   const [importing, setImporting] = useState(false);
+  function cancelImport() {
+    importTask.current?.abort();
+    importTask.current = null;
+    setImporting(false);
+    selectLesson(null);
+    say("Import cancelled. Your lesson is unchanged.");
+    upload.current?.focus();
+  }
   useLayoutEffect(() => {
-    if (!active) importTask.current?.abort();
-    return () => importTask.current?.abort();
+    if (!active) {
+      selectLesson(null);
+      setImporting(false);
+    }
+    return () => {
+      importTask.current?.abort();
+      importTask.current = null;
+    };
   }, [active]);
+  useLayoutEffect(() => {
+    if (!active || !(documentLesson || importing)) return;
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
+        e.preventDefault();
+        cancelImport();
+      }
+    }
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [active, documentLesson, importing]);
 
   async function importLesson(file: File) {
+    importTask.current?.abort();
     const task = new AbortController();
     importTask.current = task;
     setImporting(true);
+    selectLesson(null);
+    say("");
+    warn("");
     try {
-      await run(async () => {
-        try {
-          const { readLesson } = await import("./lessonFiles");
-          const text = await readLesson(file, task.signal);
-          task.signal.throwIfAborted();
-          write(text);
-          say(file.name + " · Text extracted on this device.");
-        } catch (error) {
-          if (task.signal.aborted) say("Import cancelled. Your lesson is unchanged.");
-          else if (error instanceof Error && /zip|compressed|archive/i.test(error.message))
-            throw Error("Could not read this file. Check the format or export it again.");
-          else throw error;
-        }
-      });
+      const { readLesson } = await import("./lessonFiles");
+      const lesson = await readLesson(file, task.signal);
+      if (!task.signal.aborted) selectLesson(lesson);
+    } catch (error) {
+      if (!task.signal.aborted) {
+        warn(error instanceof Error && !/zip|compressed|archive/i.test(error.message)
+          ? error.message : "Could not read this file. Check the format or export it again.");
+      }
     } finally {
-      importTask.current = null;
-      setImporting(false);
+      if (importTask.current === task) {
+        importTask.current = null;
+        setImporting(false);
+      }
     }
   }
   const dialog = useRef<HTMLDialogElement>(null);
@@ -301,7 +330,7 @@ export default function Smart({
       {importing && (
         <div className="line">
           <span role="status">Reading lesson on this device…</span>
-          <button type="button" onClick={() => importTask.current?.abort()}>Cancel import</button>
+          <button type="button" onClick={cancelImport}>Cancel import</button>
         </div>
       )}
       <fieldset disabled={busy} className="stack">
@@ -312,6 +341,7 @@ export default function Smart({
               aria-pressed={tab === i}
               onClick={() => {
                 if (tab === i) return;
+                if (importing || documentLesson) cancelImport();
                 replacePreview(() => {
                   choose(i);
                   stage([]);
@@ -331,6 +361,7 @@ export default function Smart({
               Upload a lesson
               <input
                 type="file"
+                ref={upload}
                 accept=".pdf,.docx,.pptx"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
@@ -342,6 +373,18 @@ export default function Smart({
             <small>
               Text-based PDF, Word (.docx) or PowerPoint (.pptx) · Up to 10 MB
             </small>
+            {documentLesson && <LessonPicker
+              lesson={documentLesson}
+              replace={!!source.trim()}
+              cancel={cancelImport}
+              apply={text=>{
+                write(text);
+                selectLesson(null);
+                say("Selection applied. Review the lesson before generating.");
+                upload.current?.focus();
+              }}
+            />}
+            <fieldset disabled={importing || !!documentLesson} className="stack">
             <label>
               Lesson text
               <textarea
@@ -528,6 +571,7 @@ export default function Smart({
                 </div>
               </details>
             )}
+            </fieldset>
           </>
         ) : tab === 1 ? (
           <>
@@ -746,7 +790,7 @@ export default function Smart({
             ))}
           </div>
           <button
-            disabled={busy || !selected.length}
+            disabled={busy || importing || !!documentLesson || !selected.length}
             className="primary"
             onClick={insert}
           >

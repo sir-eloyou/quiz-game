@@ -1,3 +1,4 @@
+import type { Lesson } from "./lessonRange";
 import { columns, fromCells } from "./smart";
 import type { Question } from "./model";
 async function bytes(file: File) {
@@ -30,28 +31,48 @@ function parseXml(data: Uint8Array) {
 function slideOrder(parts: Record<string, Uint8Array>) {
   const presentation = parts["ppt/presentation.xml"];
   const relations = parts["ppt/_rels/presentation.xml.rels"];
-  if (!presentation || !relations) throw Error("Missing PowerPoint slide order.");
+  if (!presentation || !relations)
+    throw Error("Missing PowerPoint slide order.");
   const paths = new Map<string, string>();
-  for (const rel of parseXml(relations).getElementsByTagNameNS("*", "Relationship")) {
+  for (const rel of parseXml(relations).getElementsByTagNameNS(
+    "*",
+    "Relationship",
+  )) {
     const target = rel.getAttribute("Target") ?? "";
-    if (!rel.getAttribute("Type")?.endsWith("/slide") || rel.getAttribute("TargetMode") === "External") continue;
-    const path = target.startsWith("/") ? target.slice(1) : "ppt/" + target.replace(/^\.\//, "");
-    if (/^ppt\/slides\/slide\d+\.xml$/.test(path)) paths.set(rel.getAttribute("Id") ?? "", path);
+    if (
+      !rel.getAttribute("Type")?.endsWith("/slide") ||
+      rel.getAttribute("TargetMode") === "External"
+    )
+      continue;
+    const path = target.startsWith("/")
+      ? target.slice(1)
+      : "ppt/" + target.replace(/^\.\//, "");
+    if (/^ppt\/slides\/slide\d+\.xml$/.test(path))
+      paths.set(rel.getAttribute("Id") ?? "", path);
   }
-  const list = parseXml(presentation).getElementsByTagNameNS("*", "sldIdLst")[0];
+  const list = parseXml(presentation).getElementsByTagNameNS(
+    "*",
+    "sldIdLst",
+  )[0];
   if (!list) throw Error("Missing PowerPoint slide order.");
   const slides = new Set<string>();
   for (const slide of list.children) {
     if (slide.localName !== "sldId") continue;
-    const id = Array.from(slide.attributes).find(a => a.localName === "id" && a.namespaceURI?.endsWith("/relationships"))?.value;
+    const id = Array.from(slide.attributes).find(
+      (a) => a.localName === "id" && a.namespaceURI?.endsWith("/relationships"),
+    )?.value;
     const path = id && paths.get(id);
-    if (!path || !parts[path] || slides.has(path)) throw Error("Invalid PowerPoint slide reference.");
+    if (!path || !parts[path] || slides.has(path))
+      throw Error("Invalid PowerPoint slide reference.");
     slides.add(path);
   }
   return Array.from(slides);
 }
 
-export async function readLesson(file: File, signal?: AbortSignal) {
+export async function readLesson(
+  file: File,
+  signal?: AbortSignal,
+): Promise<Lesson> {
   signal?.throwIfAborted();
   const data = await bytes(file);
   signal?.throwIfAborted();
@@ -72,7 +93,8 @@ export async function readLesson(file: File, signal?: AbortSignal) {
         chunks.push(
           content.items
             .map((item) => ("str" in item ? item.str : ""))
-            .join(" "),
+            .join(" ")
+            .trim(),
         );
         page.cleanup();
       }
@@ -83,7 +105,8 @@ export async function readLesson(file: File, signal?: AbortSignal) {
     const parts = await archive(data, (n) =>
       ext === "docx"
         ? n === "word/document.xml"
-        : n === "ppt/presentation.xml" || n === "ppt/_rels/presentation.xml.rels" ||
+        : n === "ppt/presentation.xml" ||
+          n === "ppt/_rels/presentation.xml.rels" ||
           /^ppt\/slides\/slide\d+\.xml$/.test(n),
     );
     signal?.throwIfAborted();
@@ -91,9 +114,14 @@ export async function readLesson(file: File, signal?: AbortSignal) {
     let lastYield = performance.now();
     for (const name of names) {
       const doc = parseXml(parts[name]);
+      const lines: string[] = [];
+      function flush() {
+        chunks.push(lines.join("\n"));
+        lines.length = 0;
+      }
       for (const p of Array.from(doc.getElementsByTagNameNS("*", "p"))) {
         if (performance.now() - lastYield > 16) {
-          await new Promise(resolve => setTimeout(resolve, 0));
+          await new Promise((resolve) => setTimeout(resolve, 0));
           signal?.throwIfAborted();
           lastYield = performance.now();
         }
@@ -103,17 +131,38 @@ export async function readLesson(file: File, signal?: AbortSignal) {
         )
           .join("")
           .trim();
-        if (line) chunks.push(line);
+        if (ext === "docx") {
+          const style = p.getElementsByTagNameNS("*", "pStyle")[0];
+          const heading =
+            style &&
+            /^heading/i.test(
+              style.getAttributeNS(style.namespaceURI, "val") ?? "",
+            );
+          if (lines.length && (heading || lines.length >= 12)) flush();
+        }
+        if (line) lines.push(line);
+        if (
+          ext === "docx" &&
+          lines.length &&
+          Array.from(p.getElementsByTagNameNS("*", "br")).some(
+            (br) => br.getAttributeNS(br.namespaceURI, "type") === "page",
+          )
+        )
+          flush();
       }
+      if (lines.length || ext === "pptx") flush();
     }
   } else throw Error("Choose a PDF, DOCX or PPTX.");
   signal?.throwIfAborted();
-  const text = chunks.join("\n").trim();
-  if (!text)
+  if (!chunks.some(Boolean))
     throw Error(
       "No readable text. For scanned pages or images, paste the lesson text.",
     );
-  return text;
+  return {
+    name: file.name,
+    unit: ext === "pdf" ? "page" : ext === "pptx" ? "slide" : "section",
+    units: chunks,
+  };
 }
 export async function template() {
   const { Workbook } = await import("exceljs");
