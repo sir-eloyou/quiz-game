@@ -1,0 +1,113 @@
+{
+  "version": "156.0.8078.79",
+  "results": [
+    {
+      "path": "manual",
+      "trial": 1,
+      "samples": [
+        {
+          "cold": true,
+          "home": 2855,
+          "click": 3225,
+          "total": 6080,
+          "homeBytes": 372779,
+          "homeHits": 0,
+          "bytes": 132776,
+          "hits": 17
+        },
+        {
+          "cold": false,
+          "home": 1104,
+          "click": 1390,
+          "total": 2494,
+          "homeBytes": 9941,
+          "homeHits": 18,
+          "bytes": 15054,
+          "hits": 39
+        }
+      ],
+      "revocationDenied": true
+    },
+    {
+      "path": "linked",
+      "trial": 1,
+      "samples": [
+        {
+          "cold": true,
+          "home": 2322,
+          "click": 2501,
+          "total": 4823,
+          "homeBytes": 372843,
+          "homeHits": 0,
+          "bytes": 134254,
+          "hits": 17
+        },
+        {
+          "cold": false,
+          "home": 1042,
+          "click": 1740,
+          "total": 2782,
+          "homeBytes": 9743,
+          "homeHits": 18,
+          "bytes": 16803,
+          "hits": 39
+        }
+      ],
+      "revocationDenied": true
+    },
+    {
+      "path": "linked",
+      "trial": 2,
+      "samples": [
+        {
+          "cold": false,
+          "home": 1662,
+          "click": 1284,
+          "total": 2946,
+          "homeBytes": 11818,
+          "homeHits": 18,
+          "bytes": 16651,
+          "hits": 39
+        },
+        {
+          "cold": true,
+          "home": 2252,
+          "click": 3158,
+          "total": 5410,
+          "homeBytes": 367871,
+          "homeHits": 0,
+          "bytes": 136154,
+          "hits": 17
+        }
+      ],
+      "revocationDenied": true
+    },
+    {
+      "path": "manual",
+      "trial": 2,
+      "samples": [
+        {
+          "cold": false,
+          "home": 1020,
+          "click": 1723,
+          "total": 2743,
+          "homeBytes": 12863,
+          "homeHits": 18,
+          "bytes": 15860,
+          "hits": 39
+        },
+        {
+          "cold": true,
+          "home": 2106,
+          "click": 2766,
+          "total": 4872,
+          "homeBytes": 367792,
+          "homeHits": 0,
+          "bytes": 139545,
+          "hits": 17
+        }
+      ],
+      "revocationDenied": true
+    }
+  ]
+}
