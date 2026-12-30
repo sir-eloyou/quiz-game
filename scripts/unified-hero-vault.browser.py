@@ -109,7 +109,7 @@ def class_join(browser,w):
  page.get_by_role("button",name="Follow Main Hero").click();page.get_by_text("This class now follows your Main Hero.",exact=True).wait_for()
  page.get_by_role("button",name="Character Owl").click()
  assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
- page.locator(".join-panel").screenshot(path=evidence/f"join-{w}.png",timeout=30000)
+ page.screenshot(path=evidence/f"join-{w}.png",full_page=True,animations="disabled",timeout=90000)
  page.get_by_role("button",name="Join game",exact=True).click()
  page.wait_for_url("**/room/"+code+"?student=1",timeout=60000)
  page.get_by_text("Synthetic classroom quiz",exact=True).first.wait_for(timeout=60000)

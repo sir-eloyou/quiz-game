@@ -30,7 +30,7 @@ def run(b,w,saver):
  else:stage.locator('[data-renderer="3d"]').wait_for(timeout=90000);assert stage.locator('canvas').count()==1
  assert not any(call[1] in ('buy','save') for call in calls)
  assert state["default"]["gear"]=={"pet":"peace-dove","outfit":"jordan-blue","gear":"bethlehem-star"}
- p.locator(".cq-profile").screenshot(path=evidence/f"tryon-{w}-{'saver' if saver else '3d'}.png",timeout=60000)
+ p.screenshot(full_page=True,animations="disabled",path=evidence/f"tryon-{w}-{'saver' if saver else '3d'}.png",timeout=90000)
  panel.get_by_role("button",name="Clear preview").click()
  assert not panel.get_by_text("PREVIEW · NOT OWNED",exact=True).count()
  if saver:assert not stage.locator('[data-reward="olive-wreath"]').count()
@@ -55,7 +55,7 @@ def run(b,w,saver):
  assert state["default"]["gear"]=={"pet":"peace-dove","outfit":"jordan-blue","gear":"bethlehem-star"}
  assert p.locator(".hc-default").get_by_text("Puff",exact=False).count()==1
  assert p.locator(".hc-equipment-slot").filter(has_text="Headwear").get_by_text("None",exact=True).is_visible()
- p.locator(".cq-profile").screenshot(path=evidence/f"subset-{w}-{'saver' if saver else '3d'}.png",timeout=60000)
+ p.screenshot(full_page=True,animations="disabled",path=evidence/f"subset-{w}-{'saver' if saver else '3d'}.png",timeout=60000)
  p.get_by_role("button",name="Save equipped items").click()
  p.get_by_text("Main Hero look saved.",exact=False).wait_for()
  assert state["default"]["gear"]=={"pet":"puff"}
