@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { db } from "./model";
+import { ReportStatements } from "./ReportStatements";
 
 export type MasterReport = {
   code: string; title: string; questionCount: number; reportCount: number;
@@ -78,6 +79,7 @@ export function MasterAdminReports({ inbox, loading, failed, reload, reviewOther
         </div>
         <h3>{v.title}</h3>
         <p><strong>{v.reportCount} active {v.reportCount === 1 ? "report" : "reports"}</strong> · {v.mine ? "Written response required" : "Independent review"}</p>
+        <ReportStatements code={v.code} refreshKey={v} />
         <a href={"/library?reported=1#quiz=" + encodeURIComponent(v.code)}>Open published quiz →</a>
         {v.mine ? <button className="primary" type="button" disabled={busy || loading || !v.snapshot}
           onClick={() => { select(v); write(""); warn(""); dialog.current?.showModal(); }}>Resolve with response</button>
@@ -92,6 +94,7 @@ export function MasterAdminReports({ inbox, loading, failed, reload, reviewOther
           <p>{h.mine ? "My quiz" : "Other creator"} · {h.decision === "owner-addressed" ? "Owner response saved" : h.decision === "independent-dismissed" ? "Independently dismissed" : "Independently unpublished"} · {h.reportCount} {h.reportCount === 1 ? "report" : "reports"}</p>
           <small>{new Date(h.time).toLocaleString()} · Edition {h.code.slice(0,8)}</small>
           {h.response && <p className="master-response">{h.response}</p>}
+          <ReportStatements code={h.code} resolutionId={h.id} />
         </article>)}
       </details>
     </>}

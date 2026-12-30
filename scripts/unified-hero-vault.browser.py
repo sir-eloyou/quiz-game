@@ -50,6 +50,11 @@ def fixture(browser,w,saver=True,signed=True,locked_wreath=False):
     assert args["personalHero"]=="owl" and args["look"]["characterId"]=="owl" and "rewards" not in args["look"] and "pin" not in args and "token" not in args
     res={"ok":True,"linkId":link,"seatId":seat}
    elif api=="quest_linked_room" and op=="state":res={"title":"Synthetic classroom quiz","total":1,"phase":"lobby","idx":-1,"left":0,"q":None,"board":[{"id":seat,"name":"Sample player","score":0,"previous":0,"streak":0,"answered":False,"look":{"characterId":"owl","color":"blue","item":"none","rewards":"peace-dove","personalSnapshot":True}}],"mine":seat,"host":False,"teamCount":0,"racing":False,"guest":False,"profile":{"xp":120,"coins":45,"unlocked":[]}}
+   elif api in ("quest_group","quest_match") and op in ("find","state"):
+    if op=="find":
+     assert args["hero"] in free+["owl"] and not any(x in args for x in ["gear","rewards","classId","linkId"])
+     state["matchHero"]=args["hero"]
+    res={"phase":"ready","left":46000,"code":quiz,"mode":"classic","seat":0,"title":"Synthetic public quiz","round":0,"total":1,"players":[{"hero":state.get("matchHero","fox"),"score":0,"name":"Blue Comet","ready":False}]}
    elif api=="quest_public_rewards" and op=="read":res={"xp":420,"coins":45,"unlocked":["owl"],"equipped":"owl","dailyEarned":1,"dailyCap":6,"day":"2026-12-30"}
    elif api=="quest_access" and op=="library":res=[{"code":quiz,"title":"Synthetic public quiz","access":"public","count":15}]
    elif api=="quest_access" and op=="open":res={"code":quiz,"title":"Synthetic public quiz","access":"public","count":1,"guests":True,"questions":[{"id":"q1","kind":"Multiple choice","text":"Synthetic practice question","seconds":30,"points":1000,"options":[{"id":"a","text":"A","match":""},{"id":"b","text":"B","match":""}],"key":["a"]}]}

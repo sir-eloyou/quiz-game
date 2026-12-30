@@ -1,3 +1,4 @@
+import type {StudyDraft} from "@/lib/studyGuide";
 import {games,gameIssue,shuffleLetters} from "../lib/learningGames";
 import {generateBoard,wordIssue,words,type Board} from "../lib/wordSearch";
 import { graded } from "./analytics";
@@ -45,6 +46,7 @@ export type Question = {
 };
 export type Quiz = {
   followUpSource?: { code: string; created: string };
+  studyGuide?:StudyDraft;
   racing?: boolean;
   teamCount?: number;
   id: string;
@@ -273,6 +275,8 @@ export async function launch(quiz: Quiz, classId: string) {
     if (issue(q)) throw Error("Question " + (i + 1) + " · " + issue(q));
   });
   const copy = await signImages(quiz);
+  // The guide is a private author draft and never a classroom runtime snapshot.
+  delete copy.studyGuide;
   copy.questions = (
     copy.shuffle ? shuffled(copy.questions) : copy.questions
   ).map((q) => prepare(q, copy.mix));

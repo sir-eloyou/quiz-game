@@ -1,0 +1,11 @@
+"use client";
+import {useState,useRef,useEffect} from "react";
+import {db} from "./model";
+import {safeEditionStudyGuide,type EditionStudyGuide} from "@/lib/studyGuide";
+import "./study-guide-editor.css";
+export function StudyGuideReview({code,onReviewed}:{code:string;onReviewed?:()=>void}){
+ const [open,setOpen]=useState(false),[acknowledged,setAcknowledged]=useState(false),[status,setStatus]=useState<"idle"|"loading"|"error"|"loaded">("idle"),[guide,setGuide]=useState<EditionStudyGuide>();const generation=useRef(0);
+ useEffect(()=>()=>{generation.current++;},[]);
+ async function load(){const g=++generation.current;setStatus("loading");setGuide(undefined);try{const {data,error}=await db().rpc("quest_review_study_guide",{p_edition:code});if(error)throw Error(error.message);const valid=safeEditionStudyGuide(data);if(data&&!valid)throw Error("Invalid Study Guide");if(g===generation.current){setGuide(valid);setStatus("loaded");if(!valid)onReviewed?.()}}catch{if(g===generation.current)setStatus("error")}}
+ return <details className="study-guide-review" onToggle={e=>{const next=e.currentTarget.open;setOpen(next);if(next&&status==="idle")void load()}}><summary>Preview submitted Study Guide</summary>{open&&<div className="study-guide-review-content">{status==="loading"?<p role="status">Loading exact edition guide…</p>:status==="error"?<><p role="alert">Study Guide unavailable. Refresh before approval.</p><button onClick={()=>void load()}>Retry</button></>:guide?<><strong>{guide.title}</strong><p>{guide.overview}</p><h3>Reading links · verify sources</h3>{guide.readings.map(r=><a key={r.url} href={r.url} target="_blank" rel="noopener noreferrer">{r.label} · {r.url}</a>)}<h3>Reflection prompts</h3><ol>{guide.reflection.map(p=><li key={p}>{p}</li>)}</ol><p>Review content for accuracy, relevance and no quiz-answer disclosure. This snapshot is separate from graded questions.</p>{onReviewed&&<label className="study-guide-toggle"><input type="checkbox" checked={acknowledged} onChange={e=>{setAcknowledged(e.target.checked);if(e.target.checked)onReviewed();}} disabled={acknowledged}/> I reviewed this Study Guide with the questions of this edition.</label>}</>:<p>No attached Study Guide.</p>}</div>}</details>;
+}

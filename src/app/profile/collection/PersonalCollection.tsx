@@ -25,11 +25,11 @@ const cleanDefault=(value:unknown):Outfit|null=>{
 const base:Outfit={hero:DEFAULT_LOOK.characterId,gear:{}};
 const asLook=(value:Outfit):CharacterLook=>({characterId:value.hero,color:CHARACTERS.find(x=>x.id===value.hero)?.defaultColor??DEFAULT_LOOK.color,item:"none",rewards:Object.values(value.gear).join(",")});
 const perPage=6;
-export function PersonalCollection({account}:{account:string}){
+export function PersonalCollection({account,initialTab="hero"}:{account:string;initialTab?:"hero"|"progress"}){
  const [items,setItems]=useState<Receipt[]|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
  const [wallets,setWallets]=useState<Wallet[]>([]),[payer,setPayer]=useState(""),[pendingBuy,setPendingBuy]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  const [saved,setSaved]=useState<Outfit|null>(null),[draft,setDraft]=useState<Outfit>(base);
- const [vaultTab,setVaultTab]=useState<Kind|"progress">("hero");
+ const [vaultTab,setVaultTab]=useState<Kind|"progress">(initialTab);
  const [kind,setKind]=useState<Kind>("hero"),[filter,setFilter]=useState<Filter>("All"),[page,setPage]=useState(0);
  const [tryOn,setTryOn]=useState(false),[previewHero,setPreviewHero]=useState(false),[selected,setSelected]=useState<{kind:Kind;sku:string}>({kind:"hero",sku:DEFAULT_LOOK.characterId});
  const generation=useRef(0),initial=useRef(false),operation=useRef(false);

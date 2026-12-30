@@ -185,3 +185,21 @@ body main.desk.duel .match-head-actions :is(button,a):focus-visible {
 .duel .match-mode-choices{grid-template-columns:repeat(3,minmax(0,1fr))}.duel .match-mode-choices button{min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.78rem,2.8vw,.98rem);padding:8px 5px;min-height:44px}.match-tug-help{font-size:.85rem;color:#d4eee8}
 
 .match-public-link{display:block;padding:12px 10px;color:#b7f9e8;border:1px solid #507a80;border-radius:12px;background:#19303e;text-decoration:none;font-size:.88rem;text-align:center}.match-public-reward{display:grid;gap:7px;padding:15px;border-radius:16px;background:linear-gradient(115deg,#1d3d3d,#29384d);border:1px solid #70a99d;color:#e9f8f5}.match-public-reward strong{color:#d4f781;font-size:clamp(16px,3vw,24px)}.match-public-reward p{margin:0}.match-public-reward a{color:#9ef8e5}
+
+/* Public setup only: one shared wallet link and explicit preview/commit controls. */
+.duel .match-public-wallet-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;min-height:44px;text-align:left;font-size:.85rem}
+.match-public-wallet-row>span:last-child{font-size:.79rem;font-weight:750;color:#d3faed;text-align:right}
+.match-current-choice{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.match-current-choice>button{flex:1 1 118px;min-height:44px}
+.match-main-badge{display:inline-flex;align-items:center;justify-content:center;gap:3px;max-width:100%;border:1px solid #dba653;background:#3b2b20;color:#ffdf90;font-size:.68rem;font-weight:900;line-height:1.15;border-radius:999px;padding:4px 7px;text-align:center}
+.match-gallery-heading{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.match-gallery-heading>button{min-height:44px}
+.match-gallery-choice{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:12px}
+.match-gallery-choice .match-main-badge{flex:0 0 auto}
+.match-gallery-choice button{flex:1 1 146px;min-height:44px}
+body main.desk.duel .match-gallery .match-gallery-choice button.match-use-choice:not(.hero-model){background:#82eed8;color:#183a38;border:1px solid #82eed8;font-weight:900;box-shadow:none}
+body main.desk.duel .match-gallery .match-gallery-choice button.match-save-main:not(.hero-model){border:1px solid #d9b56f;color:#ffdf90;background:transparent;box-shadow:none}
+body main.desk.duel .match-gallery .match-gallery-choice button:focus-visible{outline:2px solid #ffdf90;outline-offset:2px}
+.match-gallery .hero-tile .match-main-badge{font-size:.58rem;padding:2px 5px}
+.match-gallery .hero-tile:has(.match-main-badge){min-height:78px}
+@media(max-width:420px){.match-current-choice .match-main-badge{flex-basis:auto}.match-gallery-choice button{flex-basis:100%}}

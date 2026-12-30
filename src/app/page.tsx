@@ -1,5 +1,4 @@
 import { PublicShelf } from "@/components/PublicShelf";
-import { PublicRewardsLink } from "@/components/PublicRewardsLink";
 import "./home.css";
 import { ContinuePlaying } from "@/components/ContinuePlaying";
 import { Arena } from "@/components/Arena";
@@ -19,12 +18,7 @@ export default async function HomePage() {
     <main className="mx-auto w-full max-w-6xl px-4 pb-14 sm:px-6">
       <ContinuePlaying account={user?.id ?? "guest"} />
       <Arena signedIn={!!user} account={user?.id} />
-      <PublicShelf signedIn={!!user} />
-      <div className="quest-home-links">
-        <a href="/heroes">Explore Heroes →</a>
-        <a href="/student">My progress →</a>
-        <PublicRewardsLink signedIn={!!user} compact/>
-      </div>
+      <PublicShelf signedIn={!!user&&!user.is_anonymous} account={user&&!user.is_anonymous?user.id:undefined} />
       <details className="mt-6">
       <summary className="cursor-pointer font-display text-xl font-semibold py-3">How to play</summary>
       <ol className="steps grid gap-4 md:grid-cols-3">

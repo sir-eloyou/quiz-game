@@ -168,10 +168,12 @@ export function CharacterPicker({
   compact = false,
   matchIdentityOnly=false,
   allowedHeroIds,
+  mainHeroId,
 }: {
   value: CharacterLook;
   matchIdentityOnly?:boolean;
   allowedHeroIds?:readonly CharacterId[];
+  mainHeroId?:CharacterId;
   onChange: (next: CharacterLook) => void;
   compact?: boolean;
 }) {
@@ -246,6 +248,7 @@ export function CharacterPicker({
               onClick={() => setCharacter(c.id)}
               aria-pressed={selected}
               aria-label={`Character ${c.name}`}
+              aria-description={c.id===mainHeroId?"Current Main Hero":undefined}
               className="hero-tile flex touch-manipulation flex-col items-center justify-center gap-0.5"
             >
               <CharacterPicture
@@ -258,6 +261,7 @@ export function CharacterPicker({
               >
                 {c.name}
               </span>
+              {c.id===mainHeroId&&<span className="match-main-badge" aria-hidden="true">Main</span>}
             </button>
           );
         })}

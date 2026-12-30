@@ -1,4 +1,7 @@
 "use client";
+import type {ReactNode} from "react";
+import {StudyGuideEditor} from "./StudyGuideEditor";
+import {studyGuideIssue} from "@/lib/studyGuide";
 import { readDraft, writeDraft, type Draft } from "./recovery";
 import { DeleteAction } from "@/components/DeleteAction";
 import {LearningGame,GameSettings} from "./LearningGames";
@@ -250,13 +253,14 @@ export function Response({
   );
 }
 export function Editor({
-  ownerId,recovery,
+  ownerId,recovery,reviewShare,
   library,
   initial,
   save,
   back,
 }: {
   library: Quiz[];
+  reviewShare?: (quiz:Quiz)=>ReactNode;
   ownerId?: string;
   recovery?: Backup;
   initial: Quiz;
@@ -264,6 +268,7 @@ export function Editor({
   back: () => void;
 }) {
   const [smart, openSmart] = useState(!!recovery?.staged);
+  const [panel,setPanel]=useState<"details"|"questions"|"study"|"review">("questions");
   const staged=useRef<Staged|undefined>(recovery?.staged);
   const [backupFailed,failed]=useState(false);
   const recovered=useRef(recovery);
@@ -346,6 +351,9 @@ export function Editor({
     select(quiz.questions.length);
   }
   const multi = q.kind === "Multiple select";
+  const guideIssue=studyGuideIssue(quiz.studyGuide,quiz.questions);
+  const reviewIssue=!quiz.title.trim()?"Name your quiz.":quiz.questions.map((q,n)=>issue(q)?"Question "+(n+1)+" · "+issue(q):"").find(Boolean)||guideIssue;
+  const savedForReview=quiz===saved.current;
   return (
     <>
     <div className="stack" inert={!!transferring} aria-busy={!!transferring}>
@@ -361,7 +369,7 @@ export function Editor({
         </button>
         <span role="status">{msg}</span>
         {backupFailed&&<p role="alert">Tab backup unavailable. Save before refreshing.</p>}
-        <button
+        {panel==="questions"&&<button
           className="primary"
           onClick={() => {
             if (issue(q)) return status(issue(q));
@@ -372,12 +380,13 @@ export function Editor({
           }}
         >
           Student preview
-        </button>
-        <button aria-expanded={smart} onClick={() => openSmart(!smart)}>
+        </button>}
+        {panel==="questions"&&<button aria-expanded={smart} onClick={() => openSmart(!smart)}>
           ✦ Smart quiz creator
-        </button>
+        </button>}
       </div>
-      <section className="sheet stack">
+      <nav className="cq-editor-tabs" aria-label="Quiz editor sections">{([["details","Details"],["questions","Questions · "+quiz.questions.length],["study","Study Guide"],["review","Review"]] as const).map(([k,label])=><button type="button" key={k} aria-pressed={panel===k} onClick={()=>setPanel(k)}>{label}</button>)}</nav>
+      {(panel==="details"||panel==="questions")&&<section className="sheet stack">
         <input
           className="titleField"
           placeholder="Name your quiz"
@@ -414,8 +423,10 @@ export function Editor({
             </label>
           ))}
         </div>
-      </section>
-      <div hidden={!smart}>
+      </section>}
+      {panel==="study"&&<StudyGuideEditor title={quiz.title} guide={quiz.studyGuide} questions={quiz.questions} onChange={g=>edit({studyGuide:g})} busy={!!transferring} onReview={()=>{clearTimeout(timerRef.current);void persist(current.current).then(()=>setPanel("review")).catch(()=>{});}}/>}
+      {panel==="review"&&<section className="sheet stack cq-study-review-summary"><h2>Review your quiz</h2><h3>{quiz.title||"Untitled quiz"}</h3><p>{quiz.questions.length} questions · {quiz.studyGuide?"Study Guide included":"No Study Guide"}</p>{quiz.studyGuide&&<p className="study-guide-note">The exact saved Study Guide will be submitted with the questions. A reviewer checks both before public publication.</p>}{reviewIssue&&<p role="alert">{reviewIssue}</p>}{!savedForReview&&<button type="button" onClick={()=>{clearTimeout(timerRef.current);void persist(current.current).catch(()=>{});}}>Save draft before sharing</button>}{savedForReview&&!reviewIssue&&reviewShare?.(quiz)}<p>Public submissions remain pending until approved. Private sharing stays separate.</p><button onClick={()=>setPanel("study")}>Back to Study Guide</button></section>}
+      {panel==="questions"&&<><div hidden={!smart}>
         <Smart
           restored={recovery?.staged}
           onStage={value=>{
@@ -679,7 +690,7 @@ export function Editor({
             />
           </div>
         </section>
-      </div>
+      </div></>}
       {preview && (
         <div className="overlay question-preview-overlay">
           <section className="sheet stack question-preview-shell">

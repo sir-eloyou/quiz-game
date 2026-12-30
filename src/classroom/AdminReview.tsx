@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { db, type Question } from "./model";
+import {StudyGuideReview} from "./StudyGuideReview";
 import { ReviewPreview } from "./ReviewPreview";
 import { MasterAdminReports, masterReportRequest, type MasterReportInbox } from "./MasterAdminReports";
 import { ManageReviewerRoles } from "./ManageReviewerRoles";
@@ -41,6 +42,7 @@ export function AdminReview({
     [data, set] = useState<Mine>();
   const [reports, setReports] = useState<MasterReportInbox>();
   const [reviewTarget, setReviewTarget] = useState("");
+  const [studyReviewed,setStudyReviewed]=useState<Set<string>>(new Set());
   const [reportsBusy, setReportsBusy] = useState(false);
   const [reportsError, setReportsError] = useState(false);
   const reportGeneration = useRef(0);
@@ -116,7 +118,7 @@ export function AdminReview({
     }
   }
   async function publish() {
-    if (busy || !selected || !reason.trim()) return;
+    if (busy || !selected || !reason.trim() || !studyReviewed.has(selected.code)) return;
     wait(true);
     warn("");
     say("");
@@ -208,12 +210,14 @@ export function AdminReview({
                     <summary>Preview questions &amp; answers</summary>
                     <ReviewPreview questions={v.questions} />
                   </details>
+                  <StudyGuideReview code={v.code} onReviewed={()=>setStudyReviewed(prev=>new Set(prev).add(v.code))}/>
+                  {!studyReviewed.has(v.code)&&<small>Check the exact Study Guide (or confirm none) before publishing.</small>}
                   {v.reported ? (
                     <p>Resolve active reports before publishing. Open Master Admin Reports.</p>
                   ) : (
                     <button
                       className="primary"
-                      disabled={busy}
+                      disabled={busy||!studyReviewed.has(v.code)}
                       onClick={() => {
                         pick(v);
                         write("");

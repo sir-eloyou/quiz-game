@@ -1,5 +1,7 @@
 "use client";
-import {guideForEdition} from "@/lib/comeFollowMeStudy";
+import {PublicQuizRewardCard,usePublicRewardEligibility} from "@/components/PublicQuizRewardCard";
+import {useStudyGuideAvailability} from "@/lib/useStudyGuideAvailability";
+import {studyGuideIssue} from "@/lib/studyGuide";
 import { PublicQuizEmpty } from "@/components/PublicQuizEmpty";
 import {CopyButton,PracticeDisplay} from "@/components/tv/Share";
 import { useEffect, useRef, useState } from "react";
@@ -17,6 +19,7 @@ import {PracticeHeroPicker,usePracticeHero} from "@/components/PracticeHeroPicke
 import {characterName} from "@/lib/characters";
 import "./sharing.css";
 import { LivePublicCards } from "./LivePublicCards";
+import { QuizReportDialog } from "./QuizReportDialog";
 import {SHORT_CODE,UUID_CODE,normalizeShort,resolveShortCode} from "@/lib/shortCodes";
 
 type Entry = {
@@ -92,17 +95,20 @@ export function Sharing({
   quiz,
   group,
   groups = [],
+  initialMode="class",buttonLabel,
 }: {
   quiz?: Quiz;
   group?: Group;
   groups?: Group[];
+  initialMode?:"class"|"link"|"pending";buttonLabel?:string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { run, busy, message } = useTask();
-  const [mode, choose] = useState("class"),
+  const [mode, choose] = useState<string>(initialMode),
     [guest, allow] = useState(false),
     [cid, pick] = useState(""),
     [invite, setInvite] = useState("");
+  const [shareNotice,setShareNotice]=useState("");
   const [versions, list] = useState<Entry[]>([]),
     [members, show] = useState<string[]>([]);
   const active = groups.filter((g) => !g.archived);
@@ -112,6 +118,8 @@ export function Sharing({
   }
   async function share() {
     if (!quiz) return;
+    setShareNotice("");
+    if(mode==="pending"&&quiz.studyGuide){const error=studyGuideIssue(quiz.studyGuide,quiz.questions);if(error)throw Error(error);}
     if (!quiz.questions.length || !quiz.title.trim())
       throw Error("Save a titled quiz with at least one question.");
     const questions = quiz.questions.map((q, i) => {
@@ -136,17 +144,19 @@ export function Sharing({
       access: mode,
       guests: mode === "link" && guest,
     });
+    setShareNotice(mode==="pending"?(quiz.studyGuide?"Submitted for public review. The questions and Study Guide remain private until approved.":"Submitted for public review. The quiz remains private until approved."):(mode==="class"?"Private assignment created.":"Private share link created."));
     await reload();
   }
   return (
     <>
       <button
         onClick={() => {
+          setShareNotice("");
           dialog.current?.showModal();
           void run(reload);
         }}
       >
-        {group ? "Class invitations" : "Share"}
+        {group ? "Class invitations" : buttonLabel||"Share"}
       </button>
       <dialog
         ref={dialog}
@@ -263,6 +273,7 @@ export function Sharing({
                     ? "Assign to class"
                     : "Create share link"}
               </button>
+              {mode==="pending"&&quiz?.studyGuide&&<p className="study-guide-note">Study Guide included in this exact public submission: overview, {quiz.studyGuide.readings.length} reading links and {quiz.studyGuide.reflection.length} reflections. The reviewer checks both.</p>}
               {mode==="pending"&&<small>After approval, browse it in Quiz Library. Manage your own published or pending editions in <a href="/classroom/public">My Public Quizzes</a>.</small>}
               {mode!=="pending"&&versions.filter(v=>v.access==="link"||v.access==="class").map((v) => (
                 <div className="sheet stack" key={v.code}>
@@ -304,6 +315,7 @@ export function Sharing({
             </>
           )}
         </fieldset>
+        {shareNotice&&<p role="status">{shareNotice}</p>}
         {message}
       </dialog>
     </>
@@ -366,8 +378,7 @@ export function Library({
   const [libraryLoaded,setLibraryLoaded]=useState(false);
   const [quiz, open] = useState<Entry>(),
     [answers, save] = useState<string[][]>([]),
-    [result, finish] = useState<Result>(),
-    [status, say] = useState("");
+    [result, finish] = useState<Result>();
   const [name, nick] = useState("Blue Comet"),[started, start] = useState(false);
   const practiceHero=usePracticeHero(signedIn?account:undefined,!!quiz&&quiz.access!=="public");
   const { message, busy, run } = useTask();
@@ -396,12 +407,13 @@ export function Library({
         (code ? "#" + (inviting ? "invite" : "quiz") + "=" + code : ""),
     );
   const items = entries.filter((v) => !classId || classId === v.classId);
+  const reward=usePublicRewardEligibility(quiz?.access==="public"&&code?[code]:[],signedIn,account);
   const current = quiz?.questions?.[answers.length];
+  const studyGuides=useStudyGuideAvailability(quiz?.access==="public"?[{code,title:quiz.title,access:quiz.access}]:[]);
   const hero=characterName(practiceHero.look.characterId);
   return (
     <main className="desk stack quest-library">
       {message}
-      {status && <p role="status">{status}</p>}
       {inviting ? (
         <section className="sheet stack">
           <h1>Join a private class</h1>
@@ -435,10 +447,11 @@ export function Library({
               <p>{quiz.count??quiz.questions?.length??0} questions · Find an opponent or group to play. Public quizzes do not offer solo practice.</p>
               <div className="cq-public-detail-actions">
                 <a className="cq-public-match-action" href={"/match?quiz="+encodeURIComponent(code)}>Find match <span aria-hidden="true">→</span></a>
-                {guideForEdition(code,quiz.title,quiz.access)&&<a className="cq-public-study-action" href={"/study/"+code}>Study guide <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>}
+                {studyGuides.has(code)&&<a className="cq-public-study-action" href={"/study/"+code}>Study guide <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>}
               </div>
+              <PublicQuizRewardCard value={reward.data[code]} status={reward.status} loginNext={"/library#quiz="+code}/>
               <div className="cq-public-detail-footer">
-                {signedIn?<button type="button" className="cq-public-report-action" disabled={busy} onClick={()=>run(async()=>{await request("report",{code});say("Reported for review.");})}>Report quiz</button>:<a className="cq-public-report-action" href={login}>Sign in to report</a>}
+                {signedIn&&account?<QuizReportDialog key={code+account} code={code} title={quiz.title} account={account} disabled={busy}/>:<a className="cq-public-report-action" href={login}>Sign in to report</a>}
               </div>
             </>
           ) : quiz ? (
@@ -534,7 +547,7 @@ export function Library({
           </section>
           {!libraryLoaded&&!message&&<p role="status">Loading quizzes…</p>}
           {libraryLoaded && !busy && !message && !items.length && (classId ? <p>No assignments here yet.</p> : <PublicQuizEmpty signedIn={signedIn}/>)}
-          {!classId && items.some(v=>v.access==="public")&&<LivePublicCards items={items.filter(v=>v.access==="public")}/>}
+          {!classId && items.some(v=>v.access==="public")&&<LivePublicCards items={items.filter(v=>v.access==="public")} signedIn={signedIn} account={account}/>}
           {items.filter(v=>v.access!=="public").map((v) => (
             <div key={v.code} className="sheet line">
               <div className="grow">

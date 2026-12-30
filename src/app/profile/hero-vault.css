@@ -8,3 +8,12 @@
 .hc-default>div:first-child>small{display:block;line-height:1.45}.hc-default>div:first-child>small+small{margin-top:3px}
 
 .hv-mainhero>.hv-stage{margin-bottom:12px}
+
+/* Compact profile progress and explicit public wallet (class balances remain separate). */
+.hv-progress-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.hv-progress-heading h2{font-size:1.4rem;margin:0;line-height:1.2}
+.hv-wallet-action{display:inline-flex;align-items:center;justify-content:center;gap:.3rem;min-height:44px;padding:7px 13px;border:1px solid #6b6a9b;border-radius:10px;background:#212440;color:#a6f8e5!important;text-decoration:none!important;font-weight:700;font-size:.85rem;white-space:nowrap}
+.hv-wallet-action:hover{background:#353857}.hv-wallet-action:focus-visible{outline:2px solid #8ef7dc;outline-offset:2px}
+.hv-public-wallet{padding:14px;background:linear-gradient(135deg,#25274b,#1e203a)}
+.hv-public-wallet h3{margin:0;font-size:1.05rem}.hv-wallet-values{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 0}.hv-wallet-values strong,.hv-wallet-values small{display:block;overflow-wrap:anywhere}.hv-wallet-values strong{color:#ffe098;font:650 1.45rem var(--font-display)}.hv-wallet-values small{color:#bceee1}.hv-public-wallet>small{color:#cbc6e5}.hv-wallet-detail{align-self:start}.hv-wallet-detail p{font-size:.85rem;color:#dedaf2}
+@media(max-width:650px){.hv-progress-heading h2{font-size:1.2rem}.hv-wallet-action{padding:6px 10px}.hv-public-wallet{padding:12px}}
