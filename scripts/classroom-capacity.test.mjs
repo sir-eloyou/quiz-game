@@ -17,6 +17,8 @@ assert.equal(u.hostname,"127.0.0.1","only loopback PostgreSQL allowed");
 assert.equal(u.pathname,"/capacity_fixture","non-fixture database refused");
 const soak=process.env.CAPACITY_SOAK==="1";
 const weak=process.env.CAPACITY_WEAK==="1";
+const waves=process.env.CAPACITY_WAVES==="1";
+if(waves)assert(weak&&!soak&&process.env.CAPACITY_ENDURANCE!=="1");
 const endurance=process.env.CAPACITY_ENDURANCE==="1";
 if(endurance)assert(weak&&!soak,"Use CAPACITY_WEAK=1 without CAPACITY_SOAK");
 const profile=weak||process.env.CAPACITY_PROFILE==="1";
@@ -24,7 +26,7 @@ let drops=0,recovered=0;
 const extended=profile||soak||process.env.CAPACITY_EXTENDED==="1";
 const pool=new Pool({connectionString:dsn,max:24,connectionTimeoutMillis:extended?80000:10000,statement_timeout:60000});
 const teacher=randomUUID(), other=randomUUID(),classId=randomUUID(),quizId=randomUUID();
-const pin="246810",sizes=endurance?[200]:profile||soak?[50,100,200]:extended?[10,30,50,100,150,200]:[10,30,50,100],modes=["classic","racing","boss","tug"], measurements=[],browserMetrics=[],browserFailures=[],errors=[];
+const pin="246810",sizes=waves||endurance?[200]:profile||soak?[50,100,200]:extended?[10,30,50,100,150,200]:[10,30,50,100],modes=["classic","racing","boss","tug"], measurements=[],browserMetrics=[],browserFailures=[],errors=[];
 let attempts=0;
 let server,browser,unexpected=0,expectedRejects=0;
 await fs.mkdir(out,{recursive:true});
@@ -34,14 +36,35 @@ const mbytes=b=>Number((b/1048576).toFixed(1));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const timeout=()=>AbortSignal.timeout(90000);
 
-async function withRole(role,fn){
+let sample;
+const timings=[];
+async function wave(stage,fn){
+ const start=performance.now();
+ sample={};
+ const values=await fn();
+ const distributions=Object.fromEntries(Object.entries(sample).map(([k,v])=>[k,{...stats(v),over8s:v.filter(ms=>ms>8000).length}]));
+ sample=null;
+ timings.push({stage,wallMs:Math.round(performance.now()-start),distributions});
+ await fs.writeFile(out+"/waves.json",JSON.stringify(timings,null,2));
+ return values;
+}
+function record(key,ms){
+ if(sample)(sample[key]??=[]).push(ms);
+}
+async function withRole(role,fn,label){
+ const before=performance.now();
  const c=await pool.connect();
+ const acquired=performance.now();
+ record(label+".pool",acquired-before);
  try{
   await c.query("begin");
   await c.query(role==="student"?"set local role anon":"set local role authenticated");
   await c.query("select set_config('test.uid',$1,true)",[role==="teacher"?teacher:role==="other"?other:""]);
+  const queryStart=performance.now();
   const val=await fn(c);
+  record(label+".query",performance.now()-queryStart);
   await c.query("commit");
+  record(label+".held",performance.now()-acquired);
   return val;
  }catch(e){await c.query("rollback").catch(()=>{});throw e}
  finally{c.release();}
@@ -59,9 +82,9 @@ async function setup(){
    create table auth.sessions(id uuid primary key,user_id uuid,not_after timestamptz);
    create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('session_id',current_setting('test.session',true))$$;`);
   for(const name of ["student_identity","linked_room_admission","linked_student_rewards","linked_hero_unlock",
-   ...(endurance?["expanded_hero_shop","public_live_activity","public_match_tug_wait","public_account_rewards"]:[]),
+   ...(waves||endurance?["expanded_hero_shop","public_live_activity","public_match_tug_wait","public_account_rewards"]:[]),
    "room_connection_controls",...(weak?["lobby_snapshot_v1"]:[]),
-   ...(endurance?["personal_hero_collection_phase1","personal_hero_collection_phase2","unified_hero_vault"]:[])]){
+   ...(waves||endurance?["personal_hero_collection_phase1","personal_hero_collection_phase2","unified_hero_vault"]:[])]){
    const file="supabase/review/"+name+".sql";
    await pool.query(await fs.readFile(file,"utf8"));files.push(file);
   }
@@ -77,7 +100,7 @@ async function adapter(){
   try{
    const chunks=[];for await(const chunk of req)chunks.push(chunk);
    const {op,args}=JSON.parse(Buffer.concat(chunks).toString("utf8"));
-   const data=await withRole(role,async c=>(await c.query("select public.classroom($1::text,$2::jsonb) as data",[op,JSON.stringify(args)])).rows[0].data);
+   const data=await withRole(role,async c=>(await c.query("select public.classroom($1::text,$2::jsonb) as data",[op,JSON.stringify(args)])).rows[0].data,op==="answer"&&!req.headers["x-initial"]?"retry":op);
    if(weak && req.headers["x-drop-after-commit"]==="1" && op==="answer" && data===true){
      drops++;
      res.destroy();
@@ -98,7 +121,7 @@ async function rpc(role,op,args,allowError=false,networkIndex=-1){
   if(delayed)await sleep(latency);
   let res;
   try{
-   res=await fetch(api+"/rest/v1/rpc/classroom",{method:"POST",headers:{"content-type":"application/json","x-capacity-role":role,...(drop?{"x-drop-after-commit":"1"}:{})},body:JSON.stringify({op,args}),signal:timeout()});
+   res=await fetch(api+"/rest/v1/rpc/classroom",{method:"POST",headers:{"content-type":"application/json","x-capacity-role":role,...(delayed?{"x-initial":"1"}:{}),...(drop?{"x-drop-after-commit":"1"}:{})},body:JSON.stringify({op,args}),signal:timeout()});
   }catch(error){
     if(!drop||!["UND_ERR_SOCKET","ECONNRESET"].includes(error.cause?.code))throw error;
     await sleep(500);
@@ -124,7 +147,7 @@ async function batch(n,mode,label,requests){
  const metrics={players:n,mode,stage:label,...stats(result.map(x=>x.ms)),wallMs:Number(wall.toFixed(1)),requestsPerSecond:Number((result.length*1000/wall).toFixed(1)),responseBytesMax:Math.max(...result.map(x=>x.bytes)),responseBytesTotal:result.reduce((s,x)=>s+x.bytes,0),peakPool,peakQueued,adapterPeakRSSMiB:mbytes(Math.max(peakRSS,process.memoryUsage().rss)),adapterCPUCoreSeconds:Number(((used.user+used.system)/1e6).toFixed(3))};
  measurements.push(metrics);console.log(JSON.stringify(metrics));return result.map(x=>x.data);
 }
-const questions=Array.from({length:endurance?10:2},(_,i)=>({kind:"Multiple choice",text:"Synthetic capacity question "+(i+1),seconds:120,points:1000,options:[{id:"a",text:"Correct response"},{id:"b",text:"Other response"},{id:"c",text:"Alternative"},{id:"d",text:"Different alternative"}],key:["a"],note:"Synthetic capacity exercise."}));
+const questions=Array.from({length:waves?4:endurance?10:2},(_,i)=>({kind:"Multiple choice",text:"Synthetic capacity question "+(i+1),seconds:120,points:1000,options:[{id:"a",text:"Correct response"},{id:"b",text:"Other response"},{id:"c",text:"Alternative"},{id:"d",text:"Different alternative"}],key:["a"],note:"Synthetic capacity exercise."}));
 const quiz={id:quizId,title:"Synthetic capacity audit",speed:false,bonus:false,questions};
 const students=Array.from({length:extended?200:100},(_,i)=>({id:String(i+1).padStart(4,"0"),name:"Fixture "+String(i+1).padStart(3,"0")}));
 const look={characterId:"scripture-nephi",color:"blue",item:"none"};
@@ -227,10 +250,11 @@ async function scenario(n,mode){
  const room={code},group=students.slice(0,n);
  if(mode==="racing")await call("teacher","racing",{...room,count:1});
  if(mode==="boss"||mode==="tug")await call("teacher","arena",{...room,count:mode==="boss"?2:3});
- const tokens=await batch(n,mode,"simultaneous PIN join",group.map((s,i)=>()=>rpc("student","join",payload(code,s),false,i)));
+ const admit=()=>batch(n,mode,"simultaneous PIN join",group.map((s,i)=>()=>rpc("student","join",payload(code,s),false,i)));
+ const tokens=waves?await wave("entry",admit):await admit();
  assert.equal(new Set(tokens).size,n);assert(tokens.every(t=>typeof t==="string"&&t.length>10));
  const seats=tokens.map(token=>({...room,token}));
- if(endurance)await isolation(room,seats[0]);
+ if(waves||endurance)await isolation(room,seats[0]);
  await call("teacher","auto_settings",{...room,count:5});
  assert.equal(await call("teacher","advance",{...room,phase:"lobby",idx:-1}),true);
  let expected=new Map(group.map(s=>[s.name,0]));
@@ -242,12 +266,43 @@ async function scenario(n,mode){
   const answers=group.map((s,i)=>(idx===0?i%4!==3:i%3!==2)?["a"]:["b"]);
   if(mode==="racing"&&idx===0){assert.equal(await call("student","power",{...seats[0],idx,power:"double"}),true)}
   if(weak){
-    const wrong=await rpc("student","answer",{...seats[0],idx:endurance?idx+1:1-idx,answer:["c"]},true);
+    const wrong=await rpc("student","answer",{...seats[0],idx:waves||endurance?idx+1:1-idx,answer:["c"]},true);
     assert.match(wrong.data.message,/Round changed/);
   }
   const requests=seats.flatMap((seat,i)=>[()=>rpc("student","answer",{...seat,idx,answer:answers[i]},false,i),()=>rpc("student","state",seat,false,i)]);
+  const stagger=idx===1||idx===2;
+  if(waves){
+   const label="round "+(idx+1);
+   const inspect=(view,i)=>{
+    assert.equal(view.phase,"open");
+    assert.equal(view.idx,idx);
+    assert(!view.q?.key&&!view.q?.note);
+    assert(view.board.every(p=>!("token" in p||"student" in p||"answers" in p||p.last)));
+    assert.equal(view.board.find(p=>p.id===view.mine)?.name,group[i].name);
+   };
+   await wave(label+(stagger?" defer":" overlap"),()=>Promise.all(seats.map(async(seat,i)=>{
+    const start=performance.now();
+    const answer=rpc("student","answer",{...seat,idx,answer:answers[i]},false,i);
+    const poll=async key=>{
+     const response=await rpc("student","state",seat,false,i);
+     record(key,response.ms);
+     inspect(response.data,i);
+     return response.data;
+    };
+    const scheduled=stagger?null:poll("scheduled");
+    const ack=await answer;
+    assert.equal(ack.data,true);
+    record("ack",ack.ms);
+    record(i%10===0?"ackRecovered":"ackDirect",ack.ms);
+    await scheduled;
+    const fresh=await poll("refresh");
+    assert(fresh.board.find(p=>p.id===fresh.mine).answered);
+    record("confirmed",performance.now()-start);
+   })));
+  }else{
   const submitted=await batch(n,mode,"round "+(idx+1)+" concurrent answer + poll",requests);
   for(let i=0;i<n;i++){assert.equal(submitted[2*i],true);assert.equal(submitted[2*i+1].phase,"open");assert(!submitted[2*i+1].q?.key,"answer key leaked before reveal")}
+  }
   const retry=await batch(n,mode,"round "+(idx+1)+" duplicate conflicting answer retry",seats.map(seat=>()=>rpc("student","answer",{...seat,idx,answer:["c"]})));
   assert(retry.every(x=>x===true),"duplicate retry not acknowledged");
   if(weak){
@@ -263,7 +318,27 @@ async function scenario(n,mode){
   for(let i=0;i<n;i++)if(answers[i][0]==="a")expected.set(group[i].name,expected.get(group[i].name)+((mode==="racing"&&idx===0&&i===0)?2000:1000));
   scores(state,expected,n,mode);
   assert.equal(await call("teacher","auto_tick",{...room,phase:"reveal",idx}),false,"server reveal delay must hold");
-  if(idx===0||(endurance&&idx%4===0)){
+  if(waves){
+   const label="round "+(idx+1)+(stagger?" spread":" burst");
+   for(const op of ["state","join"]){
+    await wave(label+" "+op,async()=>{
+     const start=performance.now();
+     await Promise.all(seats.map(async(seat,i)=>{
+      if(stagger)await sleep((i*103)%4000);
+      const v=await rpc("student",op,op==="join"?payload(code,group[i]):seat,false,i);
+      record("service",v.ms);
+      record("fromWave",performance.now()-start);
+      if(op==="join")assert.equal(v.data,tokens[i]);
+      else{
+       assert.equal(v.data.phase,"reveal");
+       assert.equal(v.data.mine,state.board.find(p=>p.name===group[i].name).id);
+       assert(v.data.board.every(p=>!("token" in p||"student" in p||"answers" in p)&&
+        (p.id===v.data.mine||!Object.hasOwn(p.last??{},"value"))));
+      }
+     }));
+    });
+   }
+  }else if(idx===0||(endurance&&idx%4===0)){
    const restored=await batch(n,mode,"concurrent PIN reconnect",group.map((s,i)=>()=>rpc("student","join",payload(code,s),false,i)));
    assert.deepEqual(restored,tokens,"each real seat token was restored");
    const states=await batch(n,mode,"reconnect state polling",seats.map(seat=>()=>rpc("student","state",seat)));
@@ -314,7 +389,7 @@ async function scenario(n,mode){
    }while(performance.now()<until);
   }
   const xpBefore=(await pool.query("select student,xp,coins from desk_pins where owner=$1 and class_id=$2 order by student",[teacher,classId])).rows;
-  if(!endurance)await pool.query("update desk_games set auto_revealed_at=clock_timestamp()-interval '10 seconds' where code=$1",[code]);
+  if(!waves&&!endurance)await pool.query("update desk_games set auto_revealed_at=clock_timestamp()-interval '10 seconds' where code=$1",[code]);
   const transition=await batch(n,mode,"round "+(idx+1)+" concurrent next / finish",Array.from({length:8},()=>()=>rpc("teacher","auto_tick",{...room,phase:"reveal",idx})));
   assert.equal(transition.filter(Boolean).length,1);
   state=await call("teacher","state",room);assert.equal(state.phase,idx<questions.length-1?"open":"finished");
@@ -350,7 +425,7 @@ try{
  if(!extended)browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
  for(const n of sizes)await scenario(n,"classic");
  if(!profile&&!soak)for(const mode of modes.slice(1))await scenario(100,mode);
- if(weak){assert.equal(drops,endurance?200:70);assert.equal(recovered,drops)}
+ if(weak){assert.equal(drops,waves?80:endurance?200:70);assert.equal(recovered,drops)}
  if(profile&&!weak){
   // Measure the same verification cost without a game lock or seat update.
   for(const n of sizes){

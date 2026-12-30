@@ -1,0 +1,37 @@
+{
+  "success": true,
+  "attempts": 4787,
+  "drops": 80,
+  "recovered": 80,
+  "unexpectedErrors": 0,
+  "expectedAuthorizationRejections": 8,
+  "postgresStats": [
+    {
+      "datname": "capacity_fixture",
+      "xact_commit": "4893",
+      "xact_rollback": "8",
+      "blks_read": "16",
+      "blks_hit": "1562142",
+      "temp_files": "0",
+      "temp_bytes": "0",
+      "deadlocks": "0"
+    }
+  ],
+  "entry": {
+    "players": 200,
+    "mode": "classic",
+    "stage": "simultaneous PIN join",
+    "count": 200,
+    "p50Ms": 11315.3,
+    "p95Ms": 19044.7,
+    "maxMs": 19200.5,
+    "wallMs": 19200.9,
+    "requestsPerSecond": 10.4,
+    "responseBytesMax": 38,
+    "responseBytesTotal": 7600,
+    "peakPool": 24,
+    "peakQueued": 167,
+    "adapterPeakRSSMiB": 139.8,
+    "adapterCPUCoreSeconds": 3.428
+  }
+}
