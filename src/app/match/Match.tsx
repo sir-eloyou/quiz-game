@@ -320,9 +320,22 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
   return (
     <main className="desk stack duel">
       <section className="sheet stack">
-        <div className="duel-head">
+        <div className="duel-head match-player-head">
           <small>LIVE · {group ? "GROUP · 2–50" : "1 V 1"}</small>
-          <div className="match-head-actions"><DataSaverToggle/><button type="button" className="match-effects match-music" aria-pressed={matchAudio.music} onClick={matchAudio.toggleMusic}>♫ Music {matchAudio.music?"on":"off"}</button><button type="button" className="match-effects" aria-pressed={matchAudio.enabled} onClick={matchAudio.toggle}>Effects {matchAudio.enabled?"on":"off"}</button><a href="/library">Quiz library →</a></div>
+          <div className="match-head-actions" role="group" aria-label="Player game controls">
+            <DataSaverToggle compact/>
+            <button type="button" className="match-effects match-music" aria-pressed={matchAudio.music} aria-label={"Music "+(matchAudio.music?"on":"off")} onClick={matchAudio.toggleMusic}>
+              <span className="match-control-label">Music</span>
+              <span className="match-control-status">{matchAudio.music?"On":"Off"}</span>
+            </button>
+            <button type="button" className="match-effects" aria-pressed={matchAudio.enabled} aria-label={"Effects "+(matchAudio.enabled?"on":"off")} onClick={matchAudio.toggle}>
+              <span className="match-control-label">Effects</span>
+              <span className="match-control-status">{matchAudio.enabled?"On":"Off"}</span>
+            </button>
+            <a href="/library" aria-label="Quiz library" className="match-library-link">
+              <span className="match-control-label">Library</span><span className="match-control-status" aria-hidden="true">→</span>
+            </a>
+          </div>
         </div>
         <h1>{game?.title || "Find Match"}</h1>
         {error && (

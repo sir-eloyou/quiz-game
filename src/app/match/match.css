@@ -104,9 +104,83 @@ body main.duel button:enabled:not(.hero-model):hover {
   translate: none;
 }
 
-.match-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;min-width:0}
-.duel .match-effects{padding:5px 9px;border:1px solid #7393ac;border-radius:99px;min-height:36px;font-size:.74rem;white-space:nowrap;background:#182b41;color:#d7f5ff}
-.duel .match-effects[aria-pressed=true]{border-color:#8de4c8;color:#bafbe6}
+/* Player top controls only; the separate TV and classroom toolbars retain
+   their layouts. Keep explicit status and a 44px target even at 320px. */
+body main.desk.duel .match-player-head {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+  gap:8px 12px;
+  min-width:0;
+}
+body main.desk.duel .match-player-head > small {
+  color:#92eedb;
+  font-size:12px;
+  font-weight:800;
+  white-space:nowrap;
+}
+.match-head-actions {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+  justify-self:end;
+  width:100%;
+  max-width:380px;
+  min-width:0;
+}
+body main.desk.duel .match-head-actions :is(button,a) {
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:1px;
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  padding:4px 3px;
+  border:1px solid #52617c;
+  border-radius:10px;
+  background:#29334b;
+  color:#f4f7fd;
+  box-shadow:none;
+  font:650 12px/1.15 var(--font-display);
+  text-align:center;
+  white-space:nowrap;
+  text-decoration:none;
+}
+body main.desk.duel .match-head-actions button[aria-pressed=true] {
+  background:#25444d;
+  border-color:#80d9c7;
+  box-shadow:none;
+}
+.match-head-actions .match-control-label {font-weight:650}
+.match-head-actions .match-control-status {
+  font:800 11px/1.15 var(--font-body, sans-serif);
+  color:#c4cfe0;
+}
+.match-head-actions button[aria-pressed=true] .match-control-status {color:#a5f4d9}
+body main.desk.duel .match-head-actions .match-library-link {
+  color:#adf4e2;
+  background:#1e3041;
+  border-color:#526b7a;
+}
+.match-head-actions .match-library-link .match-control-status {color:#adf4e2;font-size:15px;line-height:11px}
+body main.desk.duel .match-head-actions :is(button,a):focus-visible {
+  outline:2px solid #a5f4d9;
+  outline-offset:2px;
+}
+@media(max-width:620px) {
+  body main.desk.duel .match-player-head {grid-template-columns:minmax(0,1fr)}
+  .match-head-actions {max-width:none;justify-self:stretch}
+}
+@media(max-width:350px) {
+  .match-head-actions {gap:4px}
+  body main.desk.duel .match-head-actions :is(button,a) {font-size:11px;padding-inline:2px}
+}
+@media(max-width:299px) {
+  .match-head-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 
 .duel .match-mode-choices{grid-template-columns:repeat(3,minmax(0,1fr))}.duel .match-mode-choices button{min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.78rem,2.8vw,.98rem);padding:8px 5px;min-height:44px}.match-tug-help{font-size:.85rem;color:#d4eee8}
 
