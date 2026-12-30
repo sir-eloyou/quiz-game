@@ -97,6 +97,37 @@ export default function Smart({
     if (!used.has(key) && !staged.has(key) && !available.has(key))
       available.set(key, item);
   }
+  const importTask = useRef<AbortController | null>(null);
+  const [importing, setImporting] = useState(false);
+  useLayoutEffect(() => {
+    if (!active) importTask.current?.abort();
+    return () => importTask.current?.abort();
+  }, [active]);
+
+  async function importLesson(file: File) {
+    const task = new AbortController();
+    importTask.current = task;
+    setImporting(true);
+    try {
+      await run(async () => {
+        try {
+          const { readLesson } = await import("./lessonFiles");
+          const text = await readLesson(file, task.signal);
+          task.signal.throwIfAborted();
+          write(text);
+          say(file.name + " · Text extracted on this device.");
+        } catch (error) {
+          if (task.signal.aborted) say("Import cancelled. Your lesson is unchanged.");
+          else if (error instanceof Error && /zip|compressed|archive/i.test(error.message))
+            throw Error("Could not read this file. Check the format or export it again.");
+          else throw error;
+        }
+      });
+    } finally {
+      importTask.current = null;
+      setImporting(false);
+    }
+  }
   const dialog = useRef<HTMLDialogElement>(null);
   const pending = useRef<(() => void) | null>(null);
   function replacePreview(apply: () => void) {
@@ -267,6 +298,12 @@ export default function Smart({
           }}>Replace preview</button>
         </div>
       </dialog>
+      {importing && (
+        <div className="line">
+          <span role="status">Reading lesson on this device…</span>
+          <button type="button" onClick={() => importTask.current?.abort()}>Cancel import</button>
+        </div>
+      )}
       <fieldset disabled={busy} className="stack">
         <div className="smart-tabs">
           {["Lesson", "Excel", "Question bank"].map((t, i) => (
@@ -298,14 +335,7 @@ export default function Smart({
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   e.target.value = "";
-                  if (f)
-                    void run(async () => {
-                      const text = await (
-                        await import("./lessonFiles")
-                      ).readLesson(f);
-                      write(text);
-                      say(f.name + " · Text extracted on this device.");
-                    });
+                  if (f) void importLesson(f);
                 }}
               />
             </label>
@@ -656,7 +686,7 @@ export default function Smart({
           </>
         )}
       </fieldset>
-      {busy && <p role="status">Preparing questions…</p>}
+      {busy && !importing && <p role="status">Preparing questions…</p>}
       {error && (
         <p role="alert" className="whitespace-pre-line">
           {error}
