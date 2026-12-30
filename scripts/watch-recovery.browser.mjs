@@ -25,9 +25,20 @@ try{
    assert.equal(await prompt.count(),0);
    phase="reveal";await signal("online");await page.getByText(/Scores updated/).first().waitFor();
    await prompt.first().waitFor();
+   if (mode==="Classic" && process.env.TV_SCREENSHOT)
+     await page.screenshot({path:process.env.TV_SCREENSHOT});
    console.log("PASS",mode);
  }
- revoked=true;await signal("online");await page.getByText(/This TV link is unavailable/).waitFor();
+ const visibility = hidden=>page.evaluate(value=>{
+   Object.defineProperty(document,"hidden",{configurable:true,value});
+   document.dispatchEvent(new Event("visibilitychange"));
+ },hidden);
+ await visibility(true);
+ await page.getByText(/Reconnecting to the match/).waitFor();
+ assert.equal(await page.getByText(/public prompt/).count(),0);
+ revoked=true;
+ await visibility(false);
+ await page.getByText(/This TV link is unavailable/).waitFor();
  assert.equal(await page.getByText(/public prompt/).count(),0);
  console.log("PASS revoked");
 }finally{await browser.close()}

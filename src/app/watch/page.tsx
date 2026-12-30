@@ -71,7 +71,16 @@ export default function Watch() {
     async function poll() {
       clearTimeout(timer);
       request?.abort();
-      if (document.hidden) return;
+      if (document.hidden) {
+        // A link can be revoked while the projector tab is suspended.
+        // Discard the previous frame until a fresh, authorized read succeeds.
+        stopDemo();
+        matchHistory=undefined;
+        publicTug=false;
+        set(undefined);
+        say("Reconnecting to the match…");
+        return;
+      }
       const group = location.hash.startsWith("#group:");
       const room = location.hash.startsWith("#room:");
       const local = location.hash.startsWith("#demo:");
