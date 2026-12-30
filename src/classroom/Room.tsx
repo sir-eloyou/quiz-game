@@ -2,7 +2,7 @@
 import {DemoTV,RoomShare} from "@/components/tv/Share";
 import {useRoomShortCode} from "@/lib/shortCodes";
 import {ClassReview} from "./ClassReview";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import {WordGrid} from "./WordSearch";
 import {ChallengePanel} from "./ChallengePanel";
 import {active,challenges} from "@/lib/challenges";
@@ -13,6 +13,7 @@ import { Circuit, PowerBar } from "./Circuit";
 import { clearStaleDraft, canRetryAnswer, rememberRoom, seatToken, linkedSeat, seatDenied, forgetSeat } from "./recovery";
 import { Rehearsal } from "./demo";
 import { linkedRoomRpc } from "./linkedRoom";
+import { LobbySnapshot } from "./lobbySnapshot";
 import { SoundToggle } from "@/components/SoundToggle";
 import {StudentDemoToolbar} from "./StudentDemoToolbar";
 import {StudentDemoHero} from "./StudentDemoHero";
@@ -48,6 +49,10 @@ import {DataSaverToggle} from "@/components/DataSaverToggle";
 import {ConnectionPanel} from "./ConnectionPanel";
 import {isDataSaverEnabled} from "@/lib/dataSaver";
 import {classroomPollDelay} from "@/lib/connectionPolicy";
+
+// Lobby updates may change one seat while hundreds retain identical hero props.
+const LobbyAvatar=memo(CharacterAvatar);
+const LobbyHero=memo(function LobbyHero(look:CharacterLook){return <HeroModel value={look}/>;});
 
 function rank(board: Row[], key: "score" | "previous") {
   return [...board].sort((a, b) => b[key] - a[key]);
@@ -347,7 +352,7 @@ export default function Room({
     const link=student?linkedSeat(code,account):null;
     if(!link)return rpc<T>(op,params,signal);
     const current={code,linkId:link.linkId};
-    if(op==="state")return linkedRoomRpc<T>(op,current,signal);
+    if(op==="state")return linkedRoomRpc<T>(op,{...current,...(params.lobbySnapshot?{lobbySnapshot:params.lobbySnapshot}:{})},signal);
     if(op==="answer")return linkedRoomRpc<T>(op,{...current,idx:params.idx,answer:params.answer},signal);
     if(op==="power")return linkedRoomRpc<T>(op,{...current,idx:params.idx,power:params.power},signal);
     if(op==="signal")return linkedRoomRpc<T>(op,{...current,count:params.count},signal);
@@ -403,7 +408,17 @@ export default function Room({
       running = false,
       requested = false;
     let failures=0;
-    const offline=()=>connected(false);
+    const lobbySnapshot=new LobbySnapshot();
+    let cachedSeat="";
+    let hasState=false;
+    // Cancel stale reads on disconnect. Writes reconcile against the next state.
+    let activeRead:AbortController|undefined;
+    const offline=()=>{
+      clearTimeout(timer);
+      activeRead?.abort();
+      lobbySnapshot.clear();
+      connected(false);
+    };
     async function poll() {
       if (stop) return;
       if(!navigator.onLine){connected(false);clearTimeout(timer);return;}
@@ -419,17 +434,31 @@ export default function Room({
         if (student && !args().token && !args().linkId)
           throw Error("Please rejoin with your PIN.");
         const seat = args();
-        const state = await roomRpc<State>("state", seat, AbortSignal.timeout(8000));
-        if (stop) return;
-        if (student && (seat.token !== args().token || seat.linkId!==args().linkId)) return;
+        const seatScope=JSON.stringify(seat);
+        if(seatScope!==cachedSeat){cachedSeat=seatScope;lobbySnapshot.clear();}
+        const read = new AbortController();
+        activeRead = read;
+        const timeout = setTimeout(() => read.abort(), hasState?8000:15000);
+        let wire: State;
+        try {
+          const known=student?lobbySnapshot.known():undefined;
+          wire = await roomRpc<State>("state", {...seat,...(known?{lobbySnapshot:known}:{})}, read.signal);
+          read.signal.throwIfAborted();
+        } finally {
+          clearTimeout(timeout);
+          activeRead = undefined;
+        }
+        if (stop || !navigator.onLine) return;
+        if (student && (seat.token !== args().token || seat.linkId!==args().linkId)) {lobbySnapshot.clear();return;}
+        const {state,unchanged}=lobbySnapshot.accept(wire);
         delay=classroomPollDelay({...state,submitted:state.board.some(p=>p.id===state.mine&&p.answered)},student,isDataSaverEnabled(),document.hidden);
         if (student) {
           if (!state.mine || !state.board.some(p=>p.id===state.mine)) throw Error("Rejoin using your PIN");
-          rememberRoom(code,account,state);
-          clearStaleDraft(code, state);
+          if(!unchanged){rememberRoom(code,account,state);
+          clearStaleDraft(code, state);}
         }
-        failures=0;
-        acceptState(state);
+        failures=0;hasState=true;
+        if(!unchanged) acceptState(state);
         connected(true);
         warn("");
         // Only live authenticated hosts drive auto-next. The server repeats all
@@ -461,6 +490,7 @@ export default function Room({
         if(student) queue(!!readPending());
       } catch (e) {
         if(stop)return;
+        lobbySnapshot.clear();
         if(seatDenied(e)){
           stop=true;
           if(student){savePending(null);forgetSeat(code);}
@@ -473,7 +503,7 @@ export default function Room({
         warn("Connection interrupted. Retrying automatically…");
       } finally {
         running = false;
-        if (!stop) timer = setTimeout(poll, requested ? 0 : delay);
+        if (!stop && navigator.onLine) timer = setTimeout(poll, requested ? 0 : delay);
       }
     }
     refresh.current = poll;
@@ -486,6 +516,7 @@ export default function Room({
       window.removeEventListener("online", poll);
       document.removeEventListener("visibilitychange", poll);
       stop = true;
+      activeRead?.abort();
       clearTimeout(timer);
     };
   }, [account, code, student, demo, studentDemo]);
@@ -893,13 +924,13 @@ export default function Room({
           )}
           {mine && !editing && (
             <div className="picker-stage">
-              <HeroModel value={mine.look} />
+              <LobbyHero {...mine.look} />
             </div>
           )}
           <div className="seat-grid">
             {list.map((p) => (
               <div key={p.id}>
-                {s.presentation?<Signal p={p}/>:<><CharacterAvatar {...p.look} size={52}/>{p.name}</>}
+                {s.presentation?<Signal p={p}/>:<><LobbyAvatar {...p.look} size={52}/>{p.name}</>}
                 <small>
                   <TeamLabel team={p.team} />
                 </small>

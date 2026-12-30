@@ -3,7 +3,7 @@
 import { saveSeat, seatToken, saveLinkedSeat } from "@/classroom/recovery";
 import { rpc } from "@/classroom/model";
 import { linkedRoomRpc,type LinkedRoomPreview,type LinkedRoomJoin } from "@/classroom/linkedRoom";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {SHORT_CODE,LEGACY_ROOM,normalizeGameEntry,resolveShortCode} from "@/lib/shortCodes";
 import { readLocalLook } from "@/lib/localLook";
 import { useRouter } from "next/navigation";
@@ -45,23 +45,26 @@ export function JoinForm({
   const [verification,setVerification]=useState<"idle"|"checking"|"verified"|"unavailable">("idle");
   const [manual,setManual]=useState(false);
   useEffect(()=>{
-    let active=true;setAdmission(null);setAdmissionCode("");setLinked(null);setVerification("idle");setManual(false);
-    if(canonical.length!==7)return()=>{active=false};
+    const controller=new AbortController();let active=true;setAdmission(null);setAdmissionCode("");setLinked(null);setVerification("idle");setManual(false);
+    if(canonical.length!==7)return()=>{active=false;controller.abort()};
     if(account!=="guest")setVerification("checking");
     void (async()=>{
-      const kind=await rpc<"class"|"guest">("room_kind",{code:canonical}).catch(()=>"class" as const);
+      const deadline=setTimeout(()=>controller.abort(),15000);
+      try{
+      const kind=await rpc<"class"|"guest">("room_kind",{code:canonical},controller.signal).catch(()=>"class" as const);
       if(!active)return;
       setAdmission(kind);setAdmissionCode(canonical);
       if(kind!=="class"||account==="guest"){setVerification("idle");return;}
       try{
-        const value=await linkedRoomRpc<LinkedRoomPreview>("preview",{code:canonical,...(initialLink?{linkId:initialLink}:{})});
+        const value=await linkedRoomRpc<LinkedRoomPreview>("preview",{code:canonical,...(initialLink?{linkId:initialLink}:{})},controller.signal);
         if(!active)return;
         if(value.eligible!==true||value.roomCode!==canonical||!value.linkId)throw Error("Verification unavailable");
         setLinked(value);setVerification("verified");
         setNickname(n=>n||value.studentName.trim().slice(0,20));setStudent("");setPin("");
       }catch{if(active){setLinked(null);setVerification("unavailable");if(!initialLink)setManual(true);}}
+      }finally{clearTimeout(deadline)}
     })();
-    return()=>{active=false};
+    return()=>{active=false;controller.abort()};
   },[canonical,account,initialLink]);
   const [student, setStudent] = useState(""),
     [pin, setPin] = useState("");
@@ -74,10 +77,12 @@ export function JoinForm({
   );
   useEffect(()=>{const saved=readLocalLook();if(hero&&saved?.characterId===hero&&freeHeroes.some(c=>c.id===hero))setLook(saved)},[hero]);
   const [submitting, setSubmitting] = useState(false);
+  const pendingJoin=useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if(pendingJoin.current)return;
     setError(null);
     const trimmedCode = canonical;
     const trimmedName = nickname.trim();
@@ -89,10 +94,11 @@ export function JoinForm({
       setError("Nickname must be 1 to 20 characters.");
       return;
     }
-    setSubmitting(true);
+    if(trimmedCode.length===7&&(admissionCode!==trimmedCode||!admission)){setError("Checking game code. Please wait.");return;}
+    pendingJoin.current=true;setSubmitting(true);
     try {
       if (trimmedCode.length === 7) {
-        const kind=(admissionCode===trimmedCode?admission:null)??await rpc<"class"|"guest">("room_kind",{code:trimmedCode}).catch(()=>"class" as const);
+        const kind=admission;
         if(kind==="class"&&linked?.roomCode===trimmedCode&&!manual){
           const seat=await linkedRoomRpc<LinkedRoomJoin>("join",{code:trimmedCode,linkId:linked.linkId,name:trimmedName,look,restore:!changed&&!hero});
           if(!seat.ok||seat.linkId!==linked.linkId)throw Error("Linked classroom access unavailable.");
@@ -162,7 +168,7 @@ export function JoinForm({
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setSubmitting(false);
+      pendingJoin.current=false;setSubmitting(false);
     }
   }
 
@@ -273,7 +279,7 @@ export function JoinForm({
 
         <button
           type="submit"
-          disabled={submitting||resolving||!canonical||(canonical.length===7&&account!=="guest"&&verification==="checking")||(canonical.length===7&&!!initialLink&&!linked&&!manual&&admission!=="guest")}
+          disabled={submitting||resolving||!canonical||(canonical.length===7&&(admissionCode!==canonical||!admission))||(canonical.length===7&&account!=="guest"&&verification==="checking")||(canonical.length===7&&!!initialLink&&!linked&&!manual&&admission!=="guest")}
           className="w-full rounded-2xl bg-sun-400 px-5 py-3.5 font-display text-lg font-bold text-stage-900 shadow-[0_5px_0_#b57f00] transition hover:bg-sun-500 active:translate-y-1 active:shadow-none disabled:cursor-wait disabled:opacity-70"
         >
           {submitting ? "Joining…" : "Join game"}

@@ -15,10 +15,11 @@ const u=new URL(dsn);
 assert.equal(u.hostname,"127.0.0.1","only loopback PostgreSQL allowed");
 assert.equal(u.pathname,"/capacity_fixture","non-fixture database refused");
 const soak=process.env.CAPACITY_SOAK==="1";
-const extended=soak||process.env.CAPACITY_EXTENDED==="1";
+const profile=process.env.CAPACITY_PROFILE==="1";
+const extended=profile||soak||process.env.CAPACITY_EXTENDED==="1";
 const pool=new Pool({connectionString:dsn,max:24,connectionTimeoutMillis:extended?80000:10000,statement_timeout:60000});
 const teacher=randomUUID(), other=randomUUID(),classId=randomUUID(),quizId=randomUUID();
-const pin="246810",sizes=soak?[50,100,200]:extended?[10,30,50,100,150,200]:[10,30,50,100],modes=["classic","racing","boss","tug"], measurements=[],browserMetrics=[],browserFailures=[],errors=[];
+const pin="246810",sizes=profile||soak?[50,100,200]:extended?[10,30,50,100,150,200]:[10,30,50,100],modes=["classic","racing","boss","tug"], measurements=[],browserMetrics=[],browserFailures=[],errors=[];
 let attempts=0;
 let server,browser,unexpected=0,expectedRejects=0;
 await fs.mkdir(out,{recursive:true});
@@ -48,6 +49,15 @@ async function setup(){
  await pool.query("insert into auth.users values($1),($2)",[teacher,other]);
  const files=(await fs.readdir("supabase/migrations")).filter(x=>x.endsWith(".sql")).sort();
  for(const f of files){await pool.query(await fs.readFile("supabase/migrations/"+f,"utf8"))}
+ if(profile){
+  await pool.query(`alter table auth.users add column email_confirmed_at timestamptz,add column banned_until timestamptz,add column deleted_at timestamptz;
+   create table auth.sessions(id uuid primary key,user_id uuid,not_after timestamptz);
+   create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('session_id',current_setting('test.session',true))$$;`);
+  for(const name of ["student_identity","linked_room_admission","linked_student_rewards","linked_hero_unlock","room_connection_controls"]){
+   const file="supabase/review/"+name+".sql";
+   await pool.query(await fs.readFile(file,"utf8"));files.push(file);
+  }
+ }
  return {database:r.version,migrations:files};
 }
 async function adapter(){
@@ -248,13 +258,27 @@ try{
  await withRole("teacher",c=>c.query("insert into desk_docs(id,kind,data) values($1,'quiz',$2)",[quizId,JSON.stringify(quiz)]));
  if(!extended)browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
  for(const n of sizes)await scenario(n,"classic");
- if(!soak)for(const mode of modes.slice(1))await scenario(100,mode);
+ if(!profile&&!soak)for(const mode of modes.slice(1))await scenario(100,mode);
+ if(profile){
+  // Measure the same verification cost without a game lock or seat update.
+  for(const n of sizes){
+   const started=performance.now();
+   const samples=await Promise.all(students.slice(0,n).map(async s=>{
+    const at=performance.now();
+    const result=await pool.query("select extensions.crypt($1,hash)=hash as ok from desk_pins where owner=$2 and class_id=$3 and student=$4",[pin,teacher,classId,s.id]);
+    assert.equal(result.rows[0].ok,true);
+    return performance.now()-at;
+   }));
+   const metric={players:n,stage:"isolated PIN check",...stats(samples),wallMs:Math.round(performance.now()-started)};
+   measurements.push(metric);console.log(JSON.stringify(metric));
+  }
+ }
  assert.equal(unexpected,0);
  assert.deepEqual(browserFailures,[],"all browser mode proofs must pass");
  success=true;
 }finally{
  const state=await pool.query("select datname,xact_commit,xact_rollback,blks_read,blks_hit,temp_files,temp_bytes,deadlocks from pg_stat_database where datname=current_database()").catch(()=>({rows:[]}));
- const report={success,attempts,unexpectedErrorRate:attempts?unexpected/attempts:null,scope:soak?"Isolated Classic 50/100/200 with three minutes per size of reveal polling. No browser or hosted service.":extended?"Synthetic SQL and HTTP only, up to 200 Classic, 100 other modes, 24 connections, 80s pool wait.":"Loopback HTTP adapter, actual repository SQL migrations on an isolated PostgreSQL service; synthetic 10/30/50/100 classic and 100 Racing/Boss/Tug. 24 database connections. Not Supabase production or a maximum capacity claim.",setupInfo,unexpectedErrors:unexpected,expectedAuthorizationRejections:expectedRejects,errors,measurements,browserMetrics,browserFailures,postgresStats:state.rows,processMaxRSSMiB:Number((process.resourceUsage().maxRSS/1024).toFixed(1))};
+ const report={success,attempts,unexpectedErrorRate:attempts?unexpected/attempts:null,scope:profile?"Current classroom SQL. Classic 50/100/200 synthetic seats over loopback, 24 connections. PIN verification measured separately after games.":soak?"Isolated Classic 50/100/200 with three minutes per size of reveal polling. No browser or hosted service.":extended?"Synthetic SQL and HTTP only, up to 200 Classic, 100 other modes, 24 connections, 80s pool wait.":"Loopback HTTP adapter, actual repository SQL migrations on an isolated PostgreSQL service; synthetic 10/30/50/100 classic and 100 Racing/Boss/Tug. 24 database connections. Not Supabase production or a maximum capacity claim.",setupInfo,unexpectedErrors:unexpected,expectedAuthorizationRejections:expectedRejects,errors,measurements,browserMetrics,browserFailures,postgresStats:state.rows,processMaxRSSMiB:Number((process.resourceUsage().maxRSS/1024).toFixed(1))};
  console.log(JSON.stringify({success,attempts,unexpected,expectedRejects,unexpectedErrorRate:report.unexpectedErrorRate}));
  await fs.writeFile(out+"/capacity-results.json",JSON.stringify(report,null,2));
  if(browser)await browser.close();

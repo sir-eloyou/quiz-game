@@ -16,36 +16,41 @@ export function ContinuePlaying({ account }: { account: string }) {
   const [room, setRoom] = useState("");
   useEffect(() => {
     let version = 0;
+    let active:AbortController|undefined;
     async function verify() {
+      active?.abort();
       const request = ++version;
       setRoom("");
       const code = activeRoom(account);
-      if (!code || document.hidden) return;
+      if (!code || document.hidden || !navigator.onLine) return;
       const link=linkedSeat(code,account)?.linkId;
       const token = link?null:seatToken(code, account);
       if (!token&&!link) return;
       const sameSeat=()=>link?linkedSeat(code,account)?.linkId===link:!linkedSeat(code,account)&&seatToken(code,account)===token;
+      const controller=new AbortController();active=controller;
+      const signal=controller.signal;
+      const deadline=setTimeout(()=>controller.abort(),15000);
       try {
-        const state=link?await linkedRoomRpc<State>("state",{code,linkId:link},AbortSignal.timeout(8000)):await rpc<State>("state",{code,token},AbortSignal.timeout(8000));
-        if (request !== version || !sameSeat()) return;
+        const state=link?await linkedRoomRpc<State>("state",{code,linkId:link},signal):await rpc<State>("state",{code,token},signal);
+        if (controller.signal.aborted || request !== version || !sameSeat()) return;
         if (!state.mine || !state.board.some((p) => p.id === state.mine))
           return;
         rememberRoom(code, account, state);
         if (state.phase !== "finished") setRoom(code);
       } catch (e) {
         if (
-          request === version &&
+          !controller.signal.aborted && request === version &&
           seatDenied(e) &&
           sameSeat()
         )
           forgetSeat(code);
-      }
+      }finally{clearTimeout(deadline);if(active===controller)active=undefined;}
     }
     void verify();
     window.addEventListener("online", verify);
     document.addEventListener("visibilitychange", verify);
     return () => {
-      version++;
+      version++;active?.abort();
       window.removeEventListener("online", verify);
       document.removeEventListener("visibilitychange", verify);
     };

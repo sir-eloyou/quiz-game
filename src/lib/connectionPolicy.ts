@@ -4,10 +4,12 @@ export function classroomPollDelay(state:ConnectionState,student:boolean,saver:b
   if(state.countdown)return Math.min(student?750:250,state.countdown+25);
   if(state.phase==="finished")return 30000;
   const normal=1300;
+  // After the deadline the teacher may hold the room open for manual reveal.
+  // Only accelerate polling while approaching a future deadline.
   // Keep foreground host/active-answer responses responsive. Deliberately cap
   // low-bandwidth reads; never extend the authoritative server deadline.
   if(!student)return normal;
-  if(state.phase==="open"&&!state.paused)return Math.max(180,Math.min(state.left+50, saver&&state.submitted?2200:normal));
+  if(state.phase==="open"&&!state.paused&&state.left>0)return Math.max(180,Math.min(state.left+50, saver&&state.submitted?2200:normal));
   return hidden?5000:saver?2400:normal;
 }
 export function matchPollDelay(state:ConnectionState,saver:boolean,hidden:boolean){
