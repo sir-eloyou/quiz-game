@@ -1,5 +1,7 @@
 // Local built app and synthetic owner only. No database or AI service.
 import assert from "node:assert/strict";
+import ExcelJS from "exceljs";
+import { columns } from "../src/classroom/smart.ts";
 import { chromium } from "playwright";
 import server, { cookieValue, quizId } from "./ui-audit-fixture.mjs";
 const base = "http://127.0.0.1:"+Number(process.env.CREATOR_PORT||3000),
@@ -56,7 +58,50 @@ try {
     await smart.locator(".bank-list button").first().isDisabled(),
     "existing prompt cannot be imported twice",
   );
-  await smart.getByText("Lesson", { exact: true }).click();
+  await smart.getByText("Excel", {exact:true}).click();
+  const upload = smart.locator('input[accept=".xlsx"]');
+  async function workbook(text, type="True / false") {
+    const book = new ExcelJS.Workbook();
+    book.addWorksheet("Questions").addRows([
+      columns, [type,text,"True","False","","","","","A","Example","Easy",20],
+    ]);
+    await upload.setInputFiles({
+      name:"practice.xlsx",
+      mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer:Buffer.from(await book.xlsx.writeBuffer()),
+    });
+  }
+  const prompt = smart.getByLabel("Prompt 1", { exact: true });
+  await workbook("The Moon orbits Earth.");
+  await prompt.fill("Edited Moon question");
+  await workbook("Bad question", "Invalid format");
+  await smart.getByText(/No valid questions found/).waitFor();
+  assert.equal(await prompt.inputValue(),"Edited Moon question");
+  await workbook("Which planet is closest to the Sun?");
+  await smart.getByText(/All prompts already exist/).waitFor();
+  assert.equal(await prompt.inputValue(),"Edited Moon question");
+  await workbook("Earth has one moon.");
+  const confirm = smart.getByRole("dialog");
+  await confirm.waitFor();
+  if (process.env.PREVIEW_SCREENSHOT)
+    await page.screenshot({path:process.env.PREVIEW_SCREENSHOT});
+  await confirm.getByText("Keep preview").click();
+  assert.equal(await prompt.inputValue(),"Edited Moon question");
+  await workbook("Earth has one moon.");
+  await confirm.getByText("Replace preview").click();
+  assert.equal(await prompt.inputValue(),"Earth has one moon.");
+  await page.reload();
+  await page.getByRole("button",{name:"Restore copy"}).click();
+  assert.equal(await prompt.inputValue(),"Earth has one moon.");
+  const lesson=smart.getByText("Lesson", {exact:true});
+  await lesson.click();
+  await confirm.waitFor();
+  await page.keyboard.press("Escape");
+  await confirm.waitFor({state:"hidden"});
+  assert.equal(await prompt.inputValue(),"Earth has one moon.");
+  await lesson.click();
+  await confirm.getByText("Replace preview").click();
+  console.log("PASS XLSX valid, invalid, duplicate, cancel, replace, refresh and Escape");
   await smart
     .getByPlaceholder(/Paste a lesson/)
     .fill(
@@ -67,7 +112,6 @@ try {
   await smart.getByRole("combobox", {name:/Difficulty/}).selectOption("Hard");
   await smart.getByRole("combobox", {name:/Language/}).selectOption("Filipino");
   await smart.getByText("Generate locally").click();
-  const prompt = smart.getByLabel("Prompt 1", { exact: true });
   await prompt.fill("Which planet has two small moons?");
   await page.reload();
   const restore=page.getByRole("button",{name:"Restore copy"});

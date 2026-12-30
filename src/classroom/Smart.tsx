@@ -97,6 +97,13 @@ export default function Smart({
     if (!used.has(key) && !staged.has(key) && !available.has(key))
       available.set(key, item);
   }
+  const dialog = useRef<HTMLDialogElement>(null);
+  const pending = useRef<(() => void) | null>(null);
+  function replacePreview(apply: () => void) {
+    if (!items.length) return apply();
+    pending.current = apply;
+    dialog.current?.showModal();
+  }
   function preview(list: Question[], notes: string[] = []) {
     const seen = new Set(used);
     const unique = list.filter((q) => {
@@ -105,18 +112,25 @@ export default function Smart({
       seen.add(k);
       return true;
     });
-    stage(unique);
-    pick(unique.map((_, i) => i));
-    const duplicates = list.length - unique.length;
-    say(
-      [
-        unique.length + " ready for review",
-        duplicates ? duplicates + " duplicate prompts skipped" : "",
-        ...notes,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-    );
+    if (!unique.length) {
+      say(list.length ? "All prompts already exist in the quiz. No changes made." :
+        "No valid questions found. No changes made.");
+      return;
+    }
+    replacePreview(() => {
+      stage(unique);
+      pick(unique.map((_, i) => i));
+      const duplicates = list.length - unique.length;
+      say(
+        [
+          unique.length + " ready for review",
+          duplicates ? duplicates + " duplicate prompts skipped" : "",
+          ...notes,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      );
+    });
   }
   async function run(fn: () => Promise<void>) {
     wait(true);
@@ -239,6 +253,20 @@ export default function Smart({
   return (
     <section className="smart sheet stack">
       <h2>Smart quiz creator</h2>
+      <dialog ref={dialog} className="preview-confirm" aria-labelledby="replace-preview"
+        aria-describedby="replace-description" onClose={() => { pending.current = null; }}>
+        <h3 id="replace-preview">Replace current preview?</h3>
+        <p id="replace-description">Your {items.length} preview questions and edits will be discarded. Questions already in the quiz will stay.</p>
+        <div className="line">
+          <button type="button" onClick={() => dialog.current?.close()}>Keep preview</button>
+          <button type="button" className="primary" onClick={() => {
+            const apply = pending.current;
+            pending.current = null;
+            dialog.current?.close();
+            apply?.();
+          }}>Replace preview</button>
+        </div>
+      </dialog>
       <fieldset disabled={busy} className="stack">
         <div className="smart-tabs">
           {["Lesson", "Excel", "Question bank"].map((t, i) => (
@@ -247,12 +275,13 @@ export default function Smart({
               aria-pressed={tab === i}
               onClick={() => {
                 if (tab === i) return;
-                if (items.length && !confirm("Discard the current preview?"))
-                  return;
-                choose(i);
-                stage([]);
-                warn("");
-                say("");
+                replacePreview(() => {
+                  choose(i);
+                  stage([]);
+                  pick([]);
+                  warn("");
+                  say("");
+                });
               }}
             >
               {t}
@@ -275,7 +304,6 @@ export default function Smart({
                         await import("./lessonFiles")
                       ).readLesson(f);
                       write(text);
-                      stage([]);
                       say(f.name + " · Text extracted on this device.");
                     });
                 }}
