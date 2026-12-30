@@ -98,13 +98,13 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
     [preview, setPreview] = useState<CharacterId>("fox");
   const [publicWallet,setPublicWallet]=useState<PublicWallet>();
   const [mainOptions,setMainOptions]=useState<HeroPlayOptions|null>(null),[mainNotice,setMainNotice]=useState(""),[mainBusy,setMainBusy]=useState(false);
-  const availableHeroes=heroes.filter(c=>freeHeroes.some(x=>x.id===c.id)||publicWallet?.unlocked.includes(c.id)||mainOptions?.eligible.includes(c.id));
-  const userPicked=useRef(false),accountEpoch=useRef(0);
-  useEffect(()=>{if(!signedIn)return;let active=true;accountEpoch.current++;userPicked.current=false;
+  const availableHeroes=heroes.filter(c=>mainOptions?mainOptions.eligible.includes(c.id):freeHeroes.some(x=>x.id===c.id)||publicWallet?.unlocked.includes(c.id));
+  const userPicked=useRef(false),previewTouched=useRef(false),accountEpoch=useRef(0);
+  useEffect(()=>{if(!signedIn)return;let active=true;accountEpoch.current++;userPicked.current=false;previewTouched.current=false;
    void Promise.allSettled([publicRewards("read"),account?heroPlay(account,"read",{context:"public"}):Promise.reject(new Error("Guest"))]).then(([wallet,options])=>{
     if(!active)return;if(wallet.status==="fulfilled")setPublicWallet(wallet.value);
-    if(options.status==="fulfilled"){setMainOptions(options.value);if(!userPicked.current){setPreview(options.value.selected);pick(options.value.selected);}}
-    else if(wallet.status==="fulfilled"&&wallet.value.equipped&&!userPicked.current){setPreview(wallet.value.equipped);pick(wallet.value.equipped);}
+    if(options.status==="fulfilled"){setMainOptions(options.value);if(!userPicked.current){if(!previewTouched.current)setPreview(options.value.selected);pick(options.value.selected);}}
+    else if(wallet.status==="fulfilled"&&wallet.value.equipped&&!userPicked.current){if(!previewTouched.current)setPreview(wallet.value.equipped);pick(wallet.value.equipped);}
    });
    const {data:{subscription}}=db().auth.onAuthStateChange((e,s)=>{if(e==="SIGNED_OUT"||(account&&s?.user&&s.user.id!==account)){active=false;accountEpoch.current++;setPublicWallet(undefined);setMainOptions(null);setMainNotice("");setPreview("fox");pick("random");}});
    return()=>{active=false;subscription.unsubscribe()}
@@ -112,7 +112,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
   async function setMainPublic(){
    if(!account||!mainOptions||mainBusy||!mainOptions.eligible.includes(preview))return;
    const epoch=accountEpoch.current;setMainBusy(true);setMainNotice("");
-   try{const v=await heroPlay(account,"set_main",{context:"public",hero:preview});if(epoch!==accountEpoch.current)return;setMainOptions(v);setMainNotice("Main Hero saved. This quiz choice stays temporary until you continue.");}
+   try{const v=await heroPlay(account,"set_main",{context:"public",hero:preview});if(epoch!==accountEpoch.current)return;setMainOptions(v);setMainNotice("Main Hero saved. Use for this match to apply it to this game.");}
    catch(e){if(epoch===accountEpoch.current)setMainNotice((e as Error).message)}finally{if(epoch===accountEpoch.current)setMainBusy(false)}
   }
   const [game, show] = useState<State>(),
@@ -417,6 +417,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                   ))}
                 </div>
                 {mode==="tug"&&<p className="match-tug-help">Team Blaze vs Team Tide. Each fully correct answer earns one released team hit; the highest average hits per player wins.</p>}
+                <a href={signedIn?"/public-rewards":"/login?next=/public-rewards"} className="match-public-link match-public-wallet-row"><span>✦ Public Rewards</span><span>{signedIn?publicWallet?publicWallet.coins+" coins":"My public wallet":"Sign in to earn"} <span aria-hidden="true">→</span></span></a>
                 <div className="duel-profile">
                   {hero === "random" ? (
                     <div className="match-random" aria-label="Random hero">
@@ -443,59 +444,38 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                       Use a playful nickname, not your real name or contact
                       details.
                     </small>
-                    <button
-                      type="button"
-                      aria-expanded={gallery}
-                      onClick={() => showGallery(!gallery)}
-                    >
-                      {hero === "random"
-                        ? "Choose Hero · Random"
-                        : characterName(hero) + " · Change hero"}
-                    </button>
+                    <div className="match-current-choice">
+                      {hero!=="random"&&mainOptions?.mainEligible&&hero===mainOptions.mainHero&&<span className="match-main-badge">✦ Main Hero</span>}
+                      <button type="button" aria-expanded={gallery} aria-controls="match-hero-gallery"
+                        onClick={()=>{if(!gallery){previewTouched.current=false;setPreview(hero!=="random"&&availableHeroes.some(h=>h.id===hero)?hero:mainOptions?.selected??availableHeroes[0]?.id??"fox");}showGallery(!gallery)}}>
+                        {gallery?"Hide heroes":hero==="random"?"Choose Hero · Random":characterName(hero)+" · Change hero"}
+                      </button>
+                    </div>
                   </div>
                 </div>
                 {mainOptions&&<p className="match-tug-help">{mainOptions.mainEligible?`Main Hero · ${characterName(mainOptions.mainHero!)}. Choose another hero for this match only.`:"Your saved Main Hero is not public-eligible. Choose a free or public-owned hero; private class gear stays private."}</p>}
-                {gallery && (
-                  <div className="match-gallery">
-                    <div className="duel-pair">
-                      <button
-                        type="button"
-                        aria-pressed={hero === "random"}
-                        onClick={() => {
-                          userPicked.current=true;pick("random");
-                          showGallery(false);
-                        }}
-                      >
-                        ✦ Random hero
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          userPicked.current=true;pick(preview);
-                          showGallery(false);
-                        }}
-                      >
-                        Use {characterName(preview)}
-                      </button>
+                <div id="match-hero-gallery" hidden={!gallery}>
+                {gallery&&<div className="match-gallery">
+                    <div className="match-gallery-heading">
+                      <small>Preview only · choose to use this hero</small>
+                      <button type="button" aria-pressed={hero==="random"} onClick={()=>{userPicked.current=true;pick("random");showGallery(false)}}>✦ Random hero</button>
                     </div>
                     <CharacterPicker
                       matchIdentityOnly
                       allowedHeroIds={availableHeroes.map(c=>c.id)}
-                      value={{
-                        characterId: preview,
-                        color: characterDefaultColor(preview),
-                        item: "none",
-                      }}
-                      onChange={(v) => {userPicked.current=true;setPreview(v.characterId)}}
+                      mainHeroId={mainOptions?.mainEligible?mainOptions.mainHero??undefined:undefined}
+                      value={{characterId:preview,color:characterDefaultColor(preview),item:"none"}}
+                      onChange={(v)=>{previewTouched.current=true;setPreview(v.characterId)}}
                     />
-                    {mainOptions&&account&&<button type="button" disabled={mainBusy||preview===mainOptions.mainHero||!mainOptions.eligible.includes(preview)} onClick={()=>void setMainPublic()}>{preview===mainOptions.mainHero?"Current Main Hero":"Set as Main Hero"}</button>}
+                    <div className="match-gallery-choice">
+                      {mainOptions?.mainEligible&&preview===mainOptions.mainHero&&<span className="match-main-badge">✦ Current Main Hero</span>}
+                      <button type="button" className="match-use-choice" disabled={!availableHeroes.some(h=>h.id===preview)} onClick={()=>{if(!availableHeroes.some(h=>h.id===preview))return;userPicked.current=true;pick(preview);showGallery(false)}}>Use {characterName(preview)} for this match</button>
+                      {mainOptions&&account&&preview!==mainOptions.mainHero&&mainOptions.eligible.includes(preview)&&<button type="button" className="match-save-main" disabled={mainBusy} onClick={()=>void setMainPublic()}>{mainBusy?"Saving…":"Set as Main Hero"}</button>}
+                    </div>
                     {mainNotice&&<p role="status">{mainNotice}</p>}
-                    <small>
-                      {signedIn?"Choose free or unlocked public heroes. Your class collection stays separate.":"Guests can choose any of the 40 free heroes. Sign in to unlock premium public heroes."}
-                    </small>
-                  </div>
-                )}
-                <a href={signedIn?"/public-rewards":"/login?next=/public-rewards"} className="match-public-link">✦ Public Rewards · {signedIn?publicWallet?publicWallet.coins+" coins":"My public wallet":"Sign in to earn"} →</a>
+                    <small>{signedIn?"Use for this match is temporary. Set as Main Hero saves your personal default. Private class heroes and gear stay separate.":"Guests can choose any of the 40 free heroes. Sign in to unlock premium public heroes."}</small>
+                  </div>}
+                </div>
                 <button
                   className="primary"
                   onClick={find}
