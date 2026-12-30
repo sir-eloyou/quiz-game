@@ -69,8 +69,8 @@ export function PersonalCollection({account}:{account:string}){
  const owned=(k:Kind,sku:string)=>k==="hero"&&free.has(sku)||!!receipt(k,sku);
  const candidates=kind==="hero"?[...CHARACTERS].sort((a,b)=>(a.id===(saved?.hero??base.hero)?-100:owned("hero",a.id)&&!free.has(a.id)?-10:0)-(b.id===(saved?.hero??base.hero)?-100:owned("hero",b.id)&&!free.has(b.id)?-10:0)).map(x=>({sku:x.id,title:x.name})):[...SHOP_ITEMS].sort((a,b)=>(Object.values(saved?.gear??{}).includes(a.id)?-10:0)-(Object.values(saved?.gear??{}).includes(b.id)?-10:0)).map(x=>({sku:x.id,title:x.title}));
  const visible=items!==null?candidates.filter(x=>filter==="All"||owned(kind,x.sku)===(filter==="Owned")):[],pageCount=Math.max(1,Math.ceil(visible.length/perPage)),safePage=Math.min(page,pageCount-1);
- const select=(k:Kind,sku:string)=>{
-  setSelected({kind:k,sku});setPendingBuy(false);setNotice("");setTryOn(false);setPreviewHero(k==="hero");
+ const select=(k:Kind,sku:string,preview=true)=>{
+  setSelected({kind:k,sku});setPendingBuy(false);setNotice("");setTryOn(k==="cosmetic"&&preview);setPreviewHero(k==="hero"&&preview);
  };
  const selectedHero=CHARACTERS.find(x=>x.id===selected.sku),selectedCosmetic=SHOP_ITEMS.find(x=>x.id===selected.sku);
  const selectedReceipt=receipt(selected.kind,selected.sku);
@@ -116,7 +116,7 @@ export function PersonalCollection({account}:{account:string}){
  return <>
  <Link className="hc-back" href="/profile">← My profile</Link>
  <div className="hc-title"><div><span className="pf-tag">Your account</span><h1>Hero Vault</h1><p>One collection. All your verified rewards.</p></div><button className="pf-outline" disabled={loading||busy} onClick={()=>void refresh()}>{loading?"Checking…":"Refresh collection"}</button></div>
- <div className="hv-vault-tabs" role="tablist" aria-label="Hero Vault sections">{(["hero","cosmetic","progress"] as const).map(t=><button role="tab" key={t} disabled={busy} aria-selected={vaultTab===t} onClick={()=>{setVaultTab(t);setTryOn(false);setPreviewHero(false);if(t!=="progress"){setKind(t);setPage(0);setFilter("All");setPendingBuy(false);select(t,t==="hero"?(saved?.hero??base.hero):(SHOP_ITEMS.find(i=>owned("cosmetic",i.id))?.id??SHOP_ITEMS[0].id))}}}>{t==="hero"?"Heroes":t==="cosmetic"?"Gear & Pets":"Progress"}</button>)}</div>
+ <div className="hv-vault-tabs" role="tablist" aria-label="Hero Vault sections">{(["hero","cosmetic","progress"] as const).map(t=><button role="tab" key={t} disabled={busy} aria-selected={vaultTab===t} onClick={()=>{setVaultTab(t);setTryOn(false);setPreviewHero(false);if(t!=="progress"){setKind(t);setPage(0);setFilter("All");setPendingBuy(false);select(t,t==="hero"?(saved?.hero??base.hero):(SHOP_ITEMS.find(i=>owned("cosmetic",i.id))?.id??SHOP_ITEMS[0].id),false)}}}>{t==="hero"?"Heroes":t==="cosmetic"?"Gear & Pets":"Progress"}</button>)}</div>
  {vaultTab==="progress"?<JourneyProgress account={account}/>:<>
  <div className="hc-notice"><strong>Personal ownership · Separate class wallets</strong><span>Choose one class wallet only when purchasing. Main Hero is the default for eligible games; current seats and class/public balances stay separate.</span></div>
  {error&&<p role="alert" className="hc-alert">{error}</p>}{notice&&<p role="status" className="hc-feedback">{notice}</p>}
@@ -125,9 +125,9 @@ export function PersonalCollection({account}:{account:string}){
  <div className="hc-stats"><div><strong>{heroCount}/52</strong><span>Heroes available</span></div><div><strong>{cosmeticCount}/17</strong><span>Cosmetics owned</span></div><div><strong>Private</strong><span>Visible only to you</span></div></div>
  <div className="hc-layout"><section className="hc-preview"><span className="pf-tag">{selected.kind==="hero"?"Hero preview":"Item details"}</span><h2>{selected.kind==="hero"?selectedHero?.name:selectedCosmetic?.title}</h2>
  {selected.kind==="cosmetic"&&selectedCosmetic&&<p className="hc-item-description">{selectedCosmetic.description}</p>}
- <div className="hc-stage"><HeroModel value={look} />{cosmeticPreview&&<span className="hc-preview-banner" role="status">{selectedOwned?"TRY-ON · NOT SAVED":"TRY-ON · NOT OWNED"}</span>}</div>
- {selected.kind==="cosmetic"&&<div className="hc-tryon"><span>{cosmeticPreview?selectedOwned?"Preview only. Add to your look to equip.":"Preview only. Buying and saving are separate.":cosmeticInDraft?cosmeticSaved?"In your saved look.":"In your unsaved look.":"Showing your personal look without this item."}</span>
- {!cosmeticInDraft&&<button type="button" className="pf-outline" disabled={busy||loading} aria-pressed={cosmeticPreview} onClick={()=>setTryOn(v=>!v)}>{cosmeticPreview?"Remove preview":"Try on item"}</button>}</div>}
+ <div className="hc-stage"><HeroModel value={look} />{cosmeticPreview&&<span className="hc-preview-banner" role="status">{selectedOwned?"PREVIEW · OWNED, NOT EQUIPPED":"PREVIEW · NOT OWNED"}</span>}</div>
+ {selected.kind==="cosmetic"&&<div className="hc-tryon"><span>{cosmeticPreview?selectedOwned?"Preview only. Add this item to wear it.":"Preview only. Purchase required to equip.":cosmeticInDraft?cosmeticSaved?"In your saved look.":"In your unsaved look.":"Showing your personal look without this item."}</span>
+ {cosmeticPreview&&<button type="button" className="pf-outline" disabled={busy||loading} onClick={()=>setTryOn(false)}>Clear preview</button>}</div>}
  <strong>{selectedOwned?(selected.kind==="hero"&&free.has(selected.sku)?"Available to everyone":"Verified ownership"):`Locked · ${price} coins`}</strong>
  {selectedReceipt&&<div className="hc-provenance">{selectedReceipt.sources.map(s=><span key={s}>{sourceLabel(s)}</span>)}</div>}
  {selectedOwned&&selected.kind==="cosmetic"&&cosmeticInDraft&&selectedCosmetic?<button className="pf-outline hc-action" type="button" disabled={busy||loading} onClick={()=>removeSlot(selectedCosmetic.slot)}>Unequip item</button>:selectedOwned?<button className="pf-action hc-action" disabled={busy||loading||(selected.kind==="hero"&&selected.sku===saved?.hero||selected.kind==="cosmetic"&&cosmeticInDraft)} onClick={selected.kind==="hero"?()=>void setMain():updateDraft}>{selected.kind==="hero"?selected.sku===saved?.hero?"Current Main Hero":"Set as Main Hero":cosmeticInDraft?"In your look":"Add to personal look"}</button>:
