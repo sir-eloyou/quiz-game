@@ -1,0 +1,10 @@
+1440 3d bottom px 338.859375 -> 19 stage [445.4375, 310]
+PASS unchanged model, button and adjacent bounds, keyboard Vault entry and equipped Dragon
+768 3d bottom px 370.75 -> 19 stage [356.34375, 310]
+PASS unchanged model, button and adjacent bounds, keyboard Vault entry and equipped Dragon
+390 3d bottom px 14 -> 14 stage [334, 205]
+PASS unchanged model, button and adjacent bounds, keyboard Vault entry and equipped Dragon
+320 3d bottom px 14 -> 14 stage [264, 205]
+PASS unchanged model, button and adjacent bounds, keyboard Vault entry and equipped Dragon
+390 illustration bottom px 14 -> 14 stage [334, 205]
+PASS unchanged model, button and adjacent bounds, keyboard Vault entry and equipped Dragon
