@@ -256,7 +256,7 @@ export default function Smart({
       <dialog ref={dialog} className="preview-confirm" aria-labelledby="replace-preview"
         aria-describedby="replace-description" onClose={() => { pending.current = null; }}>
         <h3 id="replace-preview">Replace current preview?</h3>
-        <p id="replace-description">Your {items.length} preview questions and edits will be discarded. Questions already in the quiz will stay.</p>
+        <p id="replace-description">This clears your preview and its edits. Questions already in the quiz will stay.</p>
         <div className="line">
           <button type="button" onClick={() => dialog.current?.close()}>Keep preview</button>
           <button type="button" className="primary" onClick={() => {
