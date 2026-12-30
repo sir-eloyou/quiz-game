@@ -1,0 +1,725 @@
+{
+  "version": "156.0.8078.79",
+  "results": [
+    {
+      "trial": 1,
+      "group": 1,
+      "i": 0,
+      "path": "manual",
+      "rpc": [
+        {
+          "op": "library",
+          "ms": 371
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "ms": 313
+        },
+        {
+          "op": "room_kind",
+          "ms": 298
+        },
+        {
+          "op": "join",
+          "ms": 305
+        },
+        {
+          "op": "state",
+          "ms": 309
+        },
+        {
+          "op": "state",
+          "ms": 293
+        },
+        {
+          "op": "library",
+          "ms": 329
+        },
+        {
+          "op": "state",
+          "ms": 331
+        }
+      ],
+      "nav": 1746,
+      "form": 1070,
+      "admit": 2175,
+      "total": 4991,
+      "resumeClick": 3878,
+      "resumeTotal": 6331
+    },
+    {
+      "trial": 1,
+      "group": 1,
+      "i": 0,
+      "path": "linked",
+      "rpc": [
+        {
+          "op": "mine",
+          "ms": 301
+        },
+        {
+          "op": "library",
+          "ms": 420
+        },
+        {
+          "op": "read",
+          "ms": 421
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "ms": 310
+        },
+        {
+          "op": "room_kind",
+          "ms": 334
+        },
+        {
+          "op": "preview",
+          "ms": 299
+        },
+        {
+          "op": "user",
+          "ms": 272
+        },
+        {
+          "op": "read",
+          "ms": 289
+        },
+        {
+          "op": "join",
+          "ms": 276
+        },
+        {
+          "op": "state",
+          "ms": 291
+        },
+        {
+          "op": "state",
+          "ms": 282
+        },
+        {
+          "op": "mine",
+          "ms": 378
+        },
+        {
+          "op": "library",
+          "ms": 379
+        },
+        {
+          "op": "read",
+          "ms": 390
+        },
+        {
+          "op": "state",
+          "ms": 331
+        }
+      ],
+      "nav": 2243,
+      "form": 2258,
+      "admit": 2332,
+      "total": 6833,
+      "resumeClick": 3676,
+      "resumeTotal": 6097
+    },
+    {
+      "trial": 2,
+      "group": 1,
+      "i": 0,
+      "path": "linked",
+      "rpc": [
+        {
+          "op": "mine",
+          "ms": 314
+        },
+        {
+          "op": "library",
+          "ms": 311
+        },
+        {
+          "op": "read",
+          "ms": 320
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "ms": 294
+        },
+        {
+          "op": "room_kind",
+          "ms": 309
+        },
+        {
+          "op": "preview",
+          "ms": 271
+        },
+        {
+          "op": "user",
+          "ms": 278
+        },
+        {
+          "op": "read",
+          "ms": 298
+        },
+        {
+          "op": "join",
+          "ms": 369
+        },
+        {
+          "op": "state",
+          "ms": 295
+        },
+        {
+          "op": "state",
+          "ms": 466
+        },
+        {
+          "op": "mine",
+          "ms": 740
+        },
+        {
+          "op": "library",
+          "ms": 739
+        },
+        {
+          "op": "read",
+          "ms": 738
+        },
+        {
+          "op": "state",
+          "ms": 355
+        }
+      ],
+      "nav": 1950,
+      "form": 2164,
+      "admit": 2045,
+      "total": 6159,
+      "resumeClick": 5438,
+      "resumeTotal": 7940
+    },
+    {
+      "trial": 2,
+      "group": 1,
+      "i": 0,
+      "path": "manual",
+      "rpc": [
+        {
+          "op": "library",
+          "ms": 365
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "ms": 288
+        },
+        {
+          "op": "room_kind",
+          "ms": 355
+        },
+        {
+          "op": "join",
+          "ms": 271
+        },
+        {
+          "op": "state",
+          "ms": 284
+        },
+        {
+          "op": "library",
+          "ms": 331
+        },
+        {
+          "op": "state",
+          "ms": 391
+        },
+        {
+          "op": "state",
+          "ms": 288
+        }
+      ],
+      "nav": 1953,
+      "form": 897,
+      "admit": 2146,
+      "total": 4996,
+      "resumeClick": 3661,
+      "resumeTotal": 6266
+    },
+    {
+      "trial": 3,
+      "group": 4,
+      "i": 0,
+      "path": "manual",
+      "rpc": [
+        {
+          "op": "library",
+          "ms": 777
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "ms": 677
+        },
+        {
+          "op": "room_kind",
+          "ms": 445
+        },
+        {
+          "op": "join",
+          "ms": 555
+        },
+        {
+          "op": "state",
+          "ms": 475
+        },
+        {
+          "op": "state",
+          "ms": 782
+        },
+        {
+          "op": "library",
+          "ms": 778
+        },
+        {
+          "op": "state",
+          "ms": 460
+        }
+      ],
+      "nav": 2720,
+      "form": 3026,
+      "admit": 3169,
+      "total": 8915,
+      "resumeClick": 9831,
+      "resumeTotal": 16686
+    },
+    {
+      "trial": 3,
+      "group": 4,
+      "i": 1,
+      "path": "manual",
+      "rpc": [
+        {
+          "op": "library",
+          "ms": 717
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "ms": 441
+        },
+        {
+          "op": "room_kind",
+          "ms": 873
+        },
+        {
+          "op": "join",
+          "ms": 734
+        },
+        {
+          "op": "state",
+          "ms": 323
+        },
+        {
+          "op": "library",
+          "ms": 529
+        },
+        {
+          "op": "state",
+          "ms": 545
+        },
+        {
+          "op": "state",
+          "ms": 752
+        }
+      ],
+      "nav": 3389,
+      "form": 3032,
+      "admit": 3353,
+      "total": 9774,
+      "resumeClick": 10182,
+      "resumeTotal": 17862
+    },
+    {
+      "trial": 3,
+      "group": 4,
+      "i": 2,
+      "path": "manual",
+      "rpc": [
+        {
+          "op": "library",
+          "ms": 785
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "ms": 529
+        },
+        {
+          "op": "room_kind",
+          "ms": 417
+        },
+        {
+          "op": "join",
+          "ms": 702
+        },
+        {
+          "op": "state",
+          "ms": 332
+        },
+        {
+          "op": "state",
+          "ms": 766
+        },
+        {
+          "op": "library",
+          "ms": 717
+        },
+        {
+          "op": "state",
+          "ms": 768
+        }
+      ],
+      "nav": 3618,
+      "form": 2798,
+      "admit": 3350,
+      "total": 9766,
+      "resumeClick": 9004,
+      "resumeTotal": 15187
+    },
+    {
+      "trial": 3,
+      "group": 4,
+      "i": 3,
+      "path": "manual",
+      "rpc": [
+        {
+          "op": "library",
+          "ms": 570
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "ms": 454
+        },
+        {
+          "op": "room_kind",
+          "ms": 462
+        },
+        {
+          "op": "join",
+          "ms": 631
+        },
+        {
+          "op": "state",
+          "ms": 337
+        },
+        {
+          "op": "library",
+          "ms": 774
+        },
+        {
+          "op": "state",
+          "ms": 921
+        },
+        {
+          "op": "state",
+          "ms": 427
+        }
+      ],
+      "nav": 3260,
+      "form": 2608,
+      "admit": 3353,
+      "total": 9221,
+      "resumeClick": 9540,
+      "resumeTotal": 16486
+    },
+    {
+      "trial": 3,
+      "group": 4,
+      "i": 0,
+      "path": "linked",
+      "rpc": [
+        {
+          "op": "mine",
+          "ms": 511
+        },
+        {
+          "op": "library",
+          "ms": 495
+        },
+        {
+          "op": "read",
+          "ms": 492
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "ms": 675
+        },
+        {
+          "op": "room_kind",
+          "ms": 334
+        },
+        {
+          "op": "preview",
+          "ms": 278
+        },
+        {
+          "op": "user",
+          "ms": 314
+        },
+        {
+          "op": "read",
+          "ms": 328
+        },
+        {
+          "op": "join",
+          "ms": 332
+        },
+        {
+          "op": "state",
+          "ms": 354
+        },
+        {
+          "op": "mine",
+          "ms": 435
+        },
+        {
+          "op": "state",
+          "ms": 453
+        },
+        {
+          "op": "library",
+          "ms": 578
+        },
+        {
+          "op": "read",
+          "ms": 577
+        },
+        {
+          "op": "state",
+          "ms": 603
+        }
+      ],
+      "nav": 3900,
+      "form": 3995,
+      "admit": 4190,
+      "total": 12085,
+      "resumeClick": 7730,
+      "resumeTotal": 12428
+    },
+    {
+      "trial": 3,
+      "group": 4,
+      "i": 1,
+      "path": "linked",
+      "rpc": [
+        {
+          "op": "mine",
+          "ms": 476
+        },
+        {
+          "op": "library",
+          "ms": 686
+        },
+        {
+          "op": "read",
+          "ms": 685
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "ms": 386
+        },
+        {
+          "op": "room_kind",
+          "ms": 301
+        },
+        {
+          "op": "preview",
+          "ms": 309
+        },
+        {
+          "op": "user",
+          "ms": 277
+        },
+        {
+          "op": "read",
+          "ms": 290
+        },
+        {
+          "op": "join",
+          "ms": 298
+        },
+        {
+          "op": "state",
+          "ms": 360
+        },
+        {
+          "op": "state",
+          "ms": 405
+        },
+        {
+          "op": "mine",
+          "ms": 569
+        },
+        {
+          "op": "read",
+          "ms": 551
+        },
+        {
+          "op": "library",
+          "ms": 577
+        },
+        {
+          "op": "state",
+          "ms": 428
+        }
+      ],
+      "nav": 3904,
+      "form": 3870,
+      "admit": 4179,
+      "total": 11953,
+      "resumeClick": 7559,
+      "resumeTotal": 12361
+    },
+    {
+      "trial": 3,
+      "group": 4,
+      "i": 2,
+      "path": "linked",
+      "rpc": [
+        {
+          "op": "mine",
+          "ms": 909
+        },
+        {
+          "op": "library",
+          "ms": 880
+        },
+        {
+          "op": "read",
+          "ms": 724
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "ms": 550
+        },
+        {
+          "op": "room_kind",
+          "ms": 613
+        },
+        {
+          "op": "preview",
+          "ms": 342
+        },
+        {
+          "op": "user",
+          "ms": 308
+        },
+        {
+          "op": "read",
+          "ms": 295
+        },
+        {
+          "op": "join",
+          "ms": 645
+        },
+        {
+          "op": "state",
+          "ms": 360
+        },
+        {
+          "op": "state",
+          "ms": 497
+        },
+        {
+          "op": "mine",
+          "ms": 589
+        },
+        {
+          "op": "library",
+          "ms": 595
+        },
+        {
+          "op": "read",
+          "ms": 595
+        },
+        {
+          "op": "state",
+          "ms": 592
+        }
+      ],
+      "nav": 4650,
+      "form": 4245,
+      "admit": 4199,
+      "total": 13094,
+      "resumeClick": 7875,
+      "resumeTotal": 12708
+    },
+    {
+      "trial": 3,
+      "group": 4,
+      "i": 3,
+      "path": "linked",
+      "rpc": [
+        {
+          "op": "mine",
+          "ms": 514
+        },
+        {
+          "op": "library",
+          "ms": 500
+        },
+        {
+          "op": "read",
+          "ms": 497
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "ms": 712
+        },
+        {
+          "op": "room_kind",
+          "ms": 334
+        },
+        {
+          "op": "preview",
+          "ms": 294
+        },
+        {
+          "op": "user",
+          "ms": 313
+        },
+        {
+          "op": "read",
+          "ms": 309
+        },
+        {
+          "op": "join",
+          "ms": 410
+        },
+        {
+          "op": "state",
+          "ms": 423
+        },
+        {
+          "op": "state",
+          "ms": 604
+        },
+        {
+          "op": "mine",
+          "ms": 620
+        },
+        {
+          "op": "library",
+          "ms": 608
+        },
+        {
+          "op": "read",
+          "ms": 588
+        },
+        {
+          "op": "state",
+          "ms": 651
+        }
+      ],
+      "nav": 4300,
+      "form": 3271,
+      "admit": 3640,
+      "total": 11211,
+      "resumeClick": 8117,
+      "resumeTotal": 12387
+    }
+  ]
+}
