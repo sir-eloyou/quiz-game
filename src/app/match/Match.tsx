@@ -100,13 +100,13 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
   const [mainOptions,setMainOptions]=useState<HeroPlayOptions|null>(null),[mainNotice,setMainNotice]=useState(""),[mainBusy,setMainBusy]=useState(false);
   const availableHeroes=heroes.filter(c=>mainOptions?mainOptions.eligible.includes(c.id):freeHeroes.some(x=>x.id===c.id)||publicWallet?.unlocked.includes(c.id));
   const userPicked=useRef(false),previewTouched=useRef(false),accountEpoch=useRef(0);
-  useEffect(()=>{if(!signedIn)return;let active=true;accountEpoch.current++;userPicked.current=false;previewTouched.current=false;
+  useEffect(()=>{let active=true;accountEpoch.current++;userPicked.current=false;previewTouched.current=false;setPublicWallet(undefined);setMainOptions(null);setMainNotice("");setMainBusy(false);setPreview("fox");pick("random");showGallery(false);if(!signedIn)return;
    void Promise.allSettled([publicRewards("read"),account?heroPlay(account,"read",{context:"public"}):Promise.reject(new Error("Guest"))]).then(([wallet,options])=>{
     if(!active)return;if(wallet.status==="fulfilled")setPublicWallet(wallet.value);
     if(options.status==="fulfilled"){setMainOptions(options.value);if(!userPicked.current){if(!previewTouched.current)setPreview(options.value.selected);pick(options.value.selected);}}
     else if(wallet.status==="fulfilled"&&wallet.value.equipped&&!userPicked.current){if(!previewTouched.current)setPreview(wallet.value.equipped);pick(wallet.value.equipped);}
    });
-   const {data:{subscription}}=db().auth.onAuthStateChange((e,s)=>{if(e==="SIGNED_OUT"||(account&&s?.user&&s.user.id!==account)){active=false;accountEpoch.current++;setPublicWallet(undefined);setMainOptions(null);setMainNotice("");setPreview("fox");pick("random");}});
+   const {data:{subscription}}=db().auth.onAuthStateChange((e,s)=>{if(e==="SIGNED_OUT"||(account&&s?.user&&s.user.id!==account)){active=false;accountEpoch.current++;setPublicWallet(undefined);setMainOptions(null);setMainNotice("");setMainBusy(false);setPreview("fox");pick("random");showGallery(false);}});
    return()=>{active=false;subscription.unsubscribe()}
   },[signedIn,account]);
   async function setMainPublic(){
