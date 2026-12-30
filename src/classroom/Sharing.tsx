@@ -427,11 +427,19 @@ export function Library({
           )}
         </section>
       ) : code ? (
-        <section className="sheet stack">
+        <section className={"sheet stack"+(quiz?.access==="public"?" cq-public-detail":"")}>
           {quiz?.access==="public" ? (
             <>
-              <small>PUBLIC · MATCH ONLY</small><h1>{quiz.title}</h1><p>{quiz.count??quiz.questions?.length??0} questions · Find an opponent or group to play. Public quizzes do not offer solo practice.</p>{guideForEdition(code,quiz.title,quiz.access)&&<a href={"/study/"+code}>Study guide →</a>}<a className="primary" href={"/match?quiz="+encodeURIComponent(code)}>Find match →</a>
-              {signedIn?<button disabled={busy} onClick={()=>run(async()=>{await request("report",{code});say("Reported for review.");})}>Report quiz</button>:<a href={login}>Sign in to report</a>}
+              <div className="cq-public-detail-top"><a href="/library" className="cq-public-detail-back">← Back to library</a><small>PUBLIC · MATCH ONLY</small></div>
+              <h1>{quiz.title}</h1>
+              <p>{quiz.count??quiz.questions?.length??0} questions · Find an opponent or group to play. Public quizzes do not offer solo practice.</p>
+              <div className="cq-public-detail-actions">
+                <a className="cq-public-match-action" href={"/match?quiz="+encodeURIComponent(code)}>Find match <span aria-hidden="true">→</span></a>
+                {guideForEdition(code,quiz.title,quiz.access)&&<a className="cq-public-study-action" href={"/study/"+code}>Study guide <span aria-hidden="true">↗</span></a>}
+              </div>
+              <div className="cq-public-detail-footer">
+                {signedIn?<button type="button" className="cq-public-report-action" disabled={busy} onClick={()=>run(async()=>{await request("report",{code});say("Reported for review.");})}>Report quiz</button>:<a className="cq-public-report-action" href={login}>Sign in to report</a>}
+              </div>
             </>
           ) : quiz ? (
             <>
@@ -511,7 +519,7 @@ export function Library({
           ) : (
             !signedIn && <a href={login}>Sign in for restricted quizzes →</a>
           )}
-          <a href="/library">Back to library</a>
+          {quiz?.access!=="public"&&<a href="/library">Back to library</a>}
         </section>
       ) : (
         <>

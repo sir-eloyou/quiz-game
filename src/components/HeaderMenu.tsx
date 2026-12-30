@@ -38,14 +38,14 @@ export function HeaderMenu({ signedIn, home, role = null }: { signedIn: boolean;
     };
   }, [open]);
 
-  function link(href: string, label: string, primary = false) {
+  function link(href: string, label: string) {
     const current = path === href || (href !== "/" && path.startsWith(href + "/"));
     return (
       <Link
         href={href}
         aria-current={current ? "page" : undefined}
         onClick={() => setOpen(false)}
-        className={"cq-nav-link" + (primary ? " quest-primary" : "")}
+        className="cq-nav-link"
       >
         {label}
       </Link>
@@ -79,17 +79,17 @@ export function HeaderMenu({ signedIn, home, role = null }: { signedIn: boolean;
         {!home && <>{link("/join", "Join game")}{link("/library", "Play")}</>}
         {signedIn ? (
           <>
-            {link("/classroom", "My Classroom", true)}
+            {link("/classroom", "My Classroom")}
             {link("/my-classes", "My Classes")}
             {role === "master" && link("/admin", "Admin")}
             {role === "reviewer" && link("/review", "Review")}
             {link("/profile", "Profile")}
-            <form action={signOutAction}>
-              <button type="submit" className="cq-nav-link cq-signout">Sign out</button>
-            </form>
           </>
-        ) : link("/login", "Sign in", true)}
+        ) : link("/login", "Sign in")}
         <div className="cq-nav-data"><DataSaverToggle /></div>
+        {signedIn && <form className="cq-nav-signout" action={signOutAction}>
+          <button type="submit" className="cq-nav-link cq-signout">Sign out</button>
+        </form>}
       </nav>
     </div>
   );
