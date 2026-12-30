@@ -118,7 +118,7 @@ async function run(linked,i,alias,group,trial,barrier){
    await page.goto(base,{waitUntil:"domcontentloaded"});
    await resume.waitFor();
    const code=new URL(await resume.getAttribute("href"),base).pathname.split("/").pop();
-   if(linked)await pool.query("update student_identity_private.links set blocked=true where id=$1",[p.linkId]);
+   if(linked)await pool.query("update student_identity_private.links set state='revoked',blocked=true,revoked_at=clock_timestamp() where id=$1",[p.linkId]);
    else await pool.query("update desk_games set players=jsonb_set(players,'{0,token}',to_jsonb(gen_random_uuid()::text)) where code=$1",[code]);
    const denied=page.waitForResponse(r=>r.url().startsWith(api)&&r.request().postDataJSON()?.op==="state"&&r.status()===(linked?200:400));
    await resume.click();
