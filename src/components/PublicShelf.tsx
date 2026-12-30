@@ -1,5 +1,5 @@
 "use client";
-import {guideForEdition} from "@/lib/comeFollowMeStudy";
+import {useStudyGuideAvailability} from "@/lib/useStudyGuideAvailability";
 import { PublicQuizEmpty } from "./PublicQuizEmpty";
 import { useEffect, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
@@ -40,6 +40,7 @@ export function PublicShelf({signedIn}:{signedIn:boolean}) {
   }, [attempt]);
   const visible = items?.slice(0, 3) ?? [];
   const { counts, status } = useLiveCounts(visible.map(q => q.code));
+  const studyGuides=useStudyGuideAvailability(visible);
   return (
     <section className="public-shelf" aria-labelledby="public-title">
       <div className="shelf-heading">
@@ -80,7 +81,7 @@ export function PublicShelf({signedIn}:{signedIn:boolean}) {
                     </> : <span className="shelf-badge muted">{status === "loading" ? "Checking activity…" : "Activity unavailable"}</span>}
                   </div>
                   <div className="shelf-actions">
-                    {guideForEdition(q.code,q.title,q.access)&&<a href={"/study/"+q.code} aria-label={"Study guide · "+q.title}>Study guide</a>}
+                    {studyGuides.has(q.code)&&<a href={"/study/"+q.code} aria-label={"Study guide · "+q.title}>Study guide</a>}
                     <a
                       href={matchHref}
                       className={joinable ? "shelf-join" : undefined}

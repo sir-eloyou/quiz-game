@@ -225,6 +225,7 @@ export default function Desk({
           initial={editing}
           library={quizzes}
           save={save}
+          reviewShare={q=><Sharing quiz={q} groups={groups} initialMode="pending" buttonLabel="Submit for public review"/>}
           back={() => {
             restore(undefined);
             setDrafts(backups(ownerId));
