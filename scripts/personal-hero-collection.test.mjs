@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {connectionFixture} from "./connection-fixture.mjs";
+const db=await connectionFixture(),q=async(sql,args=[]) => (await db.query(sql,args)).rows[0],sql=n=>readFileSync("supabase/review/"+n+".sql","utf8");
+let checks=0;const eq=(a,b)=>{assert.deepEqual(a,b);checks++},yes=v=>{assert.ok(v);checks++};
+const [teacher,learner,foreign,newOwner,A,B,C,D,E]=Array.from({length:9},()=>crypto.randomUUID());
+const sessions=new Map([teacher,learner,foreign,newOwner].map(u=>[u,crypto.randomUUID()]));
+const admin=()=>db.exec("reset role");
+const role=async(u,anonymous=false,session=sessions.get(u))=>{await admin();await db.query("select set_config('test.uid',$1,false),set_config('test.session',$2,false),set_config('test.anonymous',$3,false)",[u||"",session||"",String(anonymous)]);await db.exec("set role "+(u?"authenticated":"anon"));};
+const read=async()=> (await q("select public.quest_hero_collection() v")).v;
+const snapshot=async()=>q(`select (select md5(coalesce(string_agg(to_jsonb(p)::text,'' order by owner,class_id,student),'')) from public.desk_pins p) class_wallets,(select md5(coalesce(string_agg(to_jsonb(w)::text,'' order by user_id),'')) from quest_rewards_private.wallets w) public_wallets,(select md5(string_agg(pg_get_functiondef(p.oid)||coalesce(p.proacl::text,''),'' order by p.oid)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','classroom_private','student_identity_private','quest_rewards_private','quest_private') and p.proname <> 'quest_hero_collection' and p.prokind='f') engines`);
+const catalog=async(items)=>Object.fromEntries(items.map(x=>[x.kind+":"+x.sku,x.sources]));
+try{
+ await db.exec(sql("expanded_hero_shop"));
+ await db.exec(sql("public_live_activity"));await db.exec(sql("public_match_tug_wait"));await db.exec(sql("public_account_rewards"));
+ await db.exec("create or replace function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('session_id',current_setting('test.session',true),'email_confirmed_at','2026-01-01','is_anonymous',current_setting('test.anonymous',true))$$");
+ for(const [u,s] of sessions){await db.query("insert into auth.users(id,email_confirmed_at) values($1,now())",[u]);await db.query("insert into auth.sessions(id,user_id) values($1,$2)",[s,u]);}
+ await role(teacher);
+ for (const id of [A,B,C,D,E]) await q("select public.classroom('roster',$1) v",[JSON.stringify({id,name:"Private fixture class",students:[{id:"s1",name:"Synthetic private learner"}],pins:[{id:"s1",name:"Synthetic private learner",pin:"123456"}]})]);
+ await admin();
+ for(const [id,uid,state,blocked] of [[A,learner,"active",false],[B,learner,"active",false],[C,foreign,"active",false],[D,learner,"revoked",true]]){
+  await db.query("insert into student_identity_private.links(owner,class_id,student,user_id,state,blocked,verified_at,revoked_at) values($1,$2,'s1',$3,$4,$5,now(),case when $4='revoked' then now() else null end)",[teacher,id,uid,state,blocked]);
+ }
+ await db.query("update desk_pins set coins=100,unlocked=array['dragon','fox','fake','dragon'],inventory=array['puff','peace-dove','forged','peace-dove'] where class_id=$1",[A]);
+ await db.query("update desk_pins set coins=50,unlocked=array['dragon','bear'],inventory=array['peace-dove','olive-wreath'] where class_id=$1",[B]);
+ await db.query("update desk_pins set inventory=array['ember'],unlocked=array['deer'] where class_id=$1",[C]);
+ await db.query("update desk_pins set inventory=array['night-sky'] where class_id=$1",[D]);
+ await db.query("update desk_pins set inventory=array['scarlet-sash'] where class_id=$1",[E]);
+ await db.query("insert into quest_rewards_private.wallets(user_id,coins,xp,unlocked) values($1,55,20,array['dragon','owl','fox','fake'])",[learner]);
+ const prior=await snapshot();
+ const migration=sql("personal_hero_collection_phase1");
+ await db.exec(migration.replace(/commit;\s*$/i,"rollback;"));eq(await snapshot(),prior);
+ await db.exec(migration);await db.exec(migration);eq(await snapshot(),prior);
+ await role(learner);const first=await read();eq(await catalog(first.items),{"cosmetic:olive-wreath":["class"],"cosmetic:peace-dove":["class"],"cosmetic:puff":["class"],"hero:bear":["class"],"hero:dragon":["class","public"],"hero:owl":["public"]});
+ for(const x of first.items){eq(Object.keys(x).sort(),["firstVerifiedAt","kind","sku","sources"]);yes(Date.parse(x.firstVerifiedAt));}
+ eq(await read(),first);await assert.rejects(db.query("select public.quest_hero_collection($1)",[learner]));checks++;
+ await assert.rejects(db.query("select * from hero_collection_private.receipts"));checks++;
+ await assert.rejects(db.query("insert into hero_collection_private.receipts values('public',repeat('a',64),'hero','bear',$1,now())",[learner]));checks++;
+ await admin();eq(await snapshot(),prior);
+ eq((await q("select count(*)::int n from hero_collection_private.receipts where user_id=$1",[learner])).n,9);
+ await role(foreign);eq(await catalog((await read()).items),{"cosmetic:ember":["class"],"hero:deer":["class"]});
+ await role();await assert.rejects(read());checks++;
+ await role(learner,true);yes((await read()).error);
+ await admin();await db.query("update auth.users set banned_until=now()+interval '1 hour' where id=$1",[learner]);await role(learner);yes((await read()).error);
+ await admin();await db.query("update auth.users set banned_until=null,email_confirmed_at=null where id=$1",[learner]);await role(learner);yes((await read()).error);
+ await admin();await db.query("update auth.users set email_confirmed_at=now() where id=$1",[learner]);
+ eq((await q("select count(*)::int n from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='hero_collection_private' and c.relkind='r' and c.relrowsecurity")).n,2);
+ eq((await q("select has_table_privilege('authenticated','hero_collection_private.receipts','select') a,has_table_privilege('anon','hero_collection_private.receipts','select') b")).a,false);
+ eq((await q("select has_table_privilege('authenticated','hero_collection_private.receipts','select') a,has_table_privilege('anon','hero_collection_private.receipts','select') b")).b,false);
+ await role(learner,false,crypto.randomUUID());yes((await read()).error);
+ await admin();await db.query("update student_identity_private.links set state='revoked',blocked=true,revoked_at=now() where class_id=$1",[A]);
+ await db.query("update desk_pins set inventory=array_append(inventory,'night-sky') where class_id=$1",[A]);
+ await role(learner);eq(await read(),first);
+ await admin();await db.query("update student_identity_private.links set user_id=$1,state='active',blocked=false,revoked_at=null where class_id=$2",[newOwner,A]);
+ await role(newOwner);eq(await catalog((await read()).items),{"cosmetic:night-sky":["class"]});
+ await admin();await db.query("delete from student_identity_private.links where class_id=$1",[A]);
+ await db.query("insert into student_identity_private.links(owner,class_id,student,user_id,state,blocked,verified_at) values($1,$2,'s1',$3,'active',false,now())",[teacher,A,newOwner]);
+ await role(newOwner);eq(await catalog((await read()).items),{"cosmetic:night-sky":["class"]});
+ await admin();await db.query("update public.desk_docs set data=jsonb_set(data,'{archived}','true') where id=$1",[B]);
+ await db.query("update public.desk_pins set inventory=array_append(inventory,'dawn-rays') where class_id=$1",[B]);
+ await role(learner);eq(await read(),first);
+ await admin();const prev=await snapshot();
+ await db.exec(migration);eq(await snapshot(),prev);
+ await role(learner);await admin();await db.query("delete from auth.sessions where user_id=$1",[learner]);await role(learner);yes((await read()).error);
+ await admin();await db.exec(readFileSync("supabase/rollback/personal_hero_collection_phase1.sql","utf8"));await role(foreign);await assert.rejects(read());checks++;
+ await admin();eq(await snapshot(),prev);yes((await q("select count(*)::int n from hero_collection_private.receipts")).n>0);
+ await db.query("delete from auth.users where id=$1",[learner]);eq((await q("select count(*)::int n from hero_collection_private.receipts where user_id is null")).n,9);
+ await db.exec(migration);await role(newOwner);eq(await catalog((await read()).items),{"cosmetic:night-sky":["class"]});
+ console.log("PASS "+checks+" isolated SQL assertions: exact repository schemas, rollback/reapply, valid sources, replay, foreign/anonymous access, revoked session, archived class, relink and recreated-link non-reclaim, unchanged prior wallets/game functions, non-destructive disable rollback.");
+}finally{await db.close();}

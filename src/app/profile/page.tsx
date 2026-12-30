@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Header } from "@/components/Header";
 import { PublicRewardsLink } from "@/components/PublicRewardsLink";
 import { getCurrentUser } from "@/lib/supabase/server";
@@ -17,6 +18,7 @@ export default async function Profile() {
           <h1>My profile</h1>
           <Account email={user.email} />
         </div>
+        <div style={{marginBottom:16}}><Link className="pf-action" href="/profile/collection">My Hero Collection →</Link></div>
         <ProfileHeroAndRewards account={user.id}/>
         <div style={{marginTop:16}}><PublicRewardsLink signedIn/></div>
       </main>
