@@ -94,10 +94,8 @@ export function Arena({ signedIn, account }: { signedIn: boolean; account?:strin
         <p className="kicker">
           <span /> Covenant Quest
         </p>
-        <h1>
-          Pick a quiz.
-          <br />
-          <em>Start a quest.</em>
+        <h1 className="gospel-headline">
+          Discover the Joy of <em>Learning the Gospel</em>
         </h1>
         <p className="intro">
           Play solo or challenge others. {!signedIn && "Try a guest match."}
