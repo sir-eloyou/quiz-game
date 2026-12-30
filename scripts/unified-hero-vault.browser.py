@@ -7,13 +7,15 @@ link="11111111-1111-4111-8111-111111111111";seat="22222222-2222-4222-8222-222222
 cookie=subprocess.check_output(["node","--input-type=module","-e",'import {cookieValue} from "./scripts/responsive-review-fixture.mjs";console.log(cookieValue)'],text=True).strip()
 evidence=Path("../unified-hero-vault-proof");evidence.mkdir(exist_ok=True)
 free=["fox","panda","dino","robot","cat","penguin","frog","astronaut","ot-deborah","ot-ruth","scripture-nephi"]
-def fixture(browser,w,saver=True,signed=True):
+def fixture(browser,w,saver=True,signed=True,locked_wreath=False):
  ctx=browser.new_context(viewport={"width":w,"height":900},reduced_motion="reduce")
  if signed:ctx.add_cookies([{"name":"sb-127-auth-token","value":cookie,"url":base}])
  state={"default":{"hero":"dragon","gear":{"pet":"peace-dove","hair":"olive-wreath","outfit":"jordan-blue","gear":"bethlehem-star"}},"classHero":None}
  classes=[{"linkId":link,"label":"Synthetic Science","xp":540,"coins":95,"recentCompleted":18,"graded":25,"correct":21},{"linkId":"44444444-4444-4444-8444-444444444444","label":"Synthetic Scripture","xp":280,"coins":60,"recentCompleted":6,"graded":0,"correct":0}]
  items=[{"kind":"hero","sku":sku,"sources":src,"firstVerifiedAt":"2026-12-30T12:00:00Z"} for sku,src in [("bear",["class"]),("dragon",["class"]),("owl",["public"])]]
  items.extend({"kind":"cosmetic","sku":sku,"sources":["class"],"firstVerifiedAt":"2026-12-30T12:00:00Z"} for sku in ["peace-dove","olive-wreath","jordan-blue","bethlehem-star","puff"])
+ if locked_wreath:
+  items=[i for i in items if i["sku"]!="olive-wreath"];state["default"]["gear"].pop("hair")
  calls=[]
  def route(r):
   url=r.request.url
@@ -26,7 +28,7 @@ def fixture(browser,w,saver=True,signed=True):
     res={"account":account,"default":state["default"],"classes":classes,"public":{"xp":420,"coins":45,"rewardedMatches":21},"journey":{"xp":1240,"level":7,"nextXp":1400,"recentClassCompleted":24,"recentClassGraded":25,"recentClassCorrect":21,"verifiedQuests":45,"achievements":["First class quest","First public reward","Hero collector","Wardrobe unlocked"]}}
    elif api=="quest_hero_collection_manage" and op=="read":res={"account":account,"default":state["default"],"items":items,"classes":[{"linkId":x["linkId"],"label":x["label"],"coins":x["coins"]} for x in classes]}
    elif api=="quest_hero_collection_manage" and op=="save":
-    assert args["expectedAccount"]==account;state["default"]={"hero":args["hero"],"gear":args["gear"]};res={"ok":True,"default":state["default"]}
+    assert args["expectedAccount"]==account;assert all(any(i["kind"]=="cosmetic" and i["sku"]==sku for i in items) for sku in args["gear"].values());state["default"]={"hero":args["hero"],"gear":args["gear"]};res={"ok":True,"default":state["default"]}
    elif api=="quest_hero_play":
     assert signed
     public=args["context"]=="public";eligible=free+(["owl"] if public else ["owl","dragon","bear"])
@@ -144,11 +146,12 @@ def public_match(browser,w,signed):
  assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
  page.screenshot(path=evidence/f"public-{w}-{'signed' if signed else 'guest'}.png",full_page=True)
  ctx.close();print("PASS public safe picker",w,"signed" if signed else "guest",flush=True)
-with sync_playwright() as p:
- b=p.chromium.launch(executable_path="/tmp/chromium",args=["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"])
- for w in [390,768,1366]:responsive(b,w,True)
- responsive(b,1366,False)
- class_join(b,390);class_join(b,768)
- public_match(b,390,True);public_match(b,390,False)
- practice(b,390)
- b.close()
+if __name__=="__main__":
+ with sync_playwright() as p:
+  b=p.chromium.launch(executable_path="/tmp/chromium",args=["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"])
+  for w in [390,768,1366]:responsive(b,w,True)
+  responsive(b,1366,False)
+  class_join(b,390);class_join(b,768)
+  public_match(b,390,True);public_match(b,390,False)
+  practice(b,390)
+  b.close()
