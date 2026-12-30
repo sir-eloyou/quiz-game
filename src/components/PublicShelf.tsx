@@ -1,4 +1,5 @@
 "use client";
+import {PublicQuizRewardCard,usePublicRewardEligibility} from "./PublicQuizRewardCard";
 import {guideForEdition} from "@/lib/comeFollowMeStudy";
 import { PublicQuizEmpty } from "./PublicQuizEmpty";
 import { useEffect, useState } from "react";
@@ -18,7 +19,7 @@ function cover(title: string) {
   if (/planet|solar|space|mars/i.test(title)) return 2;
   return 3;
 }
-export function PublicShelf({signedIn}:{signedIn:boolean}) {
+export function PublicShelf({signedIn,account}:{signedIn:boolean;account?:string}) {
   const [items, list] = useState<Quiz[] | null>();
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -40,6 +41,7 @@ export function PublicShelf({signedIn}:{signedIn:boolean}) {
   }, [attempt]);
   const visible = items?.slice(0, 3) ?? [];
   const { counts, status } = useLiveCounts(visible.map(q => q.code));
+  const reward=usePublicRewardEligibility(visible.map(q=>q.code),signedIn,account);
   return (
     <section className="public-shelf" aria-labelledby="public-title">
       <div className="shelf-heading">
@@ -79,7 +81,8 @@ export function PublicShelf({signedIn}:{signedIn:boolean}) {
                       {joinable && <span className="shelf-badge ready">Ready to join</span>}
                     </> : <span className="shelf-badge muted">{status === "loading" ? "Checking activity…" : "Activity unavailable"}</span>}
                   </div>
-                  <div className="shelf-actions">
+                  <PublicQuizRewardCard value={reward.data[q.code]} status={reward.status} loginNext="/"/>
+                  <div className="shelf-actions pq-card-actions">
                     {guideForEdition(q.code,q.title,q.access)&&<a href={"/study/"+q.code} aria-label={"Study guide · "+q.title}>Study guide</a>}
                     <a
                       href={matchHref}

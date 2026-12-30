@@ -1,0 +1,11 @@
+.pq-reward-card{min-width:0;box-sizing:border-box;display:block;overflow-wrap:anywhere;padding:11px 12px;border:1px solid #52506c;border-radius:12px;background:#282640;color:#f7f5ff;margin:8px 0;font-size:13px;line-height:1.3}
+.pq-reward-card.available{background:#203d40;border-color:#6ce1c99d}.pq-reward-card.cooling{background:#382e3d;border-color:#bb945e}.pq-reward-card.finished{background:#302841;border-color:#a18dde}
+.pq-reward-card .pq-reward-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.pq-reward-card strong{font-weight:900;font-size:14px;color:#e7ddff}.pq-reward-card.available strong{color:#99ffe9}.pq-reward-card.cooling strong{color:#ffda8f}.pq-reward-card.finished strong{color:#d5c6ff}
+.pq-reward-row span{white-space:nowrap;font-size:12px;font-weight:900}.pq-reward-card .pq-steps{display:flex;gap:5px;flex-wrap:nowrap;margin:10px 0 6px}
+.pq-steps i{height:6px;min-width:0;flex:1;border-radius:4px;background:#ffffff25}.pq-steps i.done{background:#9cf0dc}.pq-reward-card.finished .pq-steps i.done{background:#bcaafc}
+.pq-reward-card p{display:block;color:#dad7e9;font-size:12.5px;line-height:1.4;margin:4px 0 0!important}.pq-reward-card .pq-award{color:#ffda8f;font-weight:900}.pq-reward-card .pq-signin{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #6c638e;background:#302949;color:#8bfbe5;border-radius:11px;font-weight:900;font-size:13px;margin-top:8px;text-decoration:none}
+@media(max-width:380px){.pq-reward-card{padding:9px}.pq-reward-card strong{font-size:13px}}
+.shelf-copy .shelf-actions.pq-card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:3px 0 10px}
+.shelf-copy .pq-card-actions a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:5px 7px;border:1px solid #6c638e;background:#302949;color:#ddd3ff;border-radius:11px;font-weight:900;font-size:13px;text-decoration:none}
+.shelf-copy .pq-card-actions a:last-child{background:#84efdc;color:#1a2638;border-color:#84efdc}.shelf-copy .pq-card-actions a:only-child{grid-column:1/-1}

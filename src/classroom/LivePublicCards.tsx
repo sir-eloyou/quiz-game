@@ -1,4 +1,5 @@
 "use client";
+import {PublicQuizRewardCard,usePublicRewardEligibility} from "@/components/PublicQuizRewardCard";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {guideForEdition} from "@/lib/comeFollowMeStudy";
@@ -6,12 +7,13 @@ import { useLiveCounts, useOwnWaiting } from "./liveActivity";
 import "./live-activity.css";
 
 type PublicQuiz={code:string;title:string;count:number};
-export function LivePublicCards({items}:{items:PublicQuiz[]}) {
+export function LivePublicCards({items,signedIn=false,account}:{items:PublicQuiz[];signedIn?:boolean;account?:string}) {
   const [query,search]=useState(""), [liveOnly,setLiveOnly]=useState(false);
   const matches=useMemo(()=>items.filter(v=>v.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())),[items,query]);
   const {counts,status}=useLiveCounts(matches.map(v=>v.code));
   const own=useOwnWaiting(items.map(v=>v.code));
   const shown=liveOnly?matches.filter(v=>counts[v.code]?.online>0):matches;
+  const reward=usePublicRewardEligibility(shown.map(v=>v.code),signedIn,account);
   const activeTitle=items.find(v=>v.code===own?.code)?.title;
   const ready=own&&(own.phase==="ready"&&own.players>=2 || ["countdown","open","reveal"].includes(own.phase));
   return <section className="cq-live-section stack" aria-label="Public quiz live activity">
@@ -26,6 +28,7 @@ export function LivePublicCards({items}:{items:PublicQuiz[]}) {
         <div className="cq-live-counts" aria-label="Recent activity">
           {c? <><span className={c.online?"cq-online":"cq-muted"}><i className={"cq-live-dot "+(c.online?"online":"off")}/>{c.online?c.online+" online":"Offline"}</span><span className={waiting?"cq-waiting":"cq-muted"}><i className={"cq-live-dot "+(waiting?"waiting":"off")}/>{waiting?waiting+" waiting":"No one waiting"}</span></>:<span className="cq-muted"><i className="cq-live-dot off"/>{status==="loading"?"Checking activity…":"Activity unavailable"}</span>}
         </div>
+        <PublicQuizRewardCard value={reward.data[v.code]} status={reward.status}/>
         <div className="cq-live-actions">{guideForEdition(v.code,v.title)&&<Link href={"/study/"+v.code}>Study guide</Link>}<a href={"/library#quiz="+encodeURIComponent(v.code)} onClick={e=>{e.preventDefault();location.hash="quiz="+encodeURIComponent(v.code);location.reload();}}>Details / report</a><Link className={waiting?"cq-live-primary":""} href={url}>{waiting?"Join match":c?"Start waiting":"Find match"}</Link></div>
       </article>})}
       {!shown.length&&<div className="sheet cq-live-card"><h2>{!matches.length?"No matching quizzes":liveOnly?(status==="loading"?"Checking live activity…":status==="unavailable"?"Live activity unavailable":"No active quizzes found"):"No matching quizzes"}</h2><p>{!matches.length?"Try a different search.":liveOnly?(status==="loading"?"Checking recent activity.":"Browse all quizzes or start waiting for players."):"Try a different search."}</p>{liveOnly&&<button type="button" onClick={()=>setLiveOnly(false)}>All quizzes</button>}</div>}

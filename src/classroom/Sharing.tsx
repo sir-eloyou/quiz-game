@@ -1,4 +1,5 @@
 "use client";
+import {PublicQuizRewardCard,usePublicRewardEligibility} from "@/components/PublicQuizRewardCard";
 import {guideForEdition} from "@/lib/comeFollowMeStudy";
 import { PublicQuizEmpty } from "@/components/PublicQuizEmpty";
 import {CopyButton,PracticeDisplay} from "@/components/tv/Share";
@@ -396,6 +397,7 @@ export function Library({
         (code ? "#" + (inviting ? "invite" : "quiz") + "=" + code : ""),
     );
   const items = entries.filter((v) => !classId || classId === v.classId);
+  const reward=usePublicRewardEligibility(quiz?.access==="public"&&code?[code]:[],signedIn,account);
   const current = quiz?.questions?.[answers.length];
   const hero=characterName(practiceHero.look.characterId);
   return (
@@ -431,6 +433,7 @@ export function Library({
           {quiz?.access==="public" ? (
             <>
               <small>PUBLIC · MATCH ONLY</small><h1>{quiz.title}</h1><p>{quiz.count??quiz.questions?.length??0} questions · Find an opponent or group to play. Public quizzes do not offer solo practice.</p>{guideForEdition(code,quiz.title,quiz.access)&&<a href={"/study/"+code}>Study guide →</a>}<a className="primary" href={"/match?quiz="+encodeURIComponent(code)}>Find match →</a>
+              <PublicQuizRewardCard value={reward.data[code]} status={reward.status} loginNext={"/library#quiz="+code}/>
               {signedIn?<button disabled={busy} onClick={()=>run(async()=>{await request("report",{code});say("Reported for review.");})}>Report quiz</button>:<a href={login}>Sign in to report</a>}
             </>
           ) : quiz ? (
@@ -526,7 +529,7 @@ export function Library({
           </section>
           {!libraryLoaded&&!message&&<p role="status">Loading quizzes…</p>}
           {libraryLoaded && !busy && !message && !items.length && (classId ? <p>No assignments here yet.</p> : <PublicQuizEmpty signedIn={signedIn}/>)}
-          {!classId && items.some(v=>v.access==="public")&&<LivePublicCards items={items.filter(v=>v.access==="public")}/>}
+          {!classId && items.some(v=>v.access==="public")&&<LivePublicCards items={items.filter(v=>v.access==="public")} signedIn={signedIn} account={account}/>}
           {items.filter(v=>v.access!=="public").map((v) => (
             <div key={v.code} className="sheet line">
               <div className="grow">

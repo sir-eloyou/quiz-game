@@ -11,7 +11,8 @@ import type {TvTug} from "@/lib/tvAction";
 import { useEffect, useRef, useState } from "react";
 import { db, type Question } from "@/classroom/model";
 import {heroPlay,type HeroPlayOptions} from "@/lib/heroJourney";
-import {publicRewards,publicRewardExplanation,type PublicWallet,type PublicRewardOutcome} from "@/classroom/publicRewards";
+import {PublicQuizRewardCard,usePublicRewardEligibility} from "@/components/PublicQuizRewardCard";
+import {publicRewards,publicRewardExplanation,publicRewardProgress,type PublicWallet,type PublicRewardOutcome} from "@/classroom/publicRewards";
 import { pulseActivity, releaseActivity } from "@/classroom/liveActivity";
 import { Response } from "@/classroom/Question";
 import {DataSaverToggle} from "@/components/DataSaverToggle";
@@ -119,6 +120,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
     [error, warn] = useState(""),
     [busy, lock] = useState(false),
     [loaded, load] = useState(false);
+  const quizReward=usePublicRewardEligibility(!game&&code?[code]:[],signedIn,account);
   const [group, setGroup] = useState(true),
     isGroup = useRef(true);
   const token = useRef(""),
@@ -405,6 +407,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                     ))}
                   </select>
                 </label>
+                <PublicQuizRewardCard value={quizReward.data[code]} status={quizReward.status} loginNext={"/match?quiz="+code}/>
                 <div className="duel-pair match-mode-choices">
                   {["classic", "racing", "tug"].map((m) => (
                     <button
@@ -612,7 +615,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
             {showRace&&raceFrame&&<MatchRaceBoard frame={raceFrame.frame} action={raceFrame.action} me={mine?.name} sharedAudio={matchAudio}/>}
             {showTug&&game.action&&<MatchTugBoard feed={{title:game.title,mode:"Tug of War",phase:game.phase,round:game.round+1,total:game.total,left:game.left,players,action:game.action}} action={game.action} me={mine?.name} team={mine?.team} recovering={recovering} audio={matchAudio}/>}
 
-            {phase==="finished"&&game.publicReward&&<section className="match-public-reward" aria-label="Public match rewards"><strong>{game.publicReward.status==="earned"?"+20 Public XP · +5 Public Coins":"Public Rewards"}</strong><p>{publicRewardExplanation[game.publicReward.status]}</p><a href={game.publicReward.status==="guest"||game.publicReward.status==="sign_in"?"/login?next=/public-rewards":"/public-rewards"}>Open public rewards →</a></section>}
+            {phase==="finished"&&game.publicReward&&<section className="match-public-reward" aria-label="Public match rewards"><strong>{game.publicReward.status==="earned"?"+20 Public XP · +5 Public Coins":"Public Rewards"}</strong><p>{publicRewardExplanation[game.publicReward.status]}</p>{publicRewardProgress(game.publicReward)&&<p>{publicRewardProgress(game.publicReward)}</p>}<a href={game.publicReward.status==="guest"||game.publicReward.status==="sign_in"?"/login?next=/public-rewards":"/public-rewards"}>Open public rewards →</a></section>}
             {done(game.phase) ? (
               <a href="/match">Find another match →</a>
             ) : (
