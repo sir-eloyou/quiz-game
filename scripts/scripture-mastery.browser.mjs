@@ -29,6 +29,7 @@ async function fixture(w,signed=true){
    }else if(api==="quest_public_reward_eligibility")data={ [quiz.code]:{earned:0,remaining:5,nextRewardAt:null,status:"available"}};
    else if(api==="quest_public_rewards")data={xp:0,coins:state.coins,unlocked:[],equipped:"fox",dailyEarned:0,dailyCap:6,lastAward:null,day:"2026-12-31"};
    else if(api==="quest_access"&&op==="library")data=[quiz];
+   else if(api==="quest_access"&&op==="open"&&args.code===quiz.code)data=quiz;
    else if(api==="quest_match"||api==="quest_group"){matchRequests.push(args);data={phase:"waiting",players:[{name:"Blue Comet",hero:args.hero??state.mainHero??"fox",score:0,ready:false}],seat:0,title:quiz.title,mode:"classic",code:quiz.code,round:0,total:15,left:60};}
    else data={error:"Unmodeled synthetic request"};
    return r.fulfill({status:200,headers:cors,body:JSON.stringify(data)});
