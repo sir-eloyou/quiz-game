@@ -1,0 +1,1037 @@
+{
+  "version": "156.0.8078.79",
+  "results": [
+    {
+      "pair": 2,
+      "trial": 1,
+      "group": 1,
+      "i": 0,
+      "path": "manual",
+      "rpc": [
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 3022,
+          "ms": 287
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "api": "cq_resolve_short_code",
+          "start": 5947,
+          "ms": 294
+        },
+        {
+          "op": "room_kind",
+          "api": "classroom",
+          "start": 6271,
+          "ms": 276
+        },
+        {
+          "op": "join",
+          "api": "classroom",
+          "start": 6949,
+          "ms": 290
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 8724,
+          "ms": 320
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 11632,
+          "ms": 312
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 11633,
+          "ms": 367
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 15372,
+          "ms": 566
+        }
+      ],
+      "nav": 1802,
+      "form": 1187,
+      "admit": 2544,
+      "total": 5533,
+      "resumeClick": 4216,
+      "resumeTotal": 7130
+    },
+    {
+      "pair": 2,
+      "trial": 1,
+      "group": 1,
+      "i": 0,
+      "path": "linked",
+      "rpc": [
+        {
+          "op": "mine",
+          "api": "quest_student_identity",
+          "start": 4114,
+          "ms": 285
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 4120,
+          "ms": 388
+        },
+        {
+          "op": "read",
+          "api": "quest_public_rewards",
+          "start": 4121,
+          "ms": 387
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "api": "cq_resolve_short_code",
+          "start": 6710,
+          "ms": 277
+        },
+        {
+          "op": "room_kind",
+          "api": "classroom",
+          "start": 7011,
+          "ms": 278
+        },
+        {
+          "op": "preview",
+          "api": "quest_linked_room",
+          "start": 7305,
+          "ms": 279
+        },
+        {
+          "op": "user",
+          "api": "user",
+          "start": 7614,
+          "ms": 309
+        },
+        {
+          "op": "read",
+          "api": "quest_hero_play",
+          "context": "class",
+          "start": 7932,
+          "ms": 336
+        },
+        {
+          "op": "join",
+          "api": "quest_linked_room",
+          "start": 9154,
+          "ms": 324
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 10659,
+          "ms": 334
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 13854,
+          "ms": 333
+        },
+        {
+          "op": "mine",
+          "api": "quest_student_identity",
+          "start": 13857,
+          "ms": 369
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 13860,
+          "ms": 395
+        },
+        {
+          "op": "read",
+          "api": "quest_public_rewards",
+          "start": 13862,
+          "ms": 495
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 17838,
+          "ms": 265
+        }
+      ],
+      "nav": 1846,
+      "form": 2190,
+      "admit": 2488,
+      "total": 6524,
+      "checkSpan": 963,
+      "overlap": 0,
+      "resumeClick": 3719,
+      "resumeTotal": 7216
+    },
+    {
+      "pair": 2,
+      "trial": 2,
+      "group": 1,
+      "i": 0,
+      "path": "linked",
+      "rpc": [
+        {
+          "op": "mine",
+          "api": "quest_student_identity",
+          "start": 3124,
+          "ms": 294
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 3131,
+          "ms": 353
+        },
+        {
+          "op": "read",
+          "api": "quest_public_rewards",
+          "start": 3153,
+          "ms": 417
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "api": "cq_resolve_short_code",
+          "start": 5910,
+          "ms": 276
+        },
+        {
+          "op": "room_kind",
+          "api": "classroom",
+          "start": 6216,
+          "ms": 292
+        },
+        {
+          "op": "preview",
+          "api": "quest_linked_room",
+          "start": 6517,
+          "ms": 266
+        },
+        {
+          "op": "user",
+          "api": "user",
+          "start": 6829,
+          "ms": 264
+        },
+        {
+          "op": "read",
+          "api": "quest_hero_play",
+          "context": "class",
+          "start": 7100,
+          "ms": 325
+        },
+        {
+          "op": "join",
+          "api": "quest_linked_room",
+          "start": 8159,
+          "ms": 323
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 9599,
+          "ms": 286
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 12149,
+          "ms": 308
+        },
+        {
+          "op": "mine",
+          "api": "quest_student_identity",
+          "start": 12152,
+          "ms": 444
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 12153,
+          "ms": 472
+        },
+        {
+          "op": "read",
+          "api": "quest_public_rewards",
+          "start": 12156,
+          "ms": 469
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 15649,
+          "ms": 337
+        }
+      ],
+      "nav": 1721,
+      "form": 2192,
+      "admit": 2161,
+      "total": 6074,
+      "checkSpan": 908,
+      "overlap": 0,
+      "resumeClick": 3782,
+      "resumeTotal": 6334
+    },
+    {
+      "pair": 2,
+      "trial": 2,
+      "group": 1,
+      "i": 0,
+      "path": "manual",
+      "rpc": [
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 2635,
+          "ms": 300
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "api": "cq_resolve_short_code",
+          "start": 5154,
+          "ms": 304
+        },
+        {
+          "op": "room_kind",
+          "api": "classroom",
+          "start": 5522,
+          "ms": 309
+        },
+        {
+          "op": "join",
+          "api": "classroom",
+          "start": 6120,
+          "ms": 275
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 7847,
+          "ms": 334
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 10554,
+          "ms": 327
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 10578,
+          "ms": 342
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 14559,
+          "ms": 299
+        }
+      ],
+      "nav": 1782,
+      "form": 898,
+      "admit": 2764,
+      "total": 5444,
+      "resumeClick": 3688,
+      "resumeTotal": 6316
+    },
+    {
+      "pair": 2,
+      "trial": 3,
+      "group": 4,
+      "i": 0,
+      "path": "manual",
+      "rpc": [
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 14967,
+          "ms": 576
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "api": "cq_resolve_short_code",
+          "start": 19941,
+          "ms": 500
+        },
+        {
+          "op": "room_kind",
+          "api": "classroom",
+          "start": 20557,
+          "ms": 507
+        },
+        {
+          "op": "join",
+          "api": "classroom",
+          "start": 23015,
+          "ms": 557
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 25184,
+          "ms": 371
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 31969,
+          "ms": 1565
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 32175,
+          "ms": 1359
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 44729,
+          "ms": 1229
+        }
+      ],
+      "nav": 3031,
+      "form": 2473,
+      "admit": 3847,
+      "total": 9351,
+      "resumeClick": 12840,
+      "resumeTotal": 21186
+    },
+    {
+      "pair": 2,
+      "trial": 3,
+      "group": 4,
+      "i": 1,
+      "path": "manual",
+      "rpc": [
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 14522,
+          "ms": 818
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "api": "cq_resolve_short_code",
+          "start": 19773,
+          "ms": 588
+        },
+        {
+          "op": "room_kind",
+          "api": "classroom",
+          "start": 20529,
+          "ms": 437
+        },
+        {
+          "op": "join",
+          "api": "classroom",
+          "start": 22669,
+          "ms": 668
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 25094,
+          "ms": 305
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 30937,
+          "ms": 1389
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 31249,
+          "ms": 1390
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 44558,
+          "ms": 1187
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 47224,
+          "ms": 483
+        }
+      ],
+      "nav": 3803,
+      "form": 3119,
+      "admit": 3707,
+      "total": 10629,
+      "resumeClick": 14073,
+      "resumeTotal": 21848
+    },
+    {
+      "pair": 2,
+      "trial": 3,
+      "group": 4,
+      "i": 2,
+      "path": "manual",
+      "rpc": [
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 15353,
+          "ms": 861
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "api": "cq_resolve_short_code",
+          "start": 20306,
+          "ms": 500
+        },
+        {
+          "op": "room_kind",
+          "api": "classroom",
+          "start": 20844,
+          "ms": 460
+        },
+        {
+          "op": "join",
+          "api": "classroom",
+          "start": 22643,
+          "ms": 711
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 25093,
+          "ms": 361
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 31771,
+          "ms": 894
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 31946,
+          "ms": 1592
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 44556,
+          "ms": 1181
+        }
+      ],
+      "nav": 3418,
+      "form": 2225,
+      "admit": 3868,
+      "total": 9511,
+      "resumeClick": 13803,
+      "resumeTotal": 21322
+    },
+    {
+      "pair": 2,
+      "trial": 3,
+      "group": 4,
+      "i": 3,
+      "path": "manual",
+      "rpc": [
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 15260,
+          "ms": 507
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "api": "cq_resolve_short_code",
+          "start": 20027,
+          "ms": 396
+        },
+        {
+          "op": "room_kind",
+          "api": "classroom",
+          "start": 20516,
+          "ms": 426
+        },
+        {
+          "op": "join",
+          "api": "classroom",
+          "start": 22654,
+          "ms": 652
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 25077,
+          "ms": 335
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 30932,
+          "ms": 1332
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 30861,
+          "ms": 1506
+        },
+        {
+          "op": "state",
+          "api": "classroom",
+          "start": 44553,
+          "ms": 1159
+        }
+      ],
+      "nav": 2988,
+      "form": 2404,
+      "admit": 3572,
+      "total": 8964,
+      "resumeClick": 13146,
+      "resumeTotal": 21082
+    },
+    {
+      "pair": 2,
+      "trial": 3,
+      "group": 4,
+      "i": 0,
+      "path": "linked",
+      "rpc": [
+        {
+          "op": "mine",
+          "api": "quest_student_identity",
+          "start": 9839,
+          "ms": 504
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 9860,
+          "ms": 561
+        },
+        {
+          "op": "read",
+          "api": "quest_public_rewards",
+          "start": 9861,
+          "ms": 724
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "api": "cq_resolve_short_code",
+          "start": 15036,
+          "ms": 386
+        },
+        {
+          "op": "room_kind",
+          "api": "classroom",
+          "start": 15485,
+          "ms": 318
+        },
+        {
+          "op": "preview",
+          "api": "quest_linked_room",
+          "start": 15820,
+          "ms": 282
+        },
+        {
+          "op": "user",
+          "api": "user",
+          "start": 16174,
+          "ms": 264
+        },
+        {
+          "op": "read",
+          "api": "quest_hero_play",
+          "context": "class",
+          "start": 16441,
+          "ms": 271
+        },
+        {
+          "op": "join",
+          "api": "quest_linked_room",
+          "start": 17781,
+          "ms": 360
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 19701,
+          "ms": 381
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 26090,
+          "ms": 515
+        },
+        {
+          "op": "mine",
+          "api": "quest_student_identity",
+          "start": 26109,
+          "ms": 886
+        },
+        {
+          "op": "read",
+          "api": "quest_public_rewards",
+          "start": 26143,
+          "ms": 862
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 26141,
+          "ms": 880
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 33383,
+          "ms": 503
+        }
+      ],
+      "nav": 3802,
+      "form": 2422,
+      "admit": 3084,
+      "total": 9308,
+      "checkSpan": 892,
+      "overlap": 0,
+      "resumeClick": 7142,
+      "resumeTotal": 13800
+    },
+    {
+      "pair": 2,
+      "trial": 3,
+      "group": 4,
+      "i": 1,
+      "path": "linked",
+      "rpc": [
+        {
+          "op": "mine",
+          "api": "quest_student_identity",
+          "start": 9830,
+          "ms": 551
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 9840,
+          "ms": 541
+        },
+        {
+          "op": "read",
+          "api": "quest_public_rewards",
+          "start": 9853,
+          "ms": 528
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "api": "cq_resolve_short_code",
+          "start": 15026,
+          "ms": 400
+        },
+        {
+          "op": "room_kind",
+          "api": "classroom",
+          "start": 15511,
+          "ms": 388
+        },
+        {
+          "op": "preview",
+          "api": "quest_linked_room",
+          "start": 15913,
+          "ms": 282
+        },
+        {
+          "op": "user",
+          "api": "user",
+          "start": 16252,
+          "ms": 305
+        },
+        {
+          "op": "read",
+          "api": "quest_hero_play",
+          "context": "class",
+          "start": 16562,
+          "ms": 271
+        },
+        {
+          "op": "join",
+          "api": "quest_linked_room",
+          "start": 17892,
+          "ms": 359
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 19720,
+          "ms": 522
+        },
+        {
+          "op": "mine",
+          "api": "quest_student_identity",
+          "start": 26206,
+          "ms": 788
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 26206,
+          "ms": 798
+        },
+        {
+          "op": "read",
+          "api": "quest_public_rewards",
+          "start": 26207,
+          "ms": 814
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 26187,
+          "ms": 834
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 33698,
+          "ms": 448
+        }
+      ],
+      "nav": 4302,
+      "form": 2697,
+      "admit": 3585,
+      "total": 10584,
+      "checkSpan": 920,
+      "overlap": 0,
+      "resumeClick": 7353,
+      "resumeTotal": 13298
+    },
+    {
+      "pair": 2,
+      "trial": 3,
+      "group": 4,
+      "i": 2,
+      "path": "linked",
+      "rpc": [
+        {
+          "op": "mine",
+          "api": "quest_student_identity",
+          "start": 10130,
+          "ms": 494
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 10135,
+          "ms": 599
+        },
+        {
+          "op": "read",
+          "api": "quest_public_rewards",
+          "start": 10139,
+          "ms": 666
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "api": "cq_resolve_short_code",
+          "start": 15246,
+          "ms": 384
+        },
+        {
+          "op": "room_kind",
+          "api": "classroom",
+          "start": 15693,
+          "ms": 296
+        },
+        {
+          "op": "preview",
+          "api": "quest_linked_room",
+          "start": 15999,
+          "ms": 318
+        },
+        {
+          "op": "user",
+          "api": "user",
+          "start": 16339,
+          "ms": 267
+        },
+        {
+          "op": "read",
+          "api": "quest_hero_play",
+          "context": "class",
+          "start": 16607,
+          "ms": 289
+        },
+        {
+          "op": "join",
+          "api": "quest_linked_room",
+          "start": 17908,
+          "ms": 424
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 19904,
+          "ms": 425
+        },
+        {
+          "op": "mine",
+          "api": "quest_student_identity",
+          "start": 26184,
+          "ms": 450
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 26104,
+          "ms": 724
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 26189,
+          "ms": 639
+        },
+        {
+          "op": "read",
+          "api": "quest_public_rewards",
+          "start": 26193,
+          "ms": 635
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 33696,
+          "ms": 445
+        }
+      ],
+      "nav": 4410,
+      "form": 2453,
+      "admit": 3683,
+      "total": 10546,
+      "checkSpan": 897,
+      "overlap": 0,
+      "resumeClick": 7125,
+      "resumeTotal": 13200
+    },
+    {
+      "pair": 2,
+      "trial": 3,
+      "group": 4,
+      "i": 3,
+      "path": "linked",
+      "rpc": [
+        {
+          "op": "mine",
+          "api": "quest_student_identity",
+          "start": 9297,
+          "ms": 564
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 9315,
+          "ms": 814
+        },
+        {
+          "op": "read",
+          "api": "quest_public_rewards",
+          "start": 9337,
+          "ms": 792
+        },
+        {
+          "op": "cq_resolve_short_code",
+          "api": "cq_resolve_short_code",
+          "start": 14096,
+          "ms": 492
+        },
+        {
+          "op": "room_kind",
+          "api": "classroom",
+          "start": 14890,
+          "ms": 345
+        },
+        {
+          "op": "preview",
+          "api": "quest_linked_room",
+          "start": 15241,
+          "ms": 306
+        },
+        {
+          "op": "user",
+          "api": "user",
+          "start": 15588,
+          "ms": 324
+        },
+        {
+          "op": "read",
+          "api": "quest_hero_play",
+          "context": "class",
+          "start": 15927,
+          "ms": 313
+        },
+        {
+          "op": "join",
+          "api": "quest_linked_room",
+          "start": 17892,
+          "ms": 331
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 19697,
+          "ms": 441
+        },
+        {
+          "op": "mine",
+          "api": "quest_student_identity",
+          "start": 26122,
+          "ms": 484
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 26088,
+          "ms": 541
+        },
+        {
+          "op": "library",
+          "api": "quest_access",
+          "start": 26135,
+          "ms": 885
+        },
+        {
+          "op": "read",
+          "api": "quest_public_rewards",
+          "start": 26137,
+          "ms": 883
+        },
+        {
+          "op": "state",
+          "api": "quest_linked_room",
+          "start": 33707,
+          "ms": 433
+        }
+      ],
+      "nav": 3772,
+      "form": 3204,
+      "admit": 3556,
+      "total": 10532,
+      "checkSpan": 999,
+      "overlap": 0,
+      "resumeClick": 7042,
+      "resumeTotal": 13324
+    }
+  ]
+}

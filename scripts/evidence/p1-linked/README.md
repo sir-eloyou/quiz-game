@@ -11,3 +11,16 @@ Export src, package.json, tsconfig.json, postcss.config.mjs and next.config.ts f
 Within each block, two solo contexts per path in manual, linked, linked, manual order followed by a four-context manual room and a four-context linked room. Fresh Chromium touch contexts at 390×844, 250 ms CDP latency, 4/1 Mbps, reduced motion, WebGL disabled. Loopback-only interception disables HTTP cache as in the previous review. Next, browsers and database share two CPU cores. Synthetic sessions, local auth adapter, empty ancillary reads, real fixture SQL. Automated typing excludes human entry time. No physical device or hosted throughput claim.
 
 From loaded Home, time Join Game click through code entry, enabled form and submit to Connected and Ready plus two frames. Exclude only the four-context submit barrier. Resume click starts at the visible Continue playing link. Resume total starts before navigating back to Home. Both require a new own-seat state read at Home and again on return, one join only and correct final room count. Check span covers the start of the earlier preview or user check through completion of class hero read. Overlap measures concurrent browser requests. Values are milliseconds. Per-block shared cohorts are correlated, so results are descriptive.
+
+## Decision
+
+**Retain 786c507.** All 48 timed admissions and returns passed, plus four separate signed-in PIN fallback admissions and returns. Each block denied another student's preview and join, a locked hero and a revoked link, with zero resulting seats. No production writes or deployment.
+
+|Path and contexts|Home to lobby main → candidate (s)|Continue click main → candidate (s)|Full return main → candidate (s)|
+|---|---:|---:|---:|
+|Linked solo|6.29 → 5.98|3.75 → 3.79|6.59 → 6.15|
+|Linked four|13.31 → 11.03|6.89 → 9.46|12.35 → 17.95|
+|Manual solo|5.49 → 5.06|4.05 → 4.04|6.72 → 6.61|
+|Manual four|12.46 → 8.78|11.56 → 6.77|19.35 → 11.25|
+
+[Raw medians and paired deltas](summary.txt). Four solo samples or eight group samples per path per build. Linked verification span fell from 911 to 618 ms solo and 1088 to 793 ms in groups. Solo linked Home to lobby improved by 133 and 636 ms across pairs. Group Home to lobby improved 7.94 s then regressed 1.91 s. Group linked Continue click regressed 1.20 and 4.11 s. The unchanged manual and resume paths varied considerably, so do not attribute the entire timing difference to the candidate. In particular, a four-context group on the same machine shares a CPU budget. No reliable end-to-end group benefit. Keep server checks intact and prioritize separate devices with normal caching before optimizing further.

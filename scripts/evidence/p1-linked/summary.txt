@@ -1,0 +1,32 @@
+1 linked main / candidate medians, pair 1 and 2 median changes (ms)
+nav 1783.5 1805.5 318.5 -90.5
+form 2191.0 1650.5 -528.5 -362.0
+admit 2229.5 2141.5 77.0 -183.0
+total 6287.0 5979.0 -133.0 -635.5
+resumeClick 3751.0 3793.0 232.0 -130.0
+resumeTotal 6589.5 6148.0 75.0 -784.5
+checkSpan 911.0 617.5 -254.5 -318.0
+overlap 0.0 265.0 259.0 277.0
+1 manual main / candidate medians, pair 1 and 2 median changes (ms)
+nav 1867.0 1798.5 89.0 6.5
+form 1120.5 1032.5 334.5 -13.5
+admit 2505.0 2236.0 154.0 -425.0
+total 5488.5 5056.5 577.5 -432.0
+resumeClick 4052.5 4040.5 47.0 88.5
+resumeTotal 6723.0 6609.5 393.0 -113.5
+4 linked main / candidate medians, pair 1 and 2 median changes (ms)
+nav 5497.0 3609.0 -4089.0 8.0
+form 3317.5 3136.0 -1152.0 1521.0
+admit 4623.0 3769.0 -2581.5 1084.0
+total 13305.0 11032.5 -7941.5 1909.0
+resumeClick 6886.5 9458.5 1201.0 4108.5
+resumeTotal 12354.5 17952.5 2161.5 9727.5
+checkSpan 1088.0 792.5 -602.0 -39.0
+overlap 0.0 301.0 287.0 331.5
+4 manual main / candidate medians, pair 1 and 2 median changes (ms)
+nav 3701.5 2956.5 -2801.0 -160.0
+form 3103.0 2197.5 -1370.5 -189.5
+admit 4590.5 3486.5 -1685.5 -459.5
+total 12463.5 8776.0 -5878.0 -655.0
+resumeClick 11564.5 6765.5 -3303.5 -6692.0
+resumeTotal 19353.5 11251.0 -4755.0 -10505.5
