@@ -12,7 +12,7 @@ import {
   rememberRoom,
 } from "@/classroom/recovery";
 
-export function ContinuePlaying({ account }: { account: string }) {
+export function ContinuePlaying({ account, roomCode }: { account: string; roomCode?: string }) {
   const [room, setRoom] = useState("");
   useEffect(() => {
     let version = 0;
@@ -22,7 +22,7 @@ export function ContinuePlaying({ account }: { account: string }) {
       const request = ++version;
       setRoom("");
       const code = activeRoom(account);
-      if (!code || document.hidden || !navigator.onLine) return;
+      if (!code || (roomCode !== undefined && roomCode !== code) || document.hidden || !navigator.onLine) return;
       const link=linkedSeat(code,account)?.linkId;
       const token = link?null:seatToken(code, account);
       if (!token&&!link) return;
@@ -48,14 +48,16 @@ export function ContinuePlaying({ account }: { account: string }) {
     }
     void verify();
     window.addEventListener("online", verify);
+    window.addEventListener("offline", verify);
     document.addEventListener("visibilitychange", verify);
     return () => {
       version++;active?.abort();
       window.removeEventListener("online", verify);
+      window.removeEventListener("offline", verify);
       document.removeEventListener("visibilitychange", verify);
     };
-  }, [account]);
-  if (!room) return null;
+  }, [account, roomCode]);
+  if (!room || (roomCode !== undefined && roomCode !== room)) return null;
   return (
     <aside className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-teal-300/40 bg-stage-800 p-4">
       <div className="mr-auto">
@@ -69,6 +71,7 @@ export function ContinuePlaying({ account }: { account: string }) {
         Continue playing →
       </a>
       <button
+        type="button"
         className="min-h-11 px-2 underline"
         onClick={() => {
           forgetSeat(room);
