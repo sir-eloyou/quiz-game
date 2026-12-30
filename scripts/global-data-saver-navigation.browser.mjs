@@ -45,6 +45,16 @@ async function nav(p,w,keyboard=false){
  const btn=n.locator(".data-saver-toggle"),rect=await btn.boundingBox();ok(rect&&rect.width>=44&&rect.height>=44);
  return [n,btn,trigger];
 }
+async function joinFit(p,w){
+ let n=p.getByRole("navigation",{name:"Join options"});await n.waitFor();const game=n.getByRole("link",{name:"Game code",exact:true}),invite=n.getByRole("link",{name:"Class invite",exact:true});
+ eq(await game.getAttribute("aria-current"),"page");eq(await invite.getAttribute("aria-current"),null);
+ const bounds=await n.evaluate(el=>({width:el.clientWidth,gap:parseFloat(getComputedStyle(el).gap),pad:parseFloat(getComputedStyle(el).paddingLeft),children:[...el.children].map(child=>({w:child.getBoundingClientRect().width,h:child.getBoundingClientRect().height}))}));
+ eq(bounds.children.length,2);ok(Math.abs(bounds.children[0].w-bounds.children[1].w)<1.5);ok(bounds.children.every(x=>x.w>=44&&x.h>=44));ok(Math.abs(bounds.children[0].w+bounds.children[1].w+bounds.gap+bounds.pad*2-bounds.width)<=3);
+ ok(await p.getByPlaceholder("K7F3QX").isVisible());if([390,1366].includes(w))await p.screenshot({path:out+"/join-game-"+w+".png"});
+ await invite.focus();await invite.press("Enter");await p.waitForURL("**/join?type=class");eq(await invite.getAttribute("aria-current"),"page");eq(await game.getAttribute("aria-current"),null);ok(await p.getByLabel("Class invite",{exact:true}).isVisible());if([390,1366].includes(w))await p.screenshot({path:out+"/join-invite-"+w+".png"});
+ await game.focus();await game.press("Enter");await p.waitForURL("**/join");eq(await game.getAttribute("aria-current"),"page");
+ await p.goto(base+"/join?type=quiz");await p.getByRole("heading",{name:"Open a saved quiz"}).waitFor();ok(await p.getByLabel("Existing quiz link or code",{exact:true}).isVisible());eq(await n.locator("[aria-current=page]").count(),0);await p.goto(base+"/join");
+}
 async function toggle(btn,enabled){eq(await btn.getAttribute("aria-pressed"),String(!enabled));await btn.press("Space");await btn.getByText("Data Saver "+(enabled?"on":"off"),{exact:true}).waitFor();eq(await btn.getAttribute("aria-pressed"),String(enabled))}
 try{
  if(process.env.CAPTURE_BASELINE==="1"){
@@ -65,6 +75,7 @@ try{
   if(w<=1100){await p.keyboard.press("Escape");eq(await trigger.getAttribute("aria-expanded"),"false");ok(await trigger.evaluate(el=>el===document.activeElement));[n,btn]=await nav(p,w)}
   await n.getByRole("link",{name:"Join game",exact:true}).click();await p.waitForURL("**/join");[n,btn]=await nav(p,w);eq(await n.locator("[aria-current=page]").count(),1);eq(await n.locator("[aria-current=page]").getAttribute("href"),"/join");eq(await btn.getAttribute("aria-pressed"),"true");await toggle(btn,false);
   await p.reload();[n,btn]=await nav(p,w);eq(await btn.getAttribute("aria-pressed"),"false");eq(await p.evaluate(()=>localStorage.getItem("cq-data-saver-v1")),"off");
+  if(w<=1100)await p.keyboard.press("Escape");await joinFit(p,w);
   if(w===390&&!role){await ctx.addCookies([{name:"sb-127-auth-token",value:cookie("regular"),url:base}]);await p.reload();[n,btn]=await nav(p,w);eq(await btn.getAttribute("aria-pressed"),"false");ok(await n.getByRole("link",{name:"Profile",exact:true}).isVisible())}
   await ctx.close();console.log("PASS main navigation shared Data Saver",w,role||"guest");
  }
@@ -81,7 +92,7 @@ try{
   if(!role)ok((await report.getAttribute("href")).startsWith("/login?next="));
   for(const el of [primary,secondary,back,report]){const r=await el.boundingBox();ok(r&&r.width>=44&&r.height>=44)}
   eq(await dp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-  primary.focus();eq(await primary.evaluate(el=>el===document.activeElement),true);await dp.keyboard.press("Tab");eq(await secondary.evaluate(el=>el===document.activeElement),true);
+  await primary.focus();eq(await primary.evaluate(el=>el===document.activeElement),true);await dp.keyboard.press("Tab");eq(await secondary.evaluate(el=>el===document.activeElement),true);
   await dp.screenshot({path:out+"/public-detail-"+w+"-"+scheme+".png"});
   if(role==="teacher"){await report.click();await dp.getByText("Reported for review.",{exact:true}).waitFor()}
   await dp.goto(base+"/library#quiz="+otherId);await dp.reload();await section.getByRole("heading",{name:"Synthetic public quiz without guide"}).waitFor({timeout:60000});eq(await section.getByRole("link",{name:"Study guide"}).count(),0);eq(await section.getByRole("link",{name:"Find match",exact:true}).getAttribute("href"),"/match?quiz="+otherId);
