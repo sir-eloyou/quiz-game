@@ -72,7 +72,20 @@ try{
   console.log("retained source after hide",await lesson.inputValue()===prior);
  }else{
   for(const name of ["120.pdf","80.docx","100.pptx"]){
-   await upload(name);await cancel.click({timeout:4000});await ready();await preserve(prior);
+   // Small Office imports can finish before a second Playwright command arrives.
+   // Activate the real button on insertion for Office, and click during PDF processing.
+   if(name!=="120.pdf")await smart.evaluate(el=>{
+    const observer=new MutationObserver(()=>{
+     const button=Array.from(el.querySelectorAll("button")).find(b=>b.textContent==="Cancel import");
+     if(button){observer.disconnect();button.click()}
+    });
+    observer.observe(el,{subtree:true,childList:true});
+   });
+   await upload(name);
+   if(name==="120.pdf")await cancel.click({timeout:4000});
+   await ready();
+   await smart.getByText(/Import cancelled/).waitFor();
+   await preserve(prior);
    console.log("cancelled",name);
   }
   await upload("120.pdf");await toggle.click();await ready();await toggle.click();
@@ -82,7 +95,7 @@ try{
  }
  for(const width of [320,390,768,1440]){
   await page.setViewportSize({width,height:900});
-  await smart.locator("h2").first().scrollIntoViewIfNeeded();
+  await smart.locator("h2").first().evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
   const overflow=await page.evaluate(()=>Math.max(0,...[document.documentElement,document.querySelector(".smart"),document.querySelector(".smart fieldset")].map(el=>el.scrollWidth-el.clientWidth)));
   console.log("overflow",width,overflow);
   if(DOC_OUT)await page.screenshot({path:DOC_OUT+"."+process.argv[2]+"-"+width+".png"});
