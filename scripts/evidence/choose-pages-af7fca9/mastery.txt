@@ -1,0 +1,4 @@
+PASS mastery-esther-courage 963340 bytes 11 animation clips
+PASS mastery-moses-covenant 893900 bytes 11 animation clips
+PASS mastery-paul-witness 890212 bytes 11 animation clips
+PASS all three premium model variants; 32 original scripture definitions retained.

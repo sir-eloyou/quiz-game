@@ -1,0 +1,4 @@
+PASS range syntax, order, duplicates, blanks, exact separator counts and first-fit limits
+Passed ID collisions, leading zeros, generated PINs, local formats, valid and invalid choices.
+Predecessor engine fingerprint 5aa51ba1ea13bae0ed317e244ae9c849
+PASS 78 isolated checks: verified private aggregate, separate wallets, public safe allowlist, guest/foreign/revoked access denial, class override/inherit, own premium from another linked wallet, immutable new seat and reconnect, legacy compatibility, safe disable rollback.

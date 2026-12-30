@@ -1,0 +1,22 @@
+PASS 80.docx 80 66239
+PASS 100.pptx 100 33599
+PASS moved.pptx 100 33599
+width 320 overflow 0
+width 390 overflow 0
+width 768 overflow 0
+width 1440 overflow 0
+PASS 120.pdf 120 148559
+PASS blank, 29/30/24000/24001, editable excerpt and reset
+PASS rejection 121.pdf
+PASS rejection broken.pdf
+PASS rejection broken.docx
+PASS rejection broken.pptx
+PASS rejection invalid.docx
+PASS rejection expanded.docx
+PASS rejection over.pdf
+PASS rejection over.docx
+PASS rejection over.pptx
+PASS cancel 80.docx
+PASS cancel 100.pptx
+PASS copied prompt selection
+PASS cancel, close, rapid re-import, overwrite, preview refusal, recorded selected payload only, draft recovery, no quiz saves

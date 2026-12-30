@@ -1,0 +1,65 @@
+▲ Next.js 16.5.3 (webpack)
+✓ Running next.config.ts took 190ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 107s
+  Running TypeScript ...
+  Finished TypeScript in 34.7s ...
+  Collecting page data using 1 worker ...
+  Generating static pages using 1 worker (0/36) ...
+  Generating static pages using 1 worker (9/36)
+  Generating static pages using 1 worker (18/36)
+  Generating static pages using 1 worker (27/36)
+✓ Generating static pages using 1 worker (36/36) in 1720ms
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /admin
+├ ƒ /api/quiz-draft
+├ ○ /apple-icon.png
+├ ƒ /auth/callback
+├ ƒ /auth/confirmed
+├ ƒ /auth/update-password
+├ ƒ /classroom
+├ ƒ /classroom/classes/[id]
+├ ƒ /classroom/public
+├ ƒ /demo
+├ ƒ /demo/analytics
+├ ƒ /demo/classes
+├ ƒ /demo/creator
+├ ƒ /demo/learning-games
+├ ƒ /demo/local-play
+├ ƒ /demo/student
+├ ƒ /demo/word-search
+├ ƒ /demos
+├ ƒ /design-preview
+├ ƒ /games/[id]
+├ ƒ /heroes
+├ ○ /icon.svg
+├ ƒ /join
+├ ƒ /library
+├ ƒ /login
+├ ƒ /match
+├ ƒ /my-classes
+├ ƒ /play/[code]
+├ ƒ /profile
+├ ƒ /profile/collection
+├ ƒ /public-rewards
+├ ƒ /quizzes
+├ ƒ /quizzes/[id]
+├ ƒ /quizzes/[id]/host
+├ ƒ /quizzes/new
+├ ƒ /review
+├ ƒ /room/[code]
+├ ƒ /student
+├ ƒ /study/[id]
+└ ƒ /watch
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand

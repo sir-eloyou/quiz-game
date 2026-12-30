@@ -1,0 +1,2 @@
+PASS XLSX valid, invalid, duplicate, cancel, replace, refresh and Escape
+PASS bank duplicate guard, local generation, preview reload, pre-autosave reload, separate copy, failed save and identical retry
