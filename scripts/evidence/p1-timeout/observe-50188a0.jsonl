@@ -1,0 +1,4 @@
+{"kind":"advanceAccepted","offset":500,"advanceMs":528,"visibleMs":1566,"abortMs":7987,"firstCommittedMs":15,"writes":1,"score":1000,"delta":[25,10]}
+{"kind":"advanceMiss","offset":500,"advanceMs":507,"visibleMs":1708,"abortMs":8022,"firstCommittedMs":null,"writes":1,"score":0,"delta":[0,0]}
+{"kind":"advanceAccepted","offset":6400,"advanceMs":6438,"visibleMs":1783,"abortMs":8074,"firstCommittedMs":9,"writes":1,"score":1000,"delta":[25,10]}
+{"kind":"advanceMiss","offset":6400,"advanceMs":6435,"visibleMs":790,"abortMs":7926,"firstCommittedMs":null,"writes":1,"score":0,"delta":[0,0]}

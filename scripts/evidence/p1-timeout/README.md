@@ -25,3 +25,18 @@ Classic manual PIN seats are created through the real local RPC and seeded in se
 Every case requires the pending record to clear and the screen to reach locked-in or the second question. The database must reject a direct stale round-zero submission on round one, preserve the expected answer value and exactly one seat, have no answer on the second question and award exactly the expected points. Repeating the teacher's final transition must fail with unchanged balances. State checks cover seat presence, host flag, hidden key/note while open and absence of raw identifiers and answer history on board rows. Host transitions use authenticated fixture RPCs. The two-tab case models an already shared seat, not automatic cross-tab enrollment.
 
 These checks exclude a real school network, linked-account login, public matchmaking, physical devices, graphics, audio and sustained concurrent browser load. No speed improvement can be inferred from injected timeout timings.
+
+## Decision
+
+**Keep main.** [Main](main.jsonl) and [candidate](candidate.jsonl) passed all seven cases with identical writes, scores and class balance changes. The candidate late commit at 8496 ms followed an abort observed at 7976 ms. The two attempts earned 1000 points, 25 XP and 10 coins once. Unaccepted answers after advance earned nothing. [Candidate watch checks](tv.txt) passed eight modes and revocation.
+
+The original cases measured abort and commit, not screen timing. Rebuilding each revision separately with OBSERVE_ADVANCE=1 on harness 33a66ad added four matched teacher transitions per version. Offset is the requested wait after the adapter sees the submission. The teacher immediately reveals and opens the next round via RPC. visibleMs starts after that second RPC completes and ends when Playwright detects the new visible h2 on an animation frame. This includes local automation overhead and depends on the position in the poll cycle.
+
+|Offset and first write|[Main ms](observe-786c507.jsonl)|[Candidate ms](observe-50188a0.jsonl)|Change ms|
+|---|---:|---:|---:|
+|500 ms accepted|617|1566|+949|
+|500 ms unaccepted|506|1708|+1202|
+|6400 ms accepted|1338|1783|+445|
+|6400 ms unaccepted|1307|790|−517|
+
+All eight additional transitions preserved round isolation, scores and rewards. The candidate was slower in three of four observations. The additional delay of up to 1.202 s here matters on timed questions. One pair per condition is insufficient for a general latency estimate. The previously observed request reduction does not justify replacing the current polling policy. No app change or deployment.
