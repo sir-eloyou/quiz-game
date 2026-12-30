@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import type { ModerationRole } from "@/lib/supabase/moderation";
 import { signOutAction } from "@/app/auth/actions";
 
-export function HeaderMenu({ signedIn, home }: { signedIn: boolean; home: boolean }) {
+export function HeaderMenu({ signedIn, home, role = null }: { signedIn: boolean; home: boolean; role?: ModerationRole | null }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const shell = useRef<HTMLDivElement>(null);
@@ -79,6 +80,8 @@ export function HeaderMenu({ signedIn, home }: { signedIn: boolean; home: boolea
           <>
             {link("/classroom", "My Classroom", true)}
             {link("/my-classes", "My Classes")}
+            {role === "master" && link("/admin", "Admin")}
+            {role === "reviewer" && link("/review", "Review")}
             {link("/profile", "Profile")}
             <form action={signOutAction}>
               <button type="submit" className="cq-nav-link cq-signout">Sign out</button>

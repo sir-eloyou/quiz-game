@@ -7,7 +7,7 @@ import "@/classroom/style.css";
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ report?: string; create?: string; tab?: string }>;
+  searchParams: Promise<{ report?: string; create?: string; tab?: string; classId?: string }>;
 }) {
   const user = await getCurrentUser();
   const params = await searchParams;
@@ -31,6 +31,7 @@ export default async function Page({
         email={user.email || ""}
         ownerId={user.id}
         initialTab={tab}
+        initialClassId={params.classId}
         report={report}
         create={!!params.create}
       />

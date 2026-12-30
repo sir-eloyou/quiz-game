@@ -45,7 +45,7 @@ try{
   assert.equal(await shelf.getByText("Fixture private quiz",{exact:true}).count(),0);
   const join=shelf.getByRole("link",{name:"Join match · Fixture John 1",exact:true});assert.ok((await join.getAttribute("href")).includes(ids[0]+"&mode=classic&group=1"));
   assert.equal(await shelf.getByRole("link",{name:/Find match · /}).count(),2);
-  assert.equal(await shelf.getByRole("link",{name:/Play solo · /}).count(),3);
+  assert.equal(await shelf.getByRole("link",{name:/Play solo · /}).count(),0);
   assert.equal(pulses(),0);await assertNoOverflow(page);checks+=6;
   await shelf.scrollIntoViewIfNeeded();await shelf.screenshot({path:out+"/homepage-"+w+".png"});await context.close();
  }

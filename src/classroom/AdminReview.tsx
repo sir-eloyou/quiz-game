@@ -3,6 +3,7 @@ import { db, type Question } from "./model";
 import { ReviewPreview } from "./ReviewPreview";
 import { MasterAdminReports, masterReportRequest, type MasterReportInbox } from "./MasterAdminReports";
 import { ManageReviewerRoles } from "./ManageReviewerRoles";
+import { AdminHistory } from "./AdminHistory";
 import "./admin-review.css";
 
 type Revision = {
@@ -36,8 +37,7 @@ export function AdminReview({
   count: number;
   refresh: () => Promise<void>;
 }) {
-  const [eligible, allow] = useState(false),
-    [tab, show] = useState<"queue" | "mine" | "reports" | "roles">("queue"),
+  const [tab, show] = useState<"queue" | "mine" | "reports" | "roles" | "history">("queue"),
     [data, set] = useState<Mine>();
   const [reports, setReports] = useState<MasterReportInbox>();
   const [reviewTarget, setReviewTarget] = useState("");
@@ -67,17 +67,10 @@ export function AdminReview({
     [reason, write] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    let active = true;
-    void review<boolean>("eligible")
-      .then((ok) => {
-        if (active) allow(ok === true);
-      })
-      .catch(() => {});
     const {
       data: { subscription },
     } = db().auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT" || event === "SIGNED_IN") {
-        allow(false);
+      if (event === "SIGNED_OUT") {
         set(undefined);
         show("queue");
         reportGeneration.current++;
@@ -93,14 +86,13 @@ export function AdminReview({
       }
     });
     return () => {
-      active = false;
       subscription.unsubscribe();
     };
   }, []);
   useEffect(() => {
-    if (eligible) void loadReports();
+    void loadReports();
     return () => { reportGeneration.current++; };
-  }, [eligible, count]);
+  }, [count]);
   useEffect(() => {
     if (tab !== "queue" || !reviewTarget) return;
     const item = document.getElementById("review-" + reviewTarget);
@@ -111,7 +103,6 @@ export function AdminReview({
     }
     setReviewTarget("");
   }, [tab, reviewTarget, children]);
-  if (!eligible) return <>{children}</>;
   async function load() {
     wait(true);
     warn("");
@@ -149,11 +140,7 @@ export function AdminReview({
   }
   return (
     <section className="sheet stack admin-review" id="admin-review">
-      <div className="line">
-        <h2>Admin Review</h2>
-        <small>Master Admin</small>
-      </div>
-      <div className="review-tabs" role="group" aria-label="Review queues">
+      <div className="review-layout"><nav className="review-tabs" role="group" aria-label="Review queues">
         <button
           disabled={busy}
           aria-pressed={tab === "queue"}
@@ -183,10 +170,10 @@ export function AdminReview({
           Master Admin Reports{reports ? " (" + reports.reports.reduce((sum, r) => sum + r.reportCount, 0) + ")" : ""}
         </button>
         <button disabled={busy} aria-pressed={tab === "roles"} onClick={() => { show("roles"); say(""); }}>Manage roles</button>
-      </div>
+        <button disabled={busy} aria-pressed={tab === "history"} onClick={() => show("history")}>History</button>
+      </nav><div className="review-body stack">
       {tab === "queue" ? (
         <>
-          {!count && <p>No other submissions to review.</p>}
           {children}
         </>
       ) : tab === "reports" ? (
@@ -194,6 +181,8 @@ export function AdminReview({
           reviewOther={async code => { await refresh(); setReviewTarget(code); show("queue"); }} />
       ) : tab === "roles" ? (
         <ManageReviewerRoles />
+      ) : tab === "history" ? (
+        <AdminHistory />
       ) : (
         <>
           {notice && <p role="status">{notice}</p>}
@@ -255,6 +244,7 @@ export function AdminReview({
           )}
         </>
       )}
+      </div></div>
       <dialog
         ref={dialog}
         className="quest-modal"

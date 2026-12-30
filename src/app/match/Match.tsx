@@ -138,7 +138,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
   useFindMatchMusic(matchAudio.music,game?.phase??(loaded?"setup":undefined),recovering);
   const raceHistory=useRef<MatchRaceHistory|undefined>(undefined);
   const [race,setRace]=useState<MatchRaceHistory>();
-  async function sync(op: string, params: object = {}, solo = false) {
+  async function sync(op: string, params: object = {}) {
     if (pending.current || !token.current) return;
     if(!navigator.onLine){recover(true);warn("Connection lost. Waiting to reconnect…");return;}
     const serial = ++seq.current;
@@ -183,7 +183,6 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
         sessionStorage.removeItem(sessionKey);
         savePending(undefined);
         token.current = "";
-        if (solo && code) location.assign("/library#quiz=" + code);
       } else {
         choose(state.code);
         // Spread shared Wi-Fi traffic, waking promptly at server phase changes.
@@ -333,7 +332,6 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
   const showTug=!!game&&game.mode==="tug"&&game.action?.kind==="tug"&&game.action.sides?.length===2&&["countdown","open","reveal","finished"].includes(game.phase)&&players.length>0;
   const raceFrame=showRace&&game?(race??matchRaceFrame(undefined,{...game,round:game.round+1})):undefined;
   const seconds = Math.ceil((game?.left || 0) / 1000);
-  const solo = "/library#quiz=" + code;
   return (
     <main className="desk stack duel">
       <section className="sheet stack">
@@ -506,7 +504,6 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                   {group ? "Find group" : "Find opponent"}
                 </button>
               </fieldset>
-              <a href={solo}>Play solo instead →</a>
             </>
           ))}
         {game && (
@@ -625,14 +622,6 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                     ? "Cancel"
                     : "Leave match"}
                 </button>
-                {(phase === "waiting" || (group && phase === "ready")) && (
-                  <button
-                    disabled={busy}
-                    onClick={() => sync("leave", {}, true)}
-                  >
-                    Play solo instead
-                  </button>
-                )}
               </div>
             )}
             {!done(game.phase) && (
@@ -646,9 +635,6 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                 phase={game.phase}
                 last={game.round + 1 === game.total}
               />
-            )}
-            {done(game.phase) && game.code && phase !== "unavailable" && (
-              <a href={solo}>Practice this quiz →</a>
             )}
           </>
         )}

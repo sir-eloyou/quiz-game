@@ -1,4 +1,5 @@
 "use client";
+import {guideForEdition} from "@/lib/comeFollowMeStudy";
 import { PublicQuizEmpty } from "@/components/PublicQuizEmpty";
 import {CopyButton,PracticeDisplay} from "@/components/tv/Share";
 import { useEffect, useRef, useState } from "react";
@@ -15,11 +16,8 @@ import { HeroModel } from "@/components/CharacterPicker";
 import {PracticeHeroPicker,usePracticeHero} from "@/components/PracticeHeroPicker";
 import {characterName} from "@/lib/characters";
 import "./sharing.css";
-import { ReviewPreview } from "./ReviewPreview";
-import { AdminReview } from "./AdminReview";
 import { LivePublicCards } from "./LivePublicCards";
-import {SHORT_CODE,UUID_CODE,normalizeShort,resolveShortCode,usePublicQuizShortCodes} from "@/lib/shortCodes";
-import { usePracticePresence } from "./liveActivity";
+import {SHORT_CODE,UUID_CODE,normalizeShort,resolveShortCode} from "@/lib/shortCodes";
 
 type Entry = {
   title: string;
@@ -70,28 +68,23 @@ function useTask() {
 function CopyCode({
   code,
   invite = false,
-  publicQuiz = false,
 }: {
   code: string;
   invite?: boolean;
-  publicQuiz?: boolean;
 }) {
-  const aliases=usePublicQuizShortCodes(publicQuiz?[code]:[]);
-  const short=aliases[code];
   const link =
     location.origin + "/library#" + (invite ? "invite" : "quiz") + "=" + code;
   return (
     <div className="share-code">
       <textarea
-        rows={short?1:2}
+        rows={2}
         readOnly
         aria-label="Access code"
-        value={short||code}
+        value={code}
         onFocus={(e) => e.target.select()}
       />
       <CopyButton value={link} label={invite?"Copy class invite":"Copy quiz link"} primary/>
-      <CopyButton value={short||code} label={invite?"Copy class code":"Copy quiz code"}/>
-      {short&&<small>Six-character public quiz code. Share link still uses the original ID.</small>}
+      <CopyButton value={code} label={invite?"Copy class code":"Copy quiz code"}/>
     </div>
   );
 }
@@ -153,12 +146,12 @@ export function Sharing({
           void run(reload);
         }}
       >
-        {group ? "Class access" : "Share"}
+        {group ? "Class invitations" : "Share"}
       </button>
       <dialog
         ref={dialog}
         className="quest-modal"
-        aria-label={group ? "Class access" : "Share quiz"}
+        aria-label={group ? "Class invitations" : "Share quiz"}
         onCancel={(e) => {
           if (busy) e.preventDefault();
         }}
@@ -265,12 +258,13 @@ export function Sharing({
                 onClick={() => run(share)}
               >
                 {mode === "pending"
-                  ? "Submit for review"
+                  ? "Submit for Review"
                   : mode === "class"
                     ? "Assign to class"
                     : "Create share link"}
               </button>
-              {versions.map((v) => (
+              {mode==="pending"&&<small>After approval, browse it in Quiz Library. Manage your own published or pending editions in <a href="/classroom/public">My Public Quizzes</a>.</small>}
+              {mode!=="pending"&&versions.filter(v=>v.access==="link"||v.access==="class").map((v) => (
                 <div className="sheet stack" key={v.code}>
                   <b>
                     {v.access === "link"
@@ -288,8 +282,8 @@ export function Sharing({
                       Expires {new Date(v.expires).toLocaleDateString()}
                     </small>
                   )}
-                  {["link", "public"].includes(v.access) && (
-                    <CopyCode code={v.code} publicQuiz={v.access==="public"} />
+                  {v.access==="link" && (
+                    <CopyCode code={v.code} />
                   )}
                   <small>
                     {v.guestCount} guest attempts · {v.accountCount} account
@@ -337,13 +331,13 @@ export function AccessCode({ invite = false }: { invite?: boolean }) {
       }}
     >
       <label>
-        {invite ? "Class invite" : "Quiz link or code"}
+        {invite ? "Class invite" : "Existing quiz link or code"}
         <input
           required
           maxLength={400}
           value={value}
           onChange={(e) => set(!invite&&e.target.value.length<=8&&!e.target.value.includes(":")?e.target.value.toUpperCase():e.target.value)}
-          placeholder={invite?"Paste the class invite":"K7F3QX or paste a quiz link"}
+          placeholder={invite?"Paste the class invite":"Paste your saved quiz link or legacy code"}
           autoCapitalize={invite?"none":"characters"}
           spellCheck={false}
         />
@@ -351,29 +345,10 @@ export function AccessCode({ invite = false }: { invite?: boolean }) {
       <small>
         {invite
           ? "Sign in to join a private class."
-          : "Public quizzes have a six-character code. Your host decides whether private links allow guests."}
+          : "Previously shared links and codes remain supported. Browse Quiz Library for public quizzes."}
       </small>
       <button className="primary">Continue</button>
     </form>
-  );
-}
-export function Joined() {
-  const [classes, set] = useState<Group[]>([]);
-  const { message, run } = useTask();
-  useEffect(() => {
-    void run(async () => set(await request("joined")));
-  }, []);
-  return (
-    <div className="sheet stack">
-      <h2>Joined classes</h2>
-      {message}
-      {classes.map((c) => (
-        <a key={c.id} href={"/library?class=" + c.id}>
-          {c.name} · View assignments →
-        </a>
-      ))}
-      <a href="/join?type=class">Join with a class invite →</a>
-    </div>
   );
 }
 export function Library({
@@ -387,16 +362,14 @@ export function Library({
 }) {
   const [code, setCode] = useState(""),
     [inviting, invite] = useState(false),
-    [entries, list] = useState<Entry[]>([]),
-    [review, setReview] = useState<Entry[]>([]);
+    [entries, list] = useState<Entry[]>([]);
   const [libraryLoaded,setLibraryLoaded]=useState(false);
   const [quiz, open] = useState<Entry>(),
     [answers, save] = useState<string[][]>([]),
     [result, finish] = useState<Result>(),
     [status, say] = useState("");
   const [name, nick] = useState("Blue Comet"),[started, start] = useState(false);
-  const practiceHero=usePracticeHero(signedIn?account:undefined,!!quiz);
-  usePracticePresence(!classId && quiz?.access==="public"&&!result ? code : undefined);
+  const practiceHero=usePracticeHero(signedIn?account:undefined,!!quiz&&quiz.access!=="public");
   const { message, busy, run } = useTask();
   useEffect(() => {
     const params = new URLSearchParams(location.hash.slice(1));
@@ -413,7 +386,6 @@ export function Library({
       } else {
         list(await request("library"));
         setLibraryLoaded(true);
-        if (signedIn) setReview(await request("queue"));
       }
     });
   }, []);
@@ -424,7 +396,7 @@ export function Library({
         (code ? "#" + (inviting ? "invite" : "quiz") + "=" + code : ""),
     );
   const items = entries.filter((v) => !classId || classId === v.classId);
-  const current = quiz?.questions[answers.length];
+  const current = quiz?.questions?.[answers.length];
   const hero=characterName(practiceHero.look.characterId);
   return (
     <main className="desk stack quest-library">
@@ -444,7 +416,7 @@ export function Library({
               onClick={() =>
                 run(async () => {
                   await request("join", { code });
-                  location.assign("/classroom?tab=classes");
+                  location.assign("/my-classes");
                 })
               }
             >
@@ -456,7 +428,12 @@ export function Library({
         </section>
       ) : code ? (
         <section className="sheet stack">
-          {quiz ? (
+          {quiz?.access==="public" ? (
+            <>
+              <small>PUBLIC · MATCH ONLY</small><h1>{quiz.title}</h1><p>{quiz.count??quiz.questions?.length??0} questions · Find an opponent or group to play. Public quizzes do not offer solo practice.</p>{guideForEdition(code,quiz.title,quiz.access)&&<a href={"/study/"+code}>Study guide →</a>}<a className="primary" href={"/match?quiz="+encodeURIComponent(code)}>Find match →</a>
+              {signedIn?<button disabled={busy} onClick={()=>run(async()=>{await request("report",{code});say("Reported for review.");})}>Report quiz</button>:<a href={login}>Sign in to report</a>}
+            </>
+          ) : quiz ? (
             <>
               <small>
                 {signedIn ? "Account" : "Guest"} · Untimed practice · No
@@ -530,22 +507,6 @@ export function Library({
                   </>
                 )
               )}
-              {quiz.access === "public" &&
-                (signedIn ? (
-                  <button
-                    disabled={busy}
-                    onClick={() =>
-                      run(async () => {
-                        await request("report", { code });
-                        say("Reported for review.");
-                      })
-                    }
-                  >
-                    Report quiz
-                  </button>
-                ) : (
-                  <a href={login}>Sign in to report</a>
-                ))}
             </>
           ) : (
             !signedIn && <a href={login}>Sign in for restricted quizzes →</a>
@@ -557,51 +518,16 @@ export function Library({
           <section className="sheet stack">
             <h1>{classId ? "Class assignments" : "Quiz library"}</h1>
             <p>
-              Play at your own pace. Practice scores stay separate from official
-              grades.
+              {classId?"Practice at your own pace. Practice scores stay separate from official grades.":"Find a live match in public quizzes. Class assignments and private quizzes retain practice."}
             </p>
             <div className="line">
-              <a href="/join?type=quiz">Use a quiz code →</a>
               <a href="/demo/learning-games">Solo learning games →</a>
             </div>
           </section>
-          {signedIn && <AdminReview count={review.length} refresh={async()=>{setReview(await request("queue"));list(await request("library"));}}>
-          {review.map((v) => (
-            <details id={"review-" + v.code} key={v.code} className="sheet">
-              <summary>
-                {v.access === "pending" ? "Review" : "Reported"} · {v.title}
-              </summary>
-              <ReviewPreview questions={v.questions}/>
-              <div className="line">
-                {["approve", "reject"].map((op) => (
-                  <button
-                    key={op}
-                    disabled={busy}
-                    onClick={() =>
-                      run(async () => {
-                        await request(op, { code: v.code });
-                        setReview(await request("queue"));
-                        list(await request("library"));
-                      })
-                    }
-                  >
-                    {v.access === "pending"
-                      ? op === "approve"
-                        ? "Approve"
-                        : "Reject"
-                      : op === "approve"
-                        ? "Dismiss report"
-                        : "Unpublish"}
-                  </button>
-                ))}
-              </div>
-            </details>
-          ))}
-          </AdminReview>}
           {!libraryLoaded&&!message&&<p role="status">Loading quizzes…</p>}
           {libraryLoaded && !busy && !message && !items.length && (classId ? <p>No assignments here yet.</p> : <PublicQuizEmpty signedIn={signedIn}/>)}
-          {!classId && items.some(v=>v.access==="public")&&<LivePublicCards items={items.filter(v=>v.access==="public")} onSolo={(code)=>{location.hash="quiz="+code;location.reload();}}/>}
-          {items.filter(v=>classId||v.access!=="public").map((v) => (
+          {!classId && items.some(v=>v.access==="public")&&<LivePublicCards items={items.filter(v=>v.access==="public")}/>}
+          {items.filter(v=>v.access!=="public").map((v) => (
             <div key={v.code} className="sheet line">
               <div className="grow">
                 <small>
@@ -609,7 +535,6 @@ export function Library({
                   {v.count} {v.count === 1 ? "question" : "questions"}
                 </small>
                 <h2>{v.title}</h2>
-                {v.access==="public" && <a href={"/match?quiz="+v.code}>Find Match →</a>}
               </div>
               <button
                 className="primary"

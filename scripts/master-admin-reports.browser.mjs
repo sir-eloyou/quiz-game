@@ -1,4 +1,4 @@
-// Actual local Library UI + isolated synthetic PGlite RPCs. No production/AI/network.
+// Actual local protected Admin UI + isolated synthetic PGlite RPCs. No production/AI/network.
 import assert from "node:assert/strict";
 import http from "node:http";
 import { readFileSync } from "node:fs";
@@ -39,6 +39,7 @@ const server=http.createServer(async(req,res)=>{
  if(path.startsWith("/rest/v1/rpc/")&&req.method==="POST"){
   let json="";for await(const b of req)json+=b;let payload;try{payload=JSON.parse(json)}catch{payload={}}
   const fn=path.split("/").at(-1), known=["quest_access","quest_owner_review","quest_master_reports","quest_manage_reviewers"].includes(fn);
+  if(fn==="quest_moderation_role")return res.end(JSON.stringify(uid===owner?"master":null));
   if(!known)return res.end("[]");
   const task=async()=>{try{
     await as(users.has(uid)?uid:null);
@@ -56,7 +57,7 @@ async function pageFor(uid,width,height){
  const ctx=await browser.newContext({viewport:{width,height},reducedMotion:"reduce"});
  await ctx.addCookies([{name:"sb-127-auth-token",url:base,value:cookie(uid)}]);
  await ctx.route("**/*",r=>{const u=r.request().url();return u.startsWith(base)||u.startsWith(mock)||u.startsWith("data:")||u.startsWith("blob:")?r.continue():r.abort()});
- const page=await ctx.newPage();await page.goto(base+"/library",{timeout:120000});return {ctx,page};
+ const page=await ctx.newPage();await page.goto(base+(uid===owner?"/admin":"/library"),{timeout:120000});return {ctx,page};
 }
 const capture=(p,name)=>p.locator(name.includes("response-phone")||name.includes("confirm-phone") ? "dialog[open]" : ".admin-review").screenshot({path:"../final-"+name+".png"});
 try{
@@ -121,5 +122,5 @@ try{
  assert.equal((await db.query("select count(*)::int n from quest_private.reports")).rows[0].n,3);
  assert.equal((await db.query("select count(*)::int n from quest_private.report_resolution_items")).rows[0].n,2);
  assert.equal((await db.query("select count(*)::int n from quest_private.reviewer_role_log")).rows[0].n,2);
- console.log("PASS actual Quiz Library desktop/phone responsive Master Admin inbox, own response modal, audit, existing independent queue, role lookup/grant/revoke and ordinary-user isolation using PGlite RPCs");
+ console.log("PASS actual protected Admin desktop/phone responsive Master Admin inbox, own response modal, audit, existing independent queue, role lookup/grant/revoke and ordinary-user isolation using PGlite RPCs");
 }finally{await browser.close();server.close();await db.close();}

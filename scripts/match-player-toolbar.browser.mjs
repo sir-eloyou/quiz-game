@@ -70,7 +70,7 @@ try{
   eq(await page.getByRole("button",{name:group?"Ready · Waiting for start":"Waiting for opponent",exact:true}).isDisabled(),true);
   okay(await page.getByRole("heading",{name:title,exact:true}).isVisible());
   okay(await page.getByRole("button",{name:"Cancel",exact:true}).isVisible());
-  if(group)okay(await page.getByRole("button",{name:"Play solo instead",exact:true}).isVisible());
+  okay(await page.getByRole("button",{name:"Play solo instead",exact:true}).count()===0);
   okay(await page.getByText(/Spectator TV · Share link/).isVisible());
   const sizes=await fit(page,width);await state(page,true,false,true);
   await preview(page,width,(group?"group":"duel")+"-"+width);

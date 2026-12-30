@@ -2,7 +2,7 @@
 import { History, type Summary } from "./History";
 import { useGames } from "./useGames";
 import { sections, sectionFor, sectionUrl } from "./tabs";
-import { Sharing, Joined } from "./Sharing";
+import { Sharing } from "./Sharing";
 import { DeleteAction } from "@/components/DeleteAction";
 import { DeleteQuizButton, DeleteClassicGame } from "@/components/DeleteQuizButton";
 import Link from "next/link";
@@ -35,12 +35,14 @@ export default function Desk({
   email,
   ownerId,
   initialTab,
+  initialClassId,
   report,
   create,
 }: {
   email: string;
   ownerId: string;
   initialTab: string;
+  initialClassId?:string;
   report?: string;
   create: boolean;
 }) {
@@ -69,6 +71,8 @@ export default function Desk({
     else if (current.right > viewport.right) bar.scrollBy({left: current.right - viewport.right + 6});
   }, [tab, editing]);
   const [loaded,setLoaded] = useState(false);
+  const openedInitial=useRef(false);
+  useEffect(()=>{if(loaded&&!openedInitial.current&&initialTab==="Classes"&&initialClassId){openedInitial.current=true;const c=groups.find(c=>c.id===initialClassId&&!c.archived);if(c)roster(c);}},[loaded,groups,initialClassId,initialTab]);
   const [drafts,setDrafts]=useState<Backup[]>([]);
   const [restored,restore]=useState<Backup>();
   const recoveryPanel=useRef<HTMLElement>(null);
@@ -329,7 +333,7 @@ export default function Desk({
           </button>
         ))}
       </nav>
-      {tab === "Classes" && <><section className="sheet stack"><h2>Verified student links</h2><p>Issue a student-link code or manage connected roster accounts without changing grades.</p><div className="line"><Link href="/my-classes?tab=teacher" className="primary">Manage student links</Link><Link href="/my-classes">My Classes</Link></div></section><Joined /></>}
+
       {loading && <p role="status">Loading results…</p>}
       {gameError && (
         <div role="alert">
@@ -350,6 +354,7 @@ export default function Desk({
         </p>
       )}
       {originalWarning&&(tab==="Quizzes"||tab==="History")&&<p role="status">{originalWarning} <Link href="/quizzes">Open saved-quiz library</Link></p>}
+      {tab === "Quizzes" && <div className="line"><Link href="/classroom/public">My Public Quizzes →</Link></div>}
       {tab === "Quizzes" && (
         <div className="quiz-toolbar cq-unified-toolbar">
           {chooser}
@@ -501,7 +506,7 @@ export default function Desk({
             <div className="line sheet" key={c.id}>
               <h2>{c.name}</h2>
               {c.students.length} students
-              {!archived && <Sharing group={c} />}
+              {!archived && <Link className="primary" href={"/classroom/classes/"+encodeURIComponent(c.id)+"?tab=links"}>Student Links</Link>}
               <button
                 onClick={() => {
                   roster(c);

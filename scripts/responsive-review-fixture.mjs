@@ -21,6 +21,8 @@ const b64=o=>Buffer.from(JSON.stringify(o)).toString("base64url");
 const token=`${b64({alg:"HS256",typ:"JWT"})}.${b64({sub:ownerId,exp:Math.floor(Date.now()/1000)+86400,role:"authenticated",aud:"authenticated"})}.synthetic-test-only`;
 export const cookieValue="base64-"+b64({access_token:token,refresh_token:"synthetic-test",token_type:"bearer",expires_in:86400,expires_at:Math.floor(Date.now()/1000)+86400,user});
 export let populated=false;
+let teacherFixture=null;
+export const setTeacherFixture=value=>{teacherFixture=value};
 export const setPopulated=(value)=>{populated=value};
 // Explicitly opt into synthetic editor question lists without changing other fixture runs.
 export const setEditorQuestions=(questions)=>{quiz.questions=questions};
@@ -31,6 +33,10 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader("Access-Control-Allow-Methods","GET, OPTIONS, POST");
  res.setHeader("Content-Type","application/json");
  if(req.method==="OPTIONS"){res.writeHead(204);return res.end()}
+ if(req.method==="POST"&&url.pathname==="/rest/v1/rpc/quest_student_identity"&&teacherFixture){
+   let raw="";for await(const chunk of req)raw+=chunk;let body;try{body=JSON.parse(raw)}catch{body={}};
+   if(body.op==="teacher_classes")return res.end(JSON.stringify({classes:[teacherFixture]}));
+ }
  if(req.method==="POST"&&url.pathname==="/rest/v1/rpc/quest_access"){
    let raw="";for await(const chunk of req)raw+=chunk;
    let body;try{body=JSON.parse(raw)}catch{body={}};

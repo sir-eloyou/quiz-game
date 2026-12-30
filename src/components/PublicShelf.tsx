@@ -1,4 +1,5 @@
 "use client";
+import {guideForEdition} from "@/lib/comeFollowMeStudy";
 import { PublicQuizEmpty } from "./PublicQuizEmpty";
 import { useEffect, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
@@ -79,12 +80,7 @@ export function PublicShelf({signedIn}:{signedIn:boolean}) {
                     </> : <span className="shelf-badge muted">{status === "loading" ? "Checking activity…" : "Activity unavailable"}</span>}
                   </div>
                   <div className="shelf-actions">
-                    <a
-                      href={"/library#quiz=" + encodeURIComponent(q.code)}
-                      aria-label={"Play solo · " + q.title}
-                    >
-                      Play solo
-                    </a>
+                    {guideForEdition(q.code,q.title,q.access)&&<a href={"/study/"+q.code} aria-label={"Study guide · "+q.title}>Study guide</a>}
                     <a
                       href={matchHref}
                       className={joinable ? "shelf-join" : undefined}

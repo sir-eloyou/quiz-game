@@ -25,15 +25,10 @@ export default async function JoinPage({
             >
               Class invite
             </a>
-            <a
-              href="/join?type=quiz"
-              aria-current={type === "quiz" ? "page" : undefined}
-            >
-              Quiz link or code
-            </a>
           </nav>
           {(type === "class" || type === "quiz") && (
             <div className="sheet">
+              {type==="quiz"&&<><h2>Open a saved quiz</h2><p>Previously shared links are still supported. For public quizzes, <a href="/library">browse Quiz Library →</a></p></>}
               <AccessCode invite={type === "class"} />
             </div>
           )}
