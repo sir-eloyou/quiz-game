@@ -8,14 +8,17 @@ import {performance} from "node:perf_hooks";
 import {Pool} from "pg";
 import {chromium} from "playwright";
 
-const out="capacity-audit", base="http://127.0.0.1:3000", api="http://127.0.0.1:54321";
+const out="capacity-audit", base="http://127.0.0.1:3000";
+let api="http://127.0.0.1:54321";
 const dsn=process.env.CAPACITY_DATABASE_URL;
 assert(dsn,"CAPACITY_DATABASE_URL is required");
 const u=new URL(dsn);
 assert.equal(u.hostname,"127.0.0.1","only loopback PostgreSQL allowed");
 assert.equal(u.pathname,"/capacity_fixture","non-fixture database refused");
 const soak=process.env.CAPACITY_SOAK==="1";
-const profile=process.env.CAPACITY_PROFILE==="1";
+const weak=process.env.CAPACITY_WEAK==="1";
+const profile=weak||process.env.CAPACITY_PROFILE==="1";
+let drops=0,recovered=0;
 const extended=profile||soak||process.env.CAPACITY_EXTENDED==="1";
 const pool=new Pool({connectionString:dsn,max:24,connectionTimeoutMillis:extended?80000:10000,statement_timeout:60000});
 const teacher=randomUUID(), other=randomUUID(),classId=randomUUID(),quizId=randomUUID();
@@ -53,7 +56,7 @@ async function setup(){
   await pool.query(`alter table auth.users add column email_confirmed_at timestamptz,add column banned_until timestamptz,add column deleted_at timestamptz;
    create table auth.sessions(id uuid primary key,user_id uuid,not_after timestamptz);
    create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('session_id',current_setting('test.session',true))$$;`);
-  for(const name of ["student_identity","linked_room_admission","linked_student_rewards","linked_hero_unlock","room_connection_controls"]){
+  for(const name of ["student_identity","linked_room_admission","linked_student_rewards","linked_hero_unlock","room_connection_controls",...(weak?["lobby_snapshot_v1"]:[])]){
    const file="supabase/review/"+name+".sql";
    await pool.query(await fs.readFile(file,"utf8"));files.push(file);
   }
@@ -70,15 +73,36 @@ async function adapter(){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);
    const {op,args}=JSON.parse(Buffer.concat(chunks).toString("utf8"));
    const data=await withRole(role,async c=>(await c.query("select public.classroom($1::text,$2::jsonb) as data",[op,JSON.stringify(args)])).rows[0].data);
+   if(weak && req.headers["x-drop-after-commit"]==="1" && op==="answer" && data===true){
+     drops++;
+     res.destroy();
+     return;
+   }
    res.end(JSON.stringify(data));
   }catch(e){res.writeHead(400);res.end(JSON.stringify({message:e.message}));}
  });
- await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(54321,"127.0.0.1",resolve)});
+ await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(weak?0:54321,"127.0.0.1",resolve)});
+ api="http://127.0.0.1:"+server.address().port;
 }
-async function rpc(role,op,args,allowError=false){
+async function rpc(role,op,args,allowError=false,networkIndex=-1){
  attempts++;const start=performance.now();let status=0,bytes=0,data;
  try{
-  const res=await fetch(api+"/rest/v1/rpc/classroom",{method:"POST",headers:{"content-type":"application/json","x-capacity-role":role},body:JSON.stringify({op,args}),signal:timeout()});
+  const delayed=weak && networkIndex>=0;
+  const drop=delayed && op==="answer" && networkIndex%10===0;
+  const latency=delayed ? 75+(networkIndex*37)%126 : 0;
+  if(delayed)await sleep(latency);
+  let res;
+  try{
+   res=await fetch(api+"/rest/v1/rpc/classroom",{method:"POST",headers:{"content-type":"application/json","x-capacity-role":role,...(drop?{"x-drop-after-commit":"1"}:{})},body:JSON.stringify({op,args}),signal:timeout()});
+  }catch(error){
+    if(!drop||!["UND_ERR_SOCKET","ECONNRESET"].includes(error.cause?.code))throw error;
+    await sleep(500);
+    const retry=await rpc(role,op,args);
+    assert.equal(retry.data,true);
+    recovered++;
+    return {...retry,ms:performance.now()-start};
+  }
+  if(delayed)await sleep(latency);
   status=res.status;const body=await res.text();bytes=Buffer.byteLength(body);data=JSON.parse(body);
   if(!res.ok){if(allowError){expectedRejects++;return {data,status,ms:performance.now()-start,bytes}}throw Error(op+" "+status+" "+data.message)}
   if(allowError)throw Error(op+" unexpectedly accepted");
@@ -178,7 +202,7 @@ async function scenario(n,mode){
  const room={code},group=students.slice(0,n);
  if(mode==="racing")await call("teacher","racing",{...room,count:1});
  if(mode==="boss"||mode==="tug")await call("teacher","arena",{...room,count:mode==="boss"?2:3});
- const tokens=await batch(n,mode,"simultaneous PIN join",group.map(s=>()=>rpc("student","join",payload(code,s))));
+ const tokens=await batch(n,mode,"simultaneous PIN join",group.map((s,i)=>()=>rpc("student","join",payload(code,s),false,i)));
  assert.equal(new Set(tokens).size,n);assert(tokens.every(t=>typeof t==="string"&&t.length>10));
  const seats=tokens.map(token=>({...room,token}));
  await call("teacher","auto_settings",{...room,count:5});
@@ -189,11 +213,21 @@ async function scenario(n,mode){
   assert.equal(await call("teacher","auto_tick",{...room,phase:"open",idx}),false);
   const answers=group.map((s,i)=>(idx===0?i%4!==3:i%3!==2)?["a"]:["b"]);
   if(mode==="racing"&&idx===0){assert.equal(await call("student","power",{...seats[0],idx,power:"double"}),true)}
-  const requests=seats.flatMap((seat,i)=>[()=>rpc("student","answer",{...seat,idx,answer:answers[i]}),()=>rpc("student","state",seat)]);
+  if(weak){
+    const wrong=await rpc("student","answer",{...seats[0],idx:1-idx,answer:["c"]},true);
+    assert.match(wrong.data.message,/Round changed/);
+  }
+  const requests=seats.flatMap((seat,i)=>[()=>rpc("student","answer",{...seat,idx,answer:answers[i]},false,i),()=>rpc("student","state",seat,false,i)]);
   const submitted=await batch(n,mode,"round "+(idx+1)+" concurrent answer + poll",requests);
   for(let i=0;i<n;i++){assert.equal(submitted[2*i],true);assert.equal(submitted[2*i+1].phase,"open");assert(!submitted[2*i+1].q?.key,"answer key leaked before reveal")}
   const retry=await batch(n,mode,"round "+(idx+1)+" duplicate conflicting answer retry",seats.map(seat=>()=>rpc("student","answer",{...seat,idx,answer:["c"]})));
   assert(retry.every(x=>x===true),"duplicate retry not acknowledged");
+  if(weak){
+    const {rows}=await pool.query("select p->>'name' as name,p->'answers'->$2::text->'value' as value from desk_games cross join lateral jsonb_array_elements(players) p where code=$1",[code,String(idx)]);
+    const stored=new Map(rows.map(r=>[r.name,r.value]));
+    assert.equal(stored.size,n);
+    group.forEach((s,i)=>assert.deepEqual(stored.get(s.name),answers[i]));
+  }
   assert.equal((await call("teacher","state",room)).autoReady,true);
   const reveal=await batch(n,mode,"round "+(idx+1)+" simultaneous Auto Next reveal",Array.from({length:8},()=>()=>rpc("teacher","auto_tick",{...room,phase:"open",idx})));
   assert.equal(reveal.filter(Boolean).length,1,"exactly one reveal");
@@ -202,7 +236,7 @@ async function scenario(n,mode){
   scores(state,expected,n,mode);
   assert.equal(await call("teacher","auto_tick",{...room,phase:"reveal",idx}),false,"server reveal delay must hold");
   if(idx===0){
-   const restored=await batch(n,mode,"concurrent PIN reconnect",group.map(s=>()=>rpc("student","join",payload(code,s))));
+   const restored=await batch(n,mode,"concurrent PIN reconnect",group.map((s,i)=>()=>rpc("student","join",payload(code,s),false,i)));
    assert.deepEqual(restored,tokens,"each real seat token was restored");
    const states=await batch(n,mode,"reconnect state polling",seats.map(seat=>()=>rpc("student","state",seat)));
    assert(states.every((s,i)=>s.phase==="reveal"&&s.board.length===n&&s.mine===state.board.find(p=>p.name===group[i].name).id));
@@ -259,7 +293,8 @@ try{
  if(!extended)browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
  for(const n of sizes)await scenario(n,"classic");
  if(!profile&&!soak)for(const mode of modes.slice(1))await scenario(100,mode);
- if(profile){
+ if(weak){assert.equal(drops,70);assert.equal(recovered,drops)}
+ if(profile&&!weak){
   // Measure the same verification cost without a game lock or seat update.
   for(const n of sizes){
    const started=performance.now();
@@ -278,7 +313,7 @@ try{
  success=true;
 }finally{
  const state=await pool.query("select datname,xact_commit,xact_rollback,blks_read,blks_hit,temp_files,temp_bytes,deadlocks from pg_stat_database where datname=current_database()").catch(()=>({rows:[]}));
- const report={success,attempts,unexpectedErrorRate:attempts?unexpected/attempts:null,scope:profile?"Current classroom SQL. Classic 50/100/200 synthetic seats over loopback, 24 connections. PIN verification measured separately after games.":soak?"Isolated Classic 50/100/200 with three minutes per size of reveal polling. No browser or hosted service.":extended?"Synthetic SQL and HTTP only, up to 200 Classic, 100 other modes, 24 connections, 80s pool wait.":"Loopback HTTP adapter, actual repository SQL migrations on an isolated PostgreSQL service; synthetic 10/30/50/100 classic and 100 Racing/Boss/Tug. 24 database connections. Not Supabase production or a maximum capacity claim.",setupInfo,unexpectedErrors:unexpected,expectedAuthorizationRejections:expectedRejects,errors,measurements,browserMetrics,browserFailures,postgresStats:state.rows,processMaxRSSMiB:Number((process.resourceUsage().maxRSS/1024).toFixed(1))};
+ const report={success,drops,recovered,attempts,unexpectedErrorRate:attempts?unexpected/attempts:null,scope:weak?"Classic synthetic PIN over loopback HTTP, 24 connections. Injected 150-400ms round trip on joins, reconnects and answer/poll bursts. 10% post-commit answer reply loss with 500ms retry delay.":profile?"Current classroom SQL. Classic 50/100/200 synthetic seats over loopback, 24 connections. PIN verification measured separately after games.":soak?"Isolated Classic 50/100/200 with three minutes per size of reveal polling. No browser or hosted service.":extended?"Synthetic SQL and HTTP only, up to 200 Classic, 100 other modes, 24 connections, 80s pool wait.":"Loopback HTTP adapter, actual repository SQL migrations on an isolated PostgreSQL service; synthetic 10/30/50/100 classic and 100 Racing/Boss/Tug. 24 database connections. Not Supabase production or a maximum capacity claim.",setupInfo,unexpectedErrors:unexpected,expectedAuthorizationRejections:expectedRejects,errors,measurements,browserMetrics,browserFailures,postgresStats:state.rows,processMaxRSSMiB:Number((process.resourceUsage().maxRSS/1024).toFixed(1))};
  console.log(JSON.stringify({success,attempts,unexpected,expectedRejects,unexpectedErrorRate:report.unexpectedErrorRate}));
  await fs.writeFile(out+"/capacity-results.json",JSON.stringify(report,null,2));
  if(browser)await browser.close();
