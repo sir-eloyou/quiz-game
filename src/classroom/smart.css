@@ -83,3 +83,63 @@
 .preview-confirm::backdrop { background: #090525cc; }
 .preview-confirm p { margin: 12px 0 18px; }
 .preview-confirm .line { flex-wrap: wrap; }
+
+.smart .lesson-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: clamp(10px, 2vw, 20px);
+  border: 1px solid #508d99;
+  border-radius: 18px;
+  background: #111d36;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.lesson-file,.lesson-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lesson-file { justify-content: space-between; }
+.lesson-file span,.lesson-count strong { color: #84efdd; }
+.desk .smart .lesson-picker button {
+  min-height: 44px;
+  padding: 9px 12px;
+  max-width: 100%;
+  font-size: 15px;
+}
+.lesson-picker :focus-visible,.lesson-list label:focus-within {
+  outline: 3px solid #79efdf;
+  outline-offset: 2px;
+}
+.lesson-columns { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); }
+.lesson-columns .lesson-actions { margin: 10px 0; }
+.lesson-picker [role=alert] {color:#ffb4a0;}
+.lesson-list { max-height: 248px; overflow:auto; padding: 6px; background:#0b1427; border-radius:12px; }
+.desk .lesson-list label {
+  display: grid;
+  grid-template-columns: auto auto minmax(0,1fr) auto;
+  align-items: center;
+  min-height: 46px;
+  padding: 6px;
+  gap: 8px;
+  border-radius: 8px;
+  cursor:pointer;
+}
+.lesson-list label:has(:checked){background:#143949;}
+.lesson-list label+label {margin-top:4px;}
+.lesson-list label span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.lesson-list small {font-variant-numeric:tabular-nums;}
+.lesson-count {border-top:1px solid #375272;padding-top:12px;}
+.lesson-preview textarea {resize:vertical;min-height:160px;}
+.lesson-preview small {display:block;}
+@container (min-width: 570px) {
+  .lesson-columns { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .desk .smart .lesson-preview .preview-toggle {display:none;}
+  .lesson-preview textarea {height:355px;}
+}
+@container (max-width: 569px) {
+  .lesson-preview div:not(.shown) {display:none;}
+  .lesson-actions button {flex:1 1 auto;}
+}
