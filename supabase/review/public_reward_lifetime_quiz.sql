@@ -86,7 +86,7 @@ begin
  if array_length(string_to_array(d,$old$ return jsonb_build_object('status',r.status,'xp',r.xp,'coins',r.coins);$old$),1) is distinct from 2 then raise exception 'Policy anchor mismatch';end if;
  d:=replace(d,$old$ return jsonb_build_object('status',r.status,'xp',r.xp,'coins',r.coins);$old$,$new$ select a.earned_count,a.last_earned_at into n,last_at from quest_private.editions e
  join quest_rewards_private.quiz_awards a on a.source_owner=e.owner and a.source_quiz=e.quiz_id and a.user_id=uid
- where e.code=r.edition;
+ where e.code=r.edition and e.access='public';
  if not found then
   if not exists(select 1 from quest_private.editions e where e.code=r.edition and e.access='public') then
    return jsonb_build_object('status',r.status,'xp',r.xp,'coins',r.coins);
@@ -94,9 +94,9 @@ begin
   n:=0;
  end if;
  return jsonb_build_object('status',r.status,'xp',r.xp,'coins',r.coins,'quizRewardsEarned',least(n,5),'quizRewardsRemaining',greatest(5-n,0),'quizNextRewardAt',case when n<5 and last_at is not null then last_at+interval '168 hours' else null end);$new$);
- if md5(d) is distinct from '446b2e51a53adade512a674c3d2386e7' then raise exception 'Revised definition mismatch';end if;
+ if md5(d) is distinct from '1ef3074e0d0f95f90ac060d4e6959e21' then raise exception 'Revised definition mismatch';end if;
  execute d;
- if md5(pg_get_functiondef('quest_rewards_private.own_result(text,uuid,uuid)'::regprocedure)) is distinct from '446b2e51a53adade512a674c3d2386e7' then raise exception 'Published definition mismatch';end if;
+ if md5(pg_get_functiondef('quest_rewards_private.own_result(text,uuid,uuid)'::regprocedure)) is distinct from '1ef3074e0d0f95f90ac060d4e6959e21' then raise exception 'Published definition mismatch';end if;
 end $patch$;
 -- Signed-in account only, batch at most 50 public quiz edition codes.
 -- No caller-supplied identity, answers, other players, class data or source IDs.

@@ -72,7 +72,7 @@ try{
  const snapshot=JSON.stringify((await q("select * from quest_rewards_private.wallets order by user_id")).rows);
  await q(sql(review+"public_reward_lifetime_quiz.sql"));
  ok(await h("quest_rewards_private.settle(text,uuid)")==="479d2fff81c3900b0cbf1900b5d44e32","exact revised settlement installed locally");
- ok(await h("quest_rewards_private.own_result(text,uuid,uuid)")==="446b2e51a53adade512a674c3d2386e7","exact revised own-result installed locally");
+ ok(await h("quest_rewards_private.own_result(text,uuid,uuid)")==="1ef3074e0d0f95f90ac060d4e6959e21","exact revised own-result installed locally");
  ok(JSON.stringify((await q("select * from quest_rewards_private.wallets order by user_id")).rows)===snapshot,"manual credit and prior wallets unchanged by backfill");
  ok((await claim(legacy)).earned_count==="2","legacy history on public/revoked editions counted");
  ok(Math.abs(new Date((await claim(legacy)).last_earned_at).getTime()-days(15).getTime())<5000,"backfill takes latest genuine earned timestamp");
@@ -114,8 +114,9 @@ try{
  await ageAggregate();
  for(let i=0;i<6;i++){const s=await source();await old(s,a,new Date(Date.now()-i*1000));}
  const daily=await prepare(await source());await settle(daily);ok(await outcome(daily)==="daily_cap","six earned matches per Manila day capped");
- const privateSrc=await source("link");const priv=await prepare(privateSrc);await settle(priv);ok(await outcome(priv)==="not_eligible","private link cannot award");
- const classSrc=await source("class");const cls=await prepare(classSrc);await settle(cls);ok(await outcome(cls)==="not_eligible","class edition cannot award public rewards");
+ const privateSrc=await source("link",src.sourceId);const priv=await prepare(privateSrc);await settle(priv);ok(await outcome(priv)==="not_eligible","private link cannot award");
+ const classSrc=await source("class",src.sourceId);const cls=await prepare(classSrc);await settle(cls);ok(await outcome(cls)==="not_eligible","class edition cannot award public rewards");
+ for(const attempt of [priv,cls]){const v=(await q("select quest_rewards_private.own_result($1,$2,$3) as r",[attempt.kind,attempt.m,a])).rows[0].r;ok(!("quizRewardsEarned" in v),"private/class outcome hides public reward progress even for same creator source");}
  const short=await prepare(await source("public",randomUUID(),owner,4));await settle(short);ok(await outcome(short)==="not_eligible","fewer than 5 graded rounds denied");
  const incomplete=await prepare(await source(),"duel",users,3,3);await settle(incomplete);ok(await outcome(incomplete)==="not_eligible","below 75 percent answered denied");
  const low=await prepare(await source(),"duel",users,5,2);await settle(low);ok(await outcome(low)==="not_eligible","below three correct denied");

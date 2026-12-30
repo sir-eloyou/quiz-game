@@ -7,7 +7,7 @@ export type QuizRewardEligibility={earned:number;remaining:number;nextRewardAt:s
 type EligibilityState={key:string;data:Record<string,QuizRewardEligibility>;status:"loading"|"ready"|"unavailable"|"guest"};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function valid(v:unknown):v is QuizRewardEligibility{if(!v||typeof v!=="object")return false;const a=v as QuizRewardEligibility;return Number.isInteger(a.earned)&&a.earned>=0&&a.earned<=5&&a.remaining===5-a.earned&&(a.nextRewardAt===null||(typeof a.nextRewardAt==="string"&&Number.isFinite(Date.parse(a.nextRewardAt))))&&["available","quiz_cooldown","complete","daily_cap","match_cooldown"].includes(a.status);}
-export function usePublicRewardEligibility(codes:string[],signedIn:boolean,account?:string){
+export function usePublicRewardEligibility(codes:string[],signedIn:boolean,account?:string):EligibilityState{
  const keys=[...new Set(codes.filter(c=>uuid.test(c)))].sort().slice(0,50).join(",");
  const key=(account||"")+"/"+keys;
  const [state,setState]=useState<EligibilityState>({key:"",data:{},status:"loading"});
@@ -36,7 +36,7 @@ export function usePublicRewardEligibility(codes:string[],signedIn:boolean,accou
   document.addEventListener("visibilitychange",refresh);
   return()=>{active=false;serial++;controller.abort();subscription.unsubscribe();document.removeEventListener("visibilitychange",refresh);};
  },[key,keys,signedIn,account]);
- return state.key===key?state:{key,data:{},status:!signedIn||!account?"guest":"loading" as const};
+ return state.key===key?state:{key,data:{},status:!signedIn||!account?"guest":"loading"};
 }
 function dateLabel(when:string){return new Intl.DateTimeFormat("en-PH",{timeZone:"Asia/Manila",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(new Date(when))+" PHT";}
 function waitLabel(when:string){const ms=Date.parse(when)-Date.now();if(ms<=0)return "Check again for your next reward";const days=Math.ceil(ms/86400000);if(days>1)return "Next reward in "+days+" days";const hours=Math.ceil(ms/3600000);const minutes=Math.max(1,Math.ceil(ms/60000));return "Next reward in "+(hours>1?hours+" hours":minutes+" min");}
