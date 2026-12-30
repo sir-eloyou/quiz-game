@@ -47,14 +47,19 @@ export default function Smart({
   const [items, stage] = useState<Question[]>(restored?.items??[]),
     [selected, pick] = useState<number[]>(restored?.selected??[]),
     [query, search] = useState("");
-  useLayoutEffect(()=>{onStage?.(items.length?{items,selected,tab}:undefined)},[items,selected,tab]);
-  const [settings, set] = useState<Settings>({
-    kind: "Multiple choice",
-    difficulty: "Medium",
-    language: "English",
-    grade,
-    count: 5,
+  const [settings, set] = useState<Settings>(() => {
+    const prior = restored?.settings;
+    return {
+      kind: prior && formats.includes(prior.kind) ? prior.kind : "Multiple choice",
+      difficulty: prior && levels.includes(prior.difficulty) ? prior.difficulty : "Medium",
+      language: prior?.language === "Filipino" ? "Filipino" : "English",
+      grade: typeof prior?.grade === "string" ? prior.grade.slice(0, 50) : grade,
+      count: prior && Number.isInteger(prior.count) && prior.count >= 1 && prior.count <= 15 ? prior.count : 5,
+    };
   });
+  useLayoutEffect(() => {
+    onStage?.(items.length ? {items, selected, tab, settings} : undefined);
+  }, [items, selected, tab, settings]);
   const [bankGrade, filterGrade] = useState("");
   const [bankLevel, filterLevel] = useState("");
   const [bankKind, filterKind] = useState("");

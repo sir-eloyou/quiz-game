@@ -1,6 +1,7 @@
+import type { Settings } from "./smart";
 import {kinds, type Quiz, type Question} from "./model";
 
-export type Staged = {items: Question[]; selected: number[]; tab: number};
+export type Staged = {items: Question[]; selected: number[]; tab: number; settings?: Settings};
 export type Backup = {quiz: Quiz; staged?: Staged; dirty:boolean; time:number};
 const key=(owner:string,id:string)=>"cq.creator.v1:"+owner+":"+id;
 export function checkpoint(owner:string,quiz:Quiz,dirty:boolean,staged?:Staged){
@@ -25,7 +26,9 @@ export function backups(owner:string){
         const b:Backup=JSON.parse(sessionStorage.getItem(name)??"null");
         if(!Number.isFinite(b.time)||Date.now()-b.time>86400000){sessionStorage.removeItem(name);continue}
         if(name!==key(owner,b.quiz.id)||typeof b.quiz.title!=="string"||!Array.isArray(b.quiz.questions)||!b.quiz.questions.length||!b.quiz.questions.every(valid))continue;
-        if(b.staged&&(!Array.isArray(b.staged.items)||!b.staged.items.every(valid)||!Array.isArray(b.staged.selected)))continue;
+        if(b.staged&&(!Array.isArray(b.staged.items)||!b.staged.items.every(valid)||!Array.isArray(b.staged.selected)||
+          ![0,1,2].includes(b.staged.tab)||
+          !b.staged.selected.every(i=>Number.isInteger(i)&&i>=0&&i<b.staged!.items.length)))continue;
         list.push(b);
       }catch{continue}
     }

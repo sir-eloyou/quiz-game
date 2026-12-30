@@ -62,6 +62,10 @@ try {
     .fill(
       "Mercury orbits the Sun in just eighty-eight days. Venus has an atmosphere rich in carbon dioxide. Neptune has extremely powerful winds. Mars has two small moons. Saturn has beautiful rings of ice.",
     );
+  const grade = smart.getByPlaceholder("Grade 6", {exact:true});
+  await grade.fill("Grade 8");
+  await smart.getByLabel("Difficulty", {exact:true}).selectOption("Hard");
+  await smart.getByLabel("Language", {exact:true}).selectOption("Filipino");
   await smart.getByText("Generate locally").click();
   const prompt = smart.getByLabel("Prompt 1", { exact: true });
   await prompt.fill("Which planet has two small moons?");
@@ -70,6 +74,10 @@ try {
   await restore.waitFor();
   if(process.env.CREATOR_SCREENSHOT)await page.screenshot({path:process.env.CREATOR_SCREENSHOT,fullPage:true});
   await restore.click();
+  assert.equal(await grade.inputValue(), "Grade 8");
+  assert.equal(await smart.getByLabel("Difficulty", {exact:true}).inputValue(), "Hard");
+  assert.equal(await smart.getByLabel("Language", {exact:true}).inputValue(), "Filipino");
+  assert.equal(await smart.getByPlaceholder(/Paste a lesson/).inputValue(), "");
   assert.equal(await prompt.inputValue(),"Which planet has two small moons?");
   assert.equal(writes.length,0);
   await smart.getByRole("button", { name: /Add to quiz/ }).click();
@@ -79,6 +87,7 @@ try {
   await page.getByRole("button",{name:/Save & close/}).click();
   await page.getByText("Synthetic save failed", { exact: true }).waitFor();
   assert.equal(writes.length, 1);
+  assert.equal(writes[0].data.grade,"Grade 8");
   assert.notEqual(writes[0].id, quizId);
   assert(
     writes[0].data.questions.some(
