@@ -2,10 +2,8 @@
 import {useEffect,useState} from "react";
 import Link from "next/link";
 import {HeroModel} from "@/components/CharacterPicker";
-import {ShopItemThumbnail} from "@/components/ShopItemThumbnail";
 import {heroJourney,outfitLook,type Journey} from "@/lib/heroJourney";
 import {characterName} from "@/lib/characters";
-import {SHOP_ITEMS} from "@/lib/shopCatalog";
 import {createBrowserSupabaseClient} from "@/lib/supabase/browser";
 import {useHeroVoice} from "@/components/useHeroVoice";
 export function useJourney(account:string){
@@ -35,7 +33,6 @@ export function ProfileMainHero({account}:{account:string}){
  const value=outfitLook(data?.default??null),voice=useHeroVoice(value.characterId);
  if(!data)return <div className="hv-card"><Busy error={state.error} refresh={state.refresh}/><Link href="/profile/collection" className="pf-action">Open Hero Vault →</Link></div>;
  return <div className="hv-profile"><section className="hv-card hv-mainhero"><div className="hv-card-title"><div><span className="pf-tag">My Main Hero</span><h2>{characterName(value.characterId)}</h2><small>{data.default?"Equipped personal look":"Choose your permanent Main Hero in the Vault"}</small></div><span className="hv-gold-chip">✦ MAIN</span></div><div className="hv-stage"><HeroModel value={value} voice={voice.mouth} onTap={voice.status==="speaking"?voice.stop:voice.play}/></div>
- <div className="hv-gear">{["pet","hair","outfit","gear"].map(slot=>{const i=SHOP_ITEMS.find(x=>x.id===data.default?.gear[slot]);return <div key={slot}>{i?<><ShopItemThumbnail item={i}/><small>{i.title}</small></>:<><span aria-hidden>◇</span><small>{({pet:"Pet",hair:"Headwear",outfit:"Mantle",gear:"Effect"} as Record<string,string>)[slot]}</small></>}</div>})}</div>
  <Link className="pf-action" href="/profile/collection">Open Hero Vault →</Link></section><div className="hv-overview"><Level data={data}/><Stats data={data}/><Achievements data={data}/></div></div>
 }
 export function JourneyProgress({account}:{account:string}){

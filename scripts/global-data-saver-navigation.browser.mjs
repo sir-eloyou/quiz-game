@@ -16,7 +16,7 @@ const server=http.createServer(async(req,res)=>{
  if(path==="/auth/v1/user"){if(!role){res.writeHead(401);return res.end(JSON.stringify({message:"No synthetic account"}))}result=user(role)}
  else if(path.includes("/rest/v1/rpc/")){let raw="";for await(const chunk of req)raw+=chunk;const data=raw?JSON.parse(raw):{},name=path.split("/").at(-1);
   if(name==="quest_moderation_role")result=role==="master"||role==="reviewer"?role:null;
-  else if(name==="quest_hero_journey"){assert.ok(role);result={account:roles[role],default:{hero:"ot-deborah",gear:{}},classes:[],public:{xp:0,coins:0,rewardedMatches:0},journey:{xp:0,level:1,nextXp:200,recentClassCompleted:0,recentClassGraded:0,recentClassCorrect:0,verifiedQuests:0,achievements:[]}}}
+  else if(name==="quest_hero_journey"){assert.ok(role);result={account:roles[role],default:{hero:"ot-deborah",gear:{pet:"peace-dove"}},classes:[],public:{xp:0,coins:0,rewardedMatches:0},journey:{xp:0,level:1,nextXp:200,recentClassCompleted:0,recentClassGraded:0,recentClassCorrect:0,verifiedQuests:0,achievements:[]}}}
   else if(name==="quest_access"&&data.op==="library")result=[];
   else if(name==="quest_access"&&data.op==="open")result={code:data.args.code,title:data.args.code===guideId?guideTitle:"Synthetic public quiz without guide",access:"public",count:15,questions:[],guests:true};
   else if(name==="quest_access"&&data.op==="report"){assert.ok(role);writes.push([name,data.op,data.args.code]);result=true;}
@@ -69,9 +69,9 @@ try{
   await ctx.close();console.log("PASS main navigation shared Data Saver",w,role||"guest");
  }
  const [ctx,p]=await init(1366,"regular",true);await p.goto(base+"/profile");
- const stage=p.locator(".hv-stage"),renderer=stage.locator('[data-renderer="illustration"]');await renderer.waitFor({timeout:90000});eq(await stage.locator("canvas").count(),0);
+ const stage=p.locator(".hv-stage"),renderer=stage.locator('[data-renderer="illustration"]');await renderer.waitFor({timeout:90000});eq(await stage.locator("canvas").count(),0);eq(await p.locator(".hv-mainhero .hv-gear").count(),0);ok(await p.getByRole("link",{name:/Open Hero Vault/}).isVisible());eq(await stage.locator("[data-reward=peace-dove]").count(),1);await p.screenshot({path:out+"/profile-no-slots-desktop.png"});
  let [n,btn]=await nav(p,1366);await toggle(btn,false);await stage.locator('[data-renderer="3d"]').waitFor({timeout:90000});eq(await stage.locator("canvas").count(),1);await toggle(btn,true);await renderer.waitFor({timeout:90000});eq(await stage.locator("canvas").count(),0);
- await p.goto(base+"/match");[n,btn]=await nav(p,1366);const game=p.getByRole("group",{name:"Player game controls"}).getByRole("button",{name:"Data Saver on",exact:true});await game.waitFor();await game.press("Space");eq(await btn.getAttribute("aria-pressed"),"false");await toggle(btn,true);eq(await game.getAttribute("aria-pressed"),"true");await ctx.close();
+ await p.setViewportSize({width:390,height:900});await renderer.waitFor({timeout:90000});eq(await p.locator(".hv-mainhero .hv-gear").count(),0);eq(await stage.locator("[data-reward=peace-dove]").count(),1);await p.screenshot({path:out+"/profile-no-slots-phone.png"});await p.setViewportSize({width:1366,height:900});await p.goto(base+"/match");[n,btn]=await nav(p,1366);const game=p.getByRole("group",{name:"Player game controls"}).getByRole("button",{name:"Data Saver on",exact:true});await game.waitFor();await game.press("Space");eq(await btn.getAttribute("aria-pressed"),"false");await toggle(btn,true);eq(await game.getAttribute("aria-pressed"),"true");await ctx.close();
  eq(writes,[]);console.log("PASS "+checks+" role, mobile/desktop navigation, active-route styling, persistence, shared live toggle, genuine 3D/fallback checks; no data writes");
  for(const [w,scheme,role] of [[320,"dark",null],[390,"light",null],[768,"dark","teacher"],[1366,"light","master"]]){
   const [dc,dp]=await init(w,role,true,scheme);await dp.goto(base+"/library#quiz="+guideId);

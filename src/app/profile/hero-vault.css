@@ -6,3 +6,5 @@
 .hc-default .hc-gear{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}.hc-equipment-slot{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:7px;border-radius:10px;border:1px solid #4c4269;color:#e3ddf0}.hc-equipment-slot>small{color:#c5b8dd;font-size:.7rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.hc-equipment-slot>span{font-size:.8rem;color:#a99fc4}.hc-equipment-slot>button{width:100%;text-align:left;white-space:normal;min-height:36px}.hc-default .hc-gear button:focus-visible{outline:2px solid #e9b665}
 
 .hc-default>div:first-child>small{display:block;line-height:1.45}.hc-default>div:first-child>small+small{margin-top:3px}
+
+.hv-mainhero>.hv-stage{margin-bottom:12px}
