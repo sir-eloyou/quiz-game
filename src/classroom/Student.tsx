@@ -20,6 +20,7 @@ import {
   type StudentSection,
 } from "./studentSections";
 import { db, rpc } from "./model";
+import {SHORT_CODE,normalizeGameEntry,resolveShortCode} from "@/lib/shortCodes";
 import { linkedRewardsRpc, linkedRewardsIdentity, linkedRewardsDenied, type RewardsIdentity } from "./linkedRewards";
 import { ClassHeroCollection } from "./ClassHeroCollection";
 import { Progress, type Profile } from "./Studio";
@@ -537,7 +538,7 @@ export default function Student({
           <h1>{studentSections[section]}</h1>
           <small>Verify student access · Class rewards only</small>
           <p>
-            Use a seven-digit room code from a current or past game in your
+            Use the six-character or existing seven-digit room code from a current or past game in your
             class.
           </p>
           <form
@@ -554,9 +555,12 @@ export default function Student({
               warn("");
               const attempt = ++generation.current;
               try {
+                const entered=normalizeGameEntry(String(data.get("code")||""));
+                const canonical=SHORT_CODE.test(entered)?await resolveShortCode(entered,"history"):entered;
+                if(!/^\d{7}$/.test(canonical))throw Error("Check the room code and try again.");
+                data.set("code",canonical);
                 const result = await rpc<RecordCard>(
-                  "progress",
-                  Object.fromEntries(data),
+                  "progress", Object.fromEntries(data),
                 );
                 if (attempt !== generation.current) return;
                 setIdentity({
@@ -576,9 +580,11 @@ export default function Student({
               <input
                 name="code"
                 defaultValue={code}
-                inputMode="numeric"
-                pattern="[0-9]{7}"
-                maxLength={7}
+                inputMode="text"
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={8}
                 required
               />
             </label>

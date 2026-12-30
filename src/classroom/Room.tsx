@@ -1,5 +1,6 @@
 "use client";
 import {DemoTV,RoomShare} from "@/components/tv/Share";
+import {useRoomShortCode} from "@/lib/shortCodes";
 import {ClassReview} from "./ClassReview";
 import { useEffect, useRef, useState } from "react";
 import {WordGrid} from "./WordSearch";
@@ -592,6 +593,7 @@ export default function Room({
       busy(false);
     }
   }
+  const shortCode=useRoomShortCode(code,!!s?.host&&!student&&!demo);
   if (!s)
     return (
       <main className="desk">
@@ -618,7 +620,7 @@ export default function Room({
   for (const p of list)
     for (const v of p.last?.value || [])
       counts.set(v, (counts.get(v) || 0) + 1);
-  const hostContext=s.host&&!student?<span className="host-room-context">{demo?"Demo · no grades saved":"Room "+code}{teamCount>0?" · "+teamCount+" teams":""}</span>:null;
+  const hostContext=s.host&&!student?<span className="host-room-context">{demo?"Demo · no grades saved":"Room "+(shortCode||code)}{teamCount>0?" · "+teamCount+" teams":""}</span>:null;
   const stageTools=s.host && !student && !done && !s.countdown && (
         <div className="line stage-tools">
           {open && (
@@ -702,7 +704,7 @@ export default function Room({
         </a>
         <b>{s.title}</b>
         <span className="gold">
-          {demo ? "Demo · no grades saved" : "Room " + code}
+          {demo ? "Demo · no grades saved" : "Room " + (shortCode||code)}
         </span>
         {teamCount > 0 && (
           <b>{mine ? <TeamLabel team={mine.team} /> : teamCount + " teams"}</b>
@@ -723,7 +725,7 @@ export default function Room({
         )}
 
       </div>}
-      {s.host&&!student&&(demo?<DemoTV state={s}/>:<RoomShare key={code} pin={code} lobby={lobby}/>)}
+      {s.host&&!student&&(demo?<DemoTV state={s}/>:<RoomShare key={code} pin={code} lobby={lobby} shortCode={shortCode}/>)}
       {!demo&&<div className="line"><DataSaverToggle/></div>}
       {!demo&&!student&&<ConnectionPanel s={s} online={online}/>}
       {!demo && (lobby || !online) && <div className="line" role="status">

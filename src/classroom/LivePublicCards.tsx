@@ -1,6 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import {usePublicQuizShortCodes} from "@/lib/shortCodes";
+import {CopyButton} from "@/components/tv/Share";
 import { useLiveCounts, useOwnWaiting } from "./liveActivity";
 import "./live-activity.css";
 
@@ -8,6 +10,7 @@ type PublicQuiz={code:string;title:string;count:number};
 export function LivePublicCards({items,onSolo}:{items:PublicQuiz[];onSolo:(code:string)=>void}) {
   const [query,search]=useState(""), [liveOnly,setLiveOnly]=useState(false);
   const matches=useMemo(()=>items.filter(v=>v.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())),[items,query]);
+  const aliases=usePublicQuizShortCodes(items.map(v=>v.code));
   const {counts,status}=useLiveCounts(matches.map(v=>v.code));
   const own=useOwnWaiting(items.map(v=>v.code));
   const shown=liveOnly?matches.filter(v=>counts[v.code]?.online>0):matches;
@@ -25,6 +28,7 @@ export function LivePublicCards({items,onSolo}:{items:PublicQuiz[];onSolo:(code:
         <div className="cq-live-counts" aria-label="Recent activity">
           {c? <><span className={c.online?"cq-online":"cq-muted"}><i className={"cq-live-dot "+(c.online?"online":"off")}/>{c.online?c.online+" online":"Offline"}</span><span className={waiting?"cq-waiting":"cq-muted"}><i className={"cq-live-dot "+(waiting?"waiting":"off")}/>{waiting?waiting+" waiting":"No one waiting"}</span></>:<span className="cq-muted"><i className="cq-live-dot off"/>{status==="loading"?"Checking activity…":"Activity unavailable"}</span>}
         </div>
+        {aliases[v.code]&&<div className="cq-public-short"><span>Quiz code <b>{aliases[v.code]}</b></span><CopyButton value={aliases[v.code]} label="Copy quiz code"/></div>}
         <div className="cq-live-actions"><button type="button" onClick={()=>onSolo(v.code)}>Play solo</button><Link className={waiting?"cq-live-primary":""} href={url}>{waiting?"Join match":c?"Start waiting":"Find match"}</Link></div>
       </article>})}
       {!shown.length&&<div className="sheet cq-live-card"><h2>{!matches.length?"No matching quizzes":liveOnly?(status==="loading"?"Checking live activity…":status==="unavailable"?"Live activity unavailable":"No active quizzes found"):"No matching quizzes"}</h2><p>{!matches.length?"Try a different search.":liveOnly?(status==="loading"?"Checking recent activity.":"Browse all quizzes or start waiting for players."):"Try a different search."}</p>{liveOnly&&<button type="button" onClick={()=>setLiveOnly(false)}>All quizzes</button>}</div>}

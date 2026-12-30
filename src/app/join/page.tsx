@@ -17,7 +17,7 @@ export default async function JoinPage({
         <div className="desk stack quest-entry">
           <nav className="join-segments" aria-label="Join options">
             <a href="/join" aria-current={type !== "quiz" && type !== "class" ? "page" : undefined}>
-              Game PIN
+              Game code
             </a>
             <a
               href="/join?type=class"

@@ -48,7 +48,7 @@ export function CopyButton({
         type="button"
         className={"cq-share-action" + (primary ? " cq-bright" : "")}
         aria-label={
-          label.startsWith("Live Game PIN") ? "Copy live game PIN" : label
+          label.startsWith("Live Game PIN") ? "Copy live game PIN" : label.startsWith("Live Game Code")?"Copy live game code":label
         }
         disabled={!value}
         onClick={async () => {
@@ -197,9 +197,10 @@ export function TVPanel({
   );
 }
 
-export function RoomShare({ pin, lobby }: { pin: string; lobby: boolean }) {
+export function RoomShare({ pin, lobby, shortCode }: { pin: string; lobby: boolean; shortCode?:string }) {
   const [origin, set] = useState("");
   useEffect(() => set(location.origin), []);
+  const displayCode=shortCode||pin;
   const invite = origin ? origin + "/join?code=" + pin : "";
   return (
     <div className="cq-share">
@@ -212,7 +213,8 @@ export function RoomShare({ pin, lobby }: { pin: string; lobby: boolean }) {
           <div>
             <strong>Join as a player</strong>
             <div className="cq-actions">
-              <CopyButton value={pin} label={"Live Game PIN · " + pin} />
+              <CopyButton value={displayCode} label={(shortCode?"Live Game Code · ":"Live Game PIN · ") + displayCode} />
+              {shortCode&&<small>Six-character game code</small>}
               <CopyButton value={invite} label="Copy invite link" primary />
             </div>
           </div>

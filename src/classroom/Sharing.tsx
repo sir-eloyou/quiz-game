@@ -17,6 +17,7 @@ import "./sharing.css";
 import { ReviewPreview } from "./ReviewPreview";
 import { AdminReview } from "./AdminReview";
 import { LivePublicCards } from "./LivePublicCards";
+import {SHORT_CODE,UUID_CODE,normalizeShort,resolveShortCode,usePublicQuizShortCodes} from "@/lib/shortCodes";
 import { usePracticePresence } from "./liveActivity";
 
 type Entry = {
@@ -68,23 +69,28 @@ function useTask() {
 function CopyCode({
   code,
   invite = false,
+  publicQuiz = false,
 }: {
   code: string;
   invite?: boolean;
+  publicQuiz?: boolean;
 }) {
+  const aliases=usePublicQuizShortCodes(publicQuiz?[code]:[]);
+  const short=aliases[code];
   const link =
     location.origin + "/library#" + (invite ? "invite" : "quiz") + "=" + code;
   return (
     <div className="share-code">
       <textarea
-        rows={2}
+        rows={short?1:2}
         readOnly
         aria-label="Access code"
-        value={code}
+        value={short||code}
         onFocus={(e) => e.target.select()}
       />
       <CopyButton value={link} label={invite?"Copy class invite":"Copy quiz link"} primary/>
-      <CopyButton value={code} label={invite?"Copy class code":"Copy quiz code"}/>
+      <CopyButton value={short||code} label={invite?"Copy class code":"Copy quiz code"}/>
+      {short&&<small>Six-character public quiz code. Share link still uses the original ID.</small>}
     </div>
   );
 }
@@ -282,7 +288,7 @@ export function Sharing({
                     </small>
                   )}
                   {["link", "public"].includes(v.access) && (
-                    <CopyCode code={v.code} />
+                    <CopyCode code={v.code} publicQuiz={v.access==="public"} />
                   )}
                   <small>
                     {v.guestCount} guest attempts · {v.accountCount} account
@@ -320,11 +326,12 @@ export function AccessCode({ invite = false }: { invite?: boolean }) {
           .trim()
           .split("#" + (invite ? "invite" : "quiz") + "=")
           .pop()!;
+        const normalized=!invite&&SHORT_CODE.test(normalizeShort(code))?normalizeShort(code):code;
         location.assign(
           "/library#" +
             (invite ? "invite" : "quiz") +
             "=" +
-            encodeURIComponent(code),
+            encodeURIComponent(normalized),
         );
       }}
     >
@@ -334,14 +341,16 @@ export function AccessCode({ invite = false }: { invite?: boolean }) {
           required
           maxLength={400}
           value={value}
-          onChange={(e) => set(e.target.value)}
-          placeholder="Paste a link or code"
+          onChange={(e) => set(!invite&&e.target.value.length<=8&&!e.target.value.includes(":")?e.target.value.toUpperCase():e.target.value)}
+          placeholder={invite?"Paste the class invite":"K7F3QX or paste a quiz link"}
+          autoCapitalize={invite?"none":"characters"}
+          spellCheck={false}
         />
       </label>
       <small>
         {invite
           ? "Sign in to join a private class."
-          : "Your host decides whether guests can play."}
+          : "Public quizzes have a six-character code. Your host decides whether private links allow guests."}
       </small>
       <button className="primary">Continue</button>
     </form>
@@ -394,9 +403,11 @@ export function Library({
     invite(params.has("invite"));
     void run(async () => {
       if (key) {
-        if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(key))
-          throw Error("Check the code and try again.");
-        if (!params.has("invite")) open(await request("open", { code: key }));
+        let canonical=key;
+        if(!params.has("invite")&&SHORT_CODE.test(normalizeShort(key)))canonical=await resolveShortCode(key,"quiz");
+        if(!UUID_CODE.test(canonical))throw Error("Check the code and try again.");
+        setCode(canonical);
+        if (!params.has("invite")) open(await request("open", { code: canonical }));
       } else {
         list(await request("library"));
         setLibraryLoaded(true);
