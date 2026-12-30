@@ -16,6 +16,8 @@ def signed(browser,w,saver=True):
  p.screenshot(path=evidence/f"closed-{w}-{'saver' if saver else '3d'}.png",full_page=True,animations="disabled",timeout=90000)
  summary.get_by_role("button",name="Owl · Change hero",exact=True).click()
  panel=p.locator(".match-gallery")
+ panel.locator("[data-renderer=illustration]" if saver else "[data-renderer=3d]").wait_for(timeout=90000)
+ assert panel.locator("canvas").count()==(0 if saver else 1)
  assert panel.get_by_text("Current Main Hero",exact=False).is_visible()
  assert panel.get_by_role("button",name="Character Owl",exact=True).get_attribute("aria-description")=="Current Main Hero"
  assert panel.get_by_role("button",name="Set as Main Hero",exact=True).count()==0
