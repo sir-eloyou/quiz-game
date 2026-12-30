@@ -35,6 +35,7 @@ export default function Watch() {
     [notice, say] = useState("Connecting to the match…"),
     [full, toggle] = useState(false),
     [canFull, allow] = useState(false);
+  const retryRead = useRef<(() => void) | null>(null);
   const [pendingFinale,setPendingFinale]=useState<Feed>(),[finale,setFinale]=useState<Feed>(),[bossCeremony,setBossCeremony]=useState(false);
   const priorFinale=useRef<{phase:string;mode:string}|null>(null);
   const finaleSound=useTvFinaleSound();
@@ -164,6 +165,10 @@ export default function Watch() {
       set(undefined);
       say("Connection interrupted · Reconnecting…");
     }
+    retryRead.current = () => {
+      say("Reconnecting to the match…");
+      void poll();
+    };
     window.addEventListener("hashchange", change);
     window.addEventListener("offline", offline);
     window.addEventListener("online", poll);
@@ -172,6 +177,7 @@ export default function Watch() {
     void poll();
     return () => {
       active = false;
+      retryRead.current = null;
       stopDemo();
       request?.abort();
       clearTimeout(timer);
@@ -199,7 +205,7 @@ export default function Watch() {
       } as Record<string, string>
     )[feed.phase];
   const clock=feed&&(
-    <>{label}{" "}{!final&&feed.phase!=="lobby"&&feed.phase!=="reveal"&&!notice&&
+    <>{label}{" "}{!final&&feed.phase!=="lobby"&&feed.phase!=="reveal"&&feed.phase!=="paused"&&!notice&&
       (feed.left?"· "+Math.ceil(feed.left/1000)+"s":feed.phase==="open"?"· Time up":"· Syncing…")}</>
   );
   // Only the host-authorized public prompt string is rendered, never choices
@@ -268,7 +274,13 @@ export default function Watch() {
           )}
         </div>}
       </header>
-      {notice && <p role="status">{notice}</p>}
+      {notice && <div className="tv-notice"><p role="status">{notice}</p>
+      {notice.startsWith("Connection interrupted") && (
+        <button type="button" className="tv-control-button" onClick={() => retryRead.current?.()}>
+          Retry now
+        </button>
+      )}
+      </div>}
       {!feed && notice === closed && <a href="/">Back home</a>}
       {feed && (
         <section className="tv-panel" data-action={!!scene}>
