@@ -587,9 +587,9 @@ export function Library({
               <a href="/demo/learning-games">Solo learning games →</a>
             </div>
           </section>
-          {signedIn && <AdminReview count={review.length} refresh={async()=>list(await request("library"))}>
+          {signedIn && <AdminReview count={review.length} refresh={async()=>{setReview(await request("queue"));list(await request("library"));}}>
           {review.map((v) => (
-            <details key={v.code} className="sheet">
+            <details id={"review-" + v.code} key={v.code} className="sheet">
               <summary>
                 {v.access === "pending" ? "Review" : "Reported"} · {v.title}
               </summary>

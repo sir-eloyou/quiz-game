@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { db, type Question } from "./model";
 import { ReviewPreview } from "./ReviewPreview";
+import { MasterAdminReports, masterReportRequest, type MasterReportInbox } from "./MasterAdminReports";
+import { ManageReviewerRoles } from "./ManageReviewerRoles";
 import "./admin-review.css";
 
 type Revision = {
@@ -9,10 +11,6 @@ type Revision = {
   questions: Question[];
   created: string;
   reported: boolean;
-};
-type OwnerReports = {
-  independentReviewers: number;
-  reports: { code: string; title: string; questionCount: number; reportCount: number }[];
 };
 type Mine = {
   pending: Revision[];
@@ -29,11 +27,6 @@ async function review<T>(op: string, args: object = {}): Promise<T> {
   if (error) throw Error(error.message);
   return data;
 }
-async function ownerReportStatus(): Promise<OwnerReports> {
-  const { data, error } = await db().rpc("quest_owner_report_status");
-  if (error) throw Error(error.message);
-  return data;
-}
 export function AdminReview({
   children,
   count,
@@ -44,9 +37,10 @@ export function AdminReview({
   refresh: () => Promise<void>;
 }) {
   const [eligible, allow] = useState(false),
-    [tab, show] = useState<"queue" | "mine" | "reports">("queue"),
+    [tab, show] = useState<"queue" | "mine" | "reports" | "roles">("queue"),
     [data, set] = useState<Mine>();
-  const [reports, setReports] = useState<OwnerReports>();
+  const [reports, setReports] = useState<MasterReportInbox>();
+  const [reviewTarget, setReviewTarget] = useState("");
   const [reportsBusy, setReportsBusy] = useState(false);
   const [reportsError, setReportsError] = useState(false);
   const reportGeneration = useRef(0);
@@ -55,7 +49,7 @@ export function AdminReview({
     setReportsBusy(true);
     setReportsError(false);
     try {
-      const result = await ownerReportStatus();
+      const result = await masterReportRequest<MasterReportInbox>("inbox");
       if (generation === reportGeneration.current) setReports(result);
     } catch {
       if (generation === reportGeneration.current) {
@@ -90,6 +84,7 @@ export function AdminReview({
         setReports(undefined);
         setReportsBusy(false);
         setReportsError(false);
+        setReviewTarget("");
         pick(undefined);
         write("");
         say("");
@@ -105,7 +100,17 @@ export function AdminReview({
   useEffect(() => {
     if (eligible) void loadReports();
     return () => { reportGeneration.current++; };
-  }, [eligible]);
+  }, [eligible, count]);
+  useEffect(() => {
+    if (tab !== "queue" || !reviewTarget) return;
+    const item = document.getElementById("review-" + reviewTarget);
+    if (item instanceof HTMLDetailsElement) {
+      item.open = true;
+      item.scrollIntoView({ block: "nearest" });
+      item.querySelector("summary")?.focus();
+    }
+    setReviewTarget("");
+  }, [tab, reviewTarget, children]);
   if (!eligible) return <>{children}</>;
   async function load() {
     wait(true);
@@ -146,7 +151,7 @@ export function AdminReview({
     <section className="sheet stack admin-review" id="admin-review">
       <div className="line">
         <h2>Admin Review</h2>
-        <small>Owner admin</small>
+        <small>Master Admin</small>
       </div>
       <div className="review-tabs" role="group" aria-label="Review queues">
         <button
@@ -175,8 +180,9 @@ export function AdminReview({
             void loadReports();
           }}
         >
-          Reports on my quizzes{reports ? " (" + reports.reports.length + ")" : ""}
+          Master Admin Reports{reports ? " (" + reports.reports.reduce((sum, r) => sum + r.reportCount, 0) + ")" : ""}
         </button>
+        <button disabled={busy} aria-pressed={tab === "roles"} onClick={() => { show("roles"); say(""); }}>Manage roles</button>
       </div>
       {tab === "queue" ? (
         <>
@@ -184,25 +190,10 @@ export function AdminReview({
           {children}
         </>
       ) : tab === "reports" ? (
-        <div className="stack" aria-label="Reports on my published quizzes">
-          <div className="line">
-            <h3>Reports on my quizzes</h3>
-            <button type="button" onClick={() => void loadReports()} disabled={reportsBusy}>Refresh</button>
-          </div>
-          <p>These reports are saved against the public quiz edition, not a specific question. An independent reviewer must resolve them.</p>
-          {reportsBusy && <p role="status">Loading reports…</p>}
-          {reportsError && <p role="alert">Cannot load your reports. Refresh to try again.</p>}
-          {reports && <>
-            {reports.independentReviewers === 0 && <p role="status">No independent reviewer is assigned. Reports cannot be dismissed by the quiz owner.</p>}
-            {!reports.reports.length && <p>No active reports on your public quizzes.</p>}
-            {reports.reports.map(v => <article className="review-card stack" key={v.code}>
-              <div className="line"><small>{v.questionCount} questions</small><small>Revision {v.code.slice(0,8)}</small></div>
-              <h3>{v.title}</h3>
-              <p>{v.reportCount} {v.reportCount === 1 ? "report" : "reports"} · Awaiting independent review</p>
-              <a href={"/library?reported=1#quiz=" + encodeURIComponent(v.code)}>Open published quiz →</a>
-            </article>)}
-          </>}
-        </div>
+        <MasterAdminReports inbox={reports} loading={reportsBusy} failed={reportsError} reload={loadReports}
+          reviewOther={async code => { await refresh(); setReviewTarget(code); show("queue"); }} />
+      ) : tab === "roles" ? (
+        <ManageReviewerRoles />
       ) : (
         <>
           {notice && <p role="status">{notice}</p>}
@@ -229,7 +220,7 @@ export function AdminReview({
                     <ReviewPreview questions={v.questions} />
                   </details>
                   {v.reported ? (
-                    <p>Independent review required for an unresolved report.</p>
+                    <p>Resolve active reports before publishing. Open Master Admin Reports.</p>
                   ) : (
                     <button
                       className="primary"

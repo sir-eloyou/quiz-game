@@ -57,3 +57,16 @@
     padding: 13px;
   }
 }
+.admin-review .review-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.admin-review .review-tabs > button { min-width: 0; overflow-wrap: anywhere; }
+.admin-review .master-summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
+.admin-review .master-summary > div { display: grid; min-width: 0; gap: 4px; padding: 12px 9px; border: 1px solid #626687; border-radius: 13px; background:#222743; text-align:center; }
+.admin-review .master-summary strong { color:#ffdc83; font-size: 25px; }
+.admin-review .master-summary small { color:#d8d9ee; overflow-wrap:anywhere; font-size:12px; }
+.admin-review .master-card-meta { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+.admin-review .master-report-badge { padding: 5px 9px; border:1px solid #a29fe1; border-radius:14px; color:#e6e4ff; background:#38365c; font-size:12px;font-weight:750; }
+.admin-review .master-report-badge.is-own { color:#b4fff2; border-color:#7bead0; background:#153b3d; }
+.admin-review .master-response, .admin-review .master-target { white-space:pre-wrap; overflow-wrap:anywhere; }
+.admin-review .master-role-lookup label { display:grid; gap:8px; }
+.admin-review .master-role-lookup input { min-width:0; width:100%; }
+@media(max-width:560px){ .admin-review .review-tabs > :last-child {grid-column:auto;} }
