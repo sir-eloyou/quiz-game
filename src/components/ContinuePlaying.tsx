@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { rpc, type State } from "@/classroom/model";
+import {linkedRoomRpc} from "@/classroom/linkedRoom";
 import {
   activeRoom,
   forgetSeat,
   seatDenied,
   seatToken,
+  linkedSeat,
   rememberRoom,
 } from "@/classroom/recovery";
 
@@ -19,11 +21,13 @@ export function ContinuePlaying({ account }: { account: string }) {
       setRoom("");
       const code = activeRoom(account);
       if (!code || document.hidden) return;
-      const token = seatToken(code, account);
-      if (!token) return;
+      const link=linkedSeat(code,account)?.linkId;
+      const token = link?null:seatToken(code, account);
+      if (!token&&!link) return;
+      const sameSeat=()=>link?linkedSeat(code,account)?.linkId===link:!linkedSeat(code,account)&&seatToken(code,account)===token;
       try {
-        const state = await rpc<State>("state", { code, token });
-        if (request !== version || token !== seatToken(code, account)) return;
+        const state=link?await linkedRoomRpc<State>("state",{code,linkId:link},AbortSignal.timeout(8000)):await rpc<State>("state",{code,token},AbortSignal.timeout(8000));
+        if (request !== version || !sameSeat()) return;
         if (!state.mine || !state.board.some((p) => p.id === state.mine))
           return;
         rememberRoom(code, account, state);
@@ -32,7 +36,7 @@ export function ContinuePlaying({ account }: { account: string }) {
         if (
           request === version &&
           seatDenied(e) &&
-          token === seatToken(code, account)
+          sameSeat()
         )
           forgetSeat(code);
       }

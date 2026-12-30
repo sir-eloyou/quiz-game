@@ -162,6 +162,8 @@ export default function Desk({
         : "";
   const { games, error: gameError, loading, retry } = useGames(scope, revision, ownerId);
   const session = code ? games.find((g) => g.code === code) : undefined;
+  // Default a rematch to the original active class; never silently select an unrelated class.
+  useEffect(()=>{if(session){pick(groups.some(c=>!c.archived&&c.id===session.roster?.id)?session.roster.id:"");}},[session?.code,groups]);
   const stats = useMemo(() => {
     let total = 0,
       correct = 0;
@@ -599,16 +601,17 @@ export default function Desk({
             </button>
             {chooser}
             <button
-              disabled={busy}
+              disabled={busy||!selected}
               onClick={() =>
                 run(async () => {
-                  const quiz = quizzes.find((q) => q.id === session.quiz.id);
-                  if (!quiz) throw Error("Quiz deleted");
+                  const quiz = quizzes.find((q) => q.id === session.quiz.id&&!q.archived);
+                  if (!quiz) throw Error("Original quiz is unavailable.");
+                  if(!groups.some(c=>c.id===selected&&!c.archived))throw Error("Choose an active class before the rematch.");
                   await launch(quiz, selected);
                 })
               }
             >
-              Play latest version
+              Rematch · Play latest version
             </button>
           </div>
           <div className="line noPrint">{deleteResult(session)}</div>

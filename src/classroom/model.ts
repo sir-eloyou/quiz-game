@@ -109,6 +109,11 @@ export type State = {
   challenge?:import("@/lib/challenges").Challenge;
   roundBonus?:import("@/lib/challenges").Bonus;
   speedScoring?:boolean;
+  /** Optional until the scoped classroom connection controls schema is deployed. */
+  roundExtraMs?:number;
+  extraTimeUsed?:boolean;
+  enrolled?:number|null;
+  connectionRecent?:Record<string,boolean>;
   presentation?: "quick"|"show"|"learn";
   gradedRounds?: number[];
   preview?: string;

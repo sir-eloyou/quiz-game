@@ -1,6 +1,7 @@
 "use client";
 
 import { useHeroMove } from "./useHeroMove";
+import {useDataSaver,isDataSaverEnabled} from "@/lib/dataSaver";
 import { useHeroVoice } from "./useHeroVoice";
 import { HeroVoiceCaption } from "./HeroVoiceCaption";
 import {
@@ -66,11 +67,13 @@ export function HeroModel({
   describedBy?: string;
   voice?: React.RefObject<(() => number) | null>;
 }) {
+  const saver=useDataSaver();
   const [canRender3D, setCanRender3D] = useState(false);
   const [failed3d, setFailed3d] = useState(false);
   const [loadedChar, setLoadedChar] = useState<CharacterId | null>(null);
 
   useEffect(() => {
+    if(saver||isDataSaverEnabled()){setCanRender3D(false);return;}
     let ok = false;
     try {
       const canvas = document.createElement("canvas");
@@ -81,12 +84,12 @@ export function HeroModel({
       ok = false;
     }
     setCanRender3D(ok);
-  }, []);
+  }, [saver]);
 
   const handleReady = useCallback((id: CharacterId) => setLoadedChar(id), []);
   const handleError = useCallback(() => setFailed3d(true), []);
 
-  const show3d = canRender3D && !failed3d;
+  const show3d = !saver && canRender3D && !failed3d;
   // The picture shows until the 3D model is ready (or forever if WebGL is not available).
   const showPicture = !show3d || loadedChar !== value.characterId;
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useHeroMove } from "./useHeroMove";
+import {useDataSaver,isDataSaverEnabled} from "@/lib/dataSaver";
 import {
   Component,
   useCallback,
@@ -77,13 +78,14 @@ export function CharacterAvatar({
     CharacterColorId | undefined;
   const citem = (isCharacterItem(item) ? item : "none") as CharacterItemId;
 
+  const saver=useDataSaver();
   const [canRender3D, setCanRender3D] = useState<boolean|null>(null);
   const [failed, setFailed] = useState(false);
   const [readyId,setReadyId]=useState<CharacterId|null>(null);
   const onReady=useCallback((id: CharacterId)=>setReadyId(id),[]);
 
   useEffect(() => {
-    if (forcePicture || size <= 64) return;
+    if (saver || isDataSaverEnabled() || forcePicture || size <= 64) {setCanRender3D(false);return;}
     let ok = false;
     try {
       const canvas = document.createElement("canvas");
@@ -94,11 +96,11 @@ export function CharacterAvatar({
       ok = false;
     }
     setCanRender3D(ok);
-  }, [forcePicture, size]);
+  }, [forcePicture, size,saver]);
 
   const handleError = useCallback(() => setFailed(true), []);
 
-  const show3d = !forcePicture && size > 64 && canRender3D && !failed;
+  const show3d = !saver && !forcePicture && size > 64 && canRender3D && !failed;
 
   const { move, perform } = useHeroMove(cid);
   const action = move === "Idle" ? clip : move;
@@ -115,7 +117,7 @@ export function CharacterAvatar({
     },
   };
   // Avoid flashing the illustration during the cinematic GLB load.
-  if (podiumFrame && !forcePicture && size>64 && canRender3D===null) return null;
+  if (podiumFrame && !saver && !forcePicture && size>64 && canRender3D===null) return null;
   if (!show3d) {
     return (
       <div

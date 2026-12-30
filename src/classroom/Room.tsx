@@ -43,6 +43,10 @@ import {RankRows} from "./RankRows";
 import {TugSceneFocus} from "./TugSceneFocus";
 import {HostAutoNextNav} from "./HostAutoNextNav";
 import {HostRoomToolbar} from "./HostRoomToolbar";
+import {DataSaverToggle} from "@/components/DataSaverToggle";
+import {ConnectionPanel} from "./ConnectionPanel";
+import {isDataSaverEnabled} from "@/lib/dataSaver";
+import {classroomPollDelay} from "@/lib/connectionPolicy";
 
 function rank(board: Row[], key: "score" | "previous") {
   return [...board].sort((a, b) => b[key] - a[key]);
@@ -245,7 +249,7 @@ export default function Room({
     if(!s||(!s.host&&!studentDemo)||s.phase!=="reveal"||s.idx!==s.total-1)return;
     preparePodium();
     const top=rank(s.board,"score").slice(0,3);const signature=top.map(p=>p.look.characterId).join("|");
-    if(signature!==warmedPodium.current){warmedPodium.current=signature;prewarmPodium(top);}
+    if(!isDataSaverEnabled()&&signature!==warmedPodium.current){warmedPodium.current=signature;prewarmPodium(top);}
   },[s,preparePodium,studentDemo]);
   useEffect(()=>{if(s?.phase!=="finished")setPodiumDone(false);},[s?.phase]);
   const heard = useRef("");
@@ -325,6 +329,15 @@ export default function Room({
   const [editing, edit] = useState(false);
   const refresh = useRef(() => {}),
     key = "pending:" + code;
+  const pendingMemory=useRef<{key:string;account:string;raw:string}|null>(null);
+  function readPending(){
+    try{const raw=sessionStorage.getItem(key);if(raw)return raw;}catch{}
+    const memory=pendingMemory.current;return memory?.key===key&&memory.account===account?memory.raw:null;
+  }
+  function savePending(raw:string|null){
+    pendingMemory.current=raw?{key,account,raw}:null;
+    try{if(raw)sessionStorage.setItem(key,raw);else sessionStorage.removeItem(key);}catch{}
+  }
   function args() {
     const link=student?linkedSeat(code,account):null;
     return {code,token:student&&!link?seatToken(code,account):null,linkId:link?.linkId};
@@ -392,6 +405,7 @@ export default function Room({
     const offline=()=>connected(false);
     async function poll() {
       if (stop) return;
+      if(!navigator.onLine){connected(false);clearTimeout(timer);return;}
       if (running) {
         requested = true;
         return;
@@ -407,8 +421,7 @@ export default function Room({
         const state = await roomRpc<State>("state", seat, AbortSignal.timeout(8000));
         if (stop) return;
         if (student && (seat.token !== args().token || seat.linkId!==args().linkId)) return;
-        if (state.countdown) delay = Math.min(student?750:250, state.countdown + 25);
-        else if (state.phase === "finished") delay = 30000;
+        delay=classroomPollDelay({...state,submitted:state.board.some(p=>p.id===state.mine&&p.answered)},student,isDataSaverEnabled(),document.hidden);
         if (student) {
           if (!state.mine || !state.board.some(p=>p.id===state.mine)) throw Error("Rejoin using your PIN");
           rememberRoom(code,account,state);
@@ -425,12 +438,12 @@ export default function Room({
           try{const advanced = await rpc<boolean>("auto_tick", { ...args(), phase: state.phase, idx: state.idx });
           if (advanced) requested = true;}finally{autoTickInFlight.current=false;}
         }
-        const saved = student ? sessionStorage.getItem(key) : null;
+        const saved = student ? readPending() : null;
         if (student && saved && !state.paused && !state.countdown && !manualInFlight.current) {
           let data;
           try { data=JSON.parse(saved); } catch { data=null; }
           if (!data || !canRetryAnswer(state,data))
-            sessionStorage.removeItem(key);
+            savePending(null);
           else {
             if(stop)return;
             await roomRpc("answer", {
@@ -439,17 +452,17 @@ export default function Room({
               answer: data.answer,
             }, AbortSignal.timeout(8000));
             if(stop)return;
-            if(sessionStorage.getItem(key)===saved) sessionStorage.removeItem(key);
+            if(readPending()===saved) savePending(null);
             requested=true;
             warn("");
           }
         }
-        if(student) queue(!!sessionStorage.getItem(key));
+        if(student) queue(!!readPending());
       } catch (e) {
         if(stop)return;
         if(seatDenied(e)){
           stop=true;
-          if(student) forgetSeat(code);
+          if(student){savePending(null);forgetSeat(code);}
           set(undefined);
           warn(student?"Seat unavailable. Rejoin the game.":"Room unavailable. Return to your classroom.");
           return;
@@ -565,13 +578,15 @@ export default function Room({
     try {
       if (answer) {
         queue(true);
-        sessionStorage.setItem(key, JSON.stringify({ ...data, seat: s.mine }));
+        savePending(JSON.stringify({ ...data, seat: s.mine }));
       }
-      await roomRpc(answer ? "answer" : op, { ...args(), ...data }, answer ? AbortSignal.timeout(8000) : undefined);
-      if (answer) sessionStorage.removeItem(key);
+      const result=await roomRpc<unknown>(answer ? "answer" : op, { ...args(), ...data }, AbortSignal.timeout(8000));
+      if(op==="add_time"&&result!==true)warn("Time was not added; this round already changed or is closed.");
+      if (answer) savePending(null);
       refresh.current();
     } catch (e) {
       warn((e as Error).message);
+      if(answer){connected(false);refresh.current();}
     } finally {
       manualInFlight.current = false;
       busy(false);
@@ -614,6 +629,7 @@ export default function Room({
               >
                 {s.paused ? "Resume" : "Pause"}
               </button>
+              {!demo&&typeof s.extraTimeUsed==="boolean"&&<button type="button" disabled={pending||!online||s.paused||left<=0||s.extraTimeUsed} onClick={()=>void act(undefined,"add_time")}>{s.extraTimeUsed?"Time added":"+10s · Add Time"}</button>}
               <button disabled={pending} onClick={() => act(undefined, "skip")}>
                 Skip
               </button>
@@ -708,6 +724,8 @@ export default function Room({
 
       </div>}
       {s.host&&!student&&(demo?<DemoTV state={s}/>:<RoomShare key={code} pin={code} lobby={lobby}/>)}
+      {!demo&&<div className="line"><DataSaverToggle/></div>}
+      {!demo&&!student&&<ConnectionPanel s={s} online={online}/>}
       {!demo && (lobby || !online) && <div className="line" role="status">
         <strong className={online?"text-teal-200":"gold"}>{online?"● Connected":"Reconnecting… Keep this tab open."}</strong>
         {!online && <button onClick={()=>refresh.current()}>Retry now</button>}
@@ -948,7 +966,7 @@ export default function Room({
             </b>
           )}
           {studentDemo&&mine&&<div className="line student-demo-score"><span className="student-demo-score-hero" data-hero={mine.look.characterId}><CharacterAvatar {...mine.look} size={28}/><span>You · #{index+1}<small>{characterName(mine.look.characterId)}</small></span></span><b>{mine.score.toLocaleString()} points</b><span>{mine.streak} streak</span></div>}
-          {open && <progress max={q.seconds * 1000} value={left} />}
+          {open && <progress max={q.seconds * 1000+(s.roundExtraMs??0)} value={left} />}
           {open && (s.racing||active(s.challenge)) && graded(q) && (demo || mine) && left > 0 && (
             <PowerBar
               demo={demo&&!studentDemo}

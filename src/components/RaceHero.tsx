@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { CharacterPicture } from "./CharacterPicture";
 import { useHeroMove } from "./useHeroMove";
+import {useDataSaver,isDataSaverEnabled} from "@/lib/dataSaver";
 import "./race-hero-surface.css";
 import { characterName, type CharacterLook } from "@/lib/characters";
 
@@ -20,6 +21,7 @@ export function RaceHero({
   podium?: boolean;
   interactive?: boolean;
 }) {
+  const saver=useDataSaver();
   const canvas = useRef<HTMLCanvasElement>(null);
   const { move, perform } = useHeroMove(look.characterId);
   const action = useRef(move);
@@ -29,7 +31,7 @@ export function RaceHero({
   const { characterId, color, hair, item, outfit, face, rewards } = look;
   useEffect(() => {
     const target = canvas.current;
-    if (!target || typeof IntersectionObserver === "undefined") return;
+    if (saver || isDataSaverEnabled() || !target || typeof IntersectionObserver === "undefined") return;
     let visible = false,
       cancelled = false,
       stop: (() => void) | undefined;
@@ -72,7 +74,7 @@ export function RaceHero({
     rewards,
     rank,
     celebrate,
-    podium,
+    podium,saver,
   ]);
   const Tag=interactive?"button":"div";
   return (
@@ -82,7 +84,7 @@ export function RaceHero({
       style={{ width: size, height: size }}
       data-reaction={move === "Idle" ? celebrate : move}
     >
-      <canvas ref={canvas} width={128} height={128} aria-hidden="true" />
+      {!saver&&<canvas ref={canvas} width={128} height={128} aria-hidden="true" />}
       <CharacterPicture
         {...look}
         clip={move === "Idle" ? celebrate : move}

@@ -13,6 +13,9 @@ import { db, type Question } from "@/classroom/model";
 import {publicRewards,publicRewardExplanation,type PublicWallet,type PublicRewardOutcome} from "@/classroom/publicRewards";
 import { pulseActivity, releaseActivity } from "@/classroom/liveActivity";
 import { Response } from "@/classroom/Question";
+import {DataSaverToggle} from "@/components/DataSaverToggle";
+import {isDataSaverEnabled} from "@/lib/dataSaver";
+import {matchPollDelay,matchPendingOutcome,validPending,type MatchPending} from "@/lib/connectionPolicy";
 import { HeroModel, CharacterPicker } from "@/components/CharacterPicker";
 import {
   CHARACTERS,
@@ -60,6 +63,7 @@ type State = {
   error?: string;
 };
 const sessionKey = "quest.duel.v1";
+const pendingKey="quest.answer.pending.v1";
 const done = (phase: string) =>
   ["finished", "cancelled", "expired", "unavailable"].includes(phase);
 const heroes = CHARACTERS;
@@ -106,6 +110,12 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
     pending = useRef(false),
     failures = useRef(0), lastActivityPulse=useRef(0);
   const [recovering, recover] = useState(false);
+  const pendingAnswer=useRef<MatchPending|undefined>(undefined);
+  const [answerQueued,setAnswerQueued]=useState(false);
+  function savePending(v:MatchPending|undefined){
+    pendingAnswer.current=v;setAnswerQueued(!!v);
+    try{if(v)sessionStorage.setItem(pendingKey,JSON.stringify(v));else sessionStorage.removeItem(pendingKey);}catch{/* in-memory recovery still works in this tab */}
+  }
   const matchAudio=useQuizSounds({toggleCue:false});
   useMatchSounds(game,false,matchAudio.play,recovering,matchAudio.enabled);
   useFindMatchMusic(matchAudio.music,game?.phase??(loaded?"setup":undefined),recovering);
@@ -113,6 +123,7 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
   const [race,setRace]=useState<MatchRaceHistory>();
   async function sync(op: string, params: object = {}, solo = false) {
     if (pending.current || !token.current) return;
+    if(!navigator.onLine){recover(true);warn("Connection lost. Waiting to reconnect…");return;}
     const serial = ++seq.current;
     window.clearTimeout(timer.current);
     if (op !== "state") {
@@ -121,6 +132,7 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
     }
     let delay = 1050;
     let rejected = false;
+    let retryAnswer:MatchPending|undefined;
     try {
       const { data, error, status } = await db()
         .rpc(isGroup.current ? "quest_group" : "quest_match", {
@@ -141,25 +153,25 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
         raceHistory.current=matchRaceFrame(raceHistory.current,{...state,round:state.round+1});setRace(raceHistory.current);
       }else{raceHistory.current=undefined;setRace(undefined);}
       show(state);
+      // A lost response may mean the answer already committed. Always read the
+      // same seat first. Retry only the exact attempted answer for an open,
+      // unsubmitted round. Server remains authoritative and idempotent.
+      const disposition=matchPendingOutcome(pendingAnswer.current,token.current,state);
+      if(disposition==="discard")savePending(undefined);
+      else if(disposition==="restore"&&op==="state")retryAnswer=pendingAnswer.current;
       const activityKind=isGroup.current?"group":"duel";
       if(done(state.phase)) void releaseActivity(activityKind,token.current);
       else if(Date.now()-lastActivityPulse.current>4000){lastActivityPulse.current=Date.now();void pulseActivity(activityKind,token.current);}
       if (done(state.phase)) {
         sessionStorage.removeItem(sessionKey);
+        savePending(undefined);
         token.current = "";
         if (solo && code) location.assign("/library#quiz=" + code);
       } else {
         choose(state.code);
         // Spread shared Wi-Fi traffic, waking promptly at server phase changes.
-        const interval = document.hidden
-          ? 5000
-          : state.phase === "waiting" || state.submitted
-            ? 1800
-            : 1050;
-        delay = Math.max(
-          180,
-          Math.min(state.left + 50, interval + Math.random() * 250),
-        );
+        delay = Math.min(state.left+50,matchPollDelay(state,isDataSaverEnabled(),document.hidden)+Math.random()*250);
+        delay=Math.max(180,delay);
       }
     } catch (e) {
       if (serial !== seq.current) return;
@@ -167,11 +179,13 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
       const message = e instanceof Error ? e.message : "Connection interrupted";
       if (op === "find" && rejected) {
         sessionStorage.removeItem(sessionKey);
+        savePending(undefined);
         token.current = "";
         warn(message + ". Try again.");
       } else {
+        if(op==="answer"&&rejected&&!message.includes("Too many requests"))savePending(undefined);
         // The server may have accepted a join or answer before the reply
-        // was lost. Recover the same seat by reading state, never replay writes.
+        // was lost. Recover the same seat by reading state before any exact-answer retry.
         recover(true);
         const throttled = message.includes("Too many requests");
         warn(
@@ -190,7 +204,11 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
         lock(false);
         load(true);
         if (token.current)
-          timer.current = window.setTimeout(() => void sync("state"), delay);
+          timer.current = window.setTimeout(() => {
+            const v=pendingAnswer.current;
+            if(retryAnswer&&v===retryAnswer&&v.token===token.current)void sync("answer",{round:v.round,answer:v.answer});
+            else void sync("state");
+          }, retryAnswer?0:delay);
       }
     }
   }
@@ -203,6 +221,9 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
           isGroup.current = stored.startsWith("group:");
           setGroup(isGroup.current);
           token.current = stored.replace(/^group:/, "");
+          try{const previous=JSON.parse(sessionStorage.getItem(pendingKey)||"null");
+            if(validPending(previous)&&previous.token===token.current)savePending(previous);else savePending(undefined);
+          }catch{savePending(undefined);}
           void sync("state");
           return;
         }
@@ -237,12 +258,15 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
     const reconnect = () => {
       if (token.current && !document.hidden) void sync("state");
     };
+    const disconnect=()=>{window.clearTimeout(timer.current);if(token.current){recover(true);warn("Connection lost. Waiting to reconnect…");}};
+    window.addEventListener("offline",disconnect);
     window.addEventListener("online", reconnect);
     document.addEventListener("visibilitychange", reconnect);
     return () => {
       live = false;
       seq.current++;
       window.clearTimeout(timer.current);
+      window.removeEventListener("offline",disconnect);
       window.removeEventListener("online", reconnect);
       document.removeEventListener("visibilitychange", reconnect);
     };
@@ -257,6 +281,7 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
     }
     try {
       raceHistory.current=undefined;setRace(undefined);
+      savePending(undefined);
       token.current = crypto.randomUUID();
       isGroup.current = group;
       sessionStorage.setItem(
@@ -279,6 +304,11 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
           : availableHeroes.some(c=>c.id===hero)?hero:freeHeroes[0].id,
     });
   }
+  function submit(answer:string[]){
+    if(!game||game.phase!=="open"||game.submitted||game.left<=0||pending.current||pendingAnswer.current||!token.current)return;
+    const v={token:token.current,round:game.round,answer:[...answer]};if(!validPending(v))return;
+    savePending(v);void sync("answer",{round:v.round,answer:v.answer});
+  }
   const phase = game?.phase,
     players = game?.players ?? [],
     mine = game && players[game.seat];
@@ -292,7 +322,7 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
       <section className="sheet stack">
         <div className="duel-head">
           <small>LIVE · {group ? "GROUP · 2–50" : "1 V 1"}</small>
-          <div className="match-head-actions"><button type="button" className="match-effects match-music" aria-pressed={matchAudio.music} onClick={matchAudio.toggleMusic}>♫ Music {matchAudio.music?"on":"off"}</button><button type="button" className="match-effects" aria-pressed={matchAudio.enabled} onClick={matchAudio.toggle}>Effects {matchAudio.enabled?"on":"off"}</button><a href="/library">Quiz library →</a></div>
+          <div className="match-head-actions"><DataSaverToggle/><button type="button" className="match-effects match-music" aria-pressed={matchAudio.music} onClick={matchAudio.toggleMusic}>♫ Music {matchAudio.music?"on":"off"}</button><button type="button" className="match-effects" aria-pressed={matchAudio.enabled} onClick={matchAudio.toggle}>Effects {matchAudio.enabled?"on":"off"}</button><a href="/library">Quiz library →</a></div>
         </div>
         <h1>{game?.title || "Find Match"}</h1>
         {error && (
@@ -537,6 +567,8 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
               game.question &&
               (game.submitted ? (
                 <p>Answer locked · Waiting for results</p>
+              ) : answerQueued ? (
+                <p role="status">Waiting for answer confirmation… Keep this tab open.</p>
               ) : (
                 <Response
                   key={game.round}
@@ -544,9 +576,7 @@ export default function Match({signedIn=false}:{signedIn?:boolean}) {
                   locked={busy || !!error}
                   left={game.left}
                   play={matchAudio.play}
-                  send={(answer) =>
-                    sync("answer", { round: game.round, answer })
-                  }
+                  send={submit}
                 />
               ))}
             {showRace&&raceFrame&&<MatchRaceBoard frame={raceFrame.frame} action={raceFrame.action} me={mine?.name} sharedAudio={matchAudio}/>}

@@ -125,12 +125,12 @@ export function saveSeat(code: string, token: string, account: string) {
   sessionStorage.setItem("seat:" + code, token);
 }
 export function seatToken(code: string, account: string) {
-  const owner = sessionStorage.getItem(scopeKey(code));
+  try{const owner = sessionStorage.getItem(scopeKey(code));
   if (owner !== null && owner !== account) {
     forgetSeat(code);
     return null;
   }
-  return sessionStorage.getItem("seat:" + code);
+  return sessionStorage.getItem("seat:" + code);}catch{return null;}
 }
 export function rememberRoom(code: string, account: string, state: State) {
   if (state.phase === "finished") {
@@ -142,7 +142,7 @@ export function rememberRoom(code: string, account: string, state: State) {
     state.board.some((p) => p.id === state.mine) &&
     (seatToken(code, account)||linkedSeat(code,account))
   ) {
-    sessionStorage.setItem(scopeKey(code), account);
+    try{sessionStorage.setItem(scopeKey(code), account);}catch{return;}
     const link=linkedSeat(code,account);if(link)writeSession(linkedKey(code),link);
     writeSession(activeKey, code);
   }
