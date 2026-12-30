@@ -1,0 +1,7 @@
+# Classroom validation protocol
+
+1. Use a separately authorized test environment, teacher and synthetic roster. Disable grade export. Use the classroom access point and actual projector. Record device tiers, browser versions, network type and connected count. Never capture PINs, access links, cookies, names or screen recordings of real students.
+2. Start with 5 devices, then 15 and 30. Scale to 50, 100 or 200 only with permission and adequate hardware. Count physical devices separately from synthetic seats. Alternate verified and manual groups between runs in new rooms. Include an older phone, tablet and laptop.
+3. For each attempt record anonymous timestamps for Home → Join Game, code accepted, form ready, submit, own seat visible and usable, and Continue Playing → same seat. Separate typing time. Report p50, p95, slowest, failures and timeouts per size and method. Keep RPC-only objectives separate from full-screen timings.
+4. During two rounds disconnect a few test devices for 10 seconds after answer submission. Restore Wi-Fi, reload and resume. Check exactly one seat and answer per player per round, correct totals, a single reward and no answer key before reveal. Verify a revoked TV link stays blank and the projected board catches up after reconnect.
+5. Stop expansion on a privacy leak, duplicate, lost accepted answer, freeze or unexpected authorization failure. Save only anonymized aggregates. Repeat at normal and busy school hours before making a capacity claim.
