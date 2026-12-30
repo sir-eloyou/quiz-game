@@ -17,12 +17,14 @@ assert.equal(u.hostname,"127.0.0.1","only loopback PostgreSQL allowed");
 assert.equal(u.pathname,"/capacity_fixture","non-fixture database refused");
 const soak=process.env.CAPACITY_SOAK==="1";
 const weak=process.env.CAPACITY_WEAK==="1";
+const endurance=process.env.CAPACITY_ENDURANCE==="1";
+if(endurance)assert(weak&&!soak,"Use CAPACITY_WEAK=1 without CAPACITY_SOAK");
 const profile=weak||process.env.CAPACITY_PROFILE==="1";
 let drops=0,recovered=0;
 const extended=profile||soak||process.env.CAPACITY_EXTENDED==="1";
 const pool=new Pool({connectionString:dsn,max:24,connectionTimeoutMillis:extended?80000:10000,statement_timeout:60000});
 const teacher=randomUUID(), other=randomUUID(),classId=randomUUID(),quizId=randomUUID();
-const pin="246810",sizes=profile||soak?[50,100,200]:extended?[10,30,50,100,150,200]:[10,30,50,100],modes=["classic","racing","boss","tug"], measurements=[],browserMetrics=[],browserFailures=[],errors=[];
+const pin="246810",sizes=endurance?[200]:profile||soak?[50,100,200]:extended?[10,30,50,100,150,200]:[10,30,50,100],modes=["classic","racing","boss","tug"], measurements=[],browserMetrics=[],browserFailures=[],errors=[];
 let attempts=0;
 let server,browser,unexpected=0,expectedRejects=0;
 await fs.mkdir(out,{recursive:true});
@@ -56,7 +58,10 @@ async function setup(){
   await pool.query(`alter table auth.users add column email_confirmed_at timestamptz,add column banned_until timestamptz,add column deleted_at timestamptz;
    create table auth.sessions(id uuid primary key,user_id uuid,not_after timestamptz);
    create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('session_id',current_setting('test.session',true))$$;`);
-  for(const name of ["student_identity","linked_room_admission","linked_student_rewards","linked_hero_unlock","room_connection_controls",...(weak?["lobby_snapshot_v1"]:[])]){
+  for(const name of ["student_identity","linked_room_admission","linked_student_rewards","linked_hero_unlock",
+   ...(endurance?["expanded_hero_shop","public_live_activity","public_match_tug_wait","public_account_rewards"]:[]),
+   "room_connection_controls",...(weak?["lobby_snapshot_v1"]:[]),
+   ...(endurance?["personal_hero_collection_phase1","personal_hero_collection_phase2","unified_hero_vault"]:[])]){
    const file="supabase/review/"+name+".sql";
    await pool.query(await fs.readFile(file,"utf8"));files.push(file);
   }
@@ -119,7 +124,7 @@ async function batch(n,mode,label,requests){
  const metrics={players:n,mode,stage:label,...stats(result.map(x=>x.ms)),wallMs:Number(wall.toFixed(1)),requestsPerSecond:Number((result.length*1000/wall).toFixed(1)),responseBytesMax:Math.max(...result.map(x=>x.bytes)),responseBytesTotal:result.reduce((s,x)=>s+x.bytes,0),peakPool,peakQueued,adapterPeakRSSMiB:mbytes(Math.max(peakRSS,process.memoryUsage().rss)),adapterCPUCoreSeconds:Number(((used.user+used.system)/1e6).toFixed(3))};
  measurements.push(metrics);console.log(JSON.stringify(metrics));return result.map(x=>x.data);
 }
-const questions=[0,1].map(i=>({kind:"Multiple choice",text:"Synthetic capacity question "+(i+1),seconds:120,points:1000,options:[{id:"a",text:"Correct response"},{id:"b",text:"Other response"},{id:"c",text:"Alternative"},{id:"d",text:"Different alternative"}],key:["a"],note:"Synthetic capacity exercise."}));
+const questions=Array.from({length:endurance?10:2},(_,i)=>({kind:"Multiple choice",text:"Synthetic capacity question "+(i+1),seconds:120,points:1000,options:[{id:"a",text:"Correct response"},{id:"b",text:"Other response"},{id:"c",text:"Alternative"},{id:"d",text:"Different alternative"}],key:["a"],note:"Synthetic capacity exercise."}));
 const quiz={id:quizId,title:"Synthetic capacity audit",speed:false,bonus:false,questions};
 const students=Array.from({length:extended?200:100},(_,i)=>({id:String(i+1).padStart(4,"0"),name:"Fixture "+String(i+1).padStart(3,"0")}));
 const look={characterId:"scripture-nephi",color:"blue",item:"none"};
@@ -196,6 +201,26 @@ async function browserProof(mode,code,title,seat,n){
   }catch(e){await page.screenshot({path:out+"/"+mode+"-"+role+"-FAILED.png",fullPage:false}).catch(()=>{});throw e;}finally{await context.close()}
  }
 }
+async function resourceSample(){
+ const read=file=>fs.readFile("/sys/fs/cgroup/"+file,"utf8");
+ const cpu=Number((await read("cpu.stat")).match(/^usage_usec (\d+)/m)[1]);
+ return {cpu,groupMiB:mbytes(Number(await read("memory.current"))),adapterMiB:mbytes(process.memoryUsage().rss)};
+}
+async function isolation(room,seat){
+ const id=randomUUID();
+ await call("teacher","roster",{id,name:"Separate fixture",students:[students[0]],pins:[{id:students[0].id,pin}]});
+ const code=await call("teacher","host",{classId:id,quiz});
+ const token=await call("student","join",payload(code,students[0]));
+ assert.notEqual(token,seat.token);
+ const reject=async(role,args)=>{
+  const response=await rpc(role,"state",args,true);
+  assert.equal(response.status,400);
+  assert.match(response.data.message,/Rejoin using your PIN/);
+ };
+ await reject("student",{code,token:seat.token});
+ await reject("student",{...room,token});
+ await reject("other",room);
+}
 async function scenario(n,mode){
  const title="Capacity "+mode+" "+n;
  const code=await call("teacher","host",{classId,quiz:{...quiz,title}});
@@ -205,16 +230,19 @@ async function scenario(n,mode){
  const tokens=await batch(n,mode,"simultaneous PIN join",group.map((s,i)=>()=>rpc("student","join",payload(code,s),false,i)));
  assert.equal(new Set(tokens).size,n);assert(tokens.every(t=>typeof t==="string"&&t.length>10));
  const seats=tokens.map(token=>({...room,token}));
+ if(endurance)await isolation(room,seats[0]);
  await call("teacher","auto_settings",{...room,count:5});
  assert.equal(await call("teacher","advance",{...room,phase:"lobby",idx:-1}),true);
  let expected=new Map(group.map(s=>[s.name,0]));
  const authError=await rpc("student","auto_tick",{...seats[0],phase:"open",idx:0},true);assert.equal(authError.status,400);
- for(let idx=0;idx<2;idx++){
+ const began=performance.now(),rounds=[];
+ for(let idx=0;idx<questions.length;idx++){
+  const start=performance.now(),initial=endurance?await resourceSample():null;
   assert.equal(await call("teacher","auto_tick",{...room,phase:"open",idx}),false);
   const answers=group.map((s,i)=>(idx===0?i%4!==3:i%3!==2)?["a"]:["b"]);
   if(mode==="racing"&&idx===0){assert.equal(await call("student","power",{...seats[0],idx,power:"double"}),true)}
   if(weak){
-    const wrong=await rpc("student","answer",{...seats[0],idx:1-idx,answer:["c"]},true);
+    const wrong=await rpc("student","answer",{...seats[0],idx:endurance?idx+1:1-idx,answer:["c"]},true);
     assert.match(wrong.data.message,/Round changed/);
   }
   const requests=seats.flatMap((seat,i)=>[()=>rpc("student","answer",{...seat,idx,answer:answers[i]},false,i),()=>rpc("student","state",seat,false,i)]);
@@ -235,7 +263,7 @@ async function scenario(n,mode){
   for(let i=0;i<n;i++)if(answers[i][0]==="a")expected.set(group[i].name,expected.get(group[i].name)+((mode==="racing"&&idx===0&&i===0)?2000:1000));
   scores(state,expected,n,mode);
   assert.equal(await call("teacher","auto_tick",{...room,phase:"reveal",idx}),false,"server reveal delay must hold");
-  if(idx===0){
+  if(idx===0||(endurance&&idx%4===0)){
    const restored=await batch(n,mode,"concurrent PIN reconnect",group.map((s,i)=>()=>rpc("student","join",payload(code,s),false,i)));
    assert.deepEqual(restored,tokens,"each real seat token was restored");
    const states=await batch(n,mode,"reconnect state polling",seats.map(seat=>()=>rpc("student","state",seat)));
@@ -267,14 +295,30 @@ async function scenario(n,mode){
     await call("teacher","auto_settings",{...room,count:5});
    }
   }
-  // Advance the isolated fixture clock rather than waiting out 5 real seconds
-  // for every scenario. The immediate server gate was already checked above.
+  const polls=[];
+  if(endurance){
+   const ids=new Map(state.board.map(p=>[p.name,p.id]));
+   const until=Math.max(start+60000,performance.now()+5100);
+   do{
+    await Promise.all(seats.map(async(seat,i)=>{
+     await sleep((i*37)%4000);
+     const {data,ms}=await rpc("student","state",seat,false,i);
+     assert.equal(data.mine,ids.get(group[i].name));
+     assert.equal(data.phase,"reveal");
+     assert.equal(data.idx,idx);
+     assert.equal(data.board.length,n);
+     assert(data.board.every(p=>!('token' in p||'student' in p||'answers' in p)&&
+       (p.id===data.mine||!Object.hasOwn(p.last??{},'value'))));
+     polls.push(ms);
+    }));
+   }while(performance.now()<until);
+  }
   const xpBefore=(await pool.query("select student,xp,coins from desk_pins where owner=$1 and class_id=$2 order by student",[teacher,classId])).rows;
-  await pool.query("update desk_games set auto_revealed_at=clock_timestamp()-interval '10 seconds' where code=$1",[code]);
+  if(!endurance)await pool.query("update desk_games set auto_revealed_at=clock_timestamp()-interval '10 seconds' where code=$1",[code]);
   const transition=await batch(n,mode,"round "+(idx+1)+" concurrent next / finish",Array.from({length:8},()=>()=>rpc("teacher","auto_tick",{...room,phase:"reveal",idx})));
   assert.equal(transition.filter(Boolean).length,1);
-  state=await call("teacher","state",room);assert.equal(state.phase,idx===0?"open":"finished");
-  if(idx===1){
+  state=await call("teacher","state",room);assert.equal(state.phase,idx<questions.length-1?"open":"finished");
+  if(idx===questions.length-1){
    scores(state,expected,n,mode);
    const xpAfter=(await pool.query("select student,xp,coins from desk_pins where owner=$1 and class_id=$2 order by student",[teacher,classId])).rows;
    assert(xpAfter.some((x,i)=>x.xp>xpBefore[i].xp),"actual rewards were saved");
@@ -282,8 +326,21 @@ async function scenario(n,mode){
    assert(stale.every(x=>x===false));
    assert.deepEqual((await pool.query("select student,xp,coins from desk_pins where owner=$1 and class_id=$2 order by student",[teacher,classId])).rows,xpAfter,"rewards did not duplicate");
   }
+  if(endurance){
+   const end=await resourceSample(),now=performance.now();
+   assert.equal(drops,(idx+1)*n/10);
+   assert.equal(recovered,drops);
+   const round={round:idx+1,elapsedSeconds:+((now-began)/1000).toFixed(2),
+    revealPoll:stats(polls),attempts,drops,recovered,unexpected,
+    meanGroupCores:+((end.cpu-initial.cpu)/(1000*(now-start))).toFixed(3),
+    groupMiB:end.groupMiB,adapterMiB:end.adapterMiB};
+   rounds.push(round);
+   await fs.writeFile(out+"/progress.tmp",JSON.stringify({rounds,measurements},null,2));
+   await fs.rename(out+"/progress.tmp",out+"/endurance.json");
+   console.log("CHECKPOINT",JSON.stringify(round));
+  }
  }
- console.log("VERIFIED "+mode+" "+n+" students: 2 rounds, "+n+" unique seats, exact points, reconnect, guarded auto transitions and final rewards");
+ console.log("VERIFIED "+mode+" "+n+" students: "+questions.length+" rounds, "+n+" unique seats, exact points, reconnect, guarded auto transitions and final rewards");
 }
 let setupInfo,success=false;
 try{
@@ -293,7 +350,7 @@ try{
  if(!extended)browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
  for(const n of sizes)await scenario(n,"classic");
  if(!profile&&!soak)for(const mode of modes.slice(1))await scenario(100,mode);
- if(weak){assert.equal(drops,70);assert.equal(recovered,drops)}
+ if(weak){assert.equal(drops,endurance?200:70);assert.equal(recovered,drops)}
  if(profile&&!weak){
   // Measure the same verification cost without a game lock or seat update.
   for(const n of sizes){
