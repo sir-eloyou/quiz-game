@@ -98,7 +98,8 @@ def class_join(browser,w):
  ctx,page,calls,state=fixture(browser,w)
  page.goto(base+"/join?code="+code+"&link="+link,timeout=120000)
  page.get_by_role("region",name="Main Hero selection").wait_for(timeout=60000)
- assert page.get_by_text("Main Hero · Dragon",exact=True).is_visible()
+ page.get_by_text("Main Hero · Dragon",exact=True).wait_for(timeout=60000)
+ page.get_by_text("This class follows your Main Hero.",exact=False).wait_for(timeout=60000)
  assert not page.get_by_role("button",name="Character Owl").count()
  page.get_by_role("button",name="Customize hero").click()
  page.get_by_role("button",name="Character Owl").click();assert state["default"]["hero"]=="dragon"
