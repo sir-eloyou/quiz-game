@@ -400,3 +400,46 @@ body:has(.quest-tv) > footer.quest-credits {
 @media(prefers-reduced-motion:reduce){.tv-boss-survival *{animation:none!important;transition:none!important}.tv-survival-monster{top:var(--survival-result-top);transform:translate(-50%,-50%) scale(.7)}}
 @media(max-width:600px){.tv-boss-survival{inset:90px 10px 12px;border-radius:16px}.tv-survival-monster{--survival-charge-top:35%;--survival-result-top:27%;width:80cqw;height:47cqh}.tv-survival-result{bottom:7%}.tv-survival-hp{grid-template-columns:auto minmax(50px,1fr);gap:6px;padding:6px 8px}.tv-survival-hp>small{grid-column:1/-1}}
 @media(max-height:500px) and (min-width:700px){.tv-boss-survival{inset:55px 10px 8px}.tv-survival-monster{--survival-charge-top:33%;--survival-result-top:24%;height:51cqh}.tv-survival-result{bottom:4%;gap:3px}.tv-survival-result>strong{font-size:clamp(1.5rem,5.2cqh,2.25rem)}.tv-survival-hp{padding:5px 8px}}
+
+/* Dedicated compact TV toolbar. The game status remains separate and stable. */
+.quest-tv > header {gap:8px 12px}
+.quest-tv > header .tv-brand {white-space:nowrap}
+.quest-tv > header h1 {flex:1 1 auto;min-width:0;text-align:center}
+.quest-tv .tv-status {display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;font-size:clamp(.75rem,1vw,.95rem)}
+.quest-tv .tv-controls {display:flex;gap:5px;align-items:center;justify-content:center;flex-wrap:wrap;min-width:0;max-width:100%}
+.quest-tv > header .tv-control-button {
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ min-height:44px;min-width:44px;padding:6px 10px;border-radius:12px;
+ font-size:clamp(.75rem,1.02vw,.95rem);font-weight:750;line-height:1.15;
+ color:#e5e1f4;background:#1d1a39;border-color:#777092;white-space:nowrap;
+}
+.quest-tv > header .tv-control-button svg {flex:none}
+.quest-tv > header .tv-control-caption {color:inherit;font-weight:750}
+.quest-tv > header .tv-control-caption small {font-size:.83em;font-weight:750;color:#b8b3ce}
+.quest-tv > header .tv-control-button[aria-pressed=true] {color:#c0ffed;background:#1b4146;border-color:#78e6d2}
+.quest-tv > header .tv-control-button[aria-pressed=true] small {color:#a4f9df}
+.quest-tv > header .tv-control-button:focus-visible {outline:3px solid #a4f9df;outline-offset:2px}
+@media(max-width:1050px){
+ .quest-tv > header {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand status" "title title" "controls controls";gap:6px 8px;padding-bottom:8px}
+ .quest-tv > header .tv-brand {grid-area:brand;text-align:left;font-size:.85rem}
+ .quest-tv > header h1 {grid-area:title;font-size:clamp(1.05rem,2.4vw,1.65rem);margin:0;text-align:center;overflow-wrap:anywhere}
+ .quest-tv .tv-status {grid-area:status;justify-content:flex-end}
+ .quest-tv .tv-controls {grid-area:controls;justify-self:center}
+ .quest-tv > header:not(:has(h1)) {grid-template-areas:"brand status" "controls controls"}
+}
+@media(max-width:480px){
+ .quest-tv > header .tv-brand {font-size:.7rem}
+ .quest-tv .tv-status {font-size:.68rem;gap:5px}
+ .quest-tv .tv-controls {gap:5px;width:100%}
+ .quest-tv > header .tv-control-button {
+  flex:0 1 66px;min-width:44px;min-height:44px;padding:4px 5px;
+  display:grid;justify-items:center;align-content:center;gap:2px;
+  border-radius:11px;font-size:.7rem;line-height:1.05;
+ }
+ .quest-tv > header .tv-control-button svg {width:17px;height:17px}
+ .quest-tv > header .tv-control-caption small {font-size:.82em}
+}
+@media(max-height:500px) and (min-width:700px){
+ .quest-tv > header {gap:4px 8px;padding-bottom:5px}
+ .quest-tv > header .tv-control-button {padding:3px 8px;min-height:44px}
+}

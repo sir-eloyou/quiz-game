@@ -14,6 +14,22 @@ import "@/classroom/style.css";
 import "./tv.css";
 const closed =
   "This TV link is unavailable. Ask the person sharing for a new link.";
+
+type TvControlKind = "music" | "effects" | "finale" | "fullscreen";
+function TvControlIcon({kind,pressed}:{kind:TvControlKind;pressed:boolean}){
+  return <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    {kind==="music" ? <><path d="M9 18V5l12-2v13M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="3"/><ellipse cx="18" cy="16" rx="3" ry="3"/></> :
+     kind==="effects" ? <><path d="M3 9h4l5-4v14l-5-4H3z"/>{pressed?<><path d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></>:<path d="m17 9 5 6m0-6-5 6"/>}</> :
+     kind==="finale" ? <><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/><path d="M4 3v4M2 5h4M20 17v4m-2-2h4"/></> :
+     pressed ? <path d="M9 3v6H3m12-6v6h6M3 15h6v6m12-6h-6v6"/> : <path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>}
+  </svg>;
+}
+function TvAudioButton({kind,label,name,enabled,onClick}:{kind:Exclude<TvControlKind,"fullscreen">;label:string;name:string;enabled:boolean;onClick:()=>void}){
+  const accessible=name+" "+(enabled?"on":"off");
+  return <button type="button" className="tv-control-button" aria-pressed={enabled} aria-label={accessible} title={accessible} onClick={onClick}>
+    <TvControlIcon kind={kind} pressed={enabled}/><span className="tv-control-caption" aria-hidden="true">{label} <small>{enabled?"On":"Off"}</small></span>
+  </button>;
+}
 export default function Watch() {
   const [feed, set] = useState<Feed>(),
     [notice, say] = useState("Connecting to the match…"),
@@ -177,7 +193,7 @@ export default function Watch() {
   return (
     <main className="quest-tv">
       <header>
-        <b>✦ COVENANT QUEST</b>
+        <b className="tv-brand">✦ COVENANT QUEST</b>
         {feed && (
           <h1>
             {feed.mode} ·{" "}
@@ -188,8 +204,8 @@ export default function Watch() {
                 : "Round " + feed.round + " / " + feed.total}
           </h1>
         )}
-        <div className="tv-controls">
-          <span>
+        <div className="tv-status">
+          <span className="tv-live-label">
             {notice
               ? "TV"
               : feed?.title === "Host demo · Simulated players"
@@ -204,11 +220,18 @@ export default function Watch() {
               {feed.players.length === 1 ? "player" : "players"}
             </b>
           )}
-          {feed?.publicMatch&&<button type="button" className="tv-finale-toggle" aria-pressed={matchAudio.music} onClick={matchAudio.toggleMusic}>♫ Game music {matchAudio.music?"on":"off"}</button>}
-          {feed?.publicMatch&&<button type="button" className="tv-finale-toggle" aria-pressed={matchAudio.enabled} onClick={matchAudio.toggle}>Game effects {matchAudio.enabled?"on":"off"}</button>}
-          {feed&&<button type="button" className="tv-finale-toggle" aria-pressed={finaleSound.enabled} onClick={finaleSound.toggle}>Finale sound {finaleSound.enabled?"on":"off"}</button>}
+        </div>
+        {(feed||canFull)&&<div className="tv-controls" role="group" aria-label="Spectator controls">
+          {feed?.publicMatch&&<TvAudioButton kind="music" label="Music" name="Game music" enabled={matchAudio.music} onClick={matchAudio.toggleMusic}/>}
+          {feed?.publicMatch&&<TvAudioButton kind="effects" label="Effects" name="Game effects" enabled={matchAudio.enabled} onClick={matchAudio.toggle}/>}
+          {feed&&<TvAudioButton kind="finale" label="Finale" name="Finale sound" enabled={finaleSound.enabled} onClick={finaleSound.toggle}/>}
           {canFull && (
             <button
+              type="button"
+              className="tv-control-button tv-fullscreen"
+              aria-label={full?"Exit fullscreen":"Fullscreen"}
+              title={full?"Exit fullscreen":"Fullscreen"}
+              aria-pressed={full}
               onClick={async () => {
                 try {
                   if (document.fullscreenElement)
@@ -219,10 +242,11 @@ export default function Watch() {
                 }
               }}
             >
-              {full ? "Exit fullscreen" : "Fullscreen"}
+              <TvControlIcon kind="fullscreen" pressed={full}/>
+              <span className="tv-control-caption" aria-hidden="true">{full?"Exit":"Full screen"}</span>
             </button>
           )}
-        </div>
+        </div>}
       </header>
       {notice && <p role="status">{notice}</p>}
       {!feed && notice === closed && <a href="/">Back home</a>}
