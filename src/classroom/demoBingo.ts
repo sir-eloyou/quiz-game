@@ -1,0 +1,98 @@
+import type { State } from "./model";
+import { demoRandom } from "../lib/scriptureDemo";
+
+function shuffled(size: number, random: () => number) {
+  const values = Array.from({ length: size }, (_, i) => i + 1);
+  for (let i = size - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [values[i], values[j]] = [values[j], values[i]];
+  }
+  return values;
+}
+const lines = Array.from({ length: 5 }, (_, i) =>
+  Array.from({ length: 5 }, (_, j) => 5 * i + j),
+);
+const paths = [
+  ...lines,
+  ...lines.map((_, i) => lines.map((row) => row[i])),
+  [0, 6, 12, 18, 24],
+  [4, 8, 12, 16, 20],
+];
+
+// Pure projection of Rehearsal's released rounds. No second score ledger.
+// Match classroom_bingo.sql: distinct column ranges, no free center, one
+// draw without replacement per qualifying round, stop after a line.
+export function bingoLayout(seed: number, count: number, teams: number) {
+  const random = demoRandom(seed ^ 0x1d715);
+  const card = () => {
+    const cols = lines.map((_, i) =>
+      shuffled(15, random)
+        .slice(0, 5)
+        .map((n) => n + i * 15),
+    );
+    return lines.flatMap((_, r) => cols.map((col) => col[r]));
+  };
+  return Array.from({ length: teams || count }, (_, i) => ({
+    members: Array.from({ length: count }, (_, n) => n).filter(
+      (n) => (teams ? n % teams : n) === i,
+    ),
+    cards: teams ? [card()] : [card(), card()],
+    bag: shuffled(75, random),
+  }));
+}
+export function bingoView(
+  s: State,
+  layout: ReturnType<typeof bingoLayout>,
+  player: boolean,
+): NonNullable<State["bingo"]> {
+  const teamCount = s.teamCount || 0;
+  const winners: string[] = [];
+  let draws = 0;
+  let seat: NonNullable<State["bingo"]>["seat"] = null;
+  layout.forEach(({ members, cards, bag }, i) => {
+    const drawn: number[] = [];
+    let lastDraw = null,
+      won = false;
+    for (const idx of s.gradedRounds || []) {
+      if (won) break;
+      const hits = members.filter((n) => s.board[n].rounds?.[idx]?.[0]).length;
+      if (hits * 2 < members.length) continue;
+      const ball = bag[drawn.length];
+      drawn.push(ball);
+      draws++;
+      if (idx === s.idx) lastDraw = ball;
+      won = cards.some((card) =>
+        paths.some((line) => line.every((k) => drawn.includes(card[k]))),
+      );
+    }
+    if (won) winners.push(teamCount ? "Team " + (i + 1) : s.board[i].name);
+    if (player && i === 0)
+      seat = {
+        cards,
+        drawn,
+        won,
+        lastDraw,
+        extraStatus: "none",
+        team: teamCount ? 0 : undefined,
+      };
+  });
+  return {
+    seat,
+    winners,
+    draws,
+    teamCount,
+    cycle: 0,
+    canOvertime: false,
+    casual: false,
+    canReserve: false,
+    extraCost: 0,
+    winnerBonus: 0,
+    overtime: false,
+    leaders: s.board.map((p) => ({
+      id: p.id,
+      name: p.name,
+      points: p.score,
+      correct: p.hits || 0,
+    })),
+  };
+}

@@ -26,7 +26,7 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  select max(x.settled_at) into last_earned from quest_rewards_private.results x where x.user_id=r.uid and x.status='earned';
  end$$;
  create table public.desk_pins(owner uuid,class_id uuid,student text,coins int not null default 0);
- create table public.desk_games(code text primary key,owner uuid,quiz jsonb,players jsonb default '[]',phase text default 'lobby',idx int default -1,archived boolean default false,guest_room boolean default false,roster jsonb default '{}');
+ create table public.desk_games(code text primary key,owner uuid,created timestamptz default now(),quiz jsonb,players jsonb default '[]',phase text default 'lobby',idx int default -1,archived boolean default false,guest_room boolean default false,roster jsonb default '{}');
  create function public.desk_correct(q jsonb,a jsonb) returns boolean language sql immutable as $$select a=q->'key'$$;
  create function classroom_private.run(op text,args jsonb) returns jsonb language plpgsql as $$
  declare g public.desk_games; p jsonb; tok text; id uuid; i int; qs jsonb:='[{"kind":"Multiple choice","text":"Q1","seconds":30,"options":[{"id":"a","text":"A"},{"id":"b","text":"B"}],"key":["a"]},{"kind":"Multiple choice","text":"Q2","seconds":30,"options":[{"id":"a","text":"A"},{"id":"b","text":"B"}],"key":["a"]}]';
@@ -74,6 +74,7 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  `);
  await db.exec(await readFile(new URL("../supabase/review/classroom_bingo.sql",import.meta.url),"utf8"));
  await db.exec(await readFile(new URL("../supabase/review/classroom_bingo_tv.sql",import.meta.url),"utf8"));
+ await db.exec(await readFile(new URL("../supabase/review/bingo_multi_device_demo.sql",import.meta.url),"utf8"));
  await q("select set_config('test.uid',$1,false)",[host]);
  const code=await one("select public.classroom('host_unified',$1::jsonb)",[JSON.stringify({mode:"bingo",teams:0,quizId:"x"})]);
  assert.equal(code,"1234567");
@@ -201,5 +202,40 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  await assert.rejects(()=>teamCall("advance",{phase:"reveal",idx:0}),/Refresh|finished/i).catch(e=>{throw e});
  assert.equal(await one("select classroom_private.bingo_line(array(select generate_series(1,25)),array[1,2,3,4,5])"),true);
  assert.equal(await one("select classroom_private.bingo_line(array(select generate_series(1,25)),array[1,2,3,4])"),false);
+
+ // Shared practice uses actual room seats, but never a real class or public wallet.
+ await q("select set_config('test.uid','',false)");
+ await assert.rejects(()=>one("select public.host_bingo_demo(0)"),/Sign in/);
+ await q("select set_config('test.uid',$1,false)",[host]);
+ await assert.rejects(()=>one("select public.host_bingo_demo(3)"),/individual or two teams/);
+ const demoCode=await one("select public.host_bingo_demo(2)");
+ const demoQuiz=await one("select quiz from public.desk_games where code=$1",[demoCode]);
+ assert.equal(demoQuiz.bingoDemo,true);assert.equal(demoQuiz.bingoCasual,false);
+ assert.equal(demoQuiz.questions.length,20);
+ assert.ok(demoQuiz.questions.every(q=>q.kind==="Multiple choice"&&q.options.length===4&&q.key.length===1));
+ assert.equal(await one("select guest_room from public.desk_games where code=$1",[demoCode]),true);
+ assert.equal(await one("select count(*)::int from classroom_private.bingo_teams where code=$1",[demoCode]),2);
+ await q("select set_config('test.uid','',false)");
+ const joinDemo=async name=>one("select public.classroom('join',$1::jsonb)",[JSON.stringify({code:demoCode,name})]);
+ const d1=await joinDemo("Phone A"),d2=await joinDemo("Phone B");assert.notEqual(d1,d2);
+ await assert.rejects(()=>one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code:demoCode})]),/Host required/);
+ await q("select set_config('test.uid',$1,false)",[host]);
+ await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code:demoCode})]);
+ const answerDemo=async token=>one("select public.classroom('answer',$1::jsonb)",[JSON.stringify({code:demoCode,token,idx:0,answer:demoQuiz.questions[0].key})]);
+ await q("select set_config('test.uid','',false)");
+ await answerDemo(d1);await answerDemo(d1);await answerDemo(d2);
+ assert.equal(await one("select count(*)::int from public.desk_games g cross join lateral jsonb_array_elements(g.players) p where g.code=$1 and p->'answers' ? '0'",[demoCode]),2);
+ await q("update classroom_private.bingo_seats set won_at=now() where code=$1",[demoCode]);
+ await q("update public.desk_games set phase='finished' where code=$1",[demoCode]);
+ const beforeWallet=await one("select coalesce(sum(coins),0)::int from quest_rewards_private.wallets");
+ await one("select classroom_private.bingo_settle_bonus($1)",[demoCode]);
+ assert.equal(await one("select coalesce(sum(coins),0)::int from quest_rewards_private.wallets"),beforeWallet);
+ assert.equal(await one("select count(*)::int from classroom_private.bingo_bonuses b join classroom_private.bingo_rooms r on r.session_id=b.session_id where r.code=$1",[demoCode]),0);
+ await q("insert into quest_private.room_screens values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',now()+interval '1 hour',$1,$2,true)",[demoCode,host]);
+ const demoTV=await one("select public.room_watch_bingo('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')");
+ assert.equal(demoTV.mode,"Scripture Bingo");assert.equal(demoTV.action.card,undefined);
+ await q("set role anon");
+ await assert.rejects(()=>one("select public.host_bingo_demo(0)"),/permission denied/);
+ await q("reset role");
  }finally{await db.close()}
 });

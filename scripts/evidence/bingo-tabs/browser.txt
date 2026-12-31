@@ -1,0 +1,12 @@
+PASS Demos → Host → linked Player and TV mode=bingo
+PASS reveal 1 correct true points 889 draws 1 30 scores match
+PASS reveal 2 correct false points 889 draws 1 30 scores match
+PASS reveal 3 correct true points 1829 draws 2 30 scores match
+PASS reveal 4 correct true points 2775 draws 3 30 scores match
+PASS reveal 5 correct true points 3718 draws 4 30 scores match
+PASS TV finale, host/player podium, refresh, no reward
+PASS explicit TV stop
+PASS 3 live WebGL2 hero canvases
+PASS standalone team player, 320, refresh and automatic reveal
+PASS standalone host teams
+PASS zero writes, no page errors

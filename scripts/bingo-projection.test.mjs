@@ -1,0 +1,84 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+const hooks = registerHooks({
+  resolve(specifier, context, next) {
+    return next(
+      specifier === "../lib/scriptureDemo" ? specifier + ".ts" : specifier,
+      context,
+    );
+  },
+});
+const { bingoLayout, bingoView } =
+  await import("../src/classroom/demoBingo.ts");
+hooks.deregister();
+import { demoTvAction } from "../src/lib/tvAction.ts";
+const fixture = (teamCount, correct) => ({
+  teamCount,
+  idx: 0,
+  phase: "reveal",
+  gradedRounds: [0],
+  board: correct.map((ok, i) => ({
+    name: "Player " + (i + 1),
+    id: String(i),
+    score: ok ? 800 : 0,
+    hits: Number(ok),
+    rounds: { 0: [ok, 500, ok ? 800 : 0] },
+  })),
+});
+test("fixed columns, repeat-safe independent draws, no demo payouts, TV counts only", () => {
+  const layout = bingoLayout(70, 30, 0);
+  assert.deepEqual(layout, bingoLayout(70, 30, 0));
+  for (const { cards, bag } of layout) {
+    assert.equal(cards.length, 2);
+    assert.equal(new Set(bag).size, 75);
+    for (const card of cards) {
+      assert.equal(new Set(card).size, 25);
+      card.forEach((x, i) => assert.equal(Math.floor((x - 1) / 15), i % 5));
+    }
+  }
+  const s = fixture(
+    0,
+    Array.from({ length: 30 }, (_, i) => i % 2 === 0),
+  );
+  const b = bingoView(s, layout, true);
+  assert.deepEqual(bingoView(s, layout, true), b);
+  assert.equal(b.draws, 15);
+  assert.equal(b.winnerBonus, 0);
+  assert.equal(b.canReserve, false);
+  assert.equal(bingoView(s, layout, false).seat, null);
+  assert.deepEqual(demoTvAction({ ...s, bingo: b }), {
+    kind: "bingo",
+    draws: 15,
+    players: 30,
+    winners: 0,
+  });
+});
+test("half the team triggers one shared draw, below half or skipped earns none", () => {
+  const s = fixture(2, [true, true, true, false, false, false, false, false]);
+  const layout = bingoLayout(1, 8, 2),
+    b = bingoView(s, layout, true);
+  assert.equal(b.seat.cards.length, 1);
+  assert.equal(b.seat.drawn.length, 1);
+  assert.equal(b.draws, 1);
+  assert.equal(bingoView({ ...s, gradedRounds: [] }, layout, true).draws, 0);
+});
+test("row, column and both diagonals stop future draws, points stay independent", () => {
+  for (const path of [
+    [0, 1, 2, 3, 4],
+    [0, 5, 10, 15, 20],
+    [0, 6, 12, 18, 24],
+    [4, 8, 12, 16, 20],
+  ]) {
+    const s = fixture(0, [true]);
+    s.gradedRounds = [0, 1, 2, 3, 4, 5];
+    for (const i of s.gradedRounds) s.board[0].rounds[i] = [true, 500, 800];
+    const layout = bingoLayout(12, 1, 0);
+    layout[0].bag = path.map((i) => layout[0].cards[0][i]);
+    const b = bingoView(s, layout, true);
+    assert.equal(b.draws, 5);
+    assert(b.seat.won);
+    assert.deepEqual(b.winners, ["Player 1"]);
+    assert.equal(b.leaders[0].points, 800);
+  }
+});

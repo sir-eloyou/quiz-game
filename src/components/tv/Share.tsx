@@ -244,7 +244,16 @@ export function RoomShare({ pin, lobby, shortCode }: { pin: string; lobby: boole
 
 export function DemoTV({ state: s }: { state: State }) {
   const [id, set] = useState("");
-  const [prompt, setPrompt] = useState(false);
+  const [prompt, setPrompt] = useState(!!s.bingo);
+  const bingo=!!s.bingo;
+  const tvKey="cq.bingo.demo.tv";
+  useEffect(()=>{
+    if(!bingo)return;
+    try{
+      const prior=sessionStorage.getItem(tvKey);
+      if(prior){const {ticket,show,until}=JSON.parse(prior);if(until>Date.now()){setPrompt(show);set(ticket)}}
+    }catch{}
+  },[bingo]);
   const current = useRef(s);
   current.current = s;
   useEffect(() => {
@@ -259,7 +268,7 @@ export function DemoTV({ state: s }: { state: State }) {
             : undefined,
         action: demoTvAction(s),
         title: "Host demo · Simulated players",
-        mode:
+        mode:s.bingo?"Scripture Bingo":
           s.arena === "boss"
             ? "Boss Battle"
             : s.arena === "tug"
@@ -289,10 +298,10 @@ export function DemoTV({ state: s }: { state: State }) {
     const timer = setInterval(send, 900);
     return () => {
       clearInterval(timer);
-      channel.postMessage(null);
+      if(!bingo)channel.postMessage(null);
       channel.close();
     };
-  }, [id, prompt]);
+  }, [id, prompt,bingo]);
   return (
     <div className="cq-share cq-actions">
       <PromptOption checked={prompt} disabled={!!id} change={setPrompt} />
@@ -301,6 +310,7 @@ export function DemoTV({ state: s }: { state: State }) {
         type="button"
         onClick={() => {
           const key = id || crypto.randomUUID();
+          if(bingo)try{sessionStorage.setItem(tvKey,JSON.stringify({ticket:key,show:prompt,until:Date.now()+7200000}))}catch{}
           set(key);
           window.open("/watch#demo:" + key, "_blank", "noopener,noreferrer");
         }}
@@ -312,7 +322,14 @@ export function DemoTV({ state: s }: { state: State }) {
         <button
           className="cq-share-action cq-stop"
           type="button"
-          onClick={() => set("")}
+          onClick={() => {
+            if(bingo){
+              try{sessionStorage.removeItem(tvKey)}catch{}
+              const channel=new BroadcastChannel("cq.demo."+id);
+              channel.postMessage(null);channel.close();
+            }
+            set("")
+          }}
         >
           Stop demo TV
         </button>

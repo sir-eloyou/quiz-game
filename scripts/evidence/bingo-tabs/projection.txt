@@ -1,0 +1,11 @@
+✔ fixed columns, repeat-safe independent draws, no demo payouts, TV counts only (111.182703ms)
+✔ half the team triggers one shared draw, below half or skipped earns none (0.901623ms)
+✔ row, column and both diagonals stop future draws, points stay independent (1.130623ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2446.840607

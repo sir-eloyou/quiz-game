@@ -64,9 +64,10 @@ function selectCards(seed: number) {
 }
 
 type GridBuilder = (key:string[],extras:string[],level:string,random:()=>number)=>Board;
-export function buildScriptureQuestions(seed: number, makeGrid: GridBuilder): Question[] {
+export function buildScriptureQuestions(seed: number, makeGrid: GridBuilder, bingo=false): Question[] {
   const {cards,random}=selectCards(seed);
-  return cards.map(card=>{
+  const deck=bingo?shuffle(scriptureDemoBank.filter(c=>c.kind==="Multiple choice"||c.kind==="True / false"),random).slice(0,5):cards;
+  return deck.map(card=>{
     const base:Question={kind:card.kind,text:card.prompt,seconds:12,points:1000,note:card.explanation+" · "+card.reference,options:[],key:[]};
     const opt=(text:string,index:number,match=""):Option=>({id:card.id+"-"+index,text,match});
     if(card.kind==="Word search")return {...base,key:[...card.answers].sort(),distractors:[...card.extras!],difficulty:"Easy",wordHint:card.hint,grid:makeGrid(card.answers,card.extras!,"Easy",random)};
