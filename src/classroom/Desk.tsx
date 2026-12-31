@@ -500,10 +500,15 @@ export default function Desk({
         groups
           .filter((c) => !!c.archived === archived)
           .map((c) => (
-            <div className="line sheet" key={c.id}>
-              <h2>{c.name}</h2>
-              {c.students.length} students
-              {!archived && <Link className="primary" href={"/classroom/classes/"+encodeURIComponent(c.id)+"?tab=links"}>Student Links</Link>}
+            <div className="sheet cq-class-card" key={c.id}>
+              <div className="cq-class-card-head">
+                <div><h2>{c.name}</h2><p>{c.students.length} students</p></div>
+                {!archived && <Link className="cq-student-links-cta" href={"/classroom/classes/"+encodeURIComponent(c.id)+"?tab=links"}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-2 2M14 11a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l2-2"/></svg>
+                  <span>Student Links</span><span aria-hidden="true">→</span>
+                </Link>}
+              </div>
+              <div className="line cq-class-card-actions">
               <button
                 onClick={() => {
                   roster(c);
@@ -555,6 +560,7 @@ export default function Desk({
                   warn("Class deleted.");
                 }}
               />
+              </div>
             </div>
           ))}
       {loaded && !loading && !gameError && tab === "Analytics" && (
