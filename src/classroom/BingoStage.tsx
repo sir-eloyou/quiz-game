@@ -33,7 +33,7 @@ export function BingoStage({s,send,busy=false}:{s:State;send:(op:string)=>void;b
    {seat.lastDraw==null&&s.phase==="reveal"&&<small>No new number this round.</small>}
    {seat.won&&<p className="bingo-win" role="status">Bingo! Your line was verified by the server.</p>}
    {seat.bonusAwarded&&<p className="bingo-win" role="status">+{b.winnerBonus} bonus coins credited.</p>}
-   {b.casual&&s.phase==="lobby"&&<div className="bingo-extra">
+   {b.casual&&b.teamCount===0&&s.phase==="lobby"&&<div className="bingo-extra">
     {seat.extraStatus==="reserved"?<><p>Extra card reserved. 5 Public Coins are charged only when the host starts.</p><button type="button" disabled={busy} onClick={()=>send("bingo_unreserve")}>Cancel reservation</button></>:
      b.canReserve?<><p>Optional third card · {b.extraCost} Public Coins at game start. No purchases after starting.</p><button type="button" disabled={busy} onClick={()=>send("bingo_reserve")}>Reserve extra card · {b.extraCost} coins</button></>:<small>Sign in to reserve an extra card. Your two free cards remain available.</small>}
    </div>}
