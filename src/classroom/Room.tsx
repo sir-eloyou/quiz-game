@@ -9,6 +9,8 @@ import {active,challenges} from "@/lib/challenges";
 import {LobbyShow,Signal,Intro,RoundShow,Awards,modes} from "./Show";
 import { ArenaStage } from "./ArenaStage";
 import {BingoStage} from "./BingoStage";
+import {BingoWinnersPanel} from "@/components/BingoWinnersPanel";
+import "@/components/bingo-winners-panel.css";
 import {BingoLeaderboardFrame,type BingoBoardOptions} from "@/components/BingoSpotlight";
 import { Battle, TeamLabel } from "./Battle";
 import { Circuit, PowerBar } from "./Circuit";
@@ -981,12 +983,14 @@ export default function Room({
           </div>
         </section>
       ) : done ? (
+        <>
+        {s.bingo&&<BingoWinnersPanel names={s.bingo.winners}/>}
         <section
           className={"sheet center stack" + (s.racing ? " victory" : "")}
         >
           {hostContext}
           <h1>
-            {s.racing
+            {s.bingo ? "Points podium" : s.racing
               ? "Grand Prix podium"
               : teamCount
                 ? "Individual podium"
@@ -1015,6 +1019,7 @@ export default function Room({
             <a href={"/classroom?report=" + code}>View results & awards →</a>
           )}
         </section>
+        </>
       ) : (
         <section className={"sheet stack"+(reviewRound?" round-question":"")} aria-label={reviewRound?"Question results":undefined}>
           {hostContext}
