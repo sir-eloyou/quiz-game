@@ -6,7 +6,7 @@ try{
   const page=await browser.newPage({viewport:{width,height:800}});
   await page.goto("http://127.0.0.1:3579/demo/feedback-preview");
   const success=page.locator('.cq-feedback[data-tone="success"]');
-  const error=page.getByRole("alert");
+  const error=page.getByRole("alert").filter({hasText:"Could not delete the quiz"});
   await success.waitFor();await error.waitFor();
   assert.match(await success.innerText(),/Quiz deleted/);
   assert.match(await error.innerText(),/Could not delete/);
