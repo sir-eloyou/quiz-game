@@ -20,7 +20,7 @@ import {characterName} from "@/lib/characters";
 import "./sharing.css";
 import { LivePublicCards } from "./LivePublicCards";
 import { QuizReportDialog } from "./QuizReportDialog";
-import {SHORT_CODE,UUID_CODE,normalizeShort,resolveShortCode} from "@/lib/shortCodes";
+import {SHORT_CODE,UUID_CODE,normalizeShort,resolveShortCode,useOwnedShareShortCodes} from "@/lib/shortCodes";
 
 type Entry = {
   title: string;
@@ -71,23 +71,25 @@ function useTask() {
 function CopyCode({
   code,
   invite = false,
+  shortCode,
 }: {
   code: string;
   invite?: boolean;
+  shortCode?: string;
 }) {
   const link =
-    location.origin + "/library#" + (invite ? "invite" : "quiz") + "=" + code;
+    location.origin + "/library#" + (invite ? "invite" : "quiz") + "=" + (shortCode || code);
   return (
     <div className="share-code">
       <textarea
         rows={2}
         readOnly
         aria-label="Access code"
-        value={code}
+        value={invite ? code : (shortCode || "Short code unavailable")}
         onFocus={(e) => e.target.select()}
       />
       <CopyButton value={link} label={invite?"Copy class invite":"Copy quiz link"} primary/>
-      <CopyButton value={code} label={invite?"Copy class code":"Copy quiz code"}/>
+      {(invite||shortCode)&&<CopyButton value={invite?code:shortCode!} label={invite?"Copy class code":"Copy quiz code"}/>}
     </div>
   );
 }
@@ -111,6 +113,7 @@ export function Sharing({
   const [shareNotice,setShareNotice]=useState("");
   const [versions, list] = useState<Entry[]>([]),
     [members, show] = useState<string[]>([]);
+  const shareCodes=useOwnedShareShortCodes(versions.filter(v=>v.access==="link").map(v=>v.code));
   const active = groups.filter((g) => !g.archived);
   async function reload() {
     if (group) show(await request("members", { classId: group.id }));
@@ -294,7 +297,7 @@ export function Sharing({
                     </small>
                   )}
                   {v.access==="link" && (
-                    <CopyCode code={v.code} />
+                    <CopyCode code={v.code} shortCode={shareCodes[v.code]} />
                   )}
                   <small>
                     {v.guestCount} guest attempts · {v.accountCount} account
