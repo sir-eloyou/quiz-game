@@ -3,8 +3,8 @@ import {chromium} from "playwright";
 const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
 const base=process.env.BINGO_BASE||"http://127.0.0.1:3579";
 try{
- for(const width of [320,390,1280]){
-  const ctx=await browser.newContext({viewport:{width,height:850},reducedMotion:"reduce"});
+ for(const width of [320,390,1280,1777]){
+  const ctx=await browser.newContext({viewport:{width,height:width===1777?592:850},reducedMotion:"reduce"});
   const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message));
   for(const route of ["/demo","/demo/student"]){
    await page.goto(base+route+"?mode=classic");
@@ -52,9 +52,22 @@ try{
   }
   const outlined=spot.locator('[data-line="true"]');
   assert.equal(await outlined.count(),5,"closest line has five outlined squares");
-  const markedLine=await spot.locator('[data-line="true"][data-marked="true"]').count();
   const lit=await page.locator("dialog.rank-ceremony[open] .cq-bingo-letters [data-near=true]").count();
-  assert.equal(lit,markedLine,"BINGO letters match the marked positions on the spotlight line");
+  const meter=dialog.getByRole("progressbar",{name:"Closest Bingo line"});
+  await meter.waitFor();
+  assert.equal(lit,Number(await meter.getAttribute("aria-valuenow"))/20,"BINGO progress matches the room's closest line");
+  const litPattern=await dialog.locator(".cq-bingo-letters b").evaluateAll(els=>els.map(e=>e.getAttribute("data-near")==="true"));
+  assert.deepEqual(litPattern,[0,1,2,3,4].map(i=>i<lit),"BINGO fills from B to O");
+  if(width===1777){
+   const first=dialog.locator(".cq-bingo-rank-content .rank-row").first();
+   const visible=await first.evaluate(el=>{
+    const r=el.getBoundingClientRect(),d=el.closest("dialog").getBoundingClientRect();
+    return Math.min(r.bottom,d.bottom)-Math.max(r.top,d.top);
+   });
+   assert.ok(visible>=40,"first leaderboard row is visible on short desktop screens");
+   const scroller=await dialog.locator(".cq-bingo-rank-content .ceremony-scroll").evaluate(el=>getComputedStyle(el).overflowY);
+   assert.equal(scroller,"visible","no collapsed nested leaderboard scroller");
+  }
   const frame=spot.locator("..");
   const cardBox=await spot.boundingBox();
   const rowBox=await frame.locator(".cq-bingo-rank-content .rank-row").first().boundingBox();

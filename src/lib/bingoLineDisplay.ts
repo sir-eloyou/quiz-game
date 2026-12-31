@@ -1,5 +1,5 @@
-// Map the five positions of a card's strongest line to B-I-N-G-O.
-// A letter represents a position along that line, not a probability.
+// Track the actual squares in the strongest line. The BINGO indicator fills
+// left to right by count, regardless of which positions were marked.
 const rows=Array.from({length:5},(_,r)=>Array.from({length:5},(_,c)=>r*5+c));
 const lines=[...rows,...Array.from({length:5},(_,c)=>rows.map(r=>r[c])),[0,6,12,18,24],[4,8,12,16,20]];
 export type SpotlightCard={card:number[];marked:number[]};
@@ -12,4 +12,10 @@ export function spotlightLine(value:SpotlightCard|null|undefined) {
   if(positions.length>filled.length){cells=line;filled=positions;}
  }
  return {cells,filled,percent:filled.length*20};
+}
+
+/** B-I-N-G-O is a five-step progress meter, not a map of card columns. */
+export function bingoProgressLetters(percent:number):boolean[] {
+ const count=Math.max(0,Math.min(5,Math.floor((Number.isFinite(percent)?percent:0)/20)));
+ return Array.from({length:5},(_,i)=>i<count);
 }
