@@ -120,10 +120,13 @@ export type State = {
   gradedRounds?: number[];
   preview?: string;
   arena?: "boss" | "tug" | null;
-  bingo?:{signal?:{letters:string[];near:number};draws?:number;leaders?:{id:string;name:string;points:number;correct:number}[];seat?:{cards:number[][];drawn:number[];won:boolean;lastDraw:number|null;team?:number;bonusAwarded?:boolean;extraStatus:"none"|"reserved"|"purchased"|"declined"}|null;
+  bingo?:{signal?:{letters:string[];near:number};spotlight?:import("@/components/BingoSpotlight").BingoSpotlightData|null;draws?:number;leaders?:{id:string;name:string;points:number;correct:number}[];seat?:{cards:number[][];drawn:number[];won:boolean;lastDraw:number|null;team?:number;bonusAwarded?:boolean;extraStatus:"none"|"reserved"|"purchased"|"declined"}|null;
     winners:string[];overtime:boolean;cycle:number;canOvertime:boolean;casual:boolean;canReserve:boolean;extraCost:number;teamCount:number;winnerBonus:number};
   guest?: boolean;
   gradedTotal?: number;
+  /** Synthetic Bingo draws include ungraded repeat questions. */
+  bingoDrawRounds?:number[];
+  bingoOvertime?:boolean;
   racing?: boolean;
   powers?: Partial<Record<Power, number>>;
   eliminated?: string[];

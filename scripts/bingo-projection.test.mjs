@@ -53,6 +53,7 @@ test("fixed columns, repeat-safe independent draws, no demo payouts, TV counts o
     players: 30,
     winners: 0,
     signal: b.signal,
+    spotlight: null,
   });
 });
 test("half the team triggers one shared draw, below half or skipped earns none", () => {

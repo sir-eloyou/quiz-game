@@ -1,13 +1,14 @@
 "use client";
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import {RankRows} from "./RankRows";
+import {BingoLeaderboardFrame,type BingoBoardOptions} from "@/components/BingoSpotlight";
 import {ArenaStage} from "./ArenaStage";
 import {rankGains} from "@/lib/rankMovement";
 import type {Row, State} from "./model";
 import {REVEAL_TIMING} from "@/lib/leaderboardCeremony";
 import "./leaderboard-ceremony.css";
 
-export function LeaderboardCeremony({board,round,onRise,highlightOnly=false,arenaScene,autoReturn,onComplete}:{board:Row[];onRise?:()=>void;round:number;highlightOnly?:boolean;arenaScene?:State;autoReturn:boolean;onComplete:()=>void}){
+export function LeaderboardCeremony({board,round,onRise,highlightOnly=false,arenaScene,autoReturn,onComplete,bingo}:{bingo?:BingoBoardOptions;board:Row[];onRise?:()=>void;round:number;highlightOnly?:boolean;arenaScene?:State;autoReturn:boolean;onComplete:()=>void}){
   const [rows]=useState(()=>board.slice());
   const tug=arenaScene?.arena==="tug";
   const paired=!!arenaScene;
@@ -74,6 +75,7 @@ export function LeaderboardCeremony({board,round,onRise,highlightOnly=false,aren
     }
   },[stage,gains.size,onRise]);
   const visual=arenaScene&&tug&&stage==="before"?{...arenaScene,board:rows.map(p=>({...p,hits:Math.max(0,(p.hits??0)-(p.last?.correct?1:0)),last:undefined}))}:arenaScene?{...arenaScene,board:rows}:undefined;
+  const ranking=<div className="ceremony-scroll" tabIndex={0} aria-label="All players leaderboard"><RankRows rows={shown} previous={prior} gains={gains} compact={paired||(limit===9999&&rows.length>5)} settled focus before={stage==="before"} highlight={stage!=="before"} gridRef={grid} onRowRef={(id,el)=>{if(el)rowRefs.current.set(id,el);else rowRefs.current.delete(id);}}/></div>;
   return <dialog ref={dialog} className={"desk rank-ceremony rank-focus-only"+(paired?" mode-ceremony paired-arena-ceremony":"")} data-stage={stage} aria-labelledby="ceremony-heading" onCancel={e=>{e.preventDefault();if(stage==="final")fade();else if(stage!=="fading")skip();}}>
     <header><small>ROUND {round}{paired?(tug?" · TUG OF WAR":" · BOSS BATTLE"):""}</small>
       <button className={stage==="final"||stage==="fading"?"ceremony-next":undefined} type="button" disabled={stage==="fading"} onClick={stage==="before"||stage==="moving"?skip:fade}>{stage==="before"||stage==="moving"?"Skip animation":"Return to results"}</button>
@@ -82,9 +84,7 @@ export function LeaderboardCeremony({board,round,onRise,highlightOnly=false,aren
     <section className="sheet stack rank-standings focus-normal-board" aria-label="Leaderboard">
       <div className="line rank-heading"><h2 id="ceremony-heading">Leaderboard</h2>{[5,10,9999].map(n=><button key={n} type="button" aria-pressed={limit===n} onClick={()=>chooseView(n)} disabled={stage==="fading"||(tug&&(stage==="before"||stage==="moving"))}>{n===9999?"Everyone":"Top "+n}</button>)}</div>
       {stage!=="before"&&leader&&<div className="rank-signal"><strong aria-hidden="true">↑</strong><div><small>Top climber</small><b>{leader.name} climbed {(prior.get(leader.id)??0)-final.indexOf(leader)} places!</b></div></div>}
-      <div className="ceremony-scroll" tabIndex={0} aria-label="All players leaderboard">
-        <RankRows rows={shown} previous={prior} gains={gains} compact={paired||(limit===9999&&rows.length>5)} settled focus before={stage==="before"} highlight={stage!=="before"} gridRef={grid} onRowRef={(id,el)=>{if(el)rowRefs.current.set(id,el);else rowRefs.current.delete(id);}}/>
-      </div>
+      {bingo&&stage!=="before"?<BingoLeaderboardFrame options={bingo}>{ranking}</BingoLeaderboardFrame>:ranking}
     </section>
   </dialog>;
 }

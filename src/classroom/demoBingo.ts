@@ -51,11 +51,12 @@ export function bingoView(
   let near = 0;
   const nearLetters = new Set<string>();
   let seat: NonNullable<State["bingo"]>["seat"] = null;
+  const spotlightCandidates:{card:number[];marked:number[];away:number}[]=[];
   layout.forEach(({ members, cards, bag }, i) => {
     const drawn: number[] = [];
     let lastDraw = null,
       won = false;
-    for (const idx of s.gradedRounds || []) {
+    for (const idx of s.bingoDrawRounds ?? s.gradedRounds ?? []) {
       if (won) break;
       const hits = members.filter((n) => s.board[n].rounds?.[idx]?.[0]).length;
       if (hits * 2 < members.length) continue;
@@ -74,6 +75,10 @@ export function bingoView(
         const missing=line.filter(k=>!drawn.includes(card[k]));
         if(missing.length===1){close=true;nearLetters.add("BINGO"[missing[0]%5]);}
       }
+      if(s.phase==="reveal"||s.phase==="finished")for(const card of cards){
+        const away=Math.min(...paths.map(line=>line.filter(k=>!drawn.includes(card[k])).length));
+        if(away>=1&&away<=2)spotlightCandidates.push({card:[...card],marked:card.filter(n=>drawn.includes(n)),away});
+      }
       if(close)near++;
     }
     if (player && i === 0)
@@ -86,19 +91,23 @@ export function bingoView(
         team: teamCount ? 0 : undefined,
       };
   });
+  const closest=spotlightCandidates.length?Math.min(...spotlightCandidates.map(c=>c.away)):0;
+  const candidates=spotlightCandidates.filter(c=>c.away===closest);
+  const spotlight=candidates.length?candidates[Math.floor(demoRandom((s.idx+1)*7919)()*candidates.length)]:null;
   return {
     seat,
+    spotlight,
     signal:{letters:[..."BINGO"].filter(l=>nearLetters.has(l)),near},
     winners,
     draws,
     teamCount,
-    cycle: 0,
+    cycle: s.bingoOvertime?1:0,
     canOvertime: false,
     casual: false,
     canReserve: false,
     extraCost: 0,
     winnerBonus: 0,
-    overtime: false,
+    overtime: !!s.bingoOvertime,
     leaders: s.board.map((p) => ({
       id: p.id,
       name: p.name,

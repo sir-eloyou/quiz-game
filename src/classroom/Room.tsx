@@ -9,6 +9,7 @@ import {active,challenges} from "@/lib/challenges";
 import {LobbyShow,Signal,Intro,RoundShow,Awards,modes} from "./Show";
 import { ArenaStage } from "./ArenaStage";
 import {BingoStage} from "./BingoStage";
+import {BingoLeaderboardFrame,type BingoBoardOptions} from "@/components/BingoSpotlight";
 import { Battle, TeamLabel } from "./Battle";
 import { Circuit, PowerBar } from "./Circuit";
 import { clearStaleDraft, canRetryAnswer, rememberRoom, seatToken, linkedSeat, seatDenied, forgetSeat } from "./recovery";
@@ -59,7 +60,7 @@ const LobbyHero=memo(function LobbyHero(look:CharacterLook){return <HeroModel va
 function rank(board: Row[], key: "score" | "previous") {
   return [...board].sort((a, b) => b[key] - a[key]);
 }
-export function Standings({ s, autoOverview=true, settled=false }: { s: State; autoOverview?:boolean;settled?:boolean }) {
+export function Standings({ s, autoOverview=true, settled=false,bingo }: { s: State; autoOverview?:boolean;settled?:boolean;bingo?:BingoBoardOptions }) {
   const [limit, setLimit] = useState(5);
   const [overview, setOverview] = useState(false);
   const [highlight, setHighlight] = useState(s.phase!=="finished"&&!settled);
@@ -86,6 +87,7 @@ export function Standings({ s, autoOverview=true, settled=false }: { s: State; a
   }, [autoOverview,s.host,winner,significant,list.length]);
   const displayed = overview ? 9999 : limit;
   const compact = displayed === 9999 && list.length > 5;
+  const ranking=<RankRows rows={list.slice(0,displayed)} previous={previous} gains={gains} winner={winner} compact={compact} highlight={highlight} settled={settled} mine={s.mine}/>;
   return (
     <section className="sheet stack rank-standings" aria-label={winner ? "Final standings" : "Leaderboard"}>
       <div className="line rank-heading">
@@ -102,7 +104,7 @@ export function Standings({ s, autoOverview=true, settled=false }: { s: State; a
         </div>
       )}
       {overview && <small className="rank-overview-label" role="status">Whole leaderboard overview · returns shortly</small>}
-      <RankRows rows={list.slice(0,displayed)} previous={previous} gains={gains} winner={winner} compact={compact} highlight={highlight} settled={settled} mine={s.mine}/>
+      {bingo?<BingoLeaderboardFrame options={bingo}>{ranking}</BingoLeaderboardFrame>:ranking}
     </section>
   );
 }
@@ -659,6 +661,9 @@ export default function Room({
     done = s.phase === "finished",
     open = s.phase === "open",
     lobby = s.phase === "lobby";
+  const bingoBoard:BingoBoardOptions|undefined=s.bingo&&s.host&&!student&&["reveal","finished"].includes(s.phase)
+    ?{revision:s.phase+":"+s.idx, ...(demo?{localSignal:s.bingo.signal??{letters:[],near:0},localSpotlight:s.bingo.spotlight??null}:{code})}
+    :undefined;
   const racePending=racePresentationPending(s);
   const racePlayback=racePresentationGate.current;
   const reviewRound=s.host&&!student&&s.phase==="reveal"&&!racePending;
@@ -704,6 +709,8 @@ export default function Room({
               ? "Start game"
               : open
                 ? "Reveal answers"
+                : demo&&s.bingo&&s.idx===s.total-1&&!s.bingo.winners.length
+                  ? "Continue Bingo overtime"
                 : s.idx === s.total - 1
                   ? "Show podium"
                   : "Next question"}{" "}
@@ -1008,7 +1015,7 @@ export default function Room({
         <section className={"sheet stack"+(reviewRound?" round-question":"")} aria-label={reviewRound?"Question results":undefined}>
           {hostContext}
           <div className="line qguide-anchor-row">
-            <span className="qguide-label"><b>{s.idx + 1} / {s.total} · {q.kind}</b>
+            <span className="qguide-label"><b>{s.bingoOvertime?"Bingo overtime · ungraded":s.idx + 1+" / "+s.total} · {q.kind}</b>
               {open&&<QuestionGuide key={s.idx+":"+q.kind} kind={q.kind} host={!student} timed/>}
             </span>
             <span>
@@ -1207,15 +1214,15 @@ export default function Room({
       {studentDemo&&!lobby&&!open&&s.phase==="reveal"&&s.racing&&<div className="race-reveal-track"><Circuit key={"student:"+s.idx} s={s} list={list} onPresentationComplete={()=>{simulation.current?.settleStudentRace(s.idx);refresh.current();}}/></div>}
       {studentDemo&&!following&&s.phase==="reveal"&&<section className="sheet stack student-demo-results" aria-label="Continue after results">
         <p role="status">{!studentCanContinue?"Watch the race results first.":s.autoNext&&studentAutoWait!==null?"Auto Next in "+Math.ceil(studentAutoWait/1000)+"s":"Read your results, then continue."}</p>
-        <button className="primary" disabled={!studentCanContinue} onClick={()=>void act()}>{s.idx===s.total-1?"Show final results":"Continue to next question"} →</button>
+        <button className="primary" disabled={!studentCanContinue} onClick={()=>void act()}>{demo&&s.bingo&&s.idx===s.total-1&&!s.bingo.winners.length?"Continue Bingo overtime":s.idx===s.total-1?"Show final results":"Continue to next question"} →</button>
       </section>}
       {studentDemo&&modeResults}
       {s.host && open && !s.countdown && s.racing && (
         <Circuit key={"grid" + s.idx} s={s} list={list} />
       )}
-      {ceremony&&s.host&&!student&&s.phase==="reveal"&&ceremony.key===stateCeremonyKey(s)&&(ceremony.recap?<RoundShow key={ceremony.key} s={s} autoReviewSeconds={demo&&s.autoNext?s.autoDelay??8:undefined} next={()=>setCeremony(c=>c&&{...c,recap:false})}/>:s.arena==="tug"?<TugSceneFocus key={ceremony.key} s={{...s,board:ceremony.board}} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>:<LeaderboardCeremony key={ceremony.key} board={ceremony.board} round={ceremony.round} onRise={()=>void play("rise")} arenaScene={s.arena==="boss"?{...s,board:ceremony.board}:undefined} highlightOnly={s.arena==="boss"} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>)}
+      {ceremony&&s.host&&!student&&s.phase==="reveal"&&ceremony.key===stateCeremonyKey(s)&&(ceremony.recap?<RoundShow key={ceremony.key} s={s} autoReviewSeconds={demo&&s.autoNext?s.autoDelay??8:undefined} next={()=>setCeremony(c=>c&&{...c,recap:false})}/>:s.arena==="tug"?<TugSceneFocus key={ceremony.key} s={{...s,board:ceremony.board}} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>:<LeaderboardCeremony key={ceremony.key} bingo={bingoBoard} board={ceremony.board} round={ceremony.round} onRise={()=>void play("rise")} arenaScene={s.arena==="boss"?{...s,board:ceremony.board}:undefined} highlightOnly={s.arena==="boss"} autoReturn={!!s.autoNext&&!s.paused} onComplete={()=>completeCeremony(ceremony.key)}/>)}
       {!lobby && !open && (!s.racing || done || reviewRound || studentDemo) && (!done || !s.host || podiumDone) && (
-        <Standings key={s.idx + "-" + s.phase} s={s} autoOverview={!cinematic} settled={reviewRound&&cinematic} />
+        <Standings key={s.idx + "-" + s.phase} s={s} autoOverview={!cinematic} settled={reviewRound&&cinematic} bingo={ceremony?.key===stateCeremonyKey(s)?undefined:bingoBoard} />
       )}
 
       {reviewRound&&modeResults}
