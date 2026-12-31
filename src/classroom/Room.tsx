@@ -45,6 +45,7 @@ import {LeaderboardCeremony} from "./LeaderboardCeremony";
 import {ceremonyKey,nextCeremonyGate,holdAdvance,type CeremonyGate} from "@/lib/leaderboardCeremony";
 import {nextRoundReview,reviewWait,type RoundReviewGate} from "@/lib/roundReview";
 import "./round-review.css";
+import "./bingo-results-layout.css";
 import {nextRacePresentation,finishRacePresentation,replayRacePresentation,settleRacePresentation,shouldAutoReturnRace,type RacePresentation} from "@/lib/racePresentation";
 import {RankRows} from "./RankRows";
 import {TugSceneFocus} from "./TugSceneFocus";
@@ -737,6 +738,7 @@ export default function Room({
     <main
       className={
         "desk stack show-room" +
+        (done&&s.bingo?" bingo-results":"") +
         (studentDemo?" student-demo":"") +
         (s.host&&!student?" host-room":"") +
         (wide||projectorFallback ? " projector" : "") +

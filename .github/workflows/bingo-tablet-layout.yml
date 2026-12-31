@@ -1,0 +1,29 @@
+name: Bingo tablet results layout
+on:
+  pull_request:
+    paths:
+      - 'src/classroom/Room.tsx'
+      - 'src/classroom/bingo-results-layout.css'
+      - 'scripts/bingo-tablet-layout.browser.mjs'
+      - '.github/workflows/bingo-tablet-layout.yml'
+  workflow_dispatch:
+jobs:
+  portrait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-read-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/bingo-tablet.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          node scripts/bingo-tablet-layout.browser.mjs
