@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {HOME_GAME_MODES,homeGameMode,homeHostHref,homeMatchHref} from "../src/lib/homeGameModes.ts";
+
+test("the hub offers five unique existing host modes",()=>{
+ assert.deepEqual(HOME_GAME_MODES.map(x=>x.id),["classic","racing","tug","boss","bingo"]);
+ for(const m of HOME_GAME_MODES){
+  assert.equal(homeGameMode(m.id),m.id);
+  assert.equal(homeHostHref("a/b",m.id),"/quizzes/a%2Fb/host?mode="+m.id);
+ }
+ assert.equal(homeGameMode("unknown"),undefined);
+ assert.equal(homeGameMode(["boss"]),undefined);
+});
+test("only supported public modes enter matchmaking",()=>{
+ for(const mode of ["classic","racing","tug"]){
+  const url=new URL(homeMatchHref("a b",mode,true),"https://example.test");
+  assert.equal(url.searchParams.get("quiz"),"a b");
+  assert.equal(url.searchParams.get("mode"),mode);
+  assert.equal(url.searchParams.get("group"),"1");
+ }
+ assert.equal(homeMatchHref("id","boss"),undefined);
+ assert.equal(homeMatchHref("id","bingo"),undefined);
+});
