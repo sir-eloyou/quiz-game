@@ -216,9 +216,11 @@ begin
   elsif g.quiz->>'bingoCasual'='true' and r.reward_user is not null then
    if exists(select from classroom_private.bingo_bonuses b where b.session_id=sid and b.player=r.player) then continue;end if;
    select e.owner,e.quiz_id into creator,source_id from quest_private.editions e
-    where e.owner=g.owner and e.access='public' and (e.expires is null or e.expires>t)
-     and classroom_private.bingo_quiz_signature(e.questions) is not null
-     and classroom_private.bingo_quiz_signature(e.questions)=classroom_private.bingo_quiz_signature(g.quiz->'questions')
+    where e.access='public' and (e.expires is null or e.expires>t) and (
+     e.code::text=g.quiz->>'bingoPublicEdition' or
+     (g.quiz->>'bingoPublicEdition' is null and e.owner=g.owner
+      and classroom_private.bingo_quiz_signature(e.questions) is not null
+      and classroom_private.bingo_quiz_signature(e.questions)=classroom_private.bingo_quiz_signature(g.quiz->'questions')))
     order by e.created,e.quiz_id limit 1;
    if not found then continue;end if;
    perform 1 from auth.users u where u.id=r.reward_user and u.email_confirmed_at is not null and u.deleted_at is null
@@ -248,10 +250,43 @@ create function classroom_private.bingo_dispatch(op text,args jsonb) returns jso
 language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
 declare
  result jsonb; g public.desk_games; room classroom_private.bingo_rooms; seat classroom_private.bingo_seats;
+ edition quest_private.editions; v_code text;
  uid uuid:=auth.uid(); tok text:=args->>'token'; v_player jsonb; pid uuid; q jsonb; safe jsonb;
  otans classroom_private.bingo_ot_answers; r integer; n integer; seconds integer; elapsed bigint;
  good boolean; board jsonb; win jsonb; personal jsonb; active boolean;
 begin
+ if op='host_public_bingo' then
+  if uid is null or student_identity_private.current_user_id() is distinct from uid then raise exception 'Sign in to host';end if;
+  if coalesce(args->>'teams','0') not in ('0','2','3','4') then raise exception 'Choose 0 or 2 to 4 teams';end if;
+  r:=coalesce((args->>'teams')::integer,0);
+  select * into edition from quest_private.editions e where e.code=(args->>'edition')::uuid
+   and e.access='public' and (e.expires is null or e.expires>clock_timestamp());
+  if not found or jsonb_typeof(edition.questions) is distinct from 'array' or jsonb_array_length(edition.questions) not between 1 and 100
+   then raise exception 'Public quiz unavailable';end if;
+  if exists(select from jsonb_array_elements(edition.questions) x where
+   coalesce(x->>'kind','') not in ('Multiple choice','Multiple select','True / false','Type answer')
+   or jsonb_typeof(x->'key') is distinct from 'array' or jsonb_array_length(x->'key')<1
+   or coalesce(btrim(x->>'text'),'')='' or coalesce((x->>'seconds')::integer,0) not between 5 and 120)
+   then raise exception 'This public quiz contains unsupported questions';end if;
+  loop
+   v_code:=(1000000+floor(random()*9000000))::int::text;
+   insert into public.desk_games(code,owner,quiz,roster,guest_room)
+    values(v_code,uid,jsonb_build_object('id',edition.quiz_id,'title',edition.title,'questions',edition.questions,
+      'speed',true,'bonus',false,'shuffle',false,'mix',false,'teamCount',r,'bingo',true,'bingoCasual',r=0,
+      'bingoPublicEdition',edition.code),jsonb_build_object('id',gen_random_uuid(),'name','Public Bingo','students','[]'::jsonb),true)
+    on conflict do nothing;
+   exit when found;
+  end loop;
+  insert into classroom_private.bingo_rooms(code,team_count) values(v_code,r);
+  if r>0 then
+   for n in 0..r-1 loop
+    loop q:=to_jsonb(classroom_private.bingo_card());exit when not exists(
+     select from classroom_private.bingo_teams where code=v_code and card=Array(select jsonb_array_elements_text(q)::integer));end loop;
+    insert into classroom_private.bingo_teams(code,team,card) values(v_code,n,Array(select jsonb_array_elements_text(q)::integer));
+   end loop;
+  end if;
+  return to_jsonb(v_code);
+ end if;
  if op='host_unified' and args->>'mode'='bingo' then
   if coalesce(args->>'bingoTeams','0') not in ('0','2','3','4') then raise exception 'Choose 2 to 4 teams';end if;
   r:=coalesce((args->>'bingoTeams')::integer,0);
