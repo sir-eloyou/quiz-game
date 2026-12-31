@@ -76,7 +76,7 @@ export function HeaderMenu({ signedIn, home, role = null }: { signedIn: boolean;
         <span>Menu</span>
       </button>
       <nav ref={nav} id={id} aria-label="Main navigation" className="cq-navigation" data-open={open}>
-        {!home && <>{link("/join", "Join game")}{link("/library", "Play")}</>}
+        {!home && <>{link("/join", "Join game")}{link("/#game-hub", "Play")}</>}
         {signedIn ? (
           <>
             {link("/classroom", "My Classroom")}
