@@ -20,7 +20,7 @@ const icons={
  quests:"M12 2 9 9 2 12l7 3 3 7 3-7 7-3-7-3z",
 };
 const modes:DemoLink[]=[
-{title:"Scripture Bingo",description:"Host a shared room on multiple devices, with Bingo cards, a live leaderboard and spectator TV.",href:"/demo/bingo",tag:"Shared practice",accent:"#ffd074",icon:icons.bingo},
+{title:"Scripture Bingo",description:"Try Bingo cards, animated draws and the leaderboard with simulated players. No sign-in or code.",href:"/demo?mode=bingo",tag:"Simulated classroom",accent:"#ffd074",icon:icons.bingo},
 {title:"Classic",description:"Rehearse questions, scoring and the final podium with simulated players.",href:"/demo?mode=classic",tag:"Simulated classroom",accent:"#91e5ce",icon:icons.classic},
 {title:"Racing Mode",description:"Watch the hero race and try powers as the rounds progress.",href:"/demo?mode=racing",tag:"Simulated classroom",accent:"#ffd074",icon:icons.racing},
 {title:"Boss Battle",description:"See the class work together to defeat the Crystal Titan.",href:"/demo?mode=boss",tag:"Simulated classroom",accent:"#bda5ff",icon:icons.boss},
@@ -47,15 +47,16 @@ function DemoCard({item,studentPlayable=false}:{item:DemoLink;studentPlayable?:b
    <strong className={styles.cardTitle}>{item.title}</strong><span className={styles.description} id={descriptionId}>{item.description}</span><span className={styles.action}>{studentPlayable?"Host Demo":"Open demo"}</span>
  </Link>;
  if(!studentPlayable)return card;
- return <div className={styles.playCard}>{card}<Link className={styles.studentAction} href={item.href==="/demo/bingo"?"/demo/bingo/join":item.href.replace("/demo?","/demo/student?")} prefetch={false} aria-label={"Play as Student · "+item.title}>Play as Student <span aria-hidden="true">→</span></Link></div>;
+ return <div className={styles.playCard}>{card}<Link className={styles.studentAction} href={item.href.replace("/demo?","/demo/student?")} prefetch={false} aria-label={"Play as Student · "+item.title}>Play as Student <span aria-hidden="true">→</span></Link></div>;
 }
 export default function Demos(){
  return <><Header/><main className={styles.hub}>
    <Link className={styles.back} href="/">← Back to Covenant Quest</Link>
-   <header className={styles.intro}><div><p className={styles.eyebrow}>TRY BEFORE YOU PLAY</p><h1>Demo library</h1><p>Explore Covenant Quest at your own pace. Try a game mode or explore classroom and learner tools without using real learner records.</p></div><aside className={styles.safe}><strong>Practice only</strong><span>Bingo shared practice uses a game code. Demo results do not change real student grades or coins.</span></aside></header>
+   <header className={styles.intro}><div><p className={styles.eyebrow}>TRY BEFORE YOU PLAY</p><h1>Demo library</h1><p>Explore Covenant Quest at your own pace. Try a game mode or explore classroom and learner tools without using real learner records.</p></div><aside className={styles.safe}><strong>Practice only</strong><span>Local demos need no sign-in or code. Shared Bingo on other devices is a separate option. No real grades or coins change.</span></aside></header>
    <section className={styles.section} aria-labelledby="presentation-demos"><div className={styles.sectionTitle}><h2 id="presentation-demos">Presentation styles</h2><span>Choose how the quiz flows</span></div><div className={styles.grid}>{presentations.map(item=><DemoCard key={item.href} item={item} studentPlayable/>)}</div></section>
    <section className={styles.section} aria-labelledby="game-demos"><div className={styles.sectionTitle}><h2 id="game-demos">Game modes</h2><span>Simulated games and practice</span></div><div className={styles.grid}>
      {modes.map(item=><DemoCard key={item.href} item={item} studentPlayable/>)}</div>
+     <div className={styles.solo+" "+styles.shared}><div><strong>Shared Bingo · multiple devices</strong><p>For a real room, the host signs in and guests join with a game code.</p></div><Link className={styles.soloAction} href="/demo/bingo">Host shared room</Link><Link href="/demo/bingo/join">Join shared room</Link></div>
      <Link href="/demo/local-play" className={styles.solo}><span className={styles.soloIcon}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={icons.solo}/></svg></span><div><strong>Solo practice</strong><p>Play Classic, Racing, Boss Battle or take turns in Tug of War on this device. No room code or grades submitted.</p></div><span className={styles.soloAction}>Open practice</span></Link>
    </section>
    <section className={styles.section} aria-labelledby="teacher-demos"><div className={styles.sectionTitle}><h2 id="teacher-demos">Classroom & learner tools</h2><span>Fictional or temporary examples</span></div><div className={styles.grid}>{teacher.map(item=><DemoCard key={item.href} item={item} studentPlayable={item.href==="/demo?set=learning"}/>)}</div></section>

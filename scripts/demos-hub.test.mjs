@@ -52,7 +52,9 @@ try{
   await demos.click();await page.waitForURL(base+"/demos");await page.getByRole("heading",{name:"Demo library",exact:true}).waitFor();
   await fits();assert(await page.getByText("Practice only",{exact:true}).isVisible());
   const list=await page.locator("main a").evaluateAll(links=>links.map(a=>a.getAttribute("href")).filter(h=>h!=="/"));
-  assert.deepEqual([...list].sort(),[...routes.map(r=>r[0]),"/demo/student?set=learning"].sort(),"All actual demos exactly once");
+  assert.deepEqual([...list].sort(),[...routes.map(r=>r[0]),"/demo/student?set=learning","/demo/bingo","/demo/bingo/join"].sort(),"All actual demos exactly once");
+  assert.equal(await page.locator('a[href="/demo/bingo"]').count(),1,"Optional shared host remains separate");
+  assert.equal(await page.locator('a[href="/demo/student?mode=bingo"]').count(),1,"Local student needs no code");
   assert.equal(await page.locator('main a[href^="/design-preview"]').count(),0);
   assert(!/Scripture study|Verse Mastery|Ponder & Apply|Scripture Quests/i.test(await page.locator("main").innerText()),"Retired study cards are absent");
   await page.locator("main").screenshot({path:"covenant-demo-hub-"+width+".png"});
