@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import {fixture} from "./quest-fixture.mjs";
+const f=await fixture(),{db,as,sql,owner,member,run,share,id}=f;
+const api=async(fn,...args)=>(await db.query("select public."+fn+" as v",args)).rows[0].v;
+const resolve=code=>api("cq_resolve_shared_quiz_code($1)",code);
+const codes=ids=>api("cq_owned_share_codes($1::uuid[])",ids);
+try{
+ await db.exec("reset role;create publication supabase_realtime;");
+ for(const name of ["0001_quiz_editor","0002_game_lobby","0003_question_loop","0004_scoring","0005_character_avatars","20261224175247_quiz_stage"])await db.exec(sql(name));
+ await db.exec("alter table desk_games add guest_room boolean not null default false,add challenge text default 'standard';");
+ await db.exec(sql("20270103120000_room_tv"));await db.exec(sql("20270111120000_public_game_short_codes"));
+ await as(owner);const old=await share("link",false);
+ await db.exec("reset role");await db.exec(sql("20270112120000_private_share_short_codes"));
+ await as(owner);const oldCode=(await codes([old]))[old];assert.match(oldCode,/^[A-HJ-KM-NP-Z2-9]{6}$/);
+ assert.equal(await resolve(oldCode),old);assert.equal((await run("open",{code:old})).title,"Clouds");
+ await as(member);assert.deepEqual(await codes([old]),{});assert.equal(await resolve(oldCode),old);
+ await as();assert.equal(await resolve(oldCode),null);await assert.rejects(codes([old]));
+ await as(owner);const guest=await share("link",true),guestCode=(await codes([guest]))[guest];
+ assert.match(guestCode,/^[A-HJ-KM-NP-Z2-9]{6}$/);assert.notEqual(guestCode,oldCode);
+ await as();assert.equal(await resolve(guestCode.toLowerCase()),guest);assert.equal(await resolve(oldCode),null);
+ assert.equal((await run("open",{code:guest})).title,"Clouds");
+ await db.exec("reset role;update quest_private.editions set expires=now()-interval '1 second' where code='"+guest+"';truncate quest_private.short_code_limits;");
+ await as();assert.equal(await resolve(guestCode),null);
+ await db.exec("reset role;update quest_private.editions set expires=null where code='"+guest+"';update desk_docs set data=data||'{\"archived\":true}' where id='"+id+"';truncate quest_private.short_code_limits;");
+ await as();assert.equal(await resolve(guestCode),null);
+ await db.exec("reset role;update desk_docs set data=data-'archived' where id='"+id+"';truncate quest_private.short_code_limits;");
+ await as(member);for(let i=0;i<6;i++)assert.equal(await resolve(guestCode),guest);assert.equal(await resolve(guestCode),null);
+ await db.exec("reset role;truncate quest_private.short_code_limits;");
+ await as(owner);await run("revoke",{id,code:guest});assert.deepEqual(await codes([guest]),{});assert.equal(await resolve(guestCode),null);
+ console.log("PASS private share aliases: backfill, owner-only display, sign-in/guest, old UUID, revocation, expiry, archive, rate limits");
+}finally{await db.close();}
