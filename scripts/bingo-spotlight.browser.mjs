@@ -56,6 +56,9 @@ try{
   const meter=dialog.getByRole("progressbar",{name:"Closest Bingo line"});
   await meter.waitFor();
   assert.equal(lit,Number(await meter.getAttribute("aria-valuenow"))/20,"BINGO progress matches the room's closest line");
+  const percent=Number(await meter.getAttribute("aria-valuenow"));
+  const cardProgress=await spot.locator(".cq-spot-distance").innerText();
+  assert.ok(percent>=20&&cardProgress.includes(percent+"%"),"spotlight matches the BINGO meter");
   const litPattern=await dialog.locator(".cq-bingo-letters b").evaluateAll(els=>els.map(e=>e.getAttribute("data-near")==="true"));
   assert.deepEqual(litPattern,[0,1,2,3,4].map(i=>i<lit),"BINGO fills from B to O");
   if(width===1777){

@@ -352,5 +352,17 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  assert.equal(await spot(null,ticket),null);
  assert.equal(await one("select has_function_privilege('anon','classroom_private.bingo_spotlight_gap(integer[],integer[])','execute')"),false);
  assert.equal(await one("select classroom_private.bingo_spotlight_gap($1::int[],$2::int[])",[nearCard,[1,2,3,4,5]]),0);
+ await q("select set_config('test.uid',$1,false)",[host]);
+ // The spotlight follows the leading line, including a verified full line.
+ await db.exec(await readFile(new URL("../supabase/review/bingo_spotlight_leading_line.sql",import.meta.url),"utf8"));
+ for(let count=0;count<=5;count++){
+  const log=Object.fromEntries(Array.from({length:count},(_,i)=>["main:"+i,i+1]));
+  await q("update classroom_private.bingo_seats set card=$2::int[],card2=$3::int[],card3=null,extra_status='none',draw_log=$4::jsonb,won_at=null where code=$1",
+   [code,nearCard,nearCard.map(n=>n+30),JSON.stringify(log)]);
+  const selected=await spot(code,null);
+  if(count===0)assert.equal(selected,null);
+  else {assert.equal(selected.away,5-count);assert.equal(selected.marked.length,count);
+   assert.equal((await signal(code,null)).progress,count*20);}
+ }
  }finally{await db.close()}
 });

@@ -97,14 +97,20 @@ test("near signal highlights the missing column without exposing cards or number
   assert.deepEqual(demoTvAction({...s,bingo:b}).signal,b.signal);
 });
 
-test("first reveal shows an anonymous card even before near Bingo", () => {
-  const s=fixture(0,[false]);s.gradedRounds=[];
-  const b=bingoView(s,bingoLayout(42,1,0),false);
-  assert.equal(b.spotlight.away,5);
-  assert.equal(b.spotlight.card.length,25);
-  assert.deepEqual(b.spotlight.marked,[]);assert.equal(b.spotlight.name,"Player 1");
-  assert.deepEqual(Object.keys(b.spotlight).sort(),["away","card","lastDraw","marked","name"]);
-  assert.equal(bingoView({...s,phase:"open"},bingoLayout(42,1,0),false).spotlight,null);
+test("spotlight follows the leading line from 20% to 100%, never zero", () => {
+ const s=fixture(0,[true]),layout=bingoLayout(42,1,0),card=layout[0].cards[0];
+ layout[0].cards=[card];
+ layout[0].bag=[...card.slice(0,5),...Array.from({length:75},(_,i)=>i+1).filter(n=>!card.slice(0,5).includes(n))];
+ assert.equal(bingoView({...s,gradedRounds:[]},layout,false).spotlight,null);
+ for(let count=1;count<=5;count++){
+  const state={...s,idx:count-1,gradedRounds:Array.from({length:count},(_,i)=>i),
+   board:[{...s.board[0],rounds:Object.fromEntries(Array.from({length:count},(_,i)=>[i,[true,500,800]]))}]};
+  const b=bingoView(state,layout,false);
+  assert.equal(b.spotlight.away,5-count);
+  assert.equal(b.signal.progress,count*20);
+  assert.deepEqual(b.spotlight.marked,card.slice(0,count));
+ }
+ assert.equal(bingoView({...s,phase:"open",gradedRounds:[]},layout,false).spotlight,null);
 });
 
 test("shared draws mark every card, including players who did not answer",()=>{

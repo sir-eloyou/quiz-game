@@ -38,3 +38,6 @@
    Only drawn numbers receive the filled mark; outlines do not imply a draw. */
 .cq-spot-grid span[data-line=true]{border:2px dashed #e1b85d}
 .cq-spot-grid span[data-line=true][data-marked=true]{border:2px solid #ffd573;background:#705121;color:#fff0a6;box-shadow:0 0 7px #ffcc5666}
+
+/* A completed line is a winner, not an approaching card. */
+.cq-bingo-spotlight[data-winner="true"]{border-color:#ffd573;box-shadow:0 0 14px #ffcc5638}

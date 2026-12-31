@@ -15,7 +15,7 @@ function valid(value:unknown):value is BingoSpotlightData {
  const v=value as BingoSpotlightData;
  return (v.name==null||typeof v.name==="string"&&v.name.length<=40)&&Array.isArray(v.card)&&v.card.length===25&&new Set(v.card).size===25&&
   v.card.every((n,i)=>Number.isInteger(n)&&n>Math.floor(i%5)*15&&n<=((i%5)+1)*15)&&
-  Array.isArray(v.marked)&&v.marked.every(n=>v.card.includes(n))&&(v.lastDraw==null||Number.isInteger(v.lastDraw)&&v.lastDraw>=1&&v.lastDraw<=75)&&Number.isInteger(v.away)&&v.away>=1&&v.away<=5;
+  Array.isArray(v.marked)&&v.marked.every(n=>v.card.includes(n))&&(v.lastDraw==null||Number.isInteger(v.lastDraw)&&v.lastDraw>=1&&v.lastDraw<=75)&&Number.isInteger(v.away)&&v.away>=0&&v.away<=4;
 }
 export function BingoSpotlight({code,ticket,revision,local,showEmpty=false}:{code?:string;ticket?:string;revision:string;local?:BingoSpotlightData|null;showEmpty?:boolean}){
  const [remote,setRemote]=useState<BingoSpotlightData|null>(null);
@@ -37,16 +37,16 @@ export function BingoSpotlight({code,ticket,revision,local,showEmpty=false}:{cod
   return()=>controller.abort();
  },[code,ticket,revision,local!==undefined,attempt]);
  const data=local!==undefined?local:remote;
- if(!valid(data))return showEmpty?<aside className="cq-bingo-spotlight cq-bingo-spotlight-empty" aria-label="Bingo card spotlight">
-  <small className="cq-spot-eyebrow">✦ Random spotlight</small><strong>Card spotlight</strong>
-  <small role="status">{local!==undefined?"No eligible card to display yet.":status==="loading"?"Loading the card…":status==="error"?"Spotlight is unavailable.":"No eligible card to display yet."}</small>
-  {local===undefined&&status==="error"&&<button type="button" onClick={()=>retry(n=>n+1)}>Retry spotlight</button>}
+ if(!valid(data))return showEmpty&&local===undefined&&status==="error"?<aside className="cq-bingo-spotlight cq-bingo-spotlight-empty" aria-label="Bingo card spotlight">
+  <small className="cq-spot-eyebrow">Spotlight unavailable</small>
+  <small role="status">The card could not be loaded.</small>
+  <button type="button" onClick={()=>retry(n=>n+1)}>Retry spotlight</button>
  </aside>:null;
  const marked=new Set(data.marked);
  const line=spotlightLine(data);
- return <aside className="cq-bingo-spotlight" aria-label="Bingo card spotlight">
+ return <aside className="cq-bingo-spotlight" data-winner={data.away===0} aria-label="Bingo card spotlight">
   <small className="cq-spot-eyebrow">✦ Random spotlight</small>
-  <strong>{data.away<=2?"Near Bingo":"Card spotlight"}</strong>
+  <strong>{data.away===0?"Bingo!":data.away<=2?"Near Bingo":"Bingo progress"}</strong>
   {data.name&&<span className="cq-spot-name">{data.name}</span>}
   <span className="cq-spot-distance">{line?line.filled.length:0} of 5 on the closest line · {line?.percent??0}%</span>
   {data.lastDraw!=null&&<p className="cq-spot-draw" role="status">Latest draw: <b>{"BINGO"[Math.floor((data.lastDraw-1)/15)]}{data.lastDraw}</b> · {data.card.includes(data.lastDraw)?"On this card":"Not on this card"}</p>}

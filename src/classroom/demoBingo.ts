@@ -66,29 +66,23 @@ export function bingoView(
   }
   layout.forEach(({cards},i)=>{
     const won=cards.some(card=>paths.some(line=>line.every(k=>drawn.includes(card[k]))));
+    let close=false;
     for(const card of cards){
-      const gap=Math.min(...paths.map(line=>line.filter(k=>!drawn.includes(card[k])).length));
+      const gaps=paths.map(line=>line.filter(k=>!drawn.includes(card[k])));
+      const gap=Math.min(...gaps.map(missing=>missing.length));
       progress=Math.max(progress,(5-gap)*20);
+      for(const missing of gaps)if(!won&&missing.length===1){close=true;nearLetters.add("BINGO"[missing[0]%5]);}
+      // Only display cards with at least one marked square in a line.
+      if((s.phase==="reveal"||s.phase==="finished")&&gap>=0&&gap<=4){
+        spotlightCandidates.push({card:[...card],marked:card.filter(n=>drawn.includes(n)),away:gap,name:teamCount?"Team "+(i+1):s.board[i].name,lastDraw});
+      }
     }
     if(won)winners.push(teamCount?"Team "+(i+1):s.board[i].name);
-    else{
-      let close=false;
-      for(const card of cards)for(const line of paths){
-        const missing=line.filter(k=>!drawn.includes(card[k]));
-        if(missing.length===1){close=true;nearLetters.add("BINGO"[missing[0]%5]);}
-      }
-      if(close)near++;
-      if(s.phase==="reveal"||s.phase==="finished"){
-        const choices=cards.map(card=>({card,away:Math.min(...paths.map(line=>line.filter(k=>!drawn.includes(card[k])).length))}))
-          .filter(c=>c.away>=1&&c.away<=5).sort((a,b)=>a.away-b.away);
-        if(choices.length){const {card,away}=choices[0];spotlightCandidates.push({card:[...card],marked:card.filter(n=>drawn.includes(n)),away,name:teamCount?"Team "+(i+1):s.board[i].name,lastDraw});}
-      }
-    }
+    else if(close)near++;
     if(player&&i===0)seat={cards,drawn:[...drawn],won,lastDraw,extraStatus:"none",team:teamCount?0:undefined};
   });
-  const nearCandidates=spotlightCandidates.filter(c=>c.away<=2);
-  const markedCandidates=spotlightCandidates.filter(c=>c.marked.length>0);
-  const candidates=nearCandidates.length?nearCandidates:markedCandidates.length?markedCandidates:spotlightCandidates;
+  const bestGap=Math.min(...spotlightCandidates.map(c=>c.away));
+  const candidates=spotlightCandidates.filter(c=>c.away===bestGap);
   const spotlight=candidates.length?candidates[Math.floor(demoRandom(((s.idx+1)*7919)^(layout[0]?.bag[0]??0))()*candidates.length)]:null;
 
   return {
