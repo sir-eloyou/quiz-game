@@ -151,6 +151,21 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  assert.equal(await one("select quiz->>'bingoPublicEdition' from public.desk_games where code=$1",[publicRoom]),edition);
  assert.equal(await one("select count(*)::int from classroom_private.bingo_teams where code=$1",[publicRoom]),2);
  await assert.rejects(()=>one("select public.classroom('host_public_bingo',$1::jsonb)",[JSON.stringify({edition:"77777777-7777-4777-8777-777777777777"})]),/Public quiz unavailable/);
+ const soloPublic=await one("select public.classroom('host_public_bingo',$1::jsonb)",[JSON.stringify({edition,teams:0})]);
+ const other="88888888-8888-4888-8888-888888888888";
+ await q("insert into auth.users(id,email_confirmed_at) values($1,now())",[other]);
+ await q("select set_config('test.uid',$1,false)",[other]);
+ const pt=await one("select public.classroom('join',$1::jsonb)",[JSON.stringify({code:soloPublic,name:"Public winner"})]);
+ await q("select set_config('test.uid',$1,false)",[host]);
+ await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code:soloPublic})]);
+ await q("update classroom_private.bingo_seats set drawn=array(select n from generate_series(1,75) n where n<>card[1]) where code=$1",[soloPublic]);
+ await q("select set_config('test.uid',$1,false)",[other]);
+ await one("select public.classroom('answer',$1::jsonb)",[JSON.stringify({code:soloPublic,token:pt,idx:0,answer:["a"]})]);
+ await q("select set_config('test.uid',$1,false)",[host]);
+ await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code:soloPublic})]);
+ await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code:soloPublic,phase:"reveal",idx:0})]);
+ assert.equal(await one("select coins from quest_rewards_private.wallets where user_id=$1",[other]),50);
+ assert.equal(await one("select source_quiz::text from quest_rewards_private.quiz_awards where user_id=$1",[other]),"66666666-6666-4666-8666-666666666666");
  await q("select set_config('test.uid',$1,false)",[host]);
  // Two teams can win in the same revealed round. Members get their own
  // 50-coin class bonus exactly once, including those who attempted a question.
