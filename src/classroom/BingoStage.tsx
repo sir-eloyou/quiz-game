@@ -29,6 +29,7 @@ export function BingoStage({s,send,busy=false,demo=false,roomCode,sound=false}:{
    <BingoCelebration sound={sound} eventKey={["reveal","finished"].includes(s.phase)&&b.winners.length?roomCode+":"+b.winners.length:undefined}/>
   </>}
   <div className="bingo-stage-head"><div><small>NUMBER DRAW · {practice?"DEMO":b.overtime?"OVERTIME "+b.cycle:"CLASSROOM"}</small><h2>Scripture Bingo</h2></div><span>{seat?seat.drawn.length+" drawn":"Host view"}</span></div>
+  {seat&&s.phase==="lobby"&&!practice&&<small>After a reveal, an anonymous near-Bingo card may appear on Host and TV.</small>}
   {seat?<><p>{b.overtime&&practice?"Correct answers earn draws in overtime, without extra points.":"Every correct answer earns quiz points, even when the number misses the card."} Matching squares are marked automatically.</p>
    {seat.team!=null&&<p className="bingo-win">Team {seat.team+1} · Shared card</p>}
    {me&&<p className="bingo-win">Your score: {me.points} points · {me.correct} correct</p>}
