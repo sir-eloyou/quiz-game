@@ -2,6 +2,7 @@
 import {useEffect,useState,type ReactNode} from "react";
 import {db} from "@/classroom/model";
 import {BingoSignal} from "./BingoSignal";
+import {spotlightLine} from "@/lib/bingoLineDisplay";
 import "./bingo-spotlight.css";
 
 export type BingoSpotlightData={card:number[];marked:number[];away:number;name?:string|null;lastDraw?:number|null};
@@ -42,23 +43,24 @@ export function BingoSpotlight({code,ticket,revision,local,showEmpty=false}:{cod
   {local===undefined&&status==="error"&&<button type="button" onClick={()=>retry(n=>n+1)}>Retry spotlight</button>}
  </aside>:null;
  const marked=new Set(data.marked);
+ const line=spotlightLine(data);
  return <aside className="cq-bingo-spotlight" aria-label="Bingo card spotlight">
   <small className="cq-spot-eyebrow">✦ Random spotlight</small>
   <strong>{data.away<=2?"Near Bingo":"Card spotlight"}</strong>
   {data.name&&<span className="cq-spot-name">{data.name}</span>}
-  <span className="cq-spot-distance">{data.away} {data.away===1?"square":"squares"} to a line</span>
+  <span className="cq-spot-distance">{line?line.filled.length:0} of 5 on the closest line · {line?.percent??0}%</span>
   {data.lastDraw!=null&&<p className="cq-spot-draw" role="status">Latest draw: <b>{"BINGO"[Math.floor((data.lastDraw-1)/15)]}{data.lastDraw}</b> · {data.card.includes(data.lastDraw)?"On this card":"Not on this card"}</p>}
   {data.lastDraw==null&&<small>No draw for this card this round</small>}
   <div className="cq-spot-grid" aria-label="Spotlight Bingo card">
    {[..."BINGO"].map(l=><b key={l} className="cq-spot-letter">{l}</b>)}
-   {data.card.map(n=><span key={n} data-marked={marked.has(n)} data-latest={n===data.lastDraw} aria-label={n+(n===data.lastDraw?", latest draw":marked.has(n)?", marked":"")}>{n}</span>)}
+   {data.card.map((n,i)=><span key={n} data-line={line?.cells.includes(i)??false} data-marked={marked.has(n)} data-latest={n===data.lastDraw} aria-label={n+(n===data.lastDraw?", latest draw":marked.has(n)?", marked":"")}>{n}</span>)}
   </div>
   <small>{marked.size} marked numbers · game display name only</small>
  </aside>;
 }
 export function BingoLeaderboardFrame({options,children}:{options:BingoBoardOptions;children:ReactNode}){
  return <>
-  <BingoSignal code={options.code} revision={options.revision} local={options.localSignal}/>
+  <BingoSignal code={options.code} revision={options.revision} local={options.localSignal} localSpotlight={options.localSpotlight}/>
   <div className="cq-bingo-leader-layout">
    <BingoSpotlight code={options.code} revision={options.revision} local={options.localSpotlight} showEmpty/>
    <div className="cq-bingo-rank-content">{children}</div>

@@ -3,7 +3,7 @@ import {chromium} from "playwright";
 const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
 const base=process.env.BINGO_BASE||"http://127.0.0.1:3579";
 try{
- for(const width of [390,1280]){
+ for(const width of [320,390,1280]){
   const ctx=await browser.newContext({viewport:{width,height:850},reducedMotion:"reduce"});
   const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message));
   for(const route of ["/demo","/demo/student"]){
@@ -28,6 +28,33 @@ try{
   await spot.waitFor({timeout:20000});
   assert.ok(await spot.locator(".cq-spot-name").innerText());
   assert.equal(await spot.locator(".cq-spot-grid span").count(),25);
+  const dialog=page.locator("dialog.rank-ceremony[open]");
+  await dialog.waitFor();
+  await dialog.evaluate(el=>{el.scrollTop=0});
+  if(width<=760){
+   const heading=dialog.locator(".rank-heading");
+   const title=await heading.locator("h2").boundingBox();
+   const boxes=await Promise.all([5,10,9999].map(async n=>heading.getByRole("button",{name:n===9999?"Everyone":"Top "+n,exact:true}).boundingBox()));
+   assert.ok(title&&boxes.every(Boolean),"title and all view controls visible");
+   assert.ok(boxes.every(b=>b.y>=title.y+title.height+4),"view controls sit below title");
+   assert.ok(Math.max(...boxes.map(b=>b.y))-Math.min(...boxes.map(b=>b.y))<=1,"view controls share a row");
+   assert.ok(Math.max(...boxes.map(b=>b.width))-Math.min(...boxes.map(b=>b.width))<=2,"view controls have equal widths");
+   for(const name of ["Top 5","Top 10","Everyone"]){
+    const button=heading.getByRole("button",{name,exact:true});
+    await button.click();
+    assert.equal(await button.getAttribute("aria-pressed"),"true");
+   }
+   const climber=dialog.locator(".rank-signal");
+   if(await climber.count()){
+    const box=await climber.boundingBox();
+    assert.ok(box&&box.y>=Math.max(...boxes.map(b=>b.y+b.height))+6,"climber sits below controls");
+   }
+  }
+  const outlined=spot.locator('[data-line="true"]');
+  assert.equal(await outlined.count(),5,"closest line has five outlined squares");
+  const markedLine=await spot.locator('[data-line="true"][data-marked="true"]').count();
+  const lit=await page.locator("dialog.rank-ceremony[open] .cq-bingo-letters [data-near=true]").count();
+  assert.equal(lit,markedLine,"BINGO letters match the marked positions on the spotlight line");
   const frame=spot.locator("..");
   const cardBox=await spot.boundingBox();
   const rowBox=await frame.locator(".cq-bingo-rank-content .rank-row").first().boundingBox();

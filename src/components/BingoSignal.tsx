@@ -2,12 +2,23 @@
 import {useEffect,useRef,useState} from "react";
 import {db} from "@/classroom/model";
 import {playBingoSting} from "@/lib/sounds";
+import {spotlightLine,type SpotlightCard} from "@/lib/bingoLineDisplay";
 import "./bingo-signal.css";
 
 type Signal={letters:string[];near:number;progress?:number};
 const letters=[..."BINGO"];
-export function BingoSignal({code,ticket,revision,local}:{code?:string;ticket?:string;revision?:string;local?:Signal}){
+export function BingoSignal({code,ticket,revision,local,localSpotlight}:{code?:string;ticket?:string;revision?:string;local?:Signal;localSpotlight?:SpotlightCard|null}){
  const [signal,setSignal]=useState<Signal|null>(null);
+ const [remoteSpot,setRemoteSpot]=useState<SpotlightCard|null>(null);
+ useEffect(()=>{setRemoteSpot(null)},[code,ticket,!!local]);
+ useEffect(()=>{
+  if(local||(!code&&!ticket))return;
+  const controller=new AbortController();
+  void (async()=>{try{const {data,error}=await db().rpc("bingo_spotlight",{p_code:code??null,p_ticket:ticket??null}).abortSignal(controller.signal);
+   if(!controller.signal.aborted&&!error&&data&&Array.isArray(data.card)&&Array.isArray(data.marked))setRemoteSpot(data);
+  }catch{/* The aggregate remains available if spotlight is not. */}})();
+  return()=>controller.abort();
+ },[code,ticket,revision,!!local]);
  useEffect(()=>{
   setSignal(null);
   if(local||(!code&&!ticket))return;
@@ -30,11 +41,13 @@ export function BingoSignal({code,ticket,revision,local}:{code?:string;ticket?:s
   return()=>{stopped=true;request?.abort();clearTimeout(timer);document.removeEventListener("visibilitychange",visible)};
  },[code,ticket,revision,!!local]);
  const current=local??signal;
- const progress=current?.progress;
+ const line=spotlightLine(localSpotlight!==undefined?localSpotlight:remoteSpot);
+ const winning=current?.progress===100&&!line;
+ const progress=line?.percent??(winning?100:undefined);
  return <div className="cq-bingo-signal" aria-label="Bingo proximity">
-  <div className="cq-bingo-letters" aria-hidden="true">{letters.map((l,i)=><b key={l} data-near={progress===undefined?(current?.letters.includes(l)??false):i<Math.floor(progress/20)}>{l}</b>)}</div>
+  <div className="cq-bingo-letters" aria-hidden="true">{letters.map((l,i)=><b key={l} data-near={winning||line?.filled.includes(i)||false}>{l}</b>)}</div>
   {progress!==undefined&&<div className="cq-bingo-progress" role="progressbar" aria-label="Closest Bingo line" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{width:progress+"%"}}/></div>}
-  <p role="status">{progress!==undefined&&<b>Closest line · {progress}% · {progress/20} of 5 squares</b>}{progress!==undefined&&<br/>}{current&&current.near>0
+  <p role="status">{progress!==undefined&&<b>{winning?"Verified winning line":"Spotlight line"} · {progress}% · {progress/20} of 5 squares</b>}{progress!==undefined&&<br/>}{current&&current.near>0
     ? "Near Bingo · "+current.near+" "+(current.near===1?"player or team":"players or teams")+" one square away"
     : signal?"No near-Bingo line yet":"Bingo letters"}</p>
  </div>;
