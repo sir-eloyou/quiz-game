@@ -1,0 +1,31 @@
+name: Feedback notice review
+on:
+  pull_request:
+    paths:
+      - 'src/components/FeedbackNotice.tsx'
+      - 'src/components/feedback-notice.css'
+      - 'src/components/DeleteAction.tsx'
+      - 'src/classroom/Desk.tsx'
+      - 'scripts/feedback-*'
+      - '.github/workflows/feedback-notice.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund --no-package-lock
+      - run: mkdir -p src/app/demo/feedback-preview && cp scripts/feedback-preview.page.tsx src/app/demo/feedback-preview/page.tsx
+      - run: npm run typecheck && npm run build
+      - run: npm install --no-save --no-package-lock playwright && npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 --port 3579 >/tmp/feedback.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3579/ >/dev/null && break; sleep 2; done
+          node scripts/feedback-notice.browser.mjs

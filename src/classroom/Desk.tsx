@@ -4,6 +4,7 @@ import { useGames } from "./useGames";
 import { sections, sectionFor, sectionUrl } from "./tabs";
 import { Sharing } from "./Sharing";
 import { DeleteAction } from "@/components/DeleteAction";
+import {FeedbackNotice,type FeedbackTone} from "@/components/FeedbackNotice";
 import { DeleteQuizButton, DeleteClassicGame } from "@/components/DeleteQuizButton";
 import Link from "next/link";
 import { removeItem } from "./delete";
@@ -79,9 +80,10 @@ export default function Desk({
   useEffect(()=>{
     if(!editing&&drafts.length)recoveryPanel.current?.scrollIntoView({block:"start"});
   },[drafts,editing]);
-  const [msg, warn] = useState("Loading your classroom…"),
-    [search, filter] = useState(""),
-    [busy, wait] = useState(false);
+  const [notice,setNotice]=useState<{text:string;tone:FeedbackTone}>({text:"Loading your classroom…",tone:"info"});
+  function warn(text:string,tone:FeedbackTone="success"){setNotice({text,tone});}
+  const msg=notice.text;
+  const [search, filter] = useState(""), [busy, wait] = useState(false);
   async function load() {
     try {
       const client = db();
@@ -109,7 +111,7 @@ export default function Desk({
       setDrafts(pending);
       if (create && !pending.length) edit(blank());
     } catch (e) {
-      warn((e as Error).message);
+      warn((e as Error).message||"Please try again.","error");
     }
   }
   useEffect(() => {
@@ -121,7 +123,7 @@ export default function Desk({
     try {
       await fn();
     } catch (e) {
-      warn((e as Error).message);
+      warn((e as Error).message||"Please try again.","error");
     } finally {
       wait(false);
     }
@@ -337,24 +339,19 @@ export default function Desk({
 
       {loading && <p role="status">Loading results…</p>}
       {gameError && (
-        <div role="alert">
-          {gameError} <button onClick={retry}>Retry</button>
-          {code && (
-            <button onClick={() => changeTab(tab)}>Back to {tab}</button>
-          )}
-        </div>
+        <FeedbackNotice tone="error" message={gameError}>
+          <button onClick={retry}>Retry</button>
+          {code && <button onClick={() => changeTab(tab)}>Back to {tab}</button>}
+        </FeedbackNotice>
       )}
       {msg && (
-        <p role="status">
-          {msg}{" "}
+        <FeedbackNotice tone={notice.tone} message={msg} onDismiss={()=>warn("")}>
           {msg === "Quiz archived." && tab === "Quizzes" && (
-            <button onClick={() => changeTab("Archive")}>
-              View in Archive
-            </button>
+            <button onClick={() => changeTab("Archive")}>View in Archive</button>
           )}
-        </p>
+        </FeedbackNotice>
       )}
-      {originalWarning&&(tab==="Quizzes"||tab==="History")&&<p role="status">{originalWarning} <Link href="/quizzes">Open saved-quiz library</Link></p>}
+      {originalWarning&&(tab==="Quizzes"||tab==="History")&&<FeedbackNotice tone="warning" message={originalWarning}><Link href="/quizzes">Open saved-quiz library</Link></FeedbackNotice>}
       {tab === "Quizzes" && <div className="line"><Link href="/classroom/public">My Public Quizzes →</Link></div>}
       {tab === "Quizzes" && (
         <div className="quiz-toolbar cq-unified-toolbar">
