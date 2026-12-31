@@ -42,7 +42,7 @@ export function BingoWinnerHighlights({players,code,spectator=false,local,practi
   <div className="cq-winner-feature" key={p.name} data-bingo={!!card}>
    <div className="cq-winner-person"><small>{card?"VERIFIED BINGO":"SCORE HIGHLIGHT"}</small>
     <h3>{p.name}</h3><p>Rank {entry.rank} · {p.score.toLocaleString()} points</p>
-    <div className="cq-winner-hero"><CharacterAvatar characterId={p.characterId} color={p.color} face={p.face} hair={p.hair} outfit={p.outfit} item={p.item} rewards={p.rewards} size={160} clip="Win" loop={false}/></div>
+    <div className="cq-winner-hero"><CharacterAvatar characterId={p.characterId} color={p.color} face={p.face} hair={p.hair} outfit={p.outfit} item={p.item} rewards={p.rewards} size={160} podiumFrame={entry.rank<=3?entry.rank:true} clip="Win" loop={false}/></div>
    </div>
    <div className="cq-winner-card"><h3>Winning Bingo card</h3>
     {card?<><div className="cq-winner-grid" aria-label="Verified winning Bingo card">
