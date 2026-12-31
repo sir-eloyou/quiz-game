@@ -1,0 +1,118 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scripture Bingo · Covenant Quest</title>
+<style>
+:root{color-scheme:dark;--bg:#11162a;--panel:#202b43;--line:#40516e;--text:#f4f6ff;--muted:#bdc9df;--mint:#79ecd5;--gold:#ffda83;--lime:#d2f283}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#334366,transparent 42%),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:1120px;padding:24px;margin:auto}button{font:inherit;cursor:pointer;color:inherit}button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}button:disabled{opacity:.55;cursor:not-allowed}.brand{color:var(--mint);font-weight:750;display:flex;align-items:center;gap:10px}.logo{width:34px;height:39px;display:grid;place-items:center;color:#161b34;background:#ad9aff;clip-path:polygon(50% 0,100% 18%,95% 70%,50% 100%,5% 70%,0 18%)}header{margin:24px 0 18px}.kicker{font-size:.74rem;font-weight:800;letter-spacing:.14em;color:var(--mint);text-transform:uppercase;margin:0}h1,h2,h3,p{margin:0}h1{font-size:clamp(2.2rem,5vw,3.7rem);line-height:1.08;letter-spacing:-.045em;margin:5px 0 8px}h2{font-size:1.45rem;line-height:1.25}.muted{color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(320px,.88fr);gap:16px;align-items:start}.panel{padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 28px #080d1b38;min-width:0}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.pill{border:1px solid #42616e;background:#233c49;color:var(--mint);font-size:.77rem;font-weight:750;border-radius:99px;padding:5px 10px;white-space:nowrap}.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:14px}.square{aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;text-align:center;border:1px solid #465a78;background:#19263b;border-radius:11px;font-size:clamp(.58rem,1.45vw,.92rem);font-weight:800;overflow-wrap:anywhere;line-height:1.12;min-width:0;padding:3px}.square i{font-style:normal;font-size:1.05em;color:#6e809a}.square.marked{background:#24574f;border-color:#7be9cf;color:#dcfff2}.square.winning{background:#705331;border-color:var(--gold);color:#fff0c1;box-shadow:inset 0 0 0 1px var(--gold)}.options{display:grid;gap:9px;margin:14px 0}.choice,.secondary{border:1px solid var(--line);background:#283751;padding:11px 13px;border-radius:12px;font-weight:700;text-align:left}.choice:hover,.secondary:hover{background:#354763}.choice[aria-pressed=true]{background:#28554f;border-color:var(--mint)}.choice{display:flex;gap:10px;align-items:center}.letter{width:26px;height:26px;display:grid;place-items:center;background:#192439;border-radius:8px;font-size:.8rem;color:var(--muted)}.primary{width:100%;border:0;border-radius:13px;padding:13px 16px;background:var(--lime);color:#172416;font-weight:800;box-shadow:0 3px #829a4c;margin-top:10px}.reset{border:0;background:none;color:var(--mint);font-weight:700}.feedback{background:#193f43;color:#d0faed;border:1px solid #45746d;border-radius:12px;padding:12px;margin:12px 0}.bad{background:#493039;border-color:#845361;color:#ffd6d1}.rules{font-size:.88rem;margin-top:16px;border-top:1px solid var(--line);padding-top:12px;color:var(--muted)}summary{font-weight:750;color:var(--text);cursor:pointer}ol{padding-left:20px;margin:8px 0 0}.foot{margin-top:15px;font-size:.78rem;color:var(--muted)}.progress{height:7px;background:#142035;border-radius:9px;overflow:hidden;margin-top:10px}.progress div{height:100%;background:var(--mint);border-radius:9px;transition:width .2s}.question{margin:10px 0 4px}.claim{border:1px solid #8a744b;background:#3b352e;border-radius:13px;padding:12px;margin-top:12px;color:#ffe5a5}.hidden{display:none!important}.bingo-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px}.bingo-card{border:1px solid var(--line);border-radius:14px;padding:9px;background:#18243a}.bingo-card h3{color:var(--mint);font-size:.85rem}.bingo-card .bingo-letters{margin-top:7px}.bingo-card .square{font-size:clamp(1rem,3vw,1.45rem)}.bingo-letters{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:14px;text-align:center;color:var(--gold);font-size:clamp(1rem,3vw,1.5rem)}.bingo-letters b{background:#283852;border:1px solid #465a78;border-radius:10px;padding:4px}.bingo-letters+.board{margin-top:6px}.square{font-size:clamp(1rem,3vw,1.8rem);font-variant-numeric:tabular-nums}.draw-box{border:1px solid #89754d;border-radius:16px;background:#3b352e;color:#ffe4aa;text-align:center;padding:12px;margin:12px 0}.draw-box strong{display:block;font-size:clamp(2.2rem,7vw,3.5rem);line-height:1.15}.draw-history{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}.draw-history span{background:#25334b;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:.77rem}.action-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.action-row .secondary{text-align:center}.square i{font-size:.55em}.square.marked i{color:var(--mint)}@media(max-width:760px){main{padding:14px 12px 28px}.layout{grid-template-columns:1fr;gap:12px}.panel{padding:13px;border-radius:16px}.board{gap:4px}.square{font-size:clamp(1rem,5vw,1.5rem);border-radius:8px}header{margin:16px 0 12px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.square[data-burst=true]{position:relative;z-index:2;animation:tilePop .7s cubic-bezier(.2,.8,.3,1)}
+.square[data-burst=true]::after{content:"";position:absolute;inset:0;border:2px solid #ffdb76;border-radius:inherit;pointer-events:none;animation:ringPop .7s ease-out both}
+.sparkles{position:absolute;inset:0;pointer-events:none}.sparkles i{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:2px;background:var(--c);animation:sparkPop .7s ease-out both}
+.sparkles i:nth-child(1){--x:-25px;--y:-25px;--c:#ffdc79}.sparkles i:nth-child(2){--x:25px;--y:-20px;--c:#fb8dbb}.sparkles i:nth-child(3){--x:-23px;--y:23px;--c:#76edcf}.sparkles i:nth-child(4){--x:26px;--y:22px;--c:#b69cff}
+.draw-box strong{animation:orbPop .55s cubic-bezier(.2,.8,.3,1)}
+@keyframes tilePop{0%{transform:scale(.85);background:#8b659c}35%{transform:scale(1.13);background:#467e71;box-shadow:0 0 18px #77e9ce}100%{transform:scale(1)}}
+@keyframes ringPop{0%{transform:scale(.75);opacity:1}100%{transform:scale(1.5);opacity:0}}
+@keyframes sparkPop{0%{transform:translate(-50%,-50%) rotate(0);opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(135deg) scale(.25);opacity:0}}
+@keyframes orbPop{0%{transform:scale(.72);opacity:.65}55%{transform:scale(1.18);text-shadow:0 0 14px #ffce66}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.square[data-burst=true],.square[data-burst=true]::after,.sparkles i,.draw-box strong{animation:none!important}.sparkles,.square[data-burst=true]::after{display:none}}
+
+.back-link{display:inline-block;color:var(--mint);font-size:.9rem;font-weight:750;text-decoration:none;margin-bottom:12px}
+.back-link:hover{text-decoration:underline}.back-link:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.layout>#control{grid-column:2;grid-row:1}
+.layout>section[aria-label="Bingo card"]{grid-column:1;grid-row:1}
+@media(max-width:760px){.layout>#control{grid-column:1;grid-row:1}.layout>section[aria-label="Bingo card"]{grid-column:1;grid-row:2}}
+</style></head><body><main>
+<a class="back-link" href="/demos">← Back to Demo Library</a>
+<div class="brand"><span class="logo" aria-hidden="true">✦</span>Covenant Quest · Game lab</div>
+<header><p class="kicker">Scripture learning games</p><h1>Scripture Bingo</h1><p class="muted">Answer correctly to draw a number. Mark it if it appears on your card.</p></header>
+<div class="layout"><section class="panel" id="control" aria-live="polite"></section><section class="panel" aria-label="Bingo card">
+<div class="row"><div><p class="kicker">Bingo board</p><h2>Fixed number cards</h2></div><button class="reset" id="reset">New game</button></div>
+<div id="lastDraw" class="draw-box" role="status"><span>Last number drawn</span><strong>—</strong></div>
+<div id="cards" class="bingo-cards" role="group" aria-label="Your Bingo cards"></div>
+<div class="row" style="margin-top:12px"><span class="pill" id="marked">0 / 50 marked</span><span class="muted" id="lineStatus">No line yet</span></div>
+<div class="progress" aria-hidden="true"><div id="bar" style="width:0%"></div></div>
+<div class="claim hidden" id="claimBox"><b>Line completed!</b><p>One of your fixed cards has a valid row, column or diagonal.</p><button id="claim" class="primary">Claim Bingo</button></div>
+<details class="rules"><summary>How to play</summary><ol><li>Answer one scripture question at a time. Only a correct answer triggers a random number draw.</li><li>Numbers are drawn from 1–75 without repeats. Individual players check the same draw against their fixed cards. An incorrect answer draws nothing, but a correct answer still earns points if the number misses.</li><li>A completed row, column or diagonal is verified automatically. In teams, at least half the team must answer correctly for one draw. Tied lines in the same round both win.</li><li>If the question set ends without a line, choose overtime with reshuffled questions or finish without Bingo. Numbers already drawn stay out of the pool.</li></ol></details>
+</section></div>
+<p class="foot">Interactive demo · All players and coins are simulated. No accounts, live rooms, grades, coins or XP are changed. Questions are original practice prompts, not official Church materials.</p>
+</main>
+<script>
+const Q=[
+ ["ARK","What did Noah build in response to God’s instruction?","Genesis 6:14–22"],
+ ["MOSES","Who saw a bush burning without being consumed?","Exodus 3:1–3"],
+ ["DAVID","Who used a sling and stone against Goliath?","1 Samuel 17:40–50"],
+ ["ESTHER","Who asked her people to fast before she approached the king?","Esther 4:15–16"],
+ ["DANIEL","Who continued praying despite the king’s decree?","Daniel 6:10"],
+ ["JOSHUA","Who asked Israel to choose whom they would serve?","Joshua 24:15"],
+ ["JOSEPH","Who refused temptation in Potiphar’s house?","Genesis 39:7–12"],
+ ["ELIJAH","Who prayed at the altar on Mount Carmel?","1 Kings 18:36–39"],
+ ["SAMARITAN","Who stopped to help the injured traveler in Jesus’ parable?","Luke 10:30–37"],
+ ["BREAD","What did Jesus give His disciples to remember His body?","Luke 22:19"],
+ ["WISDOM","What did James say to ask God for when lacking it?","James 1:5–6"],
+ ["LIGHT","What did Jesus compare His disciples’ good works to?","Matthew 5:14–16"],
+ ["PETER","Which apostle stepped onto the water toward Jesus?","Matthew 14:28–29"],
+ ["RUTH","Who gleaned in the fields of Boaz?","Ruth 2:2–3"],
+ ["PAUL","Which apostle was also called Saul?","Acts 13:9"],
+ ["NEPHI","Who was commanded to build a ship in 1 Nephi 17?","1 Nephi 17:8–10"],
+ ["LEHI","Whose vision included a tree bearing precious fruit?","1 Nephi 8:2–12"],
+ ["AMMON","Who served King Lamoni by tending his flocks?","Alma 17:25–39"],
+ ["ALMA","Who compared the word of God to a seed in chapter 32?","Alma 32:28"],
+ ["MORONI","Who invited readers to ask God sincerely in the last chapter of the Book of Mormon?","Moroni 10:3–5"],
+ ["FAITH","What principle is described as hope for things not seen?","Alma 32:21"],
+ ["PRAYER","What is the practice of speaking to God and asking for guidance?","2 Nephi 32:8–9"],
+ ["COVENANT","What is a sacred promise made with God?","Mosiah 18:8–10"],
+ ["CHARITY","What did Moroni describe as Christ’s pure love?","Moroni 7:47"],
+ ["BAPTISM","What ordinance did Jesus teach in connection with being born of water?","John 3:5"]
+];
+const $=id=>document.getElementById(id),letters="BINGO";
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const range=(n)=>Array.from({length:n},(_,i)=>i);
+const lines=[...range(5).map(r=>range(5).map(c=>r*5+c)),...range(5).map(c=>range(5).map(r=>r*5+c)),[0,6,12,18,24],[4,8,12,16,20]];
+function card(){const cols=range(5).map(c=>shuffle(range(15).map(i=>c*15+i+1)).slice(0,5));return range(25).map(i=>cols[i%5][Math.floor(i/5)])}
+function cards(n){const out=[];while(out.length<n){const c=card();if(!out.some(x=>x.join()===c.join()))out.push(c)}return out}
+function ball(n){return letters[Math.floor((n-1)/15)]+"-"+n}
+function hasLine(c,drawn){return lines.some(l=>l.every(i=>drawn.includes(c[i])))}
+let st,setupMode="individual",extra=false;
+function reset(){setupMode="individual";extra=false;st={phase:"setup",cards:cards(3),mode:"individual",drawn:[],bag:shuffle(range(75).map(i=>i+1)),round:0,cycle:1,correct:0,points:0,coins:20,players:[],teams:[],winners:[],last:null,selected:null};render()}
+function setup(mode){if(st.phase!=="setup")return;setupMode=mode;if(mode==="team")extra=false;render()}
+function toggleExtra(){if(st.phase!=="setup"||setupMode!=="individual")return;extra=!extra;render()}
+function startGame(){if(st.phase!=="setup")return;st.mode=setupMode;st.deck=shuffle(Q);st.cards=st.cards.slice(0,extra?3:2);if(extra)st.coins-=5;
+ st.players=["You","Alex","Jo","Mina"].map((name,i)=>({name,points:0,correct:0,attempts:0,team:i%2,cards:cards(2),drawn:[],bag:shuffle(range(75).map(j=>j+1))}));
+ if(st.mode==="team")st.teams=cards(2).map((c,i)=>({name:"Team "+(i+1),card:c,drawn:[],bag:shuffle(range(75).map(j=>j+1))}));
+ prepare();render()}
+function prepare(){st.selected=null;st.last=null;const q=st.deck[st.round];st.choices=shuffle([q[0],...shuffle(Q.filter(x=>x[0]!==q[0])).slice(0,3).map(x=>x[0])]);st.phase="question"}
+function choose(v){if(st.phase!=="question")return;st.selected=v;renderControl()}
+function drawFor(x){const n=x.bag.pop();if(n!=null)x.drawn.push(n);return n}
+function submit(){if(st.phase!=="question"||!st.selected)return;const q=st.deck[st.round],ok=st.selected===q[0];
+ const correct=st.players.map((p,i)=>i===0?ok:Math.random()<.68);
+ st.players.forEach((p,i)=>{p.attempts++;if(correct[i]){p.correct++;p.points+=100;if(st.mode==="individual"){if(i===0)p.cards=st.cards;drawFor(p)}}});
+ if(st.mode==="team"){st.teams.forEach((t,i)=>{const members=st.players.map((p,j)=>({p,j})).filter(x=>x.p.team===i);if(members.filter(x=>correct[x.j]).length*2>=members.length)drawFor(t)})}
+ st.winners=st.mode==="team"?st.teams.filter(t=>hasLine(t.card,t.drawn)).map(t=>t.name):st.players.filter((p,i)=>(i===0?st.cards:p.cards).some(c=>hasLine(c,p.drawn))).map(p=>p.name);
+ const mine=st.mode==="team"?st.teams[0].drawn:st.players[0].drawn;
+ st.last={ok,word:q[0],ref:q[2],draw:mine.at(-1),newDraw:st.mode==="team"?mine.length>st.previousDrawCount:ok};st.phase="feedback";render()}
+function next(){if(st.phase!=="feedback")return;if(st.winners.length){const won=st.mode==="team"?st.winners.includes("Team 1"):st.winners.includes("You");if(won&&st.players[0].attempts)st.coins+=50;st.phase="end";render();return}
+ st.round++;if(st.round>=st.deck.length){st.phase="break";render();return}prepare();render()}
+function overtime(){if(st.phase!=="break"||st.cycle>1)return;st.cycle++;st.round=0;st.deck=shuffle(Q);prepare();render()}
+function finish(){if(st.phase==="break"){st.phase="end";render()}}
+function cardHTML(c,d,title){return '<section class="bingo-card"><h3>'+title+'</h3><div class="bingo-letters">'+[...letters].map(l=>'<b>'+l+'</b>').join('')+'</div><div class="board">'+c.map(n=>'<div class="square '+(d.includes(n)?"marked":"")+'" data-burst="'+(st.phase==="feedback"&&st.last?.newDraw&&st.last?.draw===n)+'" aria-label="'+ball(n)+(d.includes(n)?", marked":", unmarked")+'"><i aria-hidden="true">'+(d.includes(n)?"✓":"·")+'</i><span>'+n+'</span>'+((st.phase==="feedback"&&st.last?.newDraw&&st.last?.draw===n)?'<span class="sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i></span>':"")+'</div>').join('')+'</div></section>'}
+function renderBoard(){let cs,drawn=[];
+ if(st.phase==="setup"){cs=st.cards.slice(0,extra?3:2).map((c,i)=>cardHTML(c,[],"Card "+(i+1))); }
+ else if(st.mode==="team"){cs=st.teams.map((t,i)=>cardHTML(t.card,t.drawn,t.name+(i===0?" · your team":"")));drawn=st.teams[0].drawn}
+ else{drawn=st.players[0].drawn;cs=st.cards.map((c,i)=>cardHTML(c,drawn,"Card "+(i+1)))}
+ $("cards").innerHTML=cs.join("");const n=drawn.at(-1);$("lastDraw").innerHTML="<span>Last number drawn</span><strong>"+(n?ball(n):"—")+"</strong>";
+ $("marked").textContent=drawn.length+" numbers drawn";$("lineStatus").textContent=st.winners?.length?"Bingo line verified":"No line yet";$("bar").style.width=Math.min(100,drawn.length/75*100)+"%";$("claimBox").classList.add("hidden");}
+function leaderboard(){if(!st.players.length)return "";return '<details class="rules" open><summary>Points leaderboard · simulated players</summary><ol>'+[...st.players].sort((a,b)=>b.points-a.points||b.correct-a.correct).map(p=>'<li><b>'+p.name+'</b> · '+p.points+' pts · '+p.correct+' correct</li>').join('')+'</ol><p class="foot">Points do not decide the Bingo winner.</p></details>'}
+function renderControl(){const c=$("control");
+ if(st.phase==="setup"){c.innerHTML='<p class="kicker">Game setup</p><h2>Choose a mode</h2><div class="options"><button class="choice" aria-pressed="'+(setupMode==="individual")+'" onclick="setup(\'individual\')">Individual · 2 free cards</button><button class="choice" aria-pressed="'+(setupMode==="team")+'" onclick="setup(\'team\')">Teams · 1 shared card each</button></div>'+
+ (setupMode==="individual"?'<button class="secondary" aria-pressed="'+extra+'" onclick="toggleExtra()">'+(extra?"Remove":"Add")+' optional card · 5 preview coins</button>':'<p class="muted">A team draws once when at least half its members answer correctly.</p>')+
+ '<p class="foot">Preview wallet: 20 coins. No real coins are used. Cards lock when play starts.</p><button class="primary" onclick="startGame()">Start preview →</button>';return}
+ if(st.phase==="question"){const q=st.deck[st.round];st.previousDrawCount=st.mode==="team"?st.teams[0].drawn.length:st.players[0].drawn.length;
+ c.innerHTML='<p class="kicker">'+(st.cycle>1?"Overtime · ":"")+'Question '+(st.round+1)+' / '+Q.length+'</p><h2 class="question">'+q[1]+'</h2><div class="options">'+st.choices.map((w,i)=>'<button class="choice" aria-pressed="'+(st.selected===w)+'" onclick="choose(\''+w+'\')"><span class="letter">'+String.fromCharCode(65+i)+'</span>'+w+'</button>').join('')+'</div><button class="primary" '+(!st.selected?"disabled":"")+' onclick="submit()">Check answer</button>'+leaderboard();return}
+ if(st.phase==="feedback"){const l=st.last;const d=st.mode==="team"?st.teams[0].drawn:st.players[0].drawn;
+ c.innerHTML='<p class="kicker">Round feedback</p><h2>'+ (l.ok?"Correct! +100 points":"Not quite")+'</h2>'+
+ (l.newDraw&&l.draw?'<div class="draw-box"><span>Number drawn</span><strong>'+ball(l.draw)+'</strong><p>'+(st.mode==="team"?(st.teams[0].card.includes(l.draw)?"Marked on your team card.":"Not on your team card."):(st.cards.some(x=>x.includes(l.draw))?"Marked on your card.":"Not on your cards this time."))+'</p></div>':'<p class="muted">'+(st.mode==="team"?"Team draw requires at least half correct.":"No number drawn.")+'</p>')+
+ '<p class="muted">Answer: '+l.word+' · '+l.ref+'</p><button class="primary" onclick="next()">'+(st.winners.length?"See winners":"Next question →")+'</button>'+leaderboard();return}
+ if(st.phase==="break"){c.innerHTML='<p class="kicker">Question set complete</p><h2>No Bingo yet</h2><p class="muted">Points remain on the leaderboard. Overtime keeps the same cards and unused numbers.</p><div class="action-row">'+(st.cycle===1?'<button class="primary" onclick="overtime()">Continue overtime</button>':'')+'<button class="secondary" onclick="finish()">Finish</button></div>'+leaderboard();return}
+ const won=st.mode==="team"?st.winners.includes("Team 1"):st.winners.includes("You");
+ c.innerHTML='<p class="kicker">Game complete</p><h2>'+ (st.winners.length?"Bingo winners":"Practice finished")+'</h2><p class="feedback">'+(st.winners.join(" · ")||"No winning line")+'</p><p class="muted">'+(won?"+50 preview bonus coins · ":"")+st.players[0].points+' points · '+st.players[0].correct+' correct · '+st.coins+' preview coins</p><button class="primary" onclick="reset()">New game</button>'+leaderboard()
+}
+function render(){renderBoard();renderControl()}
+$("reset").onclick=()=>{if(["setup","end"].includes(st.phase)||confirm("Start a new preview?"))reset()};reset();
+</script></body></html>

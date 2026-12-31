@@ -421,7 +421,6 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                   ))}
                 </div>
                 {mode==="tug"&&<p className="match-tug-help">Team Blaze vs Team Tide. Each fully correct answer earns one released team hit; the highest average hits per player wins.</p>}
-                <a href={signedIn?"/public-rewards":"/login?next=/public-rewards"} className="match-public-link match-public-wallet-row"><span>✦ Public Rewards</span><span>{signedIn?publicWallet?publicWallet.coins+" coins":"My public wallet":"Sign in to earn"} <span aria-hidden="true">→</span></span></a>
                 <div className="duel-profile">
                   {hero === "random" ? (
                     <div className="match-random" aria-label="Random hero">
