@@ -1,0 +1,24 @@
+name: Unified join entry review
+on:
+  pull_request:
+    paths:
+      - 'src/app/join/**'
+      - 'src/components/JoinCodeEntry.tsx'
+      - 'src/lib/joinEntry.ts'
+      - 'scripts/join-entry.test.mjs'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund --no-package-lock
+      - run: node --import tsx --test scripts/join-entry.test.mjs
+      - run: npm run typecheck && npm run build
