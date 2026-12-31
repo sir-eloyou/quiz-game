@@ -9,6 +9,7 @@ const icons={
  classic:"M8 4h8v3H8z M6 6H4v14h16V6h-2 M8 12h8 M8 16h5",
  racing:"M4 3v18 M4 5h15l-2 5 2 5H4 M9 5v5h8 M9 15v-5",
  boss:"M12 2 21 7v5q0 6-9 10-9-4-9-10V7z M8 12l3 3 5-6",
+ bingo:"M4 4h16v16H4z M4 9h16 M4 15h16 M9 4v16 M15 4v16",
  tug:"M2 12h20 M5 8l-4 4 4 4 M19 8l4 4-4 4 M8 8l8 8 M16 8l-8 8",
  solo:"M7 4h10v16H7z M9 7h6 M10 16h4",
  creator:"M4 4h12v16H4z M8 9h4 M8 13h3 M14 14l6-6 2 2-6 6-3 1z",
@@ -52,7 +53,12 @@ export default function Demos(){
    <Link className={styles.back} href="/">← Back to Covenant Quest</Link>
    <header className={styles.intro}><div><p className={styles.eyebrow}>TRY BEFORE YOU PLAY</p><h1>Demo library</h1><p>Explore Covenant Quest at your own pace. Try a game mode or explore classroom and learner tools without using real learner records.</p></div><aside className={styles.safe}><strong>Practice only</strong><span>No live room codes, no real student grades. Sample results and temporary practice stay separate from your actual classroom.</span></aside></header>
    <section className={styles.section} aria-labelledby="presentation-demos"><div className={styles.sectionTitle}><h2 id="presentation-demos">Presentation styles</h2><span>Choose how the quiz flows</span></div><div className={styles.grid}>{presentations.map(item=><DemoCard key={item.href} item={item} studentPlayable/>)}</div></section>
-   <section className={styles.section} aria-labelledby="game-demos"><div className={styles.sectionTitle}><h2 id="game-demos">Game modes</h2><span>Four simulated classroom modes</span></div><div className={styles.grid}>{modes.map(item=><DemoCard key={item.href} item={item} studentPlayable/>)}</div>
+   <section className={styles.section} aria-labelledby="game-demos"><div className={styles.sectionTitle}><h2 id="game-demos">Game modes</h2><span>Simulated games and practice</span></div><div className={styles.grid}>
+     <a href="/scripture-bingo-demo.html" className={styles.card} style={{"--demo-accent":"#ffd074"} as React.CSSProperties}>
+       <div className={styles.cardIconRow}><span className={styles.icon}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={icons.bingo}/></svg></span><span className={styles.tag}>Simulated players</span></div>
+       <strong className={styles.cardTitle}>Scripture Bingo</strong><span className={styles.description}>Try fixed cards, team draws, points and animated number bursts without changing real coins.</span><span className={styles.action}>Open demo</span>
+     </a>
+     {modes.map(item=><DemoCard key={item.href} item={item} studentPlayable/>)}</div>
      <Link href="/demo/local-play" className={styles.solo}><span className={styles.soloIcon}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={icons.solo}/></svg></span><div><strong>Solo practice</strong><p>Play Classic, Racing, Boss Battle or take turns in Tug of War on this device. No room code or grades submitted.</p></div><span className={styles.soloAction}>Open practice</span></Link>
    </section>
    <section className={styles.section} aria-labelledby="teacher-demos"><div className={styles.sectionTitle}><h2 id="teacher-demos">Classroom & learner tools</h2><span>Fictional or temporary examples</span></div><div className={styles.grid}>{teacher.map(item=><DemoCard key={item.href} item={item} studentPlayable={item.href==="/demo?set=learning"}/>)}</div></section>
