@@ -6,8 +6,13 @@ on:
       - 'public/scripture-bingo-demo.html'
       - 'scripts/scripture-bingo-demo.test.mjs'
       - 'supabase/review/classroom_bingo*.sql'
+      - 'supabase/review/bingo_proximity.sql'
+      - 'supabase/review/bingo_spotlight.sql'
+      - 'scripts/bingo-overtime.test.mjs'
       - 'supabase/review/bingo_multi_device_demo.sql'
       - 'scripts/classroom-bingo.test.mjs'
+      - 'scripts/bingo-projection.test.mjs'
+      - 'scripts/bingo-local-demo.browser.mjs'
       - '.github/workflows/scripture-bingo-review.yml'
 permissions:
   contents: read
@@ -20,6 +25,7 @@ jobs:
         with:
           node-version: 24
       - run: npm install --no-audit --no-fund --no-package-lock
-      - run: node --test scripts/classroom-bingo.test.mjs scripts/scripture-bingo-demo.test.mjs
+      - run: node --test scripts/classroom-bingo.test.mjs scripts/scripture-bingo-demo.test.mjs scripts/bingo-projection.test.mjs
+      - run: node --import tsx --test scripts/bingo-overtime.test.mjs
       - run: npm run typecheck
       - run: npm run build

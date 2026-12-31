@@ -445,8 +445,9 @@ export class Rehearsal {
           : s.powers,
         eliminated: undefined,
         phase: "reveal",
-        gradedRounds:skip?s.gradedRounds:[...(s.gradedRounds||[]),s.idx],
-        gradedTotal: (s.gradedTotal ?? s.total) - Number(skip),
+        gradedRounds:skip||s.bingoOvertime?s.gradedRounds:[...(s.gradedRounds||[]),s.idx],
+        bingoDrawRounds:this.bingo&&!skip?[...(s.bingoDrawRounds??s.gradedRounds??[]),s.idx]:s.bingoDrawRounds,
+        gradedTotal:(s.gradedTotal ?? this.rounds.length) - Number(skip&&!s.bingoOvertime),
         q: { ...s.q, skipped: skip },
         board: s.board.map((p, i) => {
           if (skip) return { ...p, answered: false };
@@ -478,19 +479,22 @@ export class Rehearsal {
           return {
             ...p,
             lives:s.challenge==="survival"?(a.correct?Math.max(lives,1):power==="shield"?lives:Math.max(0,lives-1)):undefined,
-            hits: (p.hits ?? 0) + Number(a.correct),
-            rounds:{...p.rounds,[s.idx]:[a.correct,a.ms,points]},
-            score: p.score + points,
+            hits: (p.hits ?? 0) + Number(a.correct&&!s.bingoOvertime),
+            rounds:{...p.rounds,[s.idx]:[a.correct,a.ms,s.bingoOvertime?0:points]},
+            score: p.score + (s.bingoOvertime?0:points),
             streak,
-            last: { ...a, points, streak, power },
+            last: { ...a, points:s.bingoOvertime?0:points, streak, power },
           };
         }),
       };
       return;
     }
-    const idx = s.idx + 1,
-      q = this.rounds[idx];
-    if (!q) {
+    const idx = s.idx + 1;
+    // Once the demo's question bank is exhausted, repeat it in an ungraded
+    // loop until a real simulated card completes a line. No forced winner.
+    const overtime=this.bingo&&idx>=this.rounds.length;
+    const q=this.rounds[idx]??(overtime?this.rounds[idx%this.rounds.length]:undefined);
+    if (!q || (overtime&&!!s.bingo?.winners.length)) {
       this.state = { ...s, phase: "finished" };
       return;
     }
@@ -518,7 +522,9 @@ export class Rehearsal {
     this.state = {
       ...s,
       idx,
-      roundBonus:bonusFor(s.challenge,idx,s.total,()=>this.random()),
+      total:overtime?idx+1:s.total,
+      bingoOvertime:overtime||s.bingoOvertime,
+      roundBonus:overtime?undefined:bonusFor(s.challenge,idx,s.total,()=>this.random()),
       q,
       phase: "open",
       board: s.board.map((p) => ({

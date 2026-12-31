@@ -277,3 +277,32 @@ export function useMusic(music: boolean, phase: MusicPhase, urgency = 0) {
       track.current?.playbackRate.setTargetAtTime(speed, ctx.currentTime, 0.3);
   }, [speed, phase, music]);
 }
+
+// Short original, synthesized celebration. Uses the existing effects preference
+// and browser audio unlock; no external recording or speech service is required.
+export function playBingoSting() {
+  if (typeof window === "undefined" || document.hidden) return;
+  unlockAudio();
+  if (ctx?.state === "running") {
+    const audio=ctx, start=audio.currentTime+0.04;
+    const notes=[587.33,739.99,659.25,880,783.99,987.77,1174.66];
+    const times=[0,.14,.29,.45,.66,.82,.98];
+    notes.forEach((hz,i)=>{
+      const osc=audio.createOscillator(), gain=audio.createGain();
+      const at=start+times[i], duration=i===6?.65:.18;
+      osc.type=i%2?"triangle":"sine";osc.frequency.value=hz;
+      gain.gain.setValueAtTime(0,at);
+      gain.gain.linearRampToValueAtTime(.10,at+.018);
+      gain.gain.exponentialRampToValueAtTime(.001,at+duration);
+      osc.connect(gain).connect(mix);osc.start(at);osc.stop(at+duration+.02);
+      osc.onended=()=>{osc.disconnect();gain.disconnect()};
+    });
+  }
+  try {
+    if ("speechSynthesis" in window && "SpeechSynthesisUtterance" in window) {
+      const call=new SpeechSynthesisUtterance("Bingo!");
+      call.lang="en-US";call.rate=.92;call.pitch=1.08;call.volume=.8;
+      window.speechSynthesis.speak(call);
+    }
+  } catch {}
+}

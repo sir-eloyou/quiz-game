@@ -37,3 +37,21 @@
 @keyframes bingo-ring{0%{transform:scale(.75);opacity:1}100%{transform:scale(1.5);opacity:0}}
 @keyframes bingo-spark{0%{transform:translate(-50%,-50%) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(135deg) scale(.25);opacity:0}}
 @media(prefers-reduced-motion:reduce){.bingo-orb[data-pop=true],.bingo-grid>span[data-burst=true],.bingo-grid>span[data-burst=true]::after,.bingo-sparks i{animation:none!important}.bingo-sparks,.bingo-grid>span[data-burst=true]::after{display:none}}
+
+/* A moving marquee on matched numbers, independent of the one-shot burst. */
+@property --cq-mark-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes cq-mark-lights{to{--cq-mark-angle:360deg}}
+@supports (mask-composite:exclude) or (-webkit-mask-composite:xor){
+ .bingo-grid>span[data-marked=true]::before{
+  content:"";position:absolute;inset:1px;padding:2px;border-radius:inherit;pointer-events:none;
+  background:conic-gradient(from var(--cq-mark-angle),#3b8273 0deg,#3b8273 105deg,#8bf7d8 125deg,#fff4ae 137deg,#8bf7d8 149deg,#3b8273 170deg,#3b8273 285deg,#8bf7d8 305deg,#fff4ae 317deg,#8bf7d8 329deg,#3b8273 350deg);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:cq-mark-lights 2.8s linear infinite;
+ }
+ .bingo-grid>span[data-marked=true]{box-shadow:inset 0 0 7px #69ddad45}
+}
+@media(prefers-reduced-motion:reduce){
+ .bingo-grid>span[data-marked=true]::before{animation:none;display:none}
+}

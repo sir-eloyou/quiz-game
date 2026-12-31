@@ -1,5 +1,8 @@
 "use client";
-import {useEffect} from "react";
+import {useEffect,useState} from "react";
+import {BingoSignal,BingoCelebration} from "@/components/BingoSignal";
+import {BingoSpotlight} from "@/components/BingoSpotlight";
+import {useQuizSounds} from "@/lib/sounds";
 import {Monster} from "@/classroom/ArenaStage";
 import {useTvBossEffects} from "./useTvBossEffects";
 import {RaceRoad,useRaceMotion} from "@/classroom/RaceCameraTrack";
@@ -112,11 +115,21 @@ function Tug({feed,action}:{feed:TvFeed;action:TvTug}){
  </section>;
 }
 function Bingo({feed,action}:{feed:TvFeed;action:TvBingo}){
+ const audio=useQuizSounds({initialEnabled:false,persist:false,toggleCue:false});
+ const [scope,setScope]=useState("");
+ useEffect(()=>{
+  const sync=()=>setScope(location.hash.slice(1));
+  sync();window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync);
+ },[]);
+ const ticket=scope.startsWith("room:")?scope.slice(5):undefined;
  return <section className="tv-action tv-bingo" aria-label="Scripture Bingo spectator">
   <div className="tv-action-head"><div><small>NUMBER DRAW</small><h2>Scripture Bingo</h2></div><span>{label(feed)}</span></div>
-  <div className="tv-bingo-letters" aria-hidden="true">{[..."BINGO"].map(l=><b key={l}>{l}</b>)}</div>
+  <button type="button" className="tv-effect-toggle" aria-pressed={audio.enabled} onClick={audio.toggle}>Bingo sound · {audio.enabled?"On":"Off"}</button>
+  <BingoSignal ticket={ticket} local={scope.startsWith("demo:")?action.signal:undefined} revision={feed.phase+":"+feed.round}/>
+  {["reveal","finished"].includes(feed.phase)&&<BingoSpotlight ticket={ticket} revision={feed.phase+":"+feed.round} local={scope.startsWith("demo:")?action.spotlight??null:undefined}/>}
+  <BingoCelebration persist={!scope.startsWith("demo:")} sound={audio.enabled} eventKey={scope&&["reveal","finished"].includes(feed.phase)&&action.winners?scope+":"+action.winners:undefined}/>
   <div className="tv-team-metrics"><div><small>PLAYERS</small><b>{action.players}</b></div><div><small>RELEASED DRAWS</small><b>{action.draws}</b></div></div>
-  <p className="tv-action-sub" aria-live="polite">{action.winners?action.winners+" verified Bingo "+(action.winners===1?"line":"lines"):"Cards stay private · correct answers unlock draws"}</p>
+  <p className="tv-action-sub" aria-live="polite">{action.winners?action.winners+" verified Bingo "+(action.winners===1?"line":"lines"):"Player names stay private · correct answers unlock draws"}</p>
  </section>;
 }
 export function TvGameAction({feed,onBossCeremony}:{feed:TvFeed;onBossCeremony?:(active:boolean)=>void}){
