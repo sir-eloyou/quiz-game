@@ -52,9 +52,10 @@ try{
   }
   const outlined=spot.locator('[data-line="true"]');
   assert.equal(await outlined.count(),5,"closest line has five outlined squares");
-  const markedLine=await spot.locator('[data-line="true"][data-marked="true"]').count();
   const lit=await page.locator("dialog.rank-ceremony[open] .cq-bingo-letters [data-near=true]").count();
-  assert.equal(lit,markedLine,"BINGO progress matches the number of marked line squares");
+  const meter=dialog.getByRole("progressbar",{name:"Closest Bingo line"});
+  await meter.waitFor();
+  assert.equal(lit,Number(await meter.getAttribute("aria-valuenow"))/20,"BINGO progress matches the room's closest line");
   const litPattern=await dialog.locator(".cq-bingo-letters b").evaluateAll(els=>els.map(e=>e.getAttribute("data-near")==="true"));
   assert.deepEqual(litPattern,[0,1,2,3,4].map(i=>i<lit),"BINGO fills from B to O");
   if(width===1777){

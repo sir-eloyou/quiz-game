@@ -43,7 +43,8 @@ export function BingoSignal({code,ticket,revision,local,localSpotlight}:{code?:s
  const current=local??signal;
  const line=spotlightLine(localSpotlight!==undefined?localSpotlight:remoteSpot);
  const winning=current?.progress===100;
- const progress=winning?100:line?.percent??current?.progress;
+ // The room leader drives the meter; the random spotlight may show a different card.
+ const progress=current?.progress??line?.percent;
  const lit=bingoProgressLetters(progress??0);
  return <div className="cq-bingo-signal" aria-label="Bingo proximity">
   <div className="cq-bingo-letters" aria-hidden="true">{letters.map((l,i)=><b key={l} data-near={lit[i]}>{l}</b>)}</div>
