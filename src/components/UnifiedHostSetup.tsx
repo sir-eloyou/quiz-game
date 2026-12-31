@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef } from "react";
+import { homeGameMode } from "@/lib/homeGameModes";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { rpc } from "@/classroom/model";
@@ -12,10 +13,10 @@ export const HOST_MODES = [
  {id:"bingo",icon:"▦",name:"Scripture Bingo",description:"Answer correctly to draw a number for your card."},
 ] as const;
 type Mode=(typeof HOST_MODES)[number]["id"];
-export function UnifiedHostSetup({quiz,classes}:{quiz:{id:string;title:string;count:number};classes:{id:string;name:string;count:number}[]}){
+export function UnifiedHostSetup({quiz,classes,initialMode}:{initialMode?:Mode;quiz:{id:string;title:string;count:number};classes:{id:string;name:string;count:number}[]}){
  const router=useRouter();
  const [casual,setCasual]=useState(false);
- const [mode,setMode]=useState<Mode>("classic"),[classId,setClassId]=useState(()=>classes.find(c=>c.count>0)?.id??""),[teams,setTeams]=useState(0);
+ const [mode,setMode]=useState<Mode>(initialMode??"classic"),[classId,setClassId]=useState(()=>classes.find(c=>c.count>0)?.id??""),[teams,setTeams]=useState(0);
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
  const inFlight=useRef(false);
  const selectedClass=classes.find(c=>c.id===classId);
