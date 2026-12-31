@@ -37,7 +37,28 @@ async function observeMotion(ctx){
   };
  });
 }
-async function motionObserved(page,after=0){
+// Preserve the browser's actual animation evidence at the stage transition.
+ // A later Playwright round trip can arrive after the 1.25s moving stage.
+ async function observeTugMotion(ctx){
+  await ctx.addInitScript(()=>{
+   window.__tugPullEvents=[];
+   const watch=()=>new MutationObserver(()=>{
+    for(const hero of document.querySelectorAll(".rank-ceremony[data-stage=moving] .pull-side[data-pull=true] > .race-hero")){
+     for(const anim of hero.getAnimations()){
+      const frames=anim.effect?.getKeyframes?.()??[];
+      if(anim.animationName!=="team-pull"||new Set(frames.map(f=>f.transform)).size<2)continue;
+      const round=Number(hero.closest(".rank-ceremony")?.querySelector("header small")?.textContent.match(/ROUND (\d+)/)?.[1]);
+      if(round&&!window.__tugPullEvents.includes(round))window.__tugPullEvents.push(round);
+     }
+    }
+   }).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:["data-stage","data-pull"]});
+   if(document.documentElement)watch();else document.addEventListener("DOMContentLoaded",watch,{once:true});
+  });
+ }
+ async function tugMotionObserved(page,round){
+  await page.waitForFunction(round=>window.__tugPullEvents.includes(round),round,{timeout:10000});
+ }
+ async function motionObserved(page,after=0){
  await page.waitForFunction(after=>window.__rankMotionEvents.slice(after).some(e=>e.started&&e.stage==="moving"),after);
  assert.ok(await page.evaluate(after=>window.__rankMotionEvents.slice(after).some(e=>e.started&&e.stage==="moving"&&e.duration===3800&&e.from!==e.to),after),"native browser FLIP animation with nonzero displacement");
  return page.evaluate(()=>window.__rankMotionEvents.length);
@@ -45,6 +66,7 @@ async function motionObserved(page,after=0){
 async function makeFixture(width,mode,automatic=false){
  const recording=width===1440&&!automatic;
  const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:recording?"no-preference":"reduce",...(recording?{recordVideo:{dir:"round-review-preview",size:{width,height:900}}}:{})});
+ await observeTugMotion(ctx);
  let phase="reveal",idx=0,ticks=0,manual=0;const team=mode==="tug"?2:0;const modeBoard=board.map(p=>({...p,team:team?p.team:null}));
  await ctx.route("**/*",async route=>{
   const req=route.request(),url=req.url();
@@ -67,7 +89,7 @@ try{
   const dialog=page.locator(".rank-ceremony[open]");
   if(mode!=="racing"){
    await dialog.waitFor();
-   if(width===1440&&mode!=="boss"){await page.locator(".rank-ceremony[data-stage=moving][open]").waitFor();if(mode==="tug"){assert.ok(await dialog.locator(".pull-side[data-pull=true]").count()>0);assert.ok(await dialog.locator(".pull-side[data-pull=true] > .race-hero").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"confirmed Tug team avatars visibly pull");}await page.screenshot({path:`round-review-preview/${mode}-focus-motion-1440.png`});}
+   if(width===1440&&mode!=="boss"){if(mode==="tug")await tugMotionObserved(page,1);else await page.locator(".rank-ceremony[data-stage=moving][open]").waitFor();await page.screenshot({path:`round-review-preview/${mode}-focus-motion-1440.png`});}
    await dialog.getByRole("button",{name:"Return to results",exact:true}).waitFor();
    assert.equal(await dialog.getByRole("button",{name:/Next question/}).count(),0);
    if(width===1440){await page.waitForTimeout(1000);await page.screenshot({path:`round-review-preview/${mode}-focus-1440.png`});}
@@ -103,7 +125,7 @@ try{
  // Six consecutive 30-seat synthetic rounds in every mode, all through the actual host UI.
  for(const mode of ["classic","racing","boss","tug"]){
   const c=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:"no-preference",recordVideo:{dir:"round-review-preview",size:{width:1280,height:900}}});
-  await observeMotion(c);await c.addInitScript(()=>{
+  await observeMotion(c);await observeTugMotion(c);await c.addInitScript(()=>{
    localStorage.setItem("quiz-cinematic-ranks","off");window.__finalFocusRounds=[];window.__finalFocusSnapshots={};
    const start=()=>new MutationObserver(()=>{const d=document.querySelector(".rank-ceremony[data-stage=final][open]");const n=Number(d?.querySelector("header small")?.textContent.match(/ROUND (\d+)/)?.[1]);if(n&&!window.__finalFocusRounds.includes(n)){window.__finalFocusRounds.push(n);window.__finalFocusSnapshots[n]={scores:[...d.querySelectorAll(".ceremony-score")].map(x=>Number(x.textContent.replaceAll(",",""))),names:[...d.querySelectorAll(".ceremony-name > b")].map(x=>x.textContent),next:[...d.querySelectorAll("button")].filter(b=>/Next question/.test(b.textContent)).length}}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["open","data-stage"]});
    if(document.documentElement)start();else document.addEventListener("DOMContentLoaded",start,{once:true});
@@ -146,13 +168,12 @@ try{
    }else{
     await hp.locator(".rank-ceremony[data-stage=before][open]").waitFor();
     if(mode==="classic")assert.deepEqual(await d6.locator(".ceremony-name > b").allTextContents(),rankNames(old6),"confirmed previous rank order round "+i);
-    await hp.locator(".rank-ceremony[data-stage=moving][open]").waitFor();
     if(mode==="classic"){
+     await hp.locator(".rank-ceremony[data-stage=moving][open]").waitFor();
      assert.deepEqual(await d6.locator(".ceremony-name > b").allTextContents(),rankNames(score6),"confirmed changed rank order round "+i);
      movingSeen=await motionObserved(hp,movingSeen);
     }else{
-     assert.ok(await d6.locator(".pull-side[data-pull=true]").count()>0,"confirmed team hit triggers pull");
-     assert.ok(await d6.locator(".pull-side[data-pull=true] > .race-hero").evaluateAll(rows=>rows.some(r=>r.getAnimations().length>0)),"actual team avatar pull");
+     await tugMotionObserved(hp,i+1);
     }
     if(i%2===0)await skipIfMoving(d6);
     await hp.waitForFunction(round=>window.__finalFocusRounds.includes(round),i+1);
