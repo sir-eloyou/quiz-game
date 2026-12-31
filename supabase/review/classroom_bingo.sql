@@ -272,7 +272,7 @@ begin
    v_code:=(1000000+floor(random()*9000000))::int::text;
    insert into public.desk_games(code,owner,quiz,roster,guest_room)
     values(v_code,uid,jsonb_build_object('id',edition.quiz_id,'title',edition.title,'questions',edition.questions,
-      'speed',true,'bonus',false,'shuffle',false,'mix',false,'teamCount',r,'bingo',true,'bingoCasual',r=0,
+      'speed',true,'bonus',false,'shuffle',false,'mix',false,'teamCount',r,'bingo',true,'bingoCasual',true,
       'bingoPublicEdition',edition.code),jsonb_build_object('id',gen_random_uuid(),'name','Public Bingo','students','[]'::jsonb),true)
     on conflict do nothing;
    exit when found;
@@ -319,7 +319,7 @@ begin
  select value into v_player from jsonb_array_elements(g.players) where value->>'token'=tok;
  if v_player is not null then pid:=(v_player->>'id')::uuid;end if;
  if op in ('bingo_reserve','bingo_unreserve') then
-  if uid is null or student_identity_private.current_user_id() is distinct from uid or pid is null
+  if room.team_count<>0 or uid is null or student_identity_private.current_user_id() is distinct from uid or pid is null
    or g.phase<>'lobby' or g.quiz->>'bingoCasual' is distinct from 'true' then raise exception 'Casual lobby and signed-in player required';end if;
   return classroom_private.bingo_reserve(g.code,pid,uid,op='bingo_unreserve');
  end if;
