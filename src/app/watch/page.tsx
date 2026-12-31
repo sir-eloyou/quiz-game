@@ -9,6 +9,7 @@ import {useFindMatchMusic} from "../match/useFindMatchMusic";
 import {useQuizSounds} from "@/lib/sounds";
 import { matchRaceFrame,publicMatchRace,type MatchRaceHistory } from "@/lib/matchRace";
 import {TvModeFinale,useTvFinaleSound} from "./TvModeFinale";
+import {BingoWinnerHighlights} from "@/classroom/BingoWinnerHighlights";
 import type {TvFeed as Feed} from "@/lib/tvAction";
 import "@/classroom/style.css";
 import "./tv.css";
@@ -42,7 +43,16 @@ export default function Watch() {
   const matchAudio=useQuizSounds({initialEnabled:false,persist:false,toggleCue:false});
   useMatchSounds(feed?.publicMatch?feed:undefined,true,matchAudio.play,!!notice,matchAudio.enabled);
   useFindMatchMusic(matchAudio.music,feed?.publicMatch?feed.phase:undefined,!!notice,true);
-  const closeFinale=useCallback(()=>setFinale(undefined),[]);
+  const [winnerFeed,setWinnerFeed]=useState<Feed>();
+  useEffect(()=>{
+    const clear=()=>setWinnerFeed(undefined);
+    window.addEventListener("hashchange",clear);return()=>window.removeEventListener("hashchange",clear);
+  },[]);
+  const closeFinale=useCallback(()=>{
+    if(finale?.mode==="Scripture Bingo")setWinnerFeed(finale);
+    setFinale(undefined);
+  },[finale]);
+  useEffect(()=>{if(!feed||feed.phase!=="finished"||feed.mode!=="Scripture Bingo")setWinnerFeed(undefined)},[feed?.phase,feed?.mode]);
   useEffect(()=>{
     if(!feed){priorFinale.current=null;setPendingFinale(undefined);setFinale(undefined);setBossCeremony(false);return}
     const before=priorFinale.current;priorFinale.current={phase:feed.phase,mode:feed.mode};
@@ -299,6 +309,10 @@ export default function Watch() {
               {progress}
             </section>
           ):<>{progress}<div className="tv-clock" role="status">{clock}</div></>}
+          {winnerFeed&&<BingoWinnerHighlights spectator
+            practice={winnerFeed.action?.kind==="bingo"&&winnerFeed.action.winnerHighlights!==undefined}
+            local={winnerFeed.action?.kind==="bingo"?winnerFeed.action.winnerHighlights:undefined}
+            players={winnerFeed.players.map(p=>({name:p.name,score:p.score,characterId:p.hero}))}/>}
           <div className={"tv-stage-grid"+(scene?" tv-stage-action":"")}>
             {feed.mode==="Racing"&&feed.action?.kind==="race"&&publicMatchRace(feed.action)?<MatchRaceBoard frame={feed} action={feed.action} spectator/>:<>
               {scene&&<TvGameAction feed={feed} onBossCeremony={setBossCeremony}/>}

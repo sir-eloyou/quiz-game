@@ -81,6 +81,11 @@ test("row, column and both diagonals stop future draws, points stay independent"
     assert.equal(b.draws, 5);
     assert(b.seat.won);
     assert.deepEqual(b.winners, ["Player 1"]);
+    assert.equal(b.winnerHighlights.length,1);
+    assert.equal(b.winnerHighlights[0].name,"Player 1");
+    assert.equal(b.winnerHighlights[0].coins,null);
+    assert.equal(b.winnerHighlights[0].xp,null);
+    assert.ok(path.every(i=>b.winnerHighlights[0].marked.includes(b.winnerHighlights[0].card[i])));
     assert.equal(b.leaders[0].points, 800);
   }
 });
