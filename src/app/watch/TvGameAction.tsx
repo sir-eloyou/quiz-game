@@ -7,7 +7,7 @@ import {RaceHero} from "@/components/RaceHero";
 import {isCharacterId,characterDefaultColor,type CharacterLook} from "@/lib/characters";
 import {scorePosition} from "@/lib/race-camera";
 import {teams} from "@/classroom/teams";
-import {bossView,tugView,type TvFeed,type TvRace,type TvBoss,type TvTug} from "@/lib/tvAction";
+import {bossView,tugView,type TvFeed,type TvRace,type TvBoss,type TvTug,type TvBingo} from "@/lib/tvAction";
 import "@/classroom/circuit.css";
 
 function look(hero:string):CharacterLook {
@@ -111,8 +111,17 @@ function Tug({feed,action}:{feed:TvFeed;action:TvTug}){
   <p className="tv-action-sub">Highest average confirmed hits per player leads.</p>
  </section>;
 }
+function Bingo({feed,action}:{feed:TvFeed;action:TvBingo}){
+ return <section className="tv-action tv-bingo" aria-label="Scripture Bingo spectator">
+  <div className="tv-action-head"><div><small>NUMBER DRAW</small><h2>Scripture Bingo</h2></div><span>{label(feed)}</span></div>
+  <div className="tv-bingo-letters" aria-hidden="true">{[..."BINGO"].map(l=><b key={l}>{l}</b>)}</div>
+  <div className="tv-team-metrics"><div><small>PLAYERS</small><b>{action.players}</b></div><div><small>RELEASED DRAWS</small><b>{action.draws}</b></div></div>
+  <p className="tv-action-sub" aria-live="polite">{action.winners?action.winners+" verified Bingo "+(action.winners===1?"line":"lines"):"Cards stay private · correct answers unlock draws"}</p>
+ </section>;
+}
 export function TvGameAction({feed,onBossCeremony}:{feed:TvFeed;onBossCeremony?:(active:boolean)=>void}){
  const a=feed.action;
+ if(feed.mode==="Scripture Bingo"&&a?.kind==="bingo")return <Bingo feed={feed} action={a}/>;
  if(feed.mode==="Racing"&&a?.kind==="race"&&a.distance>0&&Array.isArray(a.previous))return <Race feed={feed} action={a}/>;
  if(feed.mode==="Boss Battle"&&a?.kind==="boss")return <Boss feed={feed} action={a} onCeremony={onBossCeremony}/>;
  if(feed.mode==="Tug of War"&&a?.kind==="tug"&&a.sides?.length===2)return <Tug feed={feed} action={a}/>;

@@ -23,6 +23,7 @@ export function tvFinaleOutcome(feed:TvFeed,tugLead?:number|null){
   }
   return {kind:"tug",title:"TUG OF WAR COMPLETE",detail:"Final individual scores",winner:null};
  }
+ if(feed.mode==="Scripture Bingo")return {kind:"quiz",title:feed.action?.kind==="bingo"&&feed.action.winners?"BINGO!":"GAME COMPLETE",detail:feed.action?.kind==="bingo"&&feed.action.winners?"Verified Bingo lines":"No Bingo line verified",winner:null};
  if(feed.mode==="Boss Battle")return {kind:"boss",title:"CLASS SCORES",detail:"Top individual scores",winner:null};
  return {kind:"quiz",title:"QUEST COMPLETE!",detail:feed.mode+" · Final scores",winner:null};
 }

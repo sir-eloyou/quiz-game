@@ -8,6 +8,7 @@ import {ChallengePanel} from "./ChallengePanel";
 import {active,challenges} from "@/lib/challenges";
 import {LobbyShow,Signal,Intro,RoundShow,Awards,modes} from "./Show";
 import { ArenaStage } from "./ArenaStage";
+import {BingoStage} from "./BingoStage";
 import { Battle, TeamLabel } from "./Battle";
 import { Circuit, PowerBar } from "./Circuit";
 import { clearStaleDraft, canRetryAnswer, rememberRoom, seatToken, linkedSeat, seatDenied, forgetSeat } from "./recovery";
@@ -717,6 +718,7 @@ export default function Room({
           : "")
       }
     >
+      {s.bingo&&<BingoStage s={s} busy={pending||!online} send={op=>void act(undefined,op)}/>}
       {studentDemo?<StudentDemoToolbar title={s.title} team={mine&&teamCount>0?<TeamLabel team={mine.team}/>:undefined} auto={!!s.autoNext} paused={!!s.paused} showAuto={!done} showPause={open} pauseDisabled={!s.paused&&left<=0}
         changeAuto={()=>void act(undefined,"auto_settings",s.autoNext?0:8)} changePause={()=>void act(undefined,s.paused?"resume":"pause")}
         restart={!lobby&&!done?()=>resetDemo(list.length,teamCount,!!s.racing):undefined} audio={audio}
@@ -821,7 +823,7 @@ export default function Room({
             {demo ? list.length+" ready" : list.length ? list.length+" joined" : "Waiting for players"} · {s.total} questions
             {s.guest&&<><br/>Guest room · no student ID, class PIN, or gradebook credit.</>}
           </p>
-          {s.host && (
+          {s.host && !s.bingo && (
             <div className="team-options">
               <strong>Play style</strong>
               <div className="line" role="group" aria-label="Play style">
@@ -865,7 +867,7 @@ export default function Room({
           {!s.racing&&!s.arena&&s.challenge&&<ChallengePanel s={s} busy={pending} choose={n=>void act(undefined,"challenge",n)}/>}
           {!studentDemo&&s.presentation&&<LobbyShow s={s} busy={pending} send={(op,count)=>void act(undefined,op,count)}/>}
           {s.arena && <ArenaStage s={s} />}
-          {s.host && !s.arena && (
+          {s.host && !s.arena && !s.bingo && (
             <div className="team-options">
               <strong>Game mode</strong>
               <div className="line" role="group" aria-label="Game mode">

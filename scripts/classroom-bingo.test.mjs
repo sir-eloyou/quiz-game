@@ -1,0 +1,175 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {PGlite} from "@electric-sql/pglite";
+
+test("Bingo cards, private draws, duplicate protection and ungraded overtime",async()=>{
+ const db=new PGlite(),host="11111111-1111-4111-8111-111111111111",student="22222222-2222-4222-8222-222222222222";
+ const q=async(s,a=[]) => (await db.query(s,a)).rows;
+ const one=async(s,a=[])=>Object.values((await q(s,a))[0])[0];
+ try{
+ await db.exec(`
+ create role anon;create role authenticated;create schema auth;create schema classroom_private;create schema student_identity_private;create schema quest_private;create schema quest_rewards_private;
+ create table auth.users(id uuid primary key,email_confirmed_at timestamptz,deleted_at timestamptz,banned_until timestamptz);
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
+ create function student_identity_private.current_user_id() returns uuid language sql stable as $$select auth.uid()$$;
+ create table quest_rewards_private.wallets(user_id uuid primary key,coins int not null default 0,updated_at timestamptz default now());
+ create table quest_rewards_private.quiz_awards(user_id uuid,source_owner uuid,source_quiz uuid,earned_count bigint,last_earned_at timestamptz,primary key(user_id,source_owner,source_quiz));
+ create table quest_rewards_private.results(user_id uuid,earned_day date,status text,settled_at timestamptz);
+ create table quest_private.editions(owner uuid,quiz_id uuid,access text,questions jsonb,expires timestamptz,created timestamptz default now());
+ create function classroom_private.student_progress(args jsonb) returns jsonb language sql as $$select '{"progress":true}'::jsonb$$;
+ create function quest_rewards_private.settle(kind text,match uuid) returns void language plpgsql as $$
+ declare r record;earned int;day date;last_earned timestamptz;
+ begin
+ perform 1 from quest_rewards_private.quiz_awards;
+ select count(*) into earned from quest_rewards_private.results x where x.user_id=r.uid and x.earned_day=day and x.status='earned';
+ select max(x.settled_at) into last_earned from quest_rewards_private.results x where x.user_id=r.uid and x.status='earned';
+ end$$;
+ create table public.desk_pins(owner uuid,class_id uuid,student text,coins int not null default 0);
+ create table public.desk_games(code text primary key,owner uuid,quiz jsonb,players jsonb default '[]',phase text default 'lobby',idx int default -1,archived boolean default false,guest_room boolean default false,roster jsonb default '{}');
+ create function public.desk_correct(q jsonb,a jsonb) returns boolean language sql immutable as $$select a=q->'key'$$;
+ create function classroom_private.run(op text,args jsonb) returns jsonb language plpgsql as $$
+ declare g public.desk_games; p jsonb; tok text; id uuid; i int; qs jsonb:='[{"kind":"Multiple choice","text":"Q1","seconds":30,"options":[{"id":"a","text":"A"},{"id":"b","text":"B"}],"key":["a"]},{"kind":"Multiple choice","text":"Q2","seconds":30,"options":[{"id":"a","text":"A"},{"id":"b","text":"B"}],"key":["a"]}]';
+ begin
+ if op='host_unified' then insert into public.desk_games(code,owner,quiz,guest_room,roster) values(case when args->>'quizId'='casual' then '7654321' when args->>'quizId'='team' then '2345678' else '1234567' end,auth.uid(),jsonb_build_object('id','44444444-4444-4444-8444-444444444444','title','Test','questions',qs,'teamCount',coalesce((args->>'teams')::int,0)),coalesce(args->>'classId','')='',jsonb_build_object('id','55555555-5555-4555-8555-555555555555')) returning * into g;return to_jsonb(g.code);end if;
+ select * into g from public.desk_games where code=args->>'code' for update;
+ if not found then raise exception 'Room not found';end if;
+ tok:=args->>'token';
+ if op='join' then
+  tok:=gen_random_uuid()::text;id:=gen_random_uuid();
+  p:=jsonb_build_object('id',id,'token',tok,'name',args->>'name','student',args->>'name','answers','{}'::jsonb);
+  if coalesce((g.quiz->>'teamCount')::int,0)>0 then p:=p||jsonb_build_object('team',jsonb_array_length(g.players)%(g.quiz->>'teamCount')::int);end if;
+  update public.desk_games set players=players||jsonb_build_array(p) where code=g.code;return to_jsonb(tok);
+ end if;
+ select value into p from jsonb_array_elements(g.players) where value->>'token'=tok;
+ if op='advance' then
+  if auth.uid() is distinct from g.owner or tok is not null then raise exception 'Host required';end if;
+  if g.phase='finished' then raise exception 'Refresh the session';end if;
+  if g.phase='lobby' then g.phase:='open';g.idx:=0;
+  elsif g.phase='open' then g.phase:='reveal';
+  elsif g.idx=0 then g.phase:='open';g.idx:=1;
+  else g.phase:='finished';end if;
+  update public.desk_games set phase=g.phase,idx=g.idx where code=g.code;return 'true';
+ end if;
+ if op='answer' then
+  if p is null or g.phase<>'open' or (args->>'idx')::int<>g.idx then raise exception 'Closed';end if;
+  if not (p->'answers' ? g.idx::text) then
+   p:=jsonb_set(p,array['answers',g.idx::text],jsonb_build_object('correct',public.desk_correct(g.quiz->'questions'->g.idx,args->'answer')));
+   update public.desk_games set players=(select jsonb_agg(case when value->>'token'=tok then p else value end) from jsonb_array_elements(g.players)) where code=g.code;
+  end if;return 'true';
+ end if;
+ if op='state' then
+  if p is null and auth.uid() is distinct from g.owner then raise exception 'Denied';end if;
+  return jsonb_build_object('host',p is null,'mine',p->>'id','phase',g.phase,'idx',g.idx,'total',2,
+    'q',(g.quiz->'questions'->greatest(g.idx,0))-'key','board',coalesce((select jsonb_agg(jsonb_build_object('id',v->>'id','name',v->>'name','score',0)) from jsonb_array_elements(g.players) v),'[]'));
+ end if;
+ return 'true';
+ end$$;
+ create function public.classroom(op text,args jsonb) returns jsonb language sql as $$select classroom_private.run(op,args)$$;
+ create table quest_private.room_screens(ticket uuid primary key,expires timestamptz,room text,viewer_owner uuid,show_question boolean);
+ create function public.room_watch_action(ticket_id uuid) returns jsonb language sql stable as $$
+ select jsonb_build_object('mode','Classic','phase',g.phase,'round',g.idx+1,'total',2,'left',0,'players','[]'::jsonb)
+ from quest_private.room_screens s join public.desk_games g on g.code=s.room and g.owner=s.viewer_owner
+ where s.ticket=ticket_id and s.expires>now() and not g.archived $$;
+ `);
+ await db.exec(await readFile(new URL("../supabase/review/classroom_bingo.sql",import.meta.url),"utf8"));
+ await db.exec(await readFile(new URL("../supabase/review/classroom_bingo_tv.sql",import.meta.url),"utf8"));
+ await q("select set_config('test.uid',$1,false)",[host]);
+ const code=await one("select public.classroom('host_unified',$1::jsonb)",[JSON.stringify({mode:"bingo",teams:0,quizId:"x"})]);
+ assert.equal(code,"1234567");
+ const tok=await one("select public.classroom('join',$1::jsonb)",[JSON.stringify({code,name:"Learner"})]);
+ const state=async token=>one("select public.classroom('state',$1::jsonb)",[JSON.stringify({code,token})]);
+ const ticket="33333333-3333-4333-8333-333333333333";
+ await q("insert into quest_private.room_screens values($1,now()+interval '1 hour',$2,$3,true)",[ticket,code,host]);
+ const tv=async()=>one("select public.room_watch_bingo($1::uuid)",[ticket]);
+ let s=await state(tok);assert.equal(s.bingo.seat.cards.length,2);assert.notDeepEqual(s.bingo.seat.cards[0],s.bingo.seat.cards[1]);const fixed=structuredClone(s.bingo.seat.cards);for(const card of s.bingo.seat.cards){assert.equal(card.length,25);assert.equal(new Set(card).size,25);}
+ assert.ok(s.bingo.seat.cards.flat().every((n,i)=>n>=Math.floor(i%5)*15+1&&n<=(i%5+1)*15));
+ assert.equal((await state(null)).bingo.seat,null);
+ await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code})]);
+ const answer=async (idx,v)=>one("select public.classroom('answer',$1::jsonb)",[JSON.stringify({code,token:tok,idx,answer:[v]})]);
+ await answer(0,"b");assert.equal((await state(tok)).bingo.seat.drawn.length,0);
+ await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code})]);
+ await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code})]);
+ await answer(1,"a");await answer(1,"a");
+ let feed=await tv();assert.equal(feed.mode,"Scripture Bingo");assert.equal(feed.action.draws,0);assert.equal(feed.action.winners,0);
+ assert.equal(feed.action.card,undefined);
+ s=await state(tok);assert.equal(s.bingo.seat.drawn.length,1);assert.ok(s.bingo.seat.lastDraw>=1&&s.bingo.seat.lastDraw<=75);
+ await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code})]);
+ await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code})]);
+ assert.equal((await state(tok)).phase,"finished");
+ assert.equal((await tv()).action.draws,1);
+ await one("select public.classroom('bingo_ot_start',$1::jsonb)",[JSON.stringify({code})]);
+ s=await state(tok);assert.equal(s.bingo.overtime,true);assert.equal(s.phase,"open");assert.equal(s.q.key,undefined);
+ await answer(0,"a");s=await state(tok);assert.equal(s.bingo.seat.drawn.length,2);assert.deepEqual(s.bingo.seat.cards,fixed);assert.equal(s.bingo.seat.drawn[0]===s.bingo.seat.drawn[1],false);
+ assert.equal(s.board[0].score,0);
+ await q("select set_config('test.uid',$1,false)",[student]);
+ await assert.rejects(()=>one("select public.classroom('bingo_ot_finish',$1::jsonb)",[JSON.stringify({code})]),/Host required/);
+ await q("select set_config('test.uid',$1,false)",[host]);
+ await one("select public.classroom('bingo_ot_finish',$1::jsonb)",[JSON.stringify({code})]);
+ assert.equal((await state(tok)).bingo.overtime,false);
+ assert.equal((await state(tok)).bingo.leaders[0].points,100);
+ assert.equal((await state(tok)).bingo.leaders[0].correct,2);
+ await assert.rejects(()=>one("select public.classroom('bingo_ot_start',$1::jsonb)",[JSON.stringify({code})]),/Overtime unavailable/);
+ // Casual-only, one extra reservation, no charge until start, idempotent settlement.
+ await q("select set_config('test.uid',$1,false)",[host]);
+ const casual=await one("select public.classroom('host_unified',$1::jsonb)",[JSON.stringify({mode:"bingo",teams:0,quizId:"casual",bingoCasual:true,classId:null})]);
+ await q("insert into quest_rewards_private.wallets(user_id,coins) values($1,20)",[student]);
+ await q("select set_config('test.uid',$1,false)",[student]);
+ const ct=await one("select public.classroom('join',$1::jsonb)",[JSON.stringify({code:casual,name:"Casual player"})]);
+ const call=async(op,extra={})=>one("select public.classroom($1,$2::jsonb)",[op,JSON.stringify({code:casual,token:ct,...extra})]);
+ await call("bingo_reserve");await call("bingo_reserve");
+ let cs=await call("state");assert.equal(cs.bingo.seat.cards.length,3);const three=structuredClone(cs.bingo.seat.cards);
+ assert.equal(cs.bingo.seat.extraStatus,"reserved");
+ assert.equal(await one("select coins from quest_rewards_private.wallets where user_id=$1",[student]),20);
+ await call("bingo_unreserve");assert.equal((await call("state")).bingo.seat.cards.length,2);
+ await call("bingo_reserve");assert.deepEqual((await call("state")).bingo.seat.cards,three);
+ await q("select set_config('test.uid',$1,false)",[host]);
+ await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code:casual})]);
+ assert.equal(await one("select coins from quest_rewards_private.wallets where user_id=$1",[student]),15);
+ await assert.rejects(()=>call("bingo_reserve"),/Casual lobby/);
+ await q("select set_config('test.uid',$1,false)",[student]);
+ cs=await call("state");assert.equal(cs.bingo.seat.extraStatus,"purchased");assert.deepEqual(cs.bingo.seat.cards,three);
+ assert.equal(await one("select count(*)::int from classroom_private.bingo_purchases"),1);
+ // A signed-in public-edition winner receives the bonus only on finish,
+ // subject to the shared lifetime ledger; the card purchase is separate.
+ await q("insert into auth.users(id,email_confirmed_at) values($1,now())",[student]);
+ await q("insert into quest_private.editions(owner,quiz_id,access,questions) select $1,'66666666-6666-4666-8666-666666666666','public',quiz->'questions' from public.desk_games where code=$2",[host,casual]);
+ await q("update classroom_private.bingo_seats set drawn=array(select n from generate_series(1,75) n where n<>card[1]) where code=$1",[casual]);
+ await call("answer",{idx:0,answer:["a"]});
+ assert.equal(await one("select coins from quest_rewards_private.wallets where user_id=$1",[student]),15);
+ await q("select set_config('test.uid',$1,false)",[host]);
+ await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code:casual})]);
+ await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code:casual,phase:"reveal",idx:0})]);
+ assert.equal(await one("select coins from quest_rewards_private.wallets where user_id=$1",[student]),65);
+ assert.equal(await one("select earned_count::int from quest_rewards_private.quiz_awards where user_id=$1",[student]),1);
+ assert.equal(await one("select count(*)::int from classroom_private.bingo_bonuses where kind='public'"),1);
+ assert.match(await one("select pg_get_functiondef('quest_rewards_private.settle(text,uuid)'::regprocedure)"),/bingo_bonuses/);
+ assert.deepEqual(await one("select public.classroom('progress','{}')"),{progress:true});
+ await q("select set_config('test.uid',$1,false)",[host]);
+ // Two teams can win in the same revealed round. Members get their own
+ // 50-coin class bonus exactly once, including those who attempted a question.
+ const teamCode=await one("select public.classroom('host_unified',$1::jsonb)",[JSON.stringify({
+   mode:"bingo",bingoTeams:2,quizId:"team",classId:"55555555-5555-4555-8555-555555555555"})]);
+ const teamTokens=[];
+ for(const name of ["A","B","C","D"]){
+  await q("insert into public.desk_pins(owner,class_id,student) values($1,'55555555-5555-4555-8555-555555555555',$2)",[host,name]);
+  teamTokens.push(await one("select public.classroom('join',$1::jsonb)",[JSON.stringify({code:teamCode,name})]));
+ }
+ const teamCall=async(op,extra={})=>one("select public.classroom($1,$2::jsonb)",[op,JSON.stringify({code:teamCode,...extra})]);
+ const teamState=async token=>teamCall("state",{token});
+ assert.deepEqual((await teamState(teamTokens[0])).bingo.seat.cards,(await teamState(teamTokens[2])).bingo.seat.cards);
+ assert.notDeepEqual((await teamState(teamTokens[0])).bingo.seat.cards,(await teamState(teamTokens[1])).bingo.seat.cards);
+ await teamCall("advance");
+ for(const [i,t] of teamTokens.entries()) await teamCall("answer",{token:t,idx:0,answer:[i<2?"a":"b"]});
+ await q("update classroom_private.bingo_teams set drawn=array(select n from generate_series(1,75) n where n<>card[1]) where code=$1",[teamCode]);
+ await teamCall("advance");
+ let ts=await teamState(teamTokens[0]);assert.deepEqual(ts.bingo.winners,["Team 1","Team 2"]);
+ await teamCall("advance",{phase:"reveal",idx:0});
+ ts=await teamState(teamTokens[0]);assert.equal(ts.phase,"finished");assert.equal(ts.bingo.seat.bonusAwarded,true);
+ assert.deepEqual((await q("select coins from public.desk_pins order by student")).map(x=>x.coins),[50,50,50,50]);
+ assert.equal(await one("select count(*)::int from classroom_private.bingo_bonuses where kind='class'"),4);
+ await assert.rejects(()=>teamCall("advance",{phase:"reveal",idx:0}),/Refresh|finished/i).catch(e=>{throw e});
+ assert.equal(await one("select classroom_private.bingo_line(array(select generate_series(1,25)),array[1,2,3,4,5])"),true);
+ assert.equal(await one("select classroom_private.bingo_line(array(select generate_series(1,25)),array[1,2,3,4])"),false);
+ }finally{await db.close()}
+});

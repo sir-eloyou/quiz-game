@@ -63,7 +63,7 @@ export default function Watch() {
     const screen = () => toggle(!!document.fullscreenElement);
     allow(!!document.fullscreenEnabled);
     let demo: BroadcastChannel | undefined;
-    let legacyRoom=false;
+    let legacyRoom=false,bingoWatch=true;
     let matchHistory:MatchRaceHistory|undefined,publicTug=false;
     function stopDemo() {
       demo?.close();
@@ -120,12 +120,13 @@ export default function Watch() {
       try {
         const read=(name:string)=>db().rpc(name,{ticket_id:ticket})
           .abortSignal(AbortSignal.any([current.signal,AbortSignal.timeout(8000)]));
-        let result=await read(room?(legacyRoom?"room_watch":"room_watch_action"):group?"quest_group_watch":"quest_watch");
+        let result=await read(room?(legacyRoom?"room_watch":bingoWatch?"room_watch_bingo":"room_watch_action"):group?"quest_group_watch":"quest_watch");
         // Rollout-safe: a server without the additive migration still displays
         // the same audited released standings. Never infer HP/hits from points.
-        if(room&&!legacyRoom&&["PGRST202","42883"].includes(result.error?.code??"")){
-          legacyRoom=true;
-          result=await read("room_watch");
+        if(room&&!legacyRoom&&bingoWatch&&["PGRST202","42883"].includes(result.error?.code??"")){
+          bingoWatch=false;
+          result=await read("room_watch_action");
+          if(["PGRST202","42883"].includes(result.error?.code??"")){legacyRoom=true;result=await read("room_watch");}
         }
         const {data,error}=result;
         if (!active || current.signal.aborted) return;
@@ -151,7 +152,7 @@ export default function Watch() {
     }
     function change() {
       stopDemo();
-      legacyRoom=false;matchHistory=undefined;publicTug=false;
+      legacyRoom=false;bingoWatch=true;matchHistory=undefined;publicTug=false;
       set(undefined);
       say("Connecting to the match…");
       void poll();
@@ -189,7 +190,7 @@ export default function Watch() {
     };
   }, []);
   const final = feed?.phase === "finished";
-  const scene=feed&&["Racing","Boss Battle","Tug of War"].includes(feed.mode);
+  const scene=feed&&["Racing","Boss Battle","Tug of War","Scripture Bingo"].includes(feed.mode);
   const label =
     feed &&
     (

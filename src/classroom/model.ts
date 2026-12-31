@@ -120,6 +120,8 @@ export type State = {
   gradedRounds?: number[];
   preview?: string;
   arena?: "boss" | "tug" | null;
+  bingo?:{leaders?:{id:string;name:string;points:number;correct:number}[];seat?:{cards:number[][];drawn:number[];won:boolean;lastDraw:number|null;team?:number;bonusAwarded?:boolean;extraStatus:"none"|"reserved"|"purchased"|"declined"}|null;
+    winners:string[];overtime:boolean;cycle:number;canOvertime:boolean;casual:boolean;canReserve:boolean;extraCost:number;teamCount:number;winnerBonus:number};
   guest?: boolean;
   gradedTotal?: number;
   racing?: boolean;
