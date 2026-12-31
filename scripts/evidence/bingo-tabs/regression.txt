@@ -1,0 +1,19 @@
+✔ Bingo cards, private draws, duplicate protection and ungraded overtime (16372.943192ms)
+✔ scripts/room-tv.test.mjs (13830.39065ms)
+✔ individual: free and optional cards, nonmatching correct answer and verified line (67.69862ms)
+✔ team mode and wrong answers stay local (15.724547ms)
+✔ demo is self-contained and links back to the library (0.765772ms)
+✔ every demo has five distinct formats, guaranteed Word Search and all three scripture collections, deterministic replay (926.114467ms)
+✔ the standalone demo preserves two supported one-answer formats and a valid word puzzle at any level (8.68123ms)
+✔ TV arena read models (2.589099ms)
+✔ live spectator permission and released actions (13062.636272ms)
+✔ competition ranks preserve all real ties and skip unavailable placements (4.152771ms)
+✔ mode result never invents a team winner or undisclosed score (0.51361ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 48932.24347
