@@ -37,3 +37,7 @@ Browser checks use Chromium with SwiftShader WebGL2, reduced motion, and 900 CSS
 Default ports were occupied. The successful run used 3576 and 54736 via PROFILE_PORT, PROFILE_MOCK_PORT, the build URL and corresponding port replacements in the temporary fixture server copy. Five checks completed with empty Python stderr and a successful Python exit (the shell printed results only in the success branch). The surrounding command session returned status 1 after printing the successful results during shutdown. Both temporary ports were closed on verification. The status discrepancy remains unexplained.
 
 Desktop and tablet gaps dropped from 338.86 and 370.75 px to 19 px. Phones already used 14 px. The canvas retained its dimensions at every width. Keyboard Tab showed focus and Enter opened the Vault with Dragon equipped. Data Saver was also checked at 390 px.
+
+### Independent rerun
+
+[Clean run](recheck.txt) on f78ef90 matched every measurement. The earlier status 1 reproduces in the workspace login shell with just `set -e; exit 0`, without the app, tests, servers or cleanup. A standalone Bash child returns 0 with those same commands. The [rerun script](recheck.sh) uses a separate Bash process, waits on both temporary servers and checks port release. Python and wrapper both returned 0. The runner-specific discrepancy is isolated to login shell exit handling.
