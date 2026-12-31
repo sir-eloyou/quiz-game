@@ -739,7 +739,7 @@ export default function Room({
       }
     >
       {following&&<p role="status">{online?"Player 1 · Host controls the rounds":"Reconnecting to the host tab…"}</p>}
-      {s.bingo&&!demo&&<BingoStage demo={demo} s={s} busy={pending||!online} send={op=>void act(undefined,op)}/>}
+      {s.bingo&&!demo&&<BingoStage demo={demo} roomCode={code} sound={audio.enabled} s={s} busy={pending||!online} send={op=>void act(undefined,op)}/>}
       {studentDemo?<StudentDemoToolbar title={s.title} team={mine&&teamCount>0?<TeamLabel team={mine.team}/>:undefined} auto={!!s.autoNext} paused={!!s.paused} showAuto={!following&&!done} showPause={!following&&open} pauseDisabled={!s.paused&&left<=0}
         changeAuto={()=>void act(undefined,"auto_settings",s.autoNext?0:8)} changePause={()=>void act(undefined,s.paused?"resume":"pause")}
         restart={!following&&!lobby&&!done?()=>resetDemo(list.length,teamCount,!!s.racing):undefined} audio={audio}

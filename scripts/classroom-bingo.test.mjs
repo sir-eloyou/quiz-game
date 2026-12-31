@@ -74,6 +74,7 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  `);
  await db.exec(await readFile(new URL("../supabase/review/classroom_bingo.sql",import.meta.url),"utf8"));
  await db.exec(await readFile(new URL("../supabase/review/classroom_bingo_tv.sql",import.meta.url),"utf8"));
+ await db.exec(await readFile(new URL("../supabase/review/bingo_proximity.sql",import.meta.url),"utf8"));
  await db.exec(await readFile(new URL("../supabase/review/bingo_multi_device_demo.sql",import.meta.url),"utf8"));
  await q("select set_config('test.uid',$1,false)",[host]);
  const code=await one("select public.classroom('host_unified',$1::jsonb)",[JSON.stringify({mode:"bingo",teams:0,quizId:"x"})]);
@@ -237,5 +238,29 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  await q("set role anon");
  await assert.rejects(()=>one("select public.host_bingo_demo(0)"),/permission denied/);
  await q("reset role");
+
+ // Proximity is aggregate-only, excludes open-round draws, and requires
+ // either the room owner or a valid spectator capability.
+ const signal=async(code,ticket)=>one("select public.bingo_signal($1,$2::uuid)",[code,ticket]);
+ await q("select set_config('test.uid',$1,false)",[student]);
+ assert.equal(await signal(code,null),null); // unrelated user
+ await q("select set_config('test.uid',$1,false)",[host]);
+ const nearCard=Array.from({length:25},(_,i)=>i+1);
+ assert.deepEqual(await one("select classroom_private.bingo_near_columns($1::int[],$2::int[])",[nearCard,[1,2,3,4]]),[5]);
+ assert.deepEqual(await one("select classroom_private.bingo_near_columns($1::int[],$2::int[])",[nearCard,[1,2,3,4,5]]),[]);
+ assert.deepEqual(await one("select classroom_private.bingo_near_columns($1::int[],$2::int[])",[nearCard,[1,6,11,16]]),[1]);
+ assert.deepEqual(await one("select classroom_private.bingo_near_columns($1::int[],$2::int[])",[nearCard,[1,7,13,19]]),[5]);
+ assert.equal(await one("select has_function_privilege('anon','classroom_private.bingo_near_columns(integer[],integer[])','execute')"),false);
+
+ await q("update classroom_private.bingo_seats set card=$2::int[],card2=$3::int[],draw_log='{\"main:0\":1,\"main:1\":2,\"main:2\":3,\"main:3\":4,\"main:4\":5}'::jsonb where code=$1",[code,nearCard,nearCard.map(n=>n+30)]);
+ await q("update public.desk_games set phase='open',idx=4 where code=$1",[code]);
+ let proximity=await signal(code,null);assert.ok(proximity.letters.includes("O"));assert.equal(proximity.near,1);
+ assert.equal(proximity.cards,undefined);assert.equal(proximity.names,undefined);
+ await q("update public.desk_games set phase='reveal' where code=$1",[code]);
+ proximity=await signal(code,null);assert.equal(proximity.near,0);
+ await q("select set_config('test.uid','',false)");
+ assert.deepEqual(await signal(null,ticket),proximity);
+ await q("update quest_private.room_screens set expires=now()-interval '1 second' where ticket=$1",[ticket]);
+ assert.equal(await signal(null,ticket),null);
  }finally{await db.close()}
 });

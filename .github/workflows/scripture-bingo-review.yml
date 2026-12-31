@@ -6,6 +6,7 @@ on:
       - 'public/scripture-bingo-demo.html'
       - 'scripts/scripture-bingo-demo.test.mjs'
       - 'supabase/review/classroom_bingo*.sql'
+      - 'supabase/review/bingo_proximity.sql'
       - 'supabase/review/bingo_multi_device_demo.sql'
       - 'scripts/classroom-bingo.test.mjs'
       - '.github/workflows/scripture-bingo-review.yml'

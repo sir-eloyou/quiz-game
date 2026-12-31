@@ -1,10 +1,11 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import type {State} from "./model";
+import {BingoSignal,BingoCelebration} from "@/components/BingoSignal";
 import "./bingo-stage.css";
 const letters="BINGO";
 const ball=(n:number)=>letters[Math.floor((n-1)/15)]+"-"+n;
-export function BingoStage({s,send,busy=false,demo=false}:{demo?:boolean;s:State;send:(op:string)=>void;busy?:boolean}){
+export function BingoStage({s,send,busy=false,demo=false,roomCode,sound=false}:{demo?:boolean;s:State;send:(op:string)=>void;busy?:boolean;roomCode?:string;sound?:boolean}){
  const b=s.bingo;
  const practice=demo||(s.guest===true&&s.title==="Scripture Bingo · Demo");
  const latest=b?.seat?.drawn.at(-1)??null;
@@ -21,6 +22,10 @@ export function BingoStage({s,send,busy=false,demo=false}:{demo?:boolean;s:State
  const leaders=[...(b.leaders||[])].sort((a,c)=>c.points-a.points||c.correct-a.correct||a.name.localeCompare(c.name));
  const me=leaders.find(p=>p.id===s.mine);
  return <section className="bingo-stage" aria-label="Scripture Bingo">
+  {s.host&&!demo&&roomCode&&<>
+   <BingoSignal code={roomCode} revision={s.phase+":"+s.idx}/>
+   <BingoCelebration sound={sound} eventKey={["reveal","finished"].includes(s.phase)&&b.winners.length?roomCode+":"+b.winners.length:undefined}/>
+  </>}
   <div className="bingo-stage-head"><div><small>NUMBER DRAW · {practice?"DEMO":b.overtime?"OVERTIME "+b.cycle:"CLASSROOM"}</small><h2>Scripture Bingo</h2></div><span>{seat?seat.drawn.length+" drawn":"Host view"}</span></div>
   {seat?<><p>Every correct answer earns quiz points, even when the number misses the card. Matching squares are marked automatically.</p>
    {seat.team!=null&&<p className="bingo-win">Team {seat.team+1} · Shared card</p>}
