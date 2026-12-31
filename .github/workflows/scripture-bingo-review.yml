@@ -16,8 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
+      - run: npm install --no-audit --no-fund --no-package-lock
       - run: node --test scripts/classroom-bingo.test.mjs
       - run: npm run typecheck
       - run: npm run build
