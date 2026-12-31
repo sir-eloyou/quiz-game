@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type ReactNode } from "react";
 import "./delete.css";
+import {FeedbackNotice} from "./FeedbackNotice";
 
 export function DeleteAction({
   kind,
@@ -89,7 +90,7 @@ export function DeleteAction({
           Delete {kind} “{name}”?
         </h2>
         <p id={id + "-body"}>{impact} This cannot be undone.</p>
-        {error && <p role="alert">{error}</p>}
+        {error && <FeedbackNotice tone="error" message={error}/>}
         <div aria-busy={pending}>
           <button
             type="button"
