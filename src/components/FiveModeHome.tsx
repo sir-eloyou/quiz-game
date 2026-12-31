@@ -6,7 +6,7 @@ import {useLiveCounts} from "@/classroom/liveActivity";
 import {GameModeArt} from "./GameModeArt";
 import "./five-mode-home.css";
 
-type Entry={title:string;code:string;count:number;access:string;classId?:string};
+type Entry={title:string;code:string;count:number;access:string;classId?:string;origin?:"desk"|"classic"};
 type Mine={id:string;title:string;questions:{count:number}[]};
 type ClassRow={id:string;name:string};
 type Source="mine"|"class";
@@ -21,9 +21,10 @@ export function FiveModeHome({account}:{account?:string}){
  const [entries,setEntries]=useState<Entry[]|null>();
  const [classes,setClasses]=useState<ClassRow[]>([]);
  const [publicCodes,setPublicCodes]=useState<string[]|null>(null);
+ const [publicUnavailable,setPublicUnavailable]=useState(false);
  const {counts,status}=useLiveCounts(publicCodes??[]);
  const activity=Object.values(counts).reduce((a,v)=>({online:a.online+v.online,waiting:a.waiting+v.waiting}),{online:0,waiting:0});
- const activityLabel=publicCodes===null?(entries===null?"Activity unavailable":"Checking activity…"):!publicCodes.length?"No public activity":status==="unavailable"?"Activity unavailable":status==="loading"?"Checking activity…":activity.online+" online · "+activity.waiting+" waiting";
+ const activityLabel=publicCodes===null?(publicUnavailable||entries===null?"Activity unavailable":"Checking activity…"):!publicCodes.length?"No public activity":status==="unavailable"?"Activity unavailable":status==="loading"?"Checking activity…":activity.online+" online · "+activity.waiting+" waiting";
  const [classId,setClassId]=useState("");
  const [search,setSearch]=useState("");
  const [attempt,retry]=useState(0);
@@ -31,23 +32,31 @@ export function FiveModeHome({account}:{account?:string}){
  useEffect(()=>{if(first.current){first.current=false;return;}heading.current?.focus()},[step]);
  useEffect(()=>{
   const ctl=new AbortController();
-  setPublicCodes(null);
+  setPublicCodes(null);setPublicUnavailable(false);
   void (async()=>{try{
    const client=db();
    const library=await client.rpc("quest_access",{op:"library",args:{}}).abortSignal(ctl.signal);
-   if(library.error||!Array.isArray(library.data))throw Error();
-   const rows=library.data as Entry[];
-   if(!ctl.signal.aborted)setPublicCodes([...new Set(rows.filter(e=>e.access==="public").map(e=>e.code))].slice(0,100));
+   const rows=Array.isArray(library.data)?library.data as Entry[]:[];
+   if(!ctl.signal.aborted){
+    setPublicUnavailable(!!library.error||!Array.isArray(library.data));
+    if(!library.error&&Array.isArray(library.data))setPublicCodes([...new Set(rows.filter(e=>e.access==="public").map(e=>e.code))].slice(0,100));
+   }
    if(!account){if(!ctl.signal.aborted){setEntries([]);setClasses([]);}return;}
    let all=rows.filter(e=>e.access==="class");
    if(account){
     const [mine,groups]=await Promise.all([
      client.from("quizzes").select("id,title,questions(count)").eq("owner",account).abortSignal(ctl.signal),
-     client.from("desk_docs").select("data").eq("owner",account).eq("kind","class").abortSignal(ctl.signal)
+     client.from("desk_docs").select("kind,data").eq("owner",account).in("kind",["class","quiz"]).abortSignal(ctl.signal)
     ]);
     if(mine.error||groups.error)throw Error();
-    all=[...all,...((mine.data??[]) as Mine[]).map(q=>({code:q.id,title:q.title,count:q.questions?.[0]?.count??0,access:"mine"}))];
-    if(!ctl.signal.aborted)setClasses((groups.data??[]).map(x=>x.data as ClassRow & {archived?:boolean}).filter(x=>!x.archived));
+    const docs=(groups.data??[]) as {kind:string;data:{id:string;title?:string;name?:string;questions?:unknown[];archived?:boolean}}[];
+    const owned=new Map<string,Entry>();
+    for(const q of (mine.data??[]) as Mine[]) owned.set(q.id,{code:q.id,title:q.title,count:q.questions?.[0]?.count??0,access:"mine",origin:"classic"});
+    for(const {kind,data:q} of docs) if(kind==="quiz"&&!q.archived&&q.id&&q.title) {
+     owned.set(q.id,{code:q.id,title:q.title,count:Array.isArray(q.questions)?q.questions.length:0,access:"mine",origin:"desk"});
+    }
+    all=[...all,...owned.values()];
+    if(!ctl.signal.aborted)setClasses(docs.filter(x=>x.kind==="class"&&!x.data.archived).map(x=>({id:x.data.id,name:x.data.name??""})));
    }
    if(!ctl.signal.aborted)setEntries(all);
   }catch{if(!ctl.signal.aborted)setEntries(null)}})();
@@ -63,7 +72,7 @@ export function FiveModeHome({account}:{account?:string}){
   if(a==="match"&&!chosen.publicMatch)setMode("classic");
  }
  function href(q:Entry):string|undefined{
-  if(q.access==="mine")return homeHostHref(q.code,mode);
+  if(q.access==="mine")return homeHostHref(q.code,mode)+(q.origin==="desk"?"&source=desk":"");
   if(q.access==="class")return "/library"+(q.classId?"?class="+encodeURIComponent(q.classId):"")+"#quiz="+encodeURIComponent(q.code);
  }
  return <section id="game-hub" className="five-hub" aria-labelledby="five-title">
