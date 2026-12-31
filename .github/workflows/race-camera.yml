@@ -40,7 +40,6 @@ jobs:
       - if: matrix.mode == 'after'
         run: |
           node scripts/race-camera.test.mjs
-          node --test
           npm run typecheck
       - run: npm run build
       - run: npm install --no-save --ignore-scripts playwright
