@@ -769,3 +769,25 @@ body .desk .demo-play-style-options button {
     justify-self:center;
   }
 }
+
+
+/* Make student account-link management easy to find on each class card. */
+.desk .cq-class-card { display: grid; gap: 14px; }
+.cq-class-card-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.cq-class-card-head h2 { margin: 0; }
+.cq-class-card-head p { margin: 4px 0 0; color: #c3cce0; }
+.desk .cq-student-links-cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 48px; padding: 10px 17px; border: 2px solid #91f2dd; border-radius: 14px;
+  color: #102d30; background: #76e5cd; font-weight: 800; text-decoration: none;
+  box-shadow: 0 3px 0 #29977e; white-space: nowrap;
+}
+.desk .cq-student-links-cta:hover { background: #a4f5e3; color: #102d30; }
+.desk .cq-student-links-cta:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.cq-student-links-cta svg { width: 20px; height: 20px; flex: none; }
+.cq-class-card-actions { border-top: 1px solid #43516b; padding-top: 12px; }
+@media (max-width: 560px) {
+  .cq-class-card-head { display: grid; grid-template-columns: minmax(0,1fr); }
+  .desk .cq-student-links-cta { justify-content: center; width: 100%; }
+  .cq-class-card-actions > * { flex: 1 1 auto; }
+}
