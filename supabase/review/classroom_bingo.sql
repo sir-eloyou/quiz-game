@@ -194,10 +194,23 @@ create function classroom_private.bingo_settle_bonus(p_code text) returns void
 language plpgsql volatile set search_path=pg_catalog,pg_temp as $$
 declare g public.desk_games; sid uuid;r record; inserted integer; balance integer;
  creator uuid;source_id uuid; t timestamptz:=clock_timestamp();day date:=(t at time zone 'Asia/Manila')::date;
+ graded_count integer;qualified_accounts integer;
 begin
  select * into g from public.desk_games where code=p_code and phase='finished';
  if not found then return;end if;
  select session_id into sid from classroom_private.bingo_rooms where code=p_code;
+ select count(*) into graded_count from jsonb_array_elements(g.quiz->'questions') q
+  where q->>'kind' not in ('Poll','Word cloud') and coalesce(q->>'skipped','false')<>'true';
+ if g.guest_room then
+  select count(distinct s.reward_user) into qualified_accounts
+   from classroom_private.bingo_seats s
+   join lateral jsonb_array_elements(g.players) p on p->>'id'=s.player::text
+   join auth.users u on u.id=s.reward_user and u.email_confirmed_at is not null and u.deleted_at is null
+     and (u.banned_until is null or u.banned_until<=t)
+   where s.code=p_code and graded_count>=5
+    and (select count(*) from jsonb_each(p->'answers') a where a.value->>'correct' is not null)>=((graded_count*3+3)/4)
+    and (select count(*) from jsonb_each(p->'answers') a where a.value->>'correct'='true')>=3;
+ end if;
  for r in select s.player,s.reward_user,p from classroom_private.bingo_seats s
   join lateral jsonb_array_elements(g.players) p on p->>'id'=s.player::text
   where s.code=p_code and s.won_at is not null and
@@ -214,6 +227,9 @@ begin
     if not found then raise exception 'Verified class wallet missing';end if;
    end if;
   elsif g.quiz->>'bingoCasual'='true' and r.reward_user is not null then
+   if coalesce(qualified_accounts,0)<2 or
+     (select count(*) from jsonb_each(r.p->'answers') a where a.value->>'correct' is not null)<((graded_count*3+3)/4) or
+     (select count(*) from jsonb_each(r.p->'answers') a where a.value->>'correct'='true')<3 then continue;end if;
    if exists(select from classroom_private.bingo_bonuses b where b.session_id=sid and b.player=r.player) then continue;end if;
    select e.owner,e.quiz_id into creator,source_id from quest_private.editions e
     where e.access='public' and (e.expires is null or e.expires>t) and (
