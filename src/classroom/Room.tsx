@@ -375,7 +375,7 @@ export default function Room({
         return ()=>{client.close();follower.current=null};
       }
       const engine = bingo ? Rehearsal.restore(studentDemo) : studentDemo ? Rehearsal.student() : Rehearsal.restore();
-      if(bingo)engine.save();
+      if(bingo){engine.save();if(studentDemo){chosenHero.current=engine.read().board[0].look;}}
       simulation.current = engine;
       const update = () => {
         const current = simulation.current;
@@ -549,7 +549,7 @@ export default function Room({
       else if (s.autoNext) engine.configureAutoNext(s.autoDelay ?? 8);
     }
     if(s?.presentation) engine.play(s.presentation);
-    if(!arena&&!racing&&s?.challenge)engine.play(s.challenge);
+    if(!s?.bingo&&!arena&&!racing&&s?.challenge)engine.play(s.challenge);
     if(simulation.current?.linked&&s?.bingo)engine.reserve();
     simulation.current = engine;
     engine.save();
@@ -802,6 +802,7 @@ export default function Room({
             {!student&&<button onClick={()=>{if(simulation.current&&!openPlayer(simulation.current))warn("Allow session storage to connect a Player tab.")}}>Open Player tab</button>}
             {!student&&<p>{simulation.current?.linked?"Player 1 reserved · Start here, answer in the Player tab.":"Optional · Open a Player tab in this browser before starting, or simulate all players."}</p>}
           </div>}
+          {demo&&s.bingo&&<p>{teamCount?"At least half of your team must answer correctly for one shared draw.":"Correct answers earn draws. Complete a row, column or diagonal."} No coins or grades.</p>}
           {following?<h2>Waiting for the host to start</h2>:studentDemo ? (
             <>
               <h2>Play as Student</h2>
@@ -809,7 +810,7 @@ export default function Room({
               <div className="line seat-count" role="group" aria-label="Number of simulated opponents">
                 {[10,30].map(n=><button key={n} aria-pressed={list.length===n+1} onClick={()=>resetDemo(n+1,teamCount,!!s.racing)}>{n} opponents</button>)}
               </div>
-              {mine && <StudentDemoHero look={mine.look} picked={studentHeroPicked} onChoose={look=>{const engine=simulation.current;if(engine?.chooseStudentHero(look)){chosenHero.current=look;setStudentHeroPicked(!!look);refresh.current();}}}/>}
+              {mine && <StudentDemoHero look={mine.look} picked={studentHeroPicked} onChoose={look=>{const engine=simulation.current;if(engine?.chooseStudentHero(look)){chosenHero.current=look;setStudentHeroPicked(!!look);if(s.bingo)engine.save();refresh.current();}}}/>}
               <p>30 seconds per question. Auto Next shows your results first; switch it off for unlimited review.</p>
               <button className="primary" onClick={()=>void act()}>Start playing →</button>
             </>
@@ -890,7 +891,7 @@ export default function Room({
               Once each per game, one per question.
             </p>
           )}
-          {!s.racing&&!s.arena&&s.challenge&&<ChallengePanel s={s} busy={pending} choose={n=>void act(undefined,"challenge",n)}/>}
+          {!(demo&&s.bingo)&&!s.racing&&!s.arena&&s.challenge&&<ChallengePanel s={s} busy={pending} choose={n=>void act(undefined,"challenge",n)}/>}
           {!studentDemo&&s.presentation&&<LobbyShow s={s} busy={pending} send={(op,count)=>void act(undefined,op,count)}/>}
           {s.arena && <ArenaStage s={s} />}
           {s.host && !s.arena && !s.bingo && (
@@ -1201,6 +1202,7 @@ export default function Room({
           )}
         </section>
       )}
+      {demo&&s.bingo&&!lobby&&<BingoStage demo s={s} send={()=>{}}/>}
       {studentDemo&&!lobby&&!open&&s.phase==="reveal"&&s.racing&&<div className="race-reveal-track"><Circuit key={"student:"+s.idx} s={s} list={list} onPresentationComplete={()=>{simulation.current?.settleStudentRace(s.idx);refresh.current();}}/></div>}
       {studentDemo&&!following&&s.phase==="reveal"&&<section className="sheet stack student-demo-results" aria-label="Continue after results">
         <p role="status">{!studentCanContinue?"Watch the race results first.":s.autoNext&&studentAutoWait!==null?"Auto Next in "+Math.ceil(studentAutoWait/1000)+"s":"Read your results, then continue."}</p>
@@ -1214,7 +1216,7 @@ export default function Room({
       {!lobby && !open && (!s.racing || done || reviewRound || studentDemo) && (!done || !s.host || podiumDone) && (
         <Standings key={s.idx + "-" + s.phase} s={s} autoOverview={!cinematic} settled={reviewRound&&cinematic} />
       )}
-      {demo&&s.bingo&&!lobby&&<BingoStage demo s={s} send={()=>{}}/>}
+
       {reviewRound&&modeResults}
       {reviewRound&&stageTools}
     </main>

@@ -235,6 +235,7 @@ export class Rehearsal {
   play(op: string, at = Date.now()) {
     const { phase } = this.state;
     if (phase === "finished") return false;
+    if(this.bingo&&!["advance","pause","resume","skip"].includes(op))return false;
     if(challenges.includes(op as Challenge)&&phase==="lobby"&&!this.state.arena&&!this.state.racing){
       this.state={...this.state,challenge:op as Challenge,board:this.state.board.map(p=>({...p,lives:op==="survival"?3:undefined}))};
     }else if (["quick","show","learn"].includes(op) && phase==="lobby") {
