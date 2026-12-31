@@ -1,0 +1,32 @@
+name: Public Find Match Bingo review
+on:
+  pull_request:
+    paths:
+      - 'src/app/match/**'
+      - 'src/app/page.tsx'
+      - 'src/components/GameFirstHome.tsx'
+      - 'src/components/GameModeCards.tsx'
+      - 'src/components/PublicBingoBoard.tsx'
+      - 'src/components/*bingo-board.css'
+      - 'src/components/game-mode-cards.css'
+      - 'supabase/review/public_find_match_bingo.sql'
+      - 'scripts/public-find-match-bingo.test.mjs'
+      - '.github/workflows/public-find-match-bingo-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund --no-package-lock
+      - run: node scripts/public-find-match-bingo.test.mjs
+      - run: npm run typecheck && npm run build
