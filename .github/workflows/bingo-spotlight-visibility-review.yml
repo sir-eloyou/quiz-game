@@ -5,6 +5,7 @@ on:
       - 'src/classroom/**'
       - 'src/app/watch/tv.css'
       - 'supabase/review/bingo_shared_draw.sql'
+      - 'supabase/review/bingo_spotlight_leading_line.sql'
       - 'src/components/BingoSpotlight.tsx'
       - 'src/components/bingo-spotlight.css'
       - 'supabase/review/bingo_spotlight_first_reveal.sql'

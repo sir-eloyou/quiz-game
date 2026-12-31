@@ -21,9 +21,12 @@ try{
    assert.equal(await group.getByRole("button",{name:"Bingo",exact:true}).getAttribute("aria-pressed"),"true");
   }
   await page.goto(base+"/demo?mode=bingo");
+  await page.clock.install();
   await page.getByRole("button",{name:/Start game/}).click();
   const reveal=page.getByRole("button",{name:/Reveal answers/});
-  await reveal.waitFor({timeout:20000});await reveal.click();
+  await reveal.waitFor({timeout:20000});
+  // Let simulated students answer before revealing; zero progress has no card.
+  await page.clock.fastForward(30000);await reveal.click();
   const spot=page.getByRole("complementary",{name:"Bingo card spotlight"}).filter({has:page.locator(".cq-spot-grid")}).first();
   await spot.waitFor({timeout:20000});
   assert.ok(await spot.locator(".cq-spot-name").innerText());
@@ -56,6 +59,9 @@ try{
   const meter=dialog.getByRole("progressbar",{name:"Closest Bingo line"});
   await meter.waitFor();
   assert.equal(lit,Number(await meter.getAttribute("aria-valuenow"))/20,"BINGO progress matches the room's closest line");
+  const percent=Number(await meter.getAttribute("aria-valuenow"));
+  const cardProgress=await spot.locator(".cq-spot-distance").innerText();
+  assert.ok(percent>=20&&cardProgress.includes(percent+"%"),"spotlight matches the BINGO meter");
   const litPattern=await dialog.locator(".cq-bingo-letters b").evaluateAll(els=>els.map(e=>e.getAttribute("data-near")==="true"));
   assert.deepEqual(litPattern,[0,1,2,3,4].map(i=>i<lit),"BINGO fills from B to O");
   if(width===1777){

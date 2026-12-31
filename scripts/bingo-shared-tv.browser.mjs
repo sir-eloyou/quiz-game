@@ -6,12 +6,13 @@ try{
  for(const width of [390,1280,1920]){
   const ctx=await browser.newContext({viewport:{width,height:850},reducedMotion:"reduce"});
   const host=await ctx.newPage();const errors=[];ctx.on("page",p=>p.on("pageerror",e=>errors.push(e.message)));
+  await host.clock.install();
   await host.goto(base+"/demo?mode=bingo");
   const [tv]=await Promise.all([ctx.waitForEvent("page"),host.getByRole("button",{name:"Open demo TV"}).click()]);
   await tv.locator(".tv-bingo").waitFor({timeout:30000});
   await host.getByRole("button",{name:/Start game/}).click();
   const reveal=host.getByRole("button",{name:/Reveal answers/});await reveal.waitFor({timeout:20000});
-  await host.waitForTimeout(4100);await reveal.click();
+  await host.clock.fastForward(30000);await reveal.click();
   const card=tv.locator(".tv-bingo .cq-bingo-spotlight").filter({has:tv.locator(".cq-spot-grid")});
   await card.waitFor({timeout:25000});
   const action=await tv.locator(".tv-bingo").boundingBox(),ranks=await tv.locator(".tv-leaderboard").boundingBox(),spot=await card.boundingBox();
