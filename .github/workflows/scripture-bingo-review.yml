@@ -1,0 +1,23 @@
+name: Scripture Bingo release checks
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'supabase/review/classroom_bingo*.sql'
+      - 'scripts/classroom-bingo.test.mjs'
+      - '.github/workflows/scripture-bingo-review.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node --test scripts/classroom-bingo.test.mjs
+      - run: npm run typecheck
+      - run: npm run build
