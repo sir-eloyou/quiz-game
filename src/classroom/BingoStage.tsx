@@ -54,9 +54,6 @@ export function BingoStage({s,send,busy=false,demo=false,roomCode,sound=false}:{
   {practice?<small>Practice only · {b.draws} draws · No grades, coins or rewards.</small>:<small>Winner bonus: {b.winnerBonus} coins per eligible participant. Tied winners each receive the full bonus; public rewards remain subject to limits.</small>}
   {s.host&&s.phase==="finished"&&b.canOvertime&&<button type="button" className="primary" disabled={busy} onClick={()=>send("bingo_ot_start")}>Start ungraded Bingo overtime</button>}
   {s.host&&b.overtime&&<button type="button" disabled={busy} onClick={()=>send("bingo_ot_finish")}>Finish without further overtime</button>}
-  {!!leaders.length&&<details key={demo?s.phase:"live"} className="bingo-leaders"><summary>Bingo leaderboard · points and correct answers</summary>
-   <ol>{leaders.map(p=><li key={p.id}><b>{p.name}{p.id===s.mine?" (you)":""}</b><span>{p.points} pts · {p.correct} correct</span></li>)}</ol>
-  </details>}
   {b.overtime&&<small>Overtime awards leaderboard points for correct answers, not classroom grades or coins.</small>}
  </section>;
 }
