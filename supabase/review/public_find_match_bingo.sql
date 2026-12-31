@@ -52,14 +52,21 @@ create function quest_private.public_bingo_reveal(k text,id uuid,r integer,answe
 returns void language plpgsql volatile set search_path=pg_catalog,pg_temp as $$
 declare c quest_private.public_bingo_cards; n integer; marks integer[];
 begin
+ -- The parent match is locked by the caller. Seat zero serializes retries.
+ select v.* into c from quest_private.public_bingo_cards v
+  where v.match_kind=k and v.match_id=id and v.seat=0 for update;
+ if not found or c.last_round>=r then return;end if;
+ marks:=c.drawn;
+ -- One released number for all cards when any active player is correct.
+ -- Only correct answers score points. Never sample again on a duplicate poll.
+ if exists(select from quest_private.public_bingo_cards v
+    where v.match_kind=k and v.match_id=id and (k<>'group' or (players->v.seat) ? 'token')
+    and coalesce((answers->>('h'||v.seat::text))::integer,0)=1) then
+  select x into n from generate_series(1,75) x where not x=any(marks) order by random() limit 1;
+  if n is not null then marks:=array_append(marks,n);end if;
+ end if;
  for c in select * from quest_private.public_bingo_cards v where v.match_kind=k and v.match_id=id
   and v.last_round<r for update loop
-  n:=null;marks:=c.drawn;
-  if not c.won and (k<>'group' or (players->c.seat) ? 'token')
-    and coalesce((answers->>('h'||c.seat::text))::integer,0)=1 then
-   select x into n from generate_series(1,75) x where not x=any(marks) order by random() limit 1;
-   if n is not null then marks:=array_append(marks,n);end if;
-  end if;
   update quest_private.public_bingo_cards set drawn=marks,last_draw=n,last_round=r,
    won=classroom_private.bingo_line(c.card1,marks) or classroom_private.bingo_line(c.card2,marks)
    where match_kind=k and match_id=id and seat=c.seat;

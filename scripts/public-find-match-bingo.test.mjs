@@ -56,9 +56,12 @@ try{
   const one=await state(group,a,ta,"answer",{round:0,answer:["rain"]});
   assert.equal(one.bingo.drawn.length,0);assert.equal(one.players[one.seat].score,0);
   const dup=await state(group,a,ta,"answer",{round:0,answer:["wrong"]});assert.equal(dup.submitted,true);
-  const reveal=await state(group,b,tb,"answer",{round:0,answer:["rain"]});
+  const reveal=await state(group,b,tb,"answer",{round:0,answer:["wrong"]});
   assert.equal(reveal.phase,"reveal");assert.equal(reveal.bingo.drawn.length,1);
-  assert.equal((await state(group,a,ta)).bingo.drawn.length,1);
+  const replay=await state(group,a,ta);
+  assert.deepEqual(replay.bingo.drawn,reveal.bingo.drawn);
+  assert.equal(reveal.players[reveal.seat].score,0);
+  assert(replay.players[replay.seat].score>0);
   // Force a reproducible near-line via synthetic rows, not a production endpoint.
   await admin();const table=group?"lobbies":"matches";
   const match=(await db.query("select id from quest_private."+table+" where mode='bingo' and phase='reveal' order by deadline desc limit 1")).rows[0].id;
@@ -69,10 +72,10 @@ try{
    await expirePhase(group,"open");await state(group,a,ta);
    await expirePhase(group,"reveal");o=await state(group,a,ta);
   }
-  assert.equal(o.phase,"open");assert.equal(o.bingo.overtime,true);assert.equal(o.round,5);
+  assert.equal(o.phase,"open");assert.equal(o.bingo.overtime,true);assert.equal(o.round,5);assert.deepEqual(o.bingo.drawn,reveal.bingo.drawn);
   const before=o.players.map(p=>p.score);
   await admin();
-  await db.query("update quest_private.public_bingo_cards set drawn=array(select n from generate_series(1,75)n where n<>card1[5]),won=false where match_kind=$1 and match_id=$2", [group?"group":"duel",match]);
+  await db.query("update quest_private.public_bingo_cards set drawn=array(select n from generate_series(1,75)n where n<>15),won=false where match_kind=$1 and match_id=$2", [group?"group":"duel",match]);
 
   await state(group,a,ta,"answer",{round:5,answer:["rain"]});
   const overtime=await state(group,b,tb,"answer",{round:5,answer:["rain"]});
@@ -84,7 +87,7 @@ try{
   await admin();assert.equal(await q("select count(*)::int v from quest_rewards_private.rounds where match_id=$1 and round_no>=5",[match]),0);
   assert.equal(await q("select has_table_privilege('anon','quest_private.public_bingo_cards','select') v"),false);
  }
- console.log("PASS public Bingo duel/group: isolated cards, authenticated seat binding, server draws, idempotency, early/tied wins, one ungraded repeat cycle, no overtime reward ledger, private table.");
+ console.log("PASS public Bingo duel/group: isolated cards, authenticated seat binding, shared draw and score isolation, idempotency, early/tied wins, one ungraded repeat cycle, no overtime reward ledger, private table.");
 }catch(e){
  console.error("FAIL",e.message,e.stack?.split("\n").slice(0,5).join("\n"),"position",e.internalPosition,"context",e.where);
 

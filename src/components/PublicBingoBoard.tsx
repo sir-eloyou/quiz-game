@@ -1,11 +1,15 @@
 "use client";
+import {BingoSignal} from "./BingoSignal";
+import {spotlightLine} from "@/lib/bingoLineDisplay";
 import "./public-bingo-board.css";
 export type PublicBingoState={cards:number[][];drawn:number[];won:boolean;lastDraw:number|null;overtime:boolean;winners:number[]};
 export function PublicBingoBoard({state,phase,players}:{state:PublicBingoState;phase:string;players:{name:string}[]}){
+ const progress=Math.max(0,...state.cards.map(card=>spotlightLine({card,marked:state.drawn})?.percent??0));
  const marked=new Set(state.drawn);
  return <section className="public-bingo-board" aria-label="Your private Bingo cards">
   <header><div><small>PRIVATE CARDS</small><h2>Scripture Bingo</h2></div><b>{state.drawn.length} draws</b></header>
-  <p>Correct answers earn a draw. Complete a row, column or diagonal to win Bingo.</p>
+  <BingoSignal local={{letters:[],near:progress===80?1:0,progress}}/>
+  <p>One correct answer unlocks a shared draw for everyone. Only correct answers earn points. Complete a row, column or diagonal to win Bingo.</p>
   {state.overtime&&<p role="status">Ungraded repeat round · draws only, no extra points or rewards.</p>}
   {phase==="reveal"&&state.lastDraw!==null&&<p className="public-bingo-draw" role="status">Drawn: <strong>{state.lastDraw}</strong></p>}
   <div className="public-bingo-cards">{state.cards.map((card,i)=><article key={i}>
