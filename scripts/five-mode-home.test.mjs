@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {HOME_GAME_MODES,homeGameMode,homeHostHref,homeMatchHref} from "../src/lib/homeGameModes.ts";
+import {HOME_GAME_MODES,homeGameMode,homeHostHref,homeMatchHref,homeMatchSetupHref} from "../src/lib/homeGameModes.ts";
 
 test("the hub offers five unique existing host modes",()=>{
  assert.deepEqual(HOME_GAME_MODES.map(x=>x.id),["classic","racing","tug","boss","bingo"]);
@@ -20,4 +20,10 @@ test("only supported public modes enter matchmaking",()=>{
  }
  assert.equal(homeMatchHref("id","boss"),undefined);
  assert.equal(homeMatchHref("id","bingo"),undefined);
+});
+
+test("match setup selects a mode without exposing quiz lists on Home",()=>{
+ for(const m of ["classic","racing","tug"]) assert.equal(homeMatchSetupHref(m),"/match?mode="+m);
+ assert.equal(homeMatchSetupHref("boss"),undefined);
+ assert.equal(homeMatchSetupHref("bingo"),undefined);
 });

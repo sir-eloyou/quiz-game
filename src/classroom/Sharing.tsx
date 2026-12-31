@@ -444,7 +444,7 @@ export function Library({
             <>
               <div className="cq-public-detail-top"><a href="/library" className="cq-public-detail-back">← Back to library</a><small>PUBLIC · MATCH ONLY</small></div>
               <h1>{quiz.title}</h1>
-              <p>{quiz.count??quiz.questions?.length??0} questions · Find an opponent or group to play. Public quizzes do not offer solo practice.</p>
+              <p>{quiz.count??quiz.questions?.length??0} questions · Find an opponent or group to play.</p>
               <div className="cq-public-detail-actions">
                 <a className="cq-public-match-action" href={"/match?quiz="+encodeURIComponent(code)}>Find match <span aria-hidden="true">→</span></a>
                 <a className="cq-public-study-action" href={"/bingo/host/"+encodeURIComponent(code)}>Host Bingo <span aria-hidden="true">→</span></a>
@@ -542,9 +542,6 @@ export function Library({
             <p>
               {classId?"Practice at your own pace. Practice scores stay separate from official grades.":"Find a live match in public quizzes. Class assignments and private quizzes retain practice."}
             </p>
-            <div className="line">
-              <a href="/demo/learning-games">Solo learning games →</a>
-            </div>
           </section>
           {!libraryLoaded&&!message&&<p role="status">Loading quizzes…</p>}
           {libraryLoaded && !busy && !message && !items.length && (classId ? <p>No assignments here yet.</p> : <PublicQuizEmpty signedIn={signedIn}/>)}

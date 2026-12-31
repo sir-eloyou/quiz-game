@@ -17,7 +17,7 @@ jobs:
       - run: npm run typecheck
       - run: node scripts/classroom-test.mjs && node scripts/history-page.test.mjs
       - run: node scripts/quest-sharing.test.mjs && node scripts/room-tv.test.mjs && node scripts/quest-tv.test.mjs && node scripts/quest-groups.test.mjs
-      - run: node --test scripts/tv-action.test.mjs scripts/rank-movement.test.mjs scripts/race-camera.test.mjs scripts/race-presentation.test.mjs scripts/round-review.test.mjs scripts/local-play.test.mjs
+      - run: node --test scripts/tv-action.test.mjs scripts/rank-movement.test.mjs scripts/race-camera.test.mjs scripts/race-presentation.test.mjs scripts/round-review.test.mjs
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 25

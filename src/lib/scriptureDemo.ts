@@ -98,18 +98,6 @@ export function demoAnswer(q:Question, correct:boolean, random:()=>number):strin
   return [pick(wrong).id];
 }
 
-/** The single-device player supports only one correct choice. Keep its demo
- * within that contract: one four-choice and one true/false reading question. */
-export function buildSoloScriptureQuestions(seed:number) {
-  const random=demoRandom(seed);
-  const mc=shuffle(scriptureDemoBank.filter(c=>c.kind==="Multiple choice"),random)[0];
-  const tf=shuffle(scriptureDemoBank.filter(c=>c.kind==="True / false"&&c.collection!==mc.collection),random)[0];
-  return [mc,tf].map(c=>({
-    text:c.prompt+" ("+c.reference+")",
-    timeLimit:20,
-    options:(c.kind==="True / false"?c.choices!:shuffle(c.choices!,random)).map(text=>({text,isCorrect:c.answers.includes(text)}))
-  }));
-}
 /** Standalone word search remains a real interactive word puzzle, with a
  * different source-verified single-answer or multi-word card each new grid. */
 export function standaloneWordCard(hunt:boolean,seed:number) {

@@ -8,7 +8,7 @@ const pages=[
  ["home","/"],["join","/join?hero=ot-david"],["heroes","/heroes"],["login","/login"],
  ["student-signin","/student"],["student-progress-demo","/student?demo=1"],
  ["classroom-demo-lobby","/demo"],["quiz-creator-demo","/demo/creator"],
- ["class-cards-demo","/demo/classes"],["analytics-demo","/demo/analytics"],["local-mode-selection","/demo/local-play"],
+ ["class-cards-demo","/demo/classes"],["analytics-demo","/demo/analytics"],
  ["teacher-desk-auth-gate","/classroom"],["teacher-archive-auth-gate","/classroom?tab=archive"],
  ["teacher-create-auth-gate","/classroom?create=1"],["classic-library-auth-gate","/quizzes"],
  ["classic-editor-auth-gate","/quizzes/new"],["classic-edit-auth-gate","/quizzes/00000000-0000-4000-8000-000000000001"],
@@ -115,9 +115,6 @@ for(const width of widths){
  }
  for(const mode of ["Classic","Racing Mode","Boss Battle","Tug of War"]){
   let slug=mode.toLowerCase().replaceAll(" ","-");
-  await safe(page,width,"local-"+slug+"-question",errors,async()=>{await page.goto(root+"/demo/local-play");await page.getByRole("button",{name:new RegExp("^"+mode+"\\b")}).first().click();await page.getByRole("button",{name:"Start "+mode,exact:true}).click();await page.getByRole("button",{name:"Mercury",exact:true}).waitFor()});
-  await safe(page,width,"local-"+slug+"-reveal",errors,async()=>{await page.getByRole("button",{name:"Mercury",exact:true}).click(); if(mode==="Tug of War"){await page.getByRole("button",{name:"Pass to Tide →"}).click();await page.getByRole("button",{name:"Ready",exact:true}).click();await page.getByRole("button",{name:"Venus",exact:true}).click()} await page.getByRole("button",{name:"Next question →"}).waitFor()});
-  await safe(page,width,"local-"+slug+"-results",errors,async()=>{await page.getByRole("button",{name:"Next question →"}).click();if(mode==="Tug of War"){await page.getByRole("button",{name:"Ready",exact:true}).click();await page.getByRole("button",{name:"4",exact:true}).click();await page.getByRole("button",{name:"Pass to Tide →"}).click();await page.getByRole("button",{name:"Ready",exact:true}).click();}await page.getByRole("button",{name:"5",exact:true}).click();await page.getByRole("button",{name:"Finish →"}).click();await page.getByText("Local practice only; no grades submitted.").waitFor()});
   if(sizes.has(width)){
    await safe(page,width,"classroom-"+slug+"-lobby",errors,async()=>{await page.goto(root+"/demo?mode="+({Classic:"classic","Racing Mode":"racing","Boss Battle":"boss","Tug of War":"tug"}[mode]));await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();await page.getByRole("button",{name:mode,exact:true}).waitFor()});
    await safe(page,width,"classroom-"+slug+"-question",errors,async()=>{await page.getByRole("button",{name:/Start game/}).click();await page.getByRole("button",{name:/Reveal answers/}).waitFor({timeout:18000})});

@@ -375,7 +375,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
           (!quizzes.length ? (
             <>
               <p>No approved public quizzes are available yet.</p>
-              <a href="/demo/learning-games">Practice solo →</a>
+              <a href="/library">Browse the public library →</a>
             </>
           ) : (
             <>
@@ -408,18 +408,8 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                     ))}
                   </select>
                 </label>
-                <PublicQuizRewardCard value={quizReward.data[code]} status={quizReward.status} loginNext={"/match?quiz="+code}/>
-                <div className="duel-pair match-mode-choices">
-                  {["classic", "racing", "tug"].map((m) => (
-                    <button
-                      key={m}
-                      aria-pressed={mode === m}
-                      onClick={() => setMode(m)}
-                    >
-                      {m === "classic" ? "Classic · 30s" : m==="racing" ? "Racing · 20s" : "Tug of War · 30s"}
-                    </button>
-                  ))}
-                </div>
+                <PublicQuizRewardCard value={quizReward.data[code]} status={quizReward.status} loginNext={"/match?quiz="+encodeURIComponent(code)+"&mode="+encodeURIComponent(mode)}/>
+                <p className="match-tug-help">Game mode: <strong>{mode==="classic"?"Classic":mode==="racing"?"Racing":"Tug of War"}</strong> · <a href="/#game-hub">Change in Game Hub</a></p>
                 {mode==="tug"&&<p className="match-tug-help">Team Blaze vs Team Tide. Each fully correct answer earns one released team hit; the highest average hits per player wins.</p>}
                 <div className="duel-profile">
                   {hero === "random" ? (
@@ -598,7 +588,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
 
             {phase==="finished"&&game.publicReward&&<section className="match-public-reward" aria-label="Public match rewards"><strong>{game.publicReward.status==="earned"?"+20 Public XP · +5 Public Coins":"Public Rewards"}</strong><p>{publicRewardExplanation[game.publicReward.status]}</p>{publicRewardProgress(game.publicReward)&&<p>{publicRewardProgress(game.publicReward)}</p>}<a href={game.publicReward.status==="guest"||game.publicReward.status==="sign_in"?"/login?next=/public-rewards":"/public-rewards"}>Open public rewards →</a></section>}
             {done(game.phase) ? (
-              <a href="/match">Find another match →</a>
+              <a href={"/match?quiz="+encodeURIComponent(code)+"&mode="+encodeURIComponent(mode)}>Find another match →</a>
             ) : (
               <div className="line">
                 <button disabled={busy} onClick={() => sync("leave")}>

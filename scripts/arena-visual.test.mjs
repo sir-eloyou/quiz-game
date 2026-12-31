@@ -27,17 +27,6 @@ try{
  for(const [label,base] of urls)for(const width of [320,360,390,768,1440]){
   const after=label==="after";
   for(const mode of ["racing","tug"]){
-   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:"reduce"});
-   await page.addInitScript(()=>localStorage.setItem("quiz.studio.look.v1",JSON.stringify({characterId:"panda",color:"pink",item:"none"})));
-   await page.goto(base+"/demo/local-play");
-   const human=mode==="racing"?"Racing Mode":"Tug of War";
-   await page.getByRole("button",{name:new RegExp("^"+human+"\\b")}).first().click();
-   await page.getByRole("button",{name:"Start "+human,exact:true}).click();
-   if(mode==="racing"){await page.getByRole("button",{name:"Random move with Panda",exact:true}).waitFor(); await check(page,".race-hero",after);}
-   else if(after){await check(page,".pull-side .race-hero",true);}
-   await page.screenshot({path:out+"/"+label+"-local-"+mode+"-"+width+".png",fullPage:true});
-   if(after)assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-   await page.close();
    const room=await browser.newPage({viewport:{width,height:900},reducedMotion:"reduce"});
    await room.goto(base+"/demo?mode="+mode);
    if(mode==="tug"){await room.getByText("Pull for your team").waitFor();if(after)await check(room,".pull-side .race-hero",true);await room.screenshot({path:out+"/"+label+"-demo-tug-lobby-"+width+".png",fullPage:false});}

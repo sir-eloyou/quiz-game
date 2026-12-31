@@ -1,4 +1,3 @@
-import { PublicShelf } from "@/components/PublicShelf";
 import { FiveModeHome } from "@/components/FiveModeHome";
 import "./home.css";
 import { ContinuePlaying } from "@/components/ContinuePlaying";
@@ -20,7 +19,6 @@ export default async function HomePage() {
       <ContinuePlaying account={user?.id ?? "guest"} />
       <Arena signedIn={!!user} account={user?.id} />
       <FiveModeHome account={user&&!user.is_anonymous?user.id:undefined} />
-      <PublicShelf signedIn={!!user&&!user.is_anonymous} account={user&&!user.is_anonymous?user.id:undefined} />
       <details className="mt-6">
       <summary className="cursor-pointer font-display text-xl font-semibold py-3">How to play</summary>
       <ol className="steps grid gap-4 md:grid-cols-3">

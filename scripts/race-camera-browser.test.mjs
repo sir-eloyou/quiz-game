@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 const baseline=process.env.MODE==="before",label=baseline?"before":"after",root="http://127.0.0.1:3000",out="race-camera-preview";
-const soloPick=baseline?async(page,correct,round)=>page.getByRole("button",{name:round===1?"Mercury":"5",exact:true}).click():(await import("./scripture-demo-helpers.mjs")).soloPick;
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 const errors=[];
@@ -26,42 +25,6 @@ async function dismissCeremony(page){
 }
 async function closeRecord(context,page,name){const video=page.video();await context.close();if(video){const f=await video.path();await fs.rename(f,path.join(out,`${label}-${name}.webm`));}}
 try{
- // Actual browser practice flow, same saved hero and question on both versions.
- for(const width of [320,390,768,1280,1440]){
-  const record=width===1280;
-  const context=await safeContext(width,900,record,width===320?"reduce":"no-preference"),page=await newPage(context);
-  await page.goto(root+"/demo/local-play");
-  await page.getByRole("button",{name:/^Racing Mode/}).first().click();
-  await page.getByRole("button",{name:"Start Racing Mode",exact:true}).click();
-  const track=page.locator(".local-race-road");
-  await actualHero(page,track);await fitting(page);
-  await soloPick(page,true,1);
-  if(!baseline){
-   await page.waitForFunction(()=>Number(document.querySelector(".local-race-road")?.getAttribute("data-position"))===.5&&Number(document.querySelector(".local-race-road")?.getAttribute("data-camera"))>0);
-   const camera=Number(await track.getAttribute("data-camera"));assert(camera>0);
-   if(width===320)assert.equal(await track.locator(".race-world").evaluate(e=>getComputedStyle(e).transitionDuration),"0s");
-   else assert.notEqual(await track.locator(".race-world").evaluate(e=>getComputedStyle(e).transitionDuration),"0s");
-   await page.waitForTimeout(1800);
-   await page.getByRole("button",{name:"Overview",exact:true}).click();assert.equal(await track.getAttribute("data-camera"),"0.0000");assert.equal(await track.getAttribute("data-view"),"overview");
-   await page.getByRole("button",{name:"Follow track",exact:true}).click();assert(Number(await track.getAttribute("data-camera"))>0);await page.waitForTimeout(1800);
-  }else await page.waitForTimeout(1800);
-  await track.scrollIntoViewIfNeeded();await actualHero(page,track);await fitting(page);
-  await page.screenshot({path:`${out}/${label}-local-${width}.png`,fullPage:false});
-  if(record){
-   await page.getByRole("button",{name:/^Next question/}).click();
-   await soloPick(page,true,2);
-   if(!baseline){
-    await page.waitForFunction(()=>document.querySelector(".local-race-road")?.getAttribute("data-crossed")==="true");
-    await page.waitForTimeout(1750);
-    const cross=await track.evaluate(e=>{const h=e.querySelector(".runner").getBoundingClientRect(),f=e.querySelector(".race-finish-mark").getBoundingClientRect(),road=e.getBoundingClientRect();return {past:h.x+h.width/2>f.x+f.width/2,visible:h.right<=road.right&&h.left>=road.left}});
-    assert(cross.past&&cross.visible,"actual final runner crossed visible flag");
-    await page.getByText("Finish reached",{exact:true}).waitFor();
-   }else await page.waitForTimeout(1900);
-   await track.scrollIntoViewIfNeeded();
-   await page.screenshot({path:`${out}/${label}-local-finish.png`,fullPage:false});
-  }
-  await closeRecord(context,page,`local-${width}`);
- }
  // Actual 30-player classroom rehearsal, no real room or student rows.
  const context=await safeContext(1280,900,true),page=await newPage(context);
  await page.goto(root+"/demo?mode=racing");
@@ -123,5 +86,5 @@ try{
  await track.scrollIntoViewIfNeeded();await page.screenshot({path:`${out}/${label}-classroom-finish.png`,fullPage:false});
  await closeRecord(context,page,"classroom-1280");
  assert.deepEqual(errors,[]);
- console.log(label,"actual transparent 3D race practice at five widths, 30-player classroom demo, responsive and video.");
+ console.log(label,"30-player classroom demo, responsive and video.");
 }finally{await browser.close()}

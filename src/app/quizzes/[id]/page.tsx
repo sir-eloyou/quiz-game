@@ -50,7 +50,7 @@ function toDraft(quiz: QuizRow): QuizDraft {
   return { id: quiz.id, title: quiz.title, questions };
 }
 
-export default async function EditQuizPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ play?: string | string[] }> }) {
+export default async function EditQuizPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isSupabaseConfigured()) redirect("/login");
   if (!UUID_RE.test(id)) notFound();
@@ -73,7 +73,7 @@ export default async function EditQuizPage({ params, searchParams }: { params: P
   return (
     <>
       <Header />
-      <QuizEditor initial={toDraft(data as unknown as QuizRow)} startLocal={(await searchParams).play === "local"} />
+      <QuizEditor initial={toDraft(data as unknown as QuizRow)} />
     </>
   );
 }

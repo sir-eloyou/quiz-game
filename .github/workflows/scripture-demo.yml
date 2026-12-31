@@ -6,7 +6,7 @@ on:
       - 'src/classroom/demo.ts'
       - 'src/classroom/Room.tsx'
       - 'src/classroom/ClassReview.tsx'
-      - 'src/app/demo/local-play/**'
+      - 'src/app/demo/**'
       - 'src/app/demo/word-search/**'
       - 'scripts/scripture-demo*'
       - '.github/workflows/scripture-demo.yml'
