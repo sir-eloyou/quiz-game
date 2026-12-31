@@ -9,9 +9,9 @@ try{
   for(const route of ["/demo","/demo/student"]){
    await page.goto(base+route+"?mode=classic");
    const group=page.getByRole("group",{name:"Demo play style"});
-   await group.getByRole("link",{name:"Bingo",exact:true}).click();
+   await group.getByRole("button",{name:"Bingo",exact:true}).click();
    await page.waitForURL("**/*mode=bingo*");
-   assert.equal(await group.getByRole("link",{name:"Bingo",exact:true}).getAttribute("aria-current"),"true");
+   assert.equal(await group.getByRole("button",{name:"Bingo",exact:true}).getAttribute("aria-pressed"),"true");
   }
   await page.goto(base+"/demo?mode=bingo");
   await page.getByRole("button",{name:/Start game/}).click();
