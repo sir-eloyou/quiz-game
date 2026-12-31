@@ -763,7 +763,7 @@ body .desk .demo-play-style-options button {
 }
 @media(max-width:760px) {
   .team-options .demo-play-style-options {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .demo-play-style-options button:last-child {
+  body .desk .demo-play-style-options button:last-child {
     grid-column:1/-1;
     width:calc(50% - 4px);
     justify-self:center;
