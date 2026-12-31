@@ -16,7 +16,7 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  create table quest_rewards_private.wallets(user_id uuid primary key,coins int not null default 0,updated_at timestamptz default now());
  create table quest_rewards_private.quiz_awards(user_id uuid,source_owner uuid,source_quiz uuid,earned_count bigint,last_earned_at timestamptz,primary key(user_id,source_owner,source_quiz));
  create table quest_rewards_private.results(user_id uuid,earned_day date,status text,settled_at timestamptz);
- create table quest_private.editions(owner uuid,quiz_id uuid,access text,questions jsonb,expires timestamptz,created timestamptz default now());
+ create table quest_private.editions(code uuid default gen_random_uuid(),owner uuid,quiz_id uuid,title text default 'Public test',access text,questions jsonb,expires timestamptz,created timestamptz default now());
  create function classroom_private.student_progress(args jsonb) returns jsonb language sql as $$select '{"progress":true}'::jsonb$$;
  create function quest_rewards_private.settle(kind text,match uuid) returns void language plpgsql as $$
  declare r record;earned int;day date;last_earned timestamptz;
@@ -145,6 +145,12 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  assert.equal(await one("select count(*)::int from classroom_private.bingo_bonuses where kind='public'"),1);
  assert.match(await one("select pg_get_functiondef('quest_rewards_private.settle(text,uuid)'::regprocedure)"),/bingo_bonuses/);
  assert.deepEqual(await one("select public.classroom('progress','{}')"),{progress:true});
+ // Public-library hosting uses its approved edition, not a guessed classroom quiz ID.
+ const edition=await one("select code from quest_private.editions where owner=$1 limit 1",[host]);
+ const publicRoom=await one("select public.classroom('host_public_bingo',$1::jsonb)",[JSON.stringify({edition,teams:2})]);
+ assert.equal(await one("select quiz->>'bingoPublicEdition' from public.desk_games where code=$1",[publicRoom]),edition);
+ assert.equal(await one("select count(*)::int from classroom_private.bingo_teams where code=$1",[publicRoom]),2);
+ await assert.rejects(()=>one("select public.classroom('host_public_bingo',$1::jsonb)",[JSON.stringify({edition:"77777777-7777-4777-8777-777777777777"})]),/Public quiz unavailable/);
  await q("select set_config('test.uid',$1,false)",[host]);
  // Two teams can win in the same revealed round. Members get their own
  // 50-coin class bonus exactly once, including those who attempted a question.
