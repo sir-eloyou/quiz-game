@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'src/classroom/**'
+      - 'src/app/watch/tv.css'
+      - 'supabase/review/bingo_shared_draw.sql'
       - 'src/components/BingoSpotlight.tsx'
       - 'src/components/bingo-spotlight.css'
       - 'supabase/review/bingo_spotlight_first_reveal.sql'
@@ -37,3 +39,4 @@ jobs:
           npm run start -- --hostname 127.0.0.1 --port 3579 >/tmp/bingo-review.log 2>&1 &
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3579/demos >/dev/null && break; sleep 2; done
           node scripts/bingo-spotlight.browser.mjs
+          node scripts/bingo-shared-tv.browser.mjs

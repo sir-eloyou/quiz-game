@@ -43,13 +43,13 @@ test("fixed columns, repeat-safe independent draws, no demo payouts, TV counts o
   );
   const b = bingoView(s, layout, true);
   assert.deepEqual(bingoView(s, layout, true), b);
-  assert.equal(b.draws, 15);
+  assert.equal(b.draws, 1);
   assert.equal(b.winnerBonus, 0);
   assert.equal(b.canReserve, false);
   assert.equal(bingoView(s, layout, false).seat, null);
   assert.deepEqual(demoTvAction({ ...s, bingo: b }), {
     kind: "bingo",
-    draws: 15,
+    draws: 1,
     players: 30,
     winners: 0,
     signal: b.signal,
@@ -105,4 +105,20 @@ test("first reveal shows an anonymous card even before near Bingo", () => {
   assert.deepEqual(b.spotlight.marked,[]);assert.equal(b.spotlight.name,"Player 1");
   assert.deepEqual(Object.keys(b.spotlight).sort(),["away","card","lastDraw","marked","name"]);
   assert.equal(bingoView({...s,phase:"open"},bingoLayout(42,1,0),false).spotlight,null);
+});
+
+test("shared draws mark every card, including players who did not answer",()=>{
+ const s=fixture(0,[true,false]);s.idx=1;s.gradedRounds=[0,1];
+ s.board[0].rounds[1]=[false,500,0];s.board[1].rounds={0:[false,500,0],1:[true,500,800]};
+ const layout=bingoLayout(12,2,0);
+ const card=[1,16,31,46,61,2,17,32,47,62,3,18,33,48,63,4,19,34,49,64,5,20,35,50,65];
+ for(const seat of layout)seat.cards=[card,[...card].reverse()];
+ // Keep the second card well formed for this projection-only fixture.
+ for(const seat of layout)seat.cards=[card];
+ layout[0].bag=[2,32,...Array.from({length:75},(_,i)=>i+1).filter(n=>n!==2&&n!==32)];
+ const b=bingoView(s,layout,true);
+ assert.equal(b.draws,2);assert.deepEqual(b.seat.drawn,[2,32]);
+ assert.deepEqual([...b.spotlight.marked].sort((a,b)=>a-b),[2,32]);
+ assert.equal(b.spotlight.lastDraw,32);
+ assert.deepEqual(bingoView({...s,phase:"open",gradedRounds:[0]},layout,true).seat.drawn,[2]);
 });

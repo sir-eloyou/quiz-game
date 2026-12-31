@@ -47,64 +47,57 @@ export function bingoView(
 ): NonNullable<State["bingo"]> {
   const teamCount = s.teamCount || 0;
   const winners: string[] = [];
-  let draws = 0;
-  let near = 0;
-  let progress = 0;
+  let near = 0, progress = 0;
   const nearLetters = new Set<string>();
   let seat: NonNullable<State["bingo"]>["seat"] = null;
   const spotlightCandidates:{card:number[];marked:number[];away:number;name:string;lastDraw:number|null}[]=[];
-  layout.forEach(({ members, cards, bag }, i) => {
-    const drawn: number[] = [];
-    let lastDraw = null,
-      won = false;
-    for (const idx of s.bingoDrawRounds ?? s.gradedRounds ?? []) {
-      if (won) break;
-      const hits = members.filter((n) => s.board[n].rounds?.[idx]?.[0]).length;
-      if (hits * 2 < members.length) continue;
-      const ball = bag[drawn.length];
-      drawn.push(ball);
-      draws++;
-      if (idx === s.idx) lastDraw = ball;
-      won = cards.some((card) =>
-        paths.some((line) => line.every((k) => drawn.includes(card[k]))),
-      );
+  // One room-wide bag and at most one released draw per round. Every card
+  // uses the same marks, even when its owner did not answer correctly.
+  const drawn:number[]=[];
+  let lastDraw:number|null=null;
+  for(const idx of s.bingoDrawRounds??s.gradedRounds??[]){
+    const qualifies=teamCount
+      ?layout.some(({members})=>members.length>0&&members.filter(n=>s.board[n].rounds?.[idx]?.[0]).length*2>=members.length)
+      :s.board.some(p=>p.rounds?.[idx]?.[0]);
+    if(!qualifies)continue;
+    const ball=layout[0]?.bag[drawn.length];if(ball===undefined)break;
+    drawn.push(ball);if(idx===s.idx)lastDraw=ball;
+    if(layout.some(({cards})=>cards.some(card=>paths.some(line=>line.every(k=>drawn.includes(card[k]))))))break;
+  }
+  layout.forEach(({cards},i)=>{
+    const won=cards.some(card=>paths.some(line=>line.every(k=>drawn.includes(card[k]))));
+    for(const card of cards){
+      const gap=Math.min(...paths.map(line=>line.filter(k=>!drawn.includes(card[k])).length));
+      progress=Math.max(progress,(5-gap)*20);
     }
-    for(const card of cards){const gap=Math.min(...paths.map(line=>line.filter(k=>!drawn.includes(card[k])).length));progress=Math.max(progress,(5-gap)*20);}
-    if (won) winners.push(teamCount ? "Team " + (i + 1) : s.board[i].name);
-    else {
+    if(won)winners.push(teamCount?"Team "+(i+1):s.board[i].name);
+    else{
       let close=false;
       for(const card of cards)for(const line of paths){
         const missing=line.filter(k=>!drawn.includes(card[k]));
         if(missing.length===1){close=true;nearLetters.add("BINGO"[missing[0]%5]);}
       }
+      if(close)near++;
       if(s.phase==="reveal"||s.phase==="finished"){
-        // One candidate per player/team, regardless of how many cards they own.
         const choices=cards.map(card=>({card,away:Math.min(...paths.map(line=>line.filter(k=>!drawn.includes(card[k])).length))}))
           .filter(c=>c.away>=1&&c.away<=5).sort((a,b)=>a.away-b.away);
         if(choices.length){const {card,away}=choices[0];spotlightCandidates.push({card:[...card],marked:card.filter(n=>drawn.includes(n)),away,name:teamCount?"Team "+(i+1):s.board[i].name,lastDraw});}
       }
-      if(close)near++;
     }
-    if (player && i === 0)
-      seat = {
-        cards,
-        drawn,
-        won,
-        lastDraw,
-        extraStatus: "none",
-        team: teamCount ? 0 : undefined,
-      };
+    if(player&&i===0)seat={cards,drawn:[...drawn],won,lastDraw,extraStatus:"none",team:teamCount?0:undefined};
   });
   const nearCandidates=spotlightCandidates.filter(c=>c.away<=2);
   const markedCandidates=spotlightCandidates.filter(c=>c.marked.length>0);
   const candidates=nearCandidates.length?nearCandidates:markedCandidates.length?markedCandidates:spotlightCandidates;
   const spotlight=candidates.length?candidates[Math.floor(demoRandom(((s.idx+1)*7919)^(layout[0]?.bag[0]??0))()*candidates.length)]:null;
+
   return {
     seat,
     spotlight,
     signal:{letters:[..."BINGO"].filter(l=>nearLetters.has(l)),near,progress},
     winners,
-    draws,
+    draws:drawn.length,
+    sharedDraws:true,
     teamCount,
     cycle: s.bingoOvertime?1:0,
     canOvertime: false,

@@ -455,3 +455,15 @@ body:has(.quest-tv) > footer.quest-credits {
 }
 .tv-bingo-letters{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:16px 0}
 .tv-bingo-letters b{display:grid;place-items:center;aspect-ratio:1;background:#263e57;border:1px solid #7694a7;border-radius:16px;color:#ffda87;font-size:clamp(1.5rem,4vw,4rem)}
+
+/* Bingo's card, progress and standings are independent in-flow panels.
+   Never clip or position a card over the TV leaderboard at short heights. */
+.quest-tv:has(.tv-bingo){grid-template-rows:auto auto;align-content:start;min-height:100svh}
+.quest-tv .tv-stage-action:has(.tv-bingo){align-items:start;grid-auto-rows:max-content}
+.quest-tv .tv-bingo{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px;overflow:visible}
+.quest-tv .tv-bingo>*{min-width:0;position:static}
+.quest-tv .tv-bingo .cq-bingo-spotlight{width:min(100%,420px);max-width:100%;justify-self:start;box-sizing:border-box}
+.quest-tv .tv-stage-action:has(.tv-bingo) .tv-leaderboard{position:static;min-width:0;align-self:start}
+@media(max-width:979px){
+ .quest-tv .tv-stage-action:has(.tv-bingo){grid-template-columns:minmax(0,1fr)}
+}
