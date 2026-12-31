@@ -54,3 +54,72 @@ body .desk .rank-standings .cq-bingo-rank-content .rank-points{
    width:40px!important;height:40px!important;
  }
 }
+
+
+/* Bingo reveal: keep the spotlight and the standings visually balanced.
+   The dialog is the sole scroll surface; the card never gets its own
+   scrollbar. Container widths, not viewport guesses, govern the split. */
+dialog.desk.rank-ceremony .focus-normal-board .cq-bingo-leader-layout{
+  box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);
+  gap:clamp(12px,1.5vw,22px);align-items:start;width:100%;min-width:0;
+}
+dialog.desk.rank-ceremony .cq-bingo-leader-layout > .cq-bingo-spotlight{
+  box-sizing:border-box;align-self:start;justify-self:center;position:static;
+  width:100%;max-width:360px;min-width:0;height:auto;max-height:none;
+  overflow:visible;padding:clamp(12px,1.2vw,20px);gap:10px;
+}
+dialog.desk.rank-ceremony .cq-bingo-rank-content,
+dialog.desk.rank-ceremony .cq-bingo-rank-content .ceremony-scroll,
+dialog.desk.rank-ceremony .cq-bingo-rank-content .rank-grid{
+  box-sizing:border-box;width:100%;min-width:0;max-width:100%;
+}
+dialog.desk.rank-ceremony .cq-bingo-rank-content .ceremony-scroll{padding:0}
+dialog.desk.rank-ceremony .cq-bingo-rank-content .rank-grid{
+  grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;
+}
+dialog.desk.rank-ceremony .cq-bingo-rank-content .rank-row{
+  box-sizing:border-box;display:grid;grid-template-columns:2rem 52px minmax(0,1fr) max-content;
+  align-items:center;gap:8px;width:100%;min-width:0;height:auto;min-height:70px;
+  padding:6px 10px;
+}
+dialog.desk.rank-ceremony .cq-bingo-rank-content .rank-row > .race-hero{
+  width:52px!important;height:52px!important;max-width:100%;min-width:0;
+}
+dialog.desk.rank-ceremony .cq-bingo-rank-content .rank-name{
+  min-width:0;overflow:visible;overflow-wrap:anywhere;
+}
+dialog.desk.rank-ceremony .cq-bingo-rank-content .rank-name b{
+  white-space:normal;overflow-wrap:anywhere;line-height:1.2;
+}
+dialog.desk.rank-ceremony .cq-bingo-rank-content .rank-points{
+  white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;
+}
+/* Keep movement legible without making every row compete with the card. */
+dialog.desk.rank-ceremony .cq-bingo-rank-content .rank-row[data-rising=true]{
+  border:1px solid #64bfae!important;box-shadow:inset 3px 0 #72ffc0!important;
+}
+@container (min-width:760px){
+  dialog.desk.rank-ceremony .focus-normal-board .cq-bingo-leader-layout:has(>.cq-bingo-spotlight){
+    grid-template-columns:minmax(240px,26%) minmax(0,1fr);
+  }
+  dialog.desk.rank-ceremony .cq-bingo-leader-layout > .cq-bingo-spotlight{
+    justify-self:stretch;max-width:360px;
+  }
+  dialog.desk.rank-ceremony .cq-bingo-rank-content .rank-grid[data-overview=true]{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@container (min-width:1240px){
+  dialog.desk.rank-ceremony .cq-bingo-rank-content .rank-grid[data-overview=true]{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}
+@media(max-width:420px){
+  dialog.desk.rank-ceremony .cq-bingo-rank-content .rank-row{
+    grid-template-columns:1.6rem 40px minmax(0,1fr) max-content;
+    gap:5px;padding:6px;min-height:58px;font-size:.9rem;
+  }
+  dialog.desk.rank-ceremony .cq-bingo-rank-content .rank-row > .race-hero{
+    width:40px!important;height:40px!important;
+  }
+}

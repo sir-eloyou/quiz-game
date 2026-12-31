@@ -1,0 +1,35 @@
+name: Bingo balanced leaderboard layout
+on:
+  pull_request:
+    paths:
+      - 'src/classroom/bingo-results-layout.css'
+      - 'scripts/bingo-balanced-layout.browser.mjs'
+      - '.github/workflows/bingo-balanced-layout.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund --no-package-lock
+      - run: npm run typecheck && npm run build
+      - run: npm install --no-save --no-package-lock playwright && npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 --port 3579 >/tmp/bingo-balance.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3579/demos >/dev/null && break; sleep 2; done
+          node scripts/bingo-balanced-layout.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bingo-balanced-layout-preview
+          path: bingo-balance-preview
+          if-no-files-found: warn
