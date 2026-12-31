@@ -4,7 +4,7 @@ import {db} from "@/classroom/model";
 import {playBingoSting} from "@/lib/sounds";
 import "./bingo-signal.css";
 
-type Signal={letters:string[];near:number};
+type Signal={letters:string[];near:number;progress?:number};
 const letters=[..."BINGO"];
 export function BingoSignal({code,ticket,revision,local}:{code?:string;ticket?:string;revision?:string;local?:Signal}){
  const [signal,setSignal]=useState<Signal|null>(null);
@@ -21,7 +21,7 @@ export function BingoSignal({code,ticket,revision,local}:{code?:string;ticket?:s
      .abortSignal(AbortSignal.any([current.signal,AbortSignal.timeout(8000)]));
     if(stopped||current.signal.aborted)return;
     if(error||!data||!Array.isArray(data.letters)||typeof data.near!=="number")setSignal(null);
-    else setSignal({letters:data.letters.filter((l:unknown)=>typeof l==="string"&&letters.includes(l)),near:Math.max(0,data.near)});
+    else setSignal({letters:data.letters.filter((l:unknown)=>typeof l==="string"&&letters.includes(l)),near:Math.max(0,data.near),progress:typeof data.progress==="number"?Math.max(0,Math.min(100,data.progress)):undefined});
    }catch{if(!stopped&&!current.signal.aborted)setSignal(null)}
    if(!stopped&&!current.signal.aborted)timer=setTimeout(read,4000);
   }
@@ -30,9 +30,11 @@ export function BingoSignal({code,ticket,revision,local}:{code?:string;ticket?:s
   return()=>{stopped=true;request?.abort();clearTimeout(timer);document.removeEventListener("visibilitychange",visible)};
  },[code,ticket,revision,!!local]);
  const current=local??signal;
+ const progress=current?.progress;
  return <div className="cq-bingo-signal" aria-label="Bingo proximity">
-  <div className="cq-bingo-letters" aria-hidden="true">{letters.map(l=><b key={l} data-near={current?.letters.includes(l)??false}>{l}</b>)}</div>
-  <p role="status">{current&&current.near>0
+  <div className="cq-bingo-letters" aria-hidden="true">{letters.map((l,i)=><b key={l} data-near={progress===undefined?(current?.letters.includes(l)??false):i<Math.floor(progress/20)}>{l}</b>)}</div>
+  {progress!==undefined&&<div className="cq-bingo-progress" role="progressbar" aria-label="Closest Bingo line" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{width:progress+"%"}}/></div>}
+  <p role="status">{progress!==undefined&&<b>Closest line · {progress}% · {progress/20} of 5 squares</b>}{progress!==undefined&&<br/>}{current&&current.near>0
     ? "Near Bingo · "+current.near+" "+(current.near===1?"player or team":"players or teams")+" one square away"
     : signal?"No near-Bingo line yet":"Bingo letters"}</p>
  </div>;

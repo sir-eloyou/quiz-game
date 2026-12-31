@@ -8,3 +8,7 @@
 .cq-bingo-celebrate small{flex-basis:100%;color:#fff0c4}
 @keyframes cq-bingo-pop{0%{transform:scale(.87);opacity:.4}65%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.cq-bingo-celebrate{animation:none}.cq-bingo-letters b{transition:none}}
+
+.cq-bingo-progress{height:7px;border-radius:99px;background:#24344a;overflow:hidden}
+.cq-bingo-progress span{display:block;height:100%;background:#ffd573;border-radius:inherit;transition:width .2s}
+@media(prefers-reduced-motion:reduce){.cq-bingo-progress span{transition:none}}
