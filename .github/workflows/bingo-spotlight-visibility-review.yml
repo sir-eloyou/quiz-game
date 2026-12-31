@@ -9,6 +9,8 @@ on:
       - 'supabase/review/bingo_progress_and_draw.sql'
       - 'src/components/BingoSignal.tsx'
       - 'src/components/bingo-signal.css'
+      - 'src/lib/bingoLineDisplay.ts'
+      - 'scripts/bingo-line-display.test.mjs'
       - 'scripts/*bingo*'
       - 'scripts/demo-play-styles.test.mjs'
       - '.github/workflows/bingo-spotlight-visibility-review.yml'
@@ -28,7 +30,7 @@ jobs:
         with:
           node-version: 24
       - run: npm install --no-audit --no-fund --no-package-lock
-      - run: node --import tsx --test scripts/demo-play-styles.test.mjs scripts/classroom-bingo.test.mjs scripts/bingo-projection.test.mjs
+      - run: node --import tsx --test scripts/demo-play-styles.test.mjs scripts/classroom-bingo.test.mjs scripts/bingo-projection.test.mjs scripts/bingo-line-display.test.mjs
       - run: npm run typecheck && npm run build
       - run: npm install --no-save --no-package-lock playwright && npx playwright install --with-deps chromium
       - run: |
