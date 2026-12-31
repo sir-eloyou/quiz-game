@@ -54,7 +54,6 @@ export default function Demos(){
    <section className={styles.section} aria-labelledby="presentation-demos"><div className={styles.sectionTitle}><h2 id="presentation-demos">Presentation styles</h2><span>Choose how the quiz flows</span></div><div className={styles.grid}>{presentations.map(item=><DemoCard key={item.href} item={item} studentPlayable/>)}</div></section>
    <section className={styles.section} aria-labelledby="game-demos"><div className={styles.sectionTitle}><h2 id="game-demos">Game modes</h2><span>Simulated classroom games</span></div><div className={styles.grid}>
      {modes.map(item=><DemoCard key={item.href} item={item} studentPlayable/>)}</div>
-     <div className={styles.solo+" "+styles.shared}><div><strong>Shared Bingo · multiple devices</strong><p>For a real room, the host signs in and guests join with a game code.</p></div><Link className={styles.soloAction} href="/demo/bingo">Host shared room</Link><Link href="/demo/bingo/join">Join shared room</Link></div>
    </section>
    <section className={styles.section} aria-labelledby="teacher-demos"><div className={styles.sectionTitle}><h2 id="teacher-demos">Classroom & learner tools</h2><span>Fictional or temporary examples</span></div><div className={styles.grid}>{teacher.map(item=><DemoCard key={item.href} item={item} studentPlayable={item.href==="/demo?set=learning"}/>)}</div></section>
  </main></>

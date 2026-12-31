@@ -17,8 +17,3 @@
 .studentAction{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:10px 16px;border:1px solid #8debd0;border-radius:14px;color:#a9ffda;background:#17362e;font-weight:800;text-decoration:none;box-sizing:border-box}
 .studentAction:hover{background:#21483b;color:white}
 .studentAction:focus-visible{outline:3px solid #ffdc78;outline-offset:3px}
-
-
-
-
-@media(max-width:650px){.shared>div{flex:1 0 100%}}
