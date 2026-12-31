@@ -9,10 +9,10 @@ try{
  await page.goto("http://127.0.0.1:3579/demo/bingo-winner-preview",{waitUntil:"networkidle"});
  const panel=page.getByRole("region",{name:"Winner highlights"});
  await panel.waitFor({timeout:30000});
+ const pause=panel.getByRole("button",{name:"Pause"});if(await pause.count())await pause.click();
  await page.locator('[data-renderer="3d"]').first().waitFor({timeout:45000}).catch(()=>{});
  const elapsed=(Date.now()-start)/1000;
  await fs.writeFile("winner-preview/start-seconds.txt",String(Math.max(0,elapsed-1)));
- const pause=panel.getByRole("button",{name:"Pause"});if(await pause.count())await pause.click();
  for(let i=0;i<5;i++){
   await page.waitForTimeout(4200);
   if(i<4)await panel.getByRole("button",{name:"Next winner"}).click();
