@@ -2,6 +2,8 @@ import {chromium} from "playwright";
 import assert from "node:assert/strict";
 const base="http://127.0.0.1:3000";
 const routes=[
+ ["/demo?mode=bingo","Scripture Bingo","bingo"],
+ ["/demo/student?mode=bingo","Scripture Bingo","student-play"],
  ["/demo?mode=classic&presentation=quick","Quick Play","presentation"],
  ["/demo?mode=classic&presentation=show","Game Show","presentation"],
  ["/demo?mode=classic&presentation=learn","Learning Mode","presentation"],
@@ -71,6 +73,8 @@ try{
     await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();
     assert.equal(await page.getByRole("region",{name:"Presentation"}).getByRole("button",{name:new RegExp("^"+title+"\\b")}).getAttribute("aria-pressed"),"true");
     await page.getByText(/^Demo · no grades saved(?: · \d+ teams)?$/).waitFor();
+   }else if(type==="bingo"){
+    await page.getByRole("button",{name:"Open Player tab"}).waitFor();
    }else if(type==="room"){
     await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();
     assert.equal(await page.getByRole("button",{name:title,exact:true}).getAttribute("aria-pressed"),"true");

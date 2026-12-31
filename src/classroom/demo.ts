@@ -1,3 +1,4 @@
+import {bingoLayout,bingoView} from "./demoBingo";
 import {active,bonusFor,challengePoints,challenges,type Challenge} from "@/lib/challenges";
 import { readSession, writeSession } from "./recovery";
 import { games, huntScore } from "@/lib/learningGames";
@@ -77,7 +78,7 @@ export function practiceSet() {
 // a classroom token, a student response or a copy of the entire board.
 function demoMode() {
   const mode = new URLSearchParams(location.search).get("mode");
-  return mode === "boss" || mode === "tug" || mode === "racing"
+  return mode === "bingo" || mode === "boss" || mode === "tug" || mode === "racing"
     ? mode
     : "classic";
 }
@@ -89,6 +90,7 @@ function learningDemo() {
   return typeof location !== "undefined" && new URLSearchParams(location.search).get("set") === "learning";
 }
 function demoKey() {
+  if(demoMode()==="bingo")return "quiz.bingo.rehearsal.v1:"+location.pathname;
   const presentation=demoPresentation();
   // Do not replay old generic-demo events against a different question bank.
   return (learningDemo() ? "quiz.demo.learning.v1:" : "quiz.demo.scripture.v2:") + demoMode() + (presentation ? ":" + presentation : "");
@@ -113,7 +115,7 @@ export function validStudentAnswer(q: Question, value: string[]) {
   return value.length === 1;
 }
 
-type Event = { op: string; at: number };
+type Event = { op: string; at: number; idx?:number; answer?:string[] };
 export class Rehearsal {
   private events: Event[] = [];
   private randomState: number;
@@ -122,11 +124,31 @@ export class Rehearsal {
       (Math.imul(this.randomState, 1664525) + 1013904223) >>> 0;
     return this.randomState / 4294967296;
   }
+  private bingo=typeof location!=="undefined"&&demoMode()==="bingo";
+  private layout?:ReturnType<typeof bingoLayout>;
+  private reserved=false;
+  get linked(){return this.reserved}
+  get runId(){return this.seed}
+  reserve(){
+    if(!this.bingo||this.personal||this.state.phase!=="lobby")return false;
+    this.reserved=true;
+    if(this.save())return true;
+    this.reserved=false;return false;
+  }
+  playerView(){
+    const state=this.read();
+    const hidden=state.phase==="open"||state.phase==="lobby";
+    return {...state,host:false,mine:"0",autoNext:false,
+      q:hidden?{...state.q,key:[],note:""}:state.q,
+      bingo:bingoView(state,this.layout!,true)};
+  }
   save() {
-    if (this.personal) return true; // Student responses stay in memory only.
+    if (this.personal&&!this.bingo) return true; // Only synthetic Bingo choices are replayed on reload.
     const { board, teamCount, racing } = this.state;
     return writeSession(demoKey(), {
       count: board.length,
+      reserved:this.reserved,
+      hero:this.personal?board[0]?.look.characterId:undefined,
       teamCount,
       racing,
       arena: this.state.arena,
@@ -134,9 +156,9 @@ export class Rehearsal {
       events: this.events,
     });
   }
-  static student(count = 11, seed?: number, chosen?: CharacterLook) {
+  static student(count = 11, seed?: number, chosen?: CharacterLook, teams=0) {
     const mode = demoMode();
-    const engine = new Rehearsal(count, 0, mode === "racing", seed,
+    const engine = new Rehearsal(count, mode==="bingo"?teams:0, mode === "racing", seed,
       mode === "boss" || mode === "tug" ? mode : null, true);
     engine.chooseStudentHero(chosen);
     const presentation = demoPresentation();
@@ -150,11 +172,13 @@ export class Rehearsal {
     this.state = {...this.state, board: this.state.board.map(p => p.id === this.state.mine ? {...p, look:selected} : p)};
     return true;
   }
-  static restore() {
+  static restore(personal=false) {
+    const bingo=demoMode()==="bingo";
+    const fresh=()=>personal?Rehearsal.student():Rehearsal.fresh();
     const saved = readSession(demoKey());
     if (
       saved &&
-      [30, 40, 50].includes(saved.count) &&
+      (personal?[11,31]:[30,40,50]).includes(saved.count) &&
       [0, 2, 3, 4].includes(saved.teamCount) &&
       typeof saved.racing === "boolean" &&
       (saved.arena == null ||
@@ -169,8 +193,13 @@ export class Rehearsal {
         saved.teamCount,
         saved.racing,
         saved.seed,
-        saved.arena,
+        saved.arena,personal,
       );
+      if(personal){
+        const hero=CHARACTERS.find(h=>h.id===saved.hero);
+        engine.chooseStudentHero(hero?{characterId:hero.id,color:hero.defaultColor,item:"none"}:undefined);
+      }
+      engine.reserved=bingo&&!personal&&saved.reserved===true;
       let last = 0;
       for (const event of saved.events) {
         if (
@@ -178,14 +207,16 @@ export class Rehearsal {
           !Number.isSafeInteger(event.at) ||
           event.at < last ||
           event.at > Date.now() ||
-          !engine.play(event.op, event.at)
+          !(bingo && Array.isArray(event.answer)
+            ? engine.submitStudent(event.idx,event.answer,event.at)
+            : engine.play(event.op, event.at))
         )
-          return Rehearsal.fresh();
+          return fresh();
         last = event.at;
       }
       return engine;
     }
-    return Rehearsal.fresh();
+    return fresh();
   }
   private static fresh() {
     writeSession(demoKey(), null);
@@ -254,7 +285,8 @@ export class Rehearsal {
   }
   submitStudent(idx: number, value: string[], now = Date.now()) {
     const s = this.read(now);
-    if (!this.personal || s.phase !== "open" || idx !== s.idx || s.paused || s.countdown || !s.left || s.board[0].answered || !Array.isArray(value) || !validStudentAnswer(s.q, value)) return false;
+    if ((!this.personal&&!this.reserved) || s.phase !== "open" || idx !== s.idx || s.paused || s.countdown || !s.left || s.board[0].answered || !Array.isArray(value) || !validStudentAnswer(s.q, value)) return false;
+    if(this.bingo)this.events.push({op:"choice",idx,answer:[...value],at:now});
     this.answers[0] = { ms: Math.max(0, now - this.started), value: [...value], correct: checkPractice(s.q, value) };
     return true;
   }
@@ -277,17 +309,18 @@ export class Rehearsal {
       racing = false;
     }
     this.randomState = seed;
-    const learning = learningDemo();
+    const learning = !this.bingo && learningDemo();
+    if(this.bingo)this.layout=bingoLayout(seed,count,teamCount);
     const random = demoRandom(seed);
     this.rounds = learning
       ? games.map((_, i) => learningRound(i, 30, random))
-      : buildScriptureQuestions(seed, generateBoard).map(q => personal ? {...q, seconds:30} : q);
+      : buildScriptureQuestions(seed, generateBoard,this.bingo).map(q => personal||this.bingo ? {...q, seconds:30} : q);
     const board: Row[] = names.slice(0, count).map((name, i) => {
       const hero = CHARACTERS[i % CHARACTERS.length];
       return {
         id: String(i),
         team: teamCount ? i % teamCount : null,
-        name: personal && i===0 ? "You" : name,
+        name: this.bingo ? "Player "+(i+1) : personal && i===0 ? "You" : name,
         look: {
           characterId: hero.id,
           color: hero.defaultColor,
@@ -319,7 +352,7 @@ export class Rehearsal {
       mine: personal ? "0" : "",
       idx: -1,
       phase: "lobby",
-      title: learning ? "Learning games" : "Scripture Quest",
+      title:this.bingo?"Scripture Bingo": learning ? "Learning games" : "Scripture Quest",
       total: this.rounds.length,
       left: 0,
       q: this.rounds[0],
@@ -341,6 +374,10 @@ export class Rehearsal {
     return this.play("advance", now);
   }
   read(now = Date.now()): State {
+    const state=this.snapshot(now);
+    return this.layout?{...state,bingo:bingoView(state,this.layout,this.personal)}:state;
+  }
+  private snapshot(now:number):State {
     const s = this.state;
     if (s.phase !== "open") return { ...s, autoReady: !!s.autoNext && s.phase === "reveal" };
     const elapsed = (this.frozen || now) - this.started;
@@ -460,7 +497,7 @@ export class Rehearsal {
     this.studentRaceReady = -1;
     this.started = now + this.readTime() + (idx === 0 && s.presentation!=="quick" ? 3000 : 0);
     this.answers = s.board.map((_, i) => {
-      if (this.personal && i === 0) return {ms: Infinity, correct: false, value: []};
+      if ((this.personal||this.reserved) && i === 0) return {ms: Infinity, correct: false, value: []};
       const intendedCorrect = this.random() < 0.68;
       const value = !intendedCorrect && games.some(kind => kind === q.kind)
         ? q.kind === "Speed Hunt" ? q.key.slice(0, 1 + Math.floor(this.random() * (q.key.length - 1)))

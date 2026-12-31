@@ -12,6 +12,7 @@ export type TvFeed = {prompt?:string;title:string;mode:string;phase:string;round
 // Demo state already contains the released scores/hits. Never forward raw
 // questions, answer values, keys, student IDs, names or seat tokens from it.
 export function demoTvAction(s:State):TvAction | undefined {
+ if(s.bingo)return {kind:"bingo",players:s.board.length,draws:s.bingo.draws??0,winners:s.bingo.winners.length};
  const reveal=s.phase==="reveal"&&!s.q?.skipped;
  const countHits=(p:State["board"][number])=>Math.max(0,p.hits??0);
  if(s.racing&&!s.arena){

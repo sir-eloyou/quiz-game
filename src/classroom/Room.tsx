@@ -12,6 +12,7 @@ import {BingoStage} from "./BingoStage";
 import { Battle, TeamLabel } from "./Battle";
 import { Circuit, PowerBar } from "./Circuit";
 import { clearStaleDraft, canRetryAnswer, rememberRoom, seatToken, linkedSeat, seatDenied, forgetSeat } from "./recovery";
+import {bingoMode,playerTicket,followHost,openPlayer,publishPlayer} from "./bingoTabs";
 import { Rehearsal } from "./demo";
 import { linkedRoomRpc } from "./linkedRoom";
 import { LobbySnapshot } from "./lobbySnapshot";
@@ -118,6 +119,8 @@ export default function Room({
   const simulation = useRef<Rehearsal | null>(null);
   const chosenHero = useRef<CharacterLook | undefined>(undefined);
   const [studentHeroPicked, setStudentHeroPicked] = useState(false);
+  const follower=useRef<ReturnType<typeof followHost>|null>(null);
+  const [following,follow]=useState(false);
   const studentDemo = demo && student;
   const [studentAutoWait, setStudentAutoWait] = useState<number|null>(null);
   const [studentCanContinue, setStudentCanContinue] = useState(false);
@@ -362,13 +365,23 @@ export default function Room({
   }
   useEffect(() => {
     if (demo) {
-      const engine = studentDemo ? Rehearsal.student() : Rehearsal.restore();
+      const bingo=bingoMode();
+      if (bingo&&studentDemo&&location.hash){
+        follow(true);
+        const ticket=playerTicket();
+        if(!ticket){warn("Invalid demo link. Open Player tab from the host.");return}
+        const client=followHost(ticket,state=>{connected(true);warn("");acceptState(state)},()=>{connected(false);warn("Waiting for the Bingo host tab…")});
+        follower.current=client;
+        return ()=>{client.close();follower.current=null};
+      }
+      const engine = bingo ? Rehearsal.restore(studentDemo) : studentDemo ? Rehearsal.student() : Rehearsal.restore();
+      if(bingo)engine.save();
       simulation.current = engine;
       const update = () => {
         const current = simulation.current;
         if (!current) return;
         if (studentDemo) {
-          current.tickStudent(Date.now(), !document.hidden, studentSeen.current===current.read().idx);
+          if(current.tickStudent(Date.now(), !document.hidden, studentSeen.current===current.read().idx)&&bingo)current.save();
           setStudentAutoWait(current.studentHold());
           setStudentCanContinue(current.studentCanContinue());
         }
@@ -389,6 +402,7 @@ export default function Room({
       };
       refresh.current = update;
       update();
+      const stopSharing=bingo&&!studentDemo?publishPlayer(()=>simulation.current,update):undefined;
       const timer = setInterval(update, 150);
       const onVisibility = () => {
         // Browser timers can be throttled while hidden; restart the reading
@@ -397,12 +411,12 @@ export default function Room({
         if (studentDemo) {
           const current = simulation.current;
           current?.resetStudentHold();
-          if (document.hidden && current?.read().phase === "open" && !current.read().paused && current.read().left > 0) current.play("pause");
+          if (document.hidden && current?.read().phase === "open" && !current.read().paused && current.read().left > 0) {current.play("pause");if(bingo)current.save();}
         }
         update();
       };
       document.addEventListener("visibilitychange", onVisibility);
-      return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onVisibility); };
+      return () => { stopSharing?.();clearInterval(timer); document.removeEventListener("visibilitychange", onVisibility); };
     }
     let stop = false,
       timer: ReturnType<typeof setTimeout>,
@@ -527,7 +541,7 @@ export default function Room({
     racing: boolean,
     arena: State["arena"] = s?.arena,
   ) {
-    const engine = studentDemo ? Rehearsal.student(count, undefined, chosenHero.current) : new Rehearsal(count, teams, racing, undefined, arena);
+    const engine = studentDemo ? Rehearsal.student(count, undefined, chosenHero.current,teams) : new Rehearsal(count, teams, racing, undefined, arena);
     // Preserve explicit automation while changing lobby options only. A fresh
     // run after results or restart returns to the manual default.
     if (s?.phase === "lobby") {
@@ -536,6 +550,7 @@ export default function Room({
     }
     if(s?.presentation) engine.play(s.presentation);
     if(!arena&&!racing&&s?.challenge)engine.play(s.challenge);
+    if(simulation.current?.linked&&s?.bingo)engine.reserve();
     simulation.current = engine;
     engine.save();
     gate.current=null;raceReviewShown.current=null;racePresentationGate.current=null;review.current=null;setCeremony(null);studentSeen.current=null;setStudentAutoWait(null);setStudentCanContinue(false);acceptState(engine.read());
@@ -555,6 +570,10 @@ export default function Room({
       return;
     if(s?.host && op==="advance" && (racePresentationPending(s)||holdAdvance(gate.current,stateCeremonyKey(s))||autoTickInFlight.current))return;
     if (demo) {
+      if(follower.current){
+        if(answer&&s&&online)follower.current.submit(s.idx,answer);
+        return;
+      }
       const engine = simulation.current;
       if (!engine || !s) return;
       const current = engine.read();
@@ -574,6 +593,7 @@ export default function Room({
         else if (op === "advance") engine.studentAdvance();
         else if (op === "pause" || op === "resume") engine.play(op);
         else if (op === "power" && power) engine.play(power);
+        if(s.bingo)engine.save();
         refresh.current();
         return;
       }
@@ -630,7 +650,7 @@ export default function Room({
     return (
       <main className="desk">
         <p>{error || "Connecting…"}</p>
-        {student ? <a href="/join">Rejoin</a> : <a href="/classroom">My Classroom</a>}
+        {demo?<a href="/demos">Demos</a>:student ? <a href="/join">Rejoin</a> : <a href="/classroom">My Classroom</a>}
       </main>
     );
   const list = rank(s.board, "score"),
@@ -718,10 +738,11 @@ export default function Room({
           : "")
       }
     >
-      {s.bingo&&<BingoStage s={s} busy={pending||!online} send={op=>void act(undefined,op)}/>}
-      {studentDemo?<StudentDemoToolbar title={s.title} team={mine&&teamCount>0?<TeamLabel team={mine.team}/>:undefined} auto={!!s.autoNext} paused={!!s.paused} showAuto={!done} showPause={open} pauseDisabled={!s.paused&&left<=0}
+      {following&&<p role="status">{online?"Player 1 · Host controls the rounds":"Reconnecting to the host tab…"}</p>}
+      {s.bingo&&!demo&&<BingoStage demo={demo} s={s} busy={pending||!online} send={op=>void act(undefined,op)}/>}
+      {studentDemo?<StudentDemoToolbar title={s.title} team={mine&&teamCount>0?<TeamLabel team={mine.team}/>:undefined} auto={!!s.autoNext} paused={!!s.paused} showAuto={!following&&!done} showPause={!following&&open} pauseDisabled={!s.paused&&left<=0}
         changeAuto={()=>void act(undefined,"auto_settings",s.autoNext?0:8)} changePause={()=>void act(undefined,s.paused?"resume":"pause")}
-        restart={!lobby&&!done?()=>resetDemo(list.length,teamCount,!!s.racing):undefined} audio={audio}
+        restart={!following&&!lobby&&!done?()=>resetDemo(list.length,teamCount,!!s.racing):undefined} audio={audio}
         phase={done||s.paused?"off":lobby||s.countdown?"lobby":open?s.roundBonus==="final"?"final":"question":"board"}
         urgency={open&&!s.countdown&&!s.paused?Math.max(0,1-left/10000):0}/>:s.host&&!student?<HostRoomToolbar
         title={s.title} homeHref={demo?"/demos":"/classroom"} homeLabel={demo?"Demos":"Teacher desk"}
@@ -759,7 +780,7 @@ export default function Room({
 
       </div>}
       {s.host&&!student&&(demo?<DemoTV state={s}/>:<RoomShare key={code} pin={code} lobby={lobby} shortCode={shortCode}/>)}
-      {!demo&&<div className="line"><DataSaverToggle/></div>}
+      {(!demo||s.bingo)&&<div className="line"><DataSaverToggle/></div>}
       {!demo&&!student&&<ConnectionPanel s={s} online={online}/>}
       {!demo && (lobby || !online) && <div className="line" role="status">
         <strong className={online?"text-teal-200":"gold"}>{online?"● Connected":"Reconnecting… Keep this tab open."}</strong>
@@ -776,7 +797,12 @@ export default function Room({
       ) : lobby ? (
         <section className="sheet stack center">
           {hostContext}
-          {studentDemo ? (
+          {demo&&s.bingo&&!following&&<div className="line seat-count" role="group" aria-label="Bingo cards">
+            {[0,2].map(n=><button key={n} aria-pressed={teamCount===n} onClick={()=>resetDemo(list.length,n,false)}>{n?"Two teams":"Individual"}</button>)}
+            {!student&&<button onClick={()=>{if(simulation.current&&!openPlayer(simulation.current))warn("Allow session storage to connect a Player tab.")}}>Open Player tab</button>}
+            {!student&&<p>{simulation.current?.linked?"Player 1 reserved · Start here, answer in the Player tab.":"Optional · Open a Player tab in this browser before starting, or simulate all players."}</p>}
+          </div>}
+          {following?<h2>Waiting for the host to start</h2>:studentDemo ? (
             <>
               <h2>Play as Student</h2>
               <p>{s.title==="Learning games" ? "Play Speed Hunt, Mystery Word, Word Scramble and Memory Match." : "Five scripture questions."} You choose and submit your own answers, competing with simulated heroes. No account or real grades.</p>
@@ -924,6 +950,7 @@ export default function Room({
               )}
             </>
           )}
+          {demo&&s.bingo&&<BingoStage demo s={s} send={()=>{}}/>}
           {mine && !editing && (
             <div className="picker-stage">
               <LobbyHero {...mine.look} />
@@ -963,7 +990,7 @@ export default function Room({
               You finished #{index + 1} · {mine.score} points
             </h2>
           )}
-          {demo && (
+          {demo && !following && (
             <button
               className="primary"
               onClick={() => resetDemo(list.length, teamCount, !!s.racing)}
@@ -1035,7 +1062,7 @@ export default function Room({
                   : q
               }
               send={act} left={left} play={play}
-              locked={pending || queued || s.paused}
+              locked={pending || queued || s.paused || (following&&!online)}
             />
           ) : (
             <>
@@ -1056,7 +1083,7 @@ export default function Room({
               {["Word search","Speed Hunt"].includes(q.kind)&&q.grid&&<WordGrid speed={q.kind==="Speed Hunt"} board={q.grid} selected={open?[]:q.key} hint={q.wordHint}/>}
               {open && mine ? (
                 <p role="status" className={mine.answered?"show-lock":undefined}>
-                  {mine.answered ? "✓ Answer saved · Locked in" : "Time’s up"} · {studentDemo?"Waiting for simulated opponents":"Waiting for the host"}
+                  {mine.answered ? "✓ Answer saved · Locked in" : "Time’s up"} · {studentDemo&&!following?"Waiting for simulated opponents":"Waiting for the host"}
                 </p>
               ) : (
                 <>
@@ -1175,7 +1202,7 @@ export default function Room({
         </section>
       )}
       {studentDemo&&!lobby&&!open&&s.phase==="reveal"&&s.racing&&<div className="race-reveal-track"><Circuit key={"student:"+s.idx} s={s} list={list} onPresentationComplete={()=>{simulation.current?.settleStudentRace(s.idx);refresh.current();}}/></div>}
-      {studentDemo&&s.phase==="reveal"&&<section className="sheet stack student-demo-results" aria-label="Continue after results">
+      {studentDemo&&!following&&s.phase==="reveal"&&<section className="sheet stack student-demo-results" aria-label="Continue after results">
         <p role="status">{!studentCanContinue?"Watch the race results first.":s.autoNext&&studentAutoWait!==null?"Auto Next in "+Math.ceil(studentAutoWait/1000)+"s":"Read your results, then continue."}</p>
         <button className="primary" disabled={!studentCanContinue} onClick={()=>void act()}>{s.idx===s.total-1?"Show final results":"Continue to next question"} →</button>
       </section>}
@@ -1187,6 +1214,7 @@ export default function Room({
       {!lobby && !open && (!s.racing || done || reviewRound || studentDemo) && (!done || !s.host || podiumDone) && (
         <Standings key={s.idx + "-" + s.phase} s={s} autoOverview={!cinematic} settled={reviewRound&&cinematic} />
       )}
+      {demo&&s.bingo&&!lobby&&<BingoStage demo s={s} send={()=>{}}/>}
       {reviewRound&&modeResults}
       {reviewRound&&stageTools}
     </main>
