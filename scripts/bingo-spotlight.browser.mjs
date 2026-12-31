@@ -9,9 +9,16 @@ try{
   for(const route of ["/demo","/demo/student"]){
    await page.goto(base+route+"?mode=classic");
    const group=page.getByRole("group",{name:"Demo play style"});
-   await group.getByRole("link",{name:"Bingo",exact:true}).click();
+   await group.getByRole("button",{name:"Bingo",exact:true}).waitFor();
+   const buttons=group.getByRole("button");
+   assert.equal(await buttons.count(),5);
+   const metrics=await buttons.evaluateAll(els=>els.map(el=>({height:el.getBoundingClientRect().height,width:el.getBoundingClientRect().width,radius:parseFloat(getComputedStyle(el).borderRadius),background:getComputedStyle(el).backgroundColor})));
+   assert.ok(metrics.every(m=>m.height>=44&&m.radius>0),"all modes have rounded, touch-sized buttons");
+   assert.ok(Math.max(...metrics.map(m=>m.width))-Math.min(...metrics.map(m=>m.width))<=2,"equal button widths");
+   assert.notEqual(metrics[0].background,metrics[1].background,"selected button is distinct");
+   await group.getByRole("button",{name:"Bingo",exact:true}).click();
    await page.waitForURL("**/*mode=bingo*");
-   assert.equal(await group.getByRole("link",{name:"Bingo",exact:true}).getAttribute("aria-current"),"true");
+   assert.equal(await group.getByRole("button",{name:"Bingo",exact:true}).getAttribute("aria-pressed"),"true");
   }
   await page.goto(base+"/demo?mode=bingo");
   await page.getByRole("button",{name:/Start game/}).click();
@@ -21,6 +28,15 @@ try{
   await spot.waitFor({timeout:20000});
   assert.ok(await spot.locator(".cq-spot-name").innerText());
   assert.equal(await spot.locator(".cq-spot-grid span").count(),25);
+  const frame=spot.locator("..");
+  const cardBox=await spot.boundingBox();
+  const rowBox=await frame.locator(".cq-bingo-rank-content .rank-row").first().boundingBox();
+  assert.ok(cardBox&&rowBox&&(width<=760?rowBox.y>=cardBox.y+cardBox.height-1:rowBox.x>=cardBox.x+cardBox.width-1),"spotlight and ranks do not overlap");
+  const progress=page.getByRole("progressbar",{name:"Closest Bingo line"}).first();
+  await progress.waitFor();
+  const value=Number(await progress.getAttribute("aria-valuenow"));
+  assert.ok(value>=0&&value<=100&&value%20===0);
+
   assert.deepEqual(errors,[]);
   await ctx.close();console.log("PASS demo style and first-reveal named spotlight",width);
  }

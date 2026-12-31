@@ -747,3 +747,25 @@ body .desk .question-index button.question-index-add {
 @media (max-width: 700px) {
   body .desk .question-index-list { max-height: min(40vh, 15rem); }
 }
+
+/* Demo modes use the same selected-button treatment as other play controls. */
+.team-options .demo-play-style-options {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  width:min(100%,720px);
+  gap:8px;
+}
+body .desk .demo-play-style-options button {
+  width:100%;
+  min-height:44px;
+  white-space:normal;
+  line-height:1.2;
+}
+@media(max-width:760px) {
+  .team-options .demo-play-style-options {grid-template-columns:repeat(2,minmax(0,1fr))}
+  body .desk .demo-play-style-options button:last-child {
+    grid-column:1/-1;
+    width:calc(50% - 4px);
+    justify-self:center;
+  }
+}

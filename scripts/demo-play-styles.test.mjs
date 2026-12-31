@@ -2,20 +2,23 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
 import {renderToStaticMarkup} from "react-dom/server";
-import {DemoPlayStyles} from "../src/classroom/DemoPlayStyles.tsx";
+import {DemoPlayStyles,demoStyleHref} from "../src/classroom/DemoPlayStyles.tsx";
 
-test("Host and Student demo play styles include a working Bingo route",()=>{
+test("Host and Student demo play styles use consistent selectable buttons",()=>{
  const old=globalThis.window;
  try{
   for(const student of [false,true]){
    globalThis.window={location:{search:"?mode=classic"}};
    const html=renderToStaticMarkup(React.createElement(DemoPlayStyles,{student}));
-   const route=student?"/demo/student":"/demo";
-   assert.match(html,new RegExp('href="'+route+'\\?mode=bingo"'));
-   for(const mode of ["classic","racing","boss","tug","bingo"])assert.ok(html.includes("mode="+mode));
+   for(const label of ["Classic","Racing Mode","Boss Battle","Tug of War","Bingo"])
+    assert.ok(html.includes(">"+label+"</button>"));
+   assert.equal((html.match(/aria-pressed="true"/g)||[]).length,1);
    globalThis.window={location:{search:"?mode=bingo"}};
-   const selected=renderToStaticMarkup(React.createElement(DemoPlayStyles,{student}));
-   assert.match(selected,/aria-current="true"[^>]*href="[^"]*mode=bingo"/);
+   assert.match(renderToStaticMarkup(React.createElement(DemoPlayStyles,{student})),/aria-pressed="true">Bingo<\/button>/);
+   const url=new URL(demoStyleHref(student,"bingo","?mode=classic&presentation=show"),"https://example.test");
+   assert.equal(url.pathname,student?"/demo/student":"/demo");
+   assert.equal(url.searchParams.get("mode"),"bingo");
+   assert.equal(url.searchParams.get("presentation"),"show");
   }
  }finally{if(old===undefined)delete globalThis.window;else globalThis.window=old;}
 });

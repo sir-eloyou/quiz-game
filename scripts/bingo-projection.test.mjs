@@ -92,8 +92,8 @@ test("near signal highlights the missing column without exposing cards or number
   layout[0].bag=[...card.slice(0,4),...Array.from({length:75},(_,i)=>i+1).filter(n=>!card.slice(0,4).includes(n))];
   const b=bingoView(s,layout,false);
   assert.equal(b.signal.near,1);
-  assert.ok(b.signal.letters.includes("O"));
-  assert.deepEqual(Object.keys(b.signal).sort(),["letters","near"]);
+  assert.ok(b.signal.letters.includes("O"));assert.equal(b.signal.progress,80);
+  assert.deepEqual(Object.keys(b.signal).sort(),["letters","near","progress"]);
   assert.deepEqual(demoTvAction({...s,bingo:b}).signal,b.signal);
 });
 
@@ -103,6 +103,6 @@ test("first reveal shows an anonymous card even before near Bingo", () => {
   assert.equal(b.spotlight.away,5);
   assert.equal(b.spotlight.card.length,25);
   assert.deepEqual(b.spotlight.marked,[]);assert.equal(b.spotlight.name,"Player 1");
-  assert.deepEqual(Object.keys(b.spotlight).sort(),["away","card","marked","name"]);
+  assert.deepEqual(Object.keys(b.spotlight).sort(),["away","card","lastDraw","marked","name"]);
   assert.equal(bingoView({...s,phase:"open"},bingoLayout(42,1,0),false).spotlight,null);
 });

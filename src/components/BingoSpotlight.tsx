@@ -4,17 +4,17 @@ import {db} from "@/classroom/model";
 import {BingoSignal} from "./BingoSignal";
 import "./bingo-spotlight.css";
 
-export type BingoSpotlightData={card:number[];marked:number[];away:number;name?:string|null};
+export type BingoSpotlightData={card:number[];marked:number[];away:number;name?:string|null;lastDraw?:number|null};
 export type BingoBoardOptions={
  code?:string;revision:string;
- localSignal?:{letters:string[];near:number};localSpotlight?:BingoSpotlightData|null;
+ localSignal?:{letters:string[];near:number;progress?:number};localSpotlight?:BingoSpotlightData|null;
 };
 function valid(value:unknown):value is BingoSpotlightData {
  if(!value||typeof value!=="object")return false;
  const v=value as BingoSpotlightData;
  return (v.name==null||typeof v.name==="string"&&v.name.length<=40)&&Array.isArray(v.card)&&v.card.length===25&&new Set(v.card).size===25&&
   v.card.every((n,i)=>Number.isInteger(n)&&n>Math.floor(i%5)*15&&n<=((i%5)+1)*15)&&
-  Array.isArray(v.marked)&&v.marked.every(n=>v.card.includes(n))&&Number.isInteger(v.away)&&v.away>=1&&v.away<=5;
+  Array.isArray(v.marked)&&v.marked.every(n=>v.card.includes(n))&&(v.lastDraw==null||Number.isInteger(v.lastDraw)&&v.lastDraw>=1&&v.lastDraw<=75)&&Number.isInteger(v.away)&&v.away>=1&&v.away<=5;
 }
 export function BingoSpotlight({code,ticket,revision,local,showEmpty=false}:{code?:string;ticket?:string;revision:string;local?:BingoSpotlightData|null;showEmpty?:boolean}){
  const [remote,setRemote]=useState<BingoSpotlightData|null>(null);
@@ -47,11 +47,13 @@ export function BingoSpotlight({code,ticket,revision,local,showEmpty=false}:{cod
   <strong>{data.away<=2?"Near Bingo":"Card spotlight"}</strong>
   {data.name&&<span className="cq-spot-name">{data.name}</span>}
   <span className="cq-spot-distance">{data.away} {data.away===1?"square":"squares"} to a line</span>
+  {data.lastDraw!=null&&<p className="cq-spot-draw" role="status">Latest draw: <b>{"BINGO"[Math.floor((data.lastDraw-1)/15)]}{data.lastDraw}</b> · {data.card.includes(data.lastDraw)?"On this card":"Not on this card"}</p>}
+  {data.lastDraw==null&&<small>No draw for this card this round</small>}
   <div className="cq-spot-grid" aria-label="Spotlight Bingo card">
    {[..."BINGO"].map(l=><b key={l} className="cq-spot-letter">{l}</b>)}
-   {data.card.map(n=><span key={n} data-marked={marked.has(n)} aria-label={n+(marked.has(n)?", marked":"")}>{n}</span>)}
+   {data.card.map(n=><span key={n} data-marked={marked.has(n)} data-latest={n===data.lastDraw} aria-label={n+(n===data.lastDraw?", latest draw":marked.has(n)?", marked":"")}>{n}</span>)}
   </div>
-  <small>Game display name · no account details</small>
+  <small>{marked.size} marked numbers · game display name only</small>
  </aside>;
 }
 export function BingoLeaderboardFrame({options,children}:{options:BingoBoardOptions;children:ReactNode}){

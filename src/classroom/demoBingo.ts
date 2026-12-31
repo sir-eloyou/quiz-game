@@ -49,9 +49,10 @@ export function bingoView(
   const winners: string[] = [];
   let draws = 0;
   let near = 0;
+  let progress = 0;
   const nearLetters = new Set<string>();
   let seat: NonNullable<State["bingo"]>["seat"] = null;
-  const spotlightCandidates:{card:number[];marked:number[];away:number;name:string}[]=[];
+  const spotlightCandidates:{card:number[];marked:number[];away:number;name:string;lastDraw:number|null}[]=[];
   layout.forEach(({ members, cards, bag }, i) => {
     const drawn: number[] = [];
     let lastDraw = null,
@@ -68,6 +69,7 @@ export function bingoView(
         paths.some((line) => line.every((k) => drawn.includes(card[k]))),
       );
     }
+    for(const card of cards){const gap=Math.min(...paths.map(line=>line.filter(k=>!drawn.includes(card[k])).length));progress=Math.max(progress,(5-gap)*20);}
     if (won) winners.push(teamCount ? "Team " + (i + 1) : s.board[i].name);
     else {
       let close=false;
@@ -79,7 +81,7 @@ export function bingoView(
         // One candidate per player/team, regardless of how many cards they own.
         const choices=cards.map(card=>({card,away:Math.min(...paths.map(line=>line.filter(k=>!drawn.includes(card[k])).length))}))
           .filter(c=>c.away>=1&&c.away<=5).sort((a,b)=>a.away-b.away);
-        if(choices.length){const {card,away}=choices[0];spotlightCandidates.push({card:[...card],marked:card.filter(n=>drawn.includes(n)),away,name:teamCount?"Team "+(i+1):s.board[i].name});}
+        if(choices.length){const {card,away}=choices[0];spotlightCandidates.push({card:[...card],marked:card.filter(n=>drawn.includes(n)),away,name:teamCount?"Team "+(i+1):s.board[i].name,lastDraw});}
       }
       if(close)near++;
     }
@@ -94,12 +96,13 @@ export function bingoView(
       };
   });
   const nearCandidates=spotlightCandidates.filter(c=>c.away<=2);
-  const candidates=nearCandidates.length?nearCandidates:spotlightCandidates;
+  const markedCandidates=spotlightCandidates.filter(c=>c.marked.length>0);
+  const candidates=nearCandidates.length?nearCandidates:markedCandidates.length?markedCandidates:spotlightCandidates;
   const spotlight=candidates.length?candidates[Math.floor(demoRandom(((s.idx+1)*7919)^(layout[0]?.bag[0]??0))()*candidates.length)]:null;
   return {
     seat,
     spotlight,
-    signal:{letters:[..."BINGO"].filter(l=>nearLetters.has(l)),near},
+    signal:{letters:[..."BINGO"].filter(l=>nearLetters.has(l)),near,progress},
     winners,
     draws,
     teamCount,
