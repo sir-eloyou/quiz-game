@@ -7,7 +7,7 @@ export function PublicBingoBoard({state,phase,players}:{state:PublicBingoState;p
  const progress=Math.max(0,...state.cards.map(card=>spotlightLine({card,marked:state.drawn})?.percent??0));
  const marked=new Set(state.drawn);
  return <section className="public-bingo-board" aria-label="Your private Bingo cards">
-  <header><div><small>PRIVATE CARDS</small><h2>Scripture Bingo</h2></div><b>{state.drawn.length} draws</b></header>
+  <header><div><small>PRIVATE CARDS</small><h2>Scripture Bingo</h2></div><b>{state.drawn.length} {state.drawn.length===1?"draw":"draws"}</b></header>
   <BingoSignal local={{letters:[],near:progress===80?1:0,progress}}/>
   <p>One correct answer unlocks a shared draw for everyone. Only correct answers earn points. Complete a row, column or diagonal to win Bingo.</p>
   {state.overtime&&<p role="status">Ungraded repeat round · draws only, no extra points or rewards.</p>}

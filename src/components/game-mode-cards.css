@@ -1,7 +1,7 @@
 .game-mode-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-body .game-mode-card{display:grid;grid-template-rows:auto 1fr;align-content:start;text-align:left;min-width:0;min-height:0;gap:0;padding:8px;border:1px solid #4b5d7b;border-radius:17px;background:linear-gradient(145deg,#29364e,#1d2940);color:#f1f5ff;box-shadow:0 4px 12px #0c142533;cursor:pointer}
-body .game-mode-card[aria-pressed=true]{border-color:#7ef1d8;box-shadow:0 0 0 1px #7ef1d8,0 5px 14px #0c142555}
-body .game-mode-card:focus-visible{outline:3px solid #ffe197;outline-offset:3px}
+body .game-mode-cards button.game-mode-card{display:grid;grid-template-rows:auto 1fr;align-content:start;text-align:left;min-width:0;min-height:0;gap:0;padding:8px;border:1px solid #4b5d7b;border-radius:17px;background:linear-gradient(145deg,#29364e,#1d2940);color:#f1f5ff;box-shadow:0 4px 12px #0c142533;cursor:pointer}
+body .game-mode-cards button.game-mode-card[aria-pressed=true]{border-color:#7ef1d8;box-shadow:0 0 0 1px #7ef1d8,0 5px 14px #0c142555}
+body .game-mode-cards button.game-mode-card:focus-visible{outline:3px solid #ffe197;outline-offset:3px}
 .game-card-art{display:block;width:100%;height:auto;aspect-ratio:280/150;border-radius:10px;overflow:hidden}
 .game-mode-copy{display:grid;gap:2px;padding:9px 5px 5px;min-width:0}
 .game-mode-copy b{font-size:clamp(16px,1.8vw,22px);line-height:1.2}
@@ -17,4 +17,9 @@ body .game-mode-card:focus-visible{outline:3px solid #ffe197;outline-offset:3px}
 .game-quiz-row>div{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}
 .game-quiz-row small{display:block;color:#b6c6dd}
 .game-quiz-row a{display:inline-flex;align-items:center;justify-content:center;background:#7ce9d1;color:#17332e;border-radius:11px;min-height:44px;padding:8px 15px;text-decoration:none}
-@media(max-width:760px){.game-mode-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.game-mode-copy{padding:7px 3px 4px}.game-mode-copy b{font-size:16px}.game-mode-copy small{font-size:12px}body .game-mode-card{padding:6px;border-radius:13px}.game-quiz-row a{width:100%}}
+@media(max-width:760px){.game-mode-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.game-mode-copy{padding:7px 3px 4px}.game-mode-copy b{font-size:16px}.game-mode-copy small{font-size:12px}body .game-mode-cards button.game-mode-card{padding:6px;border-radius:13px}.game-quiz-row a{width:100%}}
+.game-mode-cards .game-mode-card{grid-template-columns:minmax(0,1fr);justify-items:stretch;align-items:start}
+.game-picker>label{display:grid;gap:6px;min-width:0}
+.game-picker input,.game-picker button{padding:10px 14px;border-radius:12px;border:1px solid #7184a2;background:#121d34;color:#f5f7ff;min-width:0;min-height:44px}
+.game-picker input:focus-visible,.game-picker button:focus-visible{outline:3px solid #ffe197;outline-offset:2px}
+.game-picker .game-quiz-row a{color:#17332e}
