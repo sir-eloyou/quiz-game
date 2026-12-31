@@ -47,59 +47,51 @@ export function bingoView(
 ): NonNullable<State["bingo"]> {
   const teamCount = s.teamCount || 0;
   const winners: string[] = [];
-  let draws = 0;
-  let near = 0;
+  let near = 0, progress = 0;
   const nearLetters = new Set<string>();
   let seat: NonNullable<State["bingo"]>["seat"] = null;
-  const spotlightCandidates:{card:number[];marked:number[];away:number}[]=[];
-  layout.forEach(({ members, cards, bag }, i) => {
-    const drawn: number[] = [];
-    let lastDraw = null,
-      won = false;
-    for (const idx of s.bingoDrawRounds ?? s.gradedRounds ?? []) {
-      if (won) break;
-      const hits = members.filter((n) => s.board[n].rounds?.[idx]?.[0]).length;
-      if (hits * 2 < members.length) continue;
-      const ball = bag[drawn.length];
-      drawn.push(ball);
-      draws++;
-      if (idx === s.idx) lastDraw = ball;
-      won = cards.some((card) =>
-        paths.some((line) => line.every((k) => drawn.includes(card[k]))),
-      );
-    }
-    if (won) winners.push(teamCount ? "Team " + (i + 1) : s.board[i].name);
-    else {
-      let close=false;
-      for(const card of cards)for(const line of paths){
-        const missing=line.filter(k=>!drawn.includes(card[k]));
-        if(missing.length===1){close=true;nearLetters.add("BINGO"[missing[0]%5]);}
+  const spotlightCandidates:{card:number[];marked:number[];away:number;name:string;lastDraw:number|null}[]=[];
+  // One room-wide bag and at most one released draw per round. Every card
+  // uses the same marks, even when its owner did not answer correctly.
+  const drawn:number[]=[];
+  let lastDraw:number|null=null;
+  for(const idx of s.bingoDrawRounds??s.gradedRounds??[]){
+    const qualifies=teamCount
+      ?layout.some(({members})=>members.length>0&&members.filter(n=>s.board[n].rounds?.[idx]?.[0]).length*2>=members.length)
+      :s.board.some(p=>p.rounds?.[idx]?.[0]);
+    if(!qualifies)continue;
+    const ball=layout[0]?.bag[drawn.length];if(ball===undefined)break;
+    drawn.push(ball);if(idx===s.idx)lastDraw=ball;
+    if(layout.some(({cards})=>cards.some(card=>paths.some(line=>line.every(k=>drawn.includes(card[k]))))))break;
+  }
+  layout.forEach(({cards},i)=>{
+    const won=cards.some(card=>paths.some(line=>line.every(k=>drawn.includes(card[k]))));
+    let close=false;
+    for(const card of cards){
+      const gaps=paths.map(line=>line.filter(k=>!drawn.includes(card[k])));
+      const gap=Math.min(...gaps.map(missing=>missing.length));
+      progress=Math.max(progress,(5-gap)*20);
+      for(const missing of gaps)if(!won&&missing.length===1){close=true;nearLetters.add("BINGO"[missing[0]%5]);}
+      // Only display cards with at least one marked square in a line.
+      if((s.phase==="reveal"||s.phase==="finished")&&gap>=0&&gap<=4){
+        spotlightCandidates.push({card:[...card],marked:card.filter(n=>drawn.includes(n)),away:gap,name:teamCount?"Team "+(i+1):s.board[i].name,lastDraw});
       }
-      if(s.phase==="reveal"||s.phase==="finished")for(const card of cards){
-        const away=Math.min(...paths.map(line=>line.filter(k=>!drawn.includes(card[k])).length));
-        if(away>=1&&away<=2)spotlightCandidates.push({card:[...card],marked:card.filter(n=>drawn.includes(n)),away});
-      }
-      if(close)near++;
     }
-    if (player && i === 0)
-      seat = {
-        cards,
-        drawn,
-        won,
-        lastDraw,
-        extraStatus: "none",
-        team: teamCount ? 0 : undefined,
-      };
+    if(won)winners.push(teamCount?"Team "+(i+1):s.board[i].name);
+    else if(close)near++;
+    if(player&&i===0)seat={cards,drawn:[...drawn],won,lastDraw,extraStatus:"none",team:teamCount?0:undefined};
   });
-  const closest=spotlightCandidates.length?Math.min(...spotlightCandidates.map(c=>c.away)):0;
-  const candidates=spotlightCandidates.filter(c=>c.away===closest);
-  const spotlight=candidates.length?candidates[Math.floor(demoRandom((s.idx+1)*7919)()*candidates.length)]:null;
+  const bestGap=Math.min(...spotlightCandidates.map(c=>c.away));
+  const candidates=spotlightCandidates.filter(c=>c.away===bestGap);
+  const spotlight=candidates.length?candidates[Math.floor(demoRandom(((s.idx+1)*7919)^(layout[0]?.bag[0]??0))()*candidates.length)]:null;
+
   return {
     seat,
     spotlight,
-    signal:{letters:[..."BINGO"].filter(l=>nearLetters.has(l)),near},
+    signal:{letters:[..."BINGO"].filter(l=>nearLetters.has(l)),near,progress},
     winners,
-    draws,
+    draws:drawn.length,
+    sharedDraws:true,
     teamCount,
     cycle: s.bingoOvertime?1:0,
     canOvertime: false,

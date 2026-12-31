@@ -76,9 +76,13 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  await db.exec(await readFile(new URL("../supabase/review/classroom_bingo_tv.sql",import.meta.url),"utf8"));
  await db.exec(await readFile(new URL("../supabase/review/bingo_proximity.sql",import.meta.url),"utf8"));
  await db.exec(await readFile(new URL("../supabase/review/bingo_spotlight.sql",import.meta.url),"utf8"));
+ await db.exec(await readFile(new URL("../supabase/review/bingo_spotlight_first_reveal.sql",import.meta.url),"utf8"));
+ await db.exec(await readFile(new URL("../supabase/review/bingo_progress_and_draw.sql",import.meta.url),"utf8"));
+ await db.exec(await readFile(new URL("../supabase/review/bingo_shared_draw.sql",import.meta.url),"utf8"));
  await db.exec(await readFile(new URL("../supabase/review/bingo_multi_device_demo.sql",import.meta.url),"utf8"));
  await q("select set_config('test.uid',$1,false)",[host]);
  const code=await one("select public.classroom('host_unified',$1::jsonb)",[JSON.stringify({mode:"bingo",teams:0,quizId:"x"})]);
+ await q("update classroom_private.bingo_rooms set shared_draws=false where code=$1",[code]);
  assert.equal(code,"1234567");
  const tok=await one("select public.classroom('join',$1::jsonb)",[JSON.stringify({code,name:"Learner"})]);
  const state=async token=>one("select public.classroom('state',$1::jsonb)",[JSON.stringify({code,token})]);
@@ -116,6 +120,7 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  // Casual-only, one extra reservation, no charge until start, idempotent settlement.
  await q("select set_config('test.uid',$1,false)",[host]);
  const casual=await one("select public.classroom('host_unified',$1::jsonb)",[JSON.stringify({mode:"bingo",teams:0,quizId:"casual",bingoCasual:true,classId:null})]);
+ await q("update classroom_private.bingo_rooms set shared_draws=false where code=$1",[casual]);
  await q("insert into quest_rewards_private.wallets(user_id,coins) values($1,20)",[student]);
  await q("select set_config('test.uid',$1,false)",[student]);
  const ct=await one("select public.classroom('join',$1::jsonb)",[JSON.stringify({code:casual,name:"Casual player"})]);
@@ -150,11 +155,13 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  // Public-library hosting uses its approved edition, not a guessed classroom quiz ID.
  const edition=await one("select code from quest_private.editions where owner=$1 limit 1",[host]);
  const publicRoom=await one("select public.classroom('host_public_bingo',$1::jsonb)",[JSON.stringify({edition,teams:2})]);
+ await q("update classroom_private.bingo_rooms set shared_draws=false where code=$1",[publicRoom]);
  assert.equal(await one("select quiz->>'bingoPublicEdition' from public.desk_games where code=$1",[publicRoom]),edition);
  assert.equal(await one("select count(*)::int from classroom_private.bingo_teams where code=$1",[publicRoom]),2);
  await assert.rejects(()=>one("select public.classroom('host_public_bingo',$1::jsonb)",[JSON.stringify({edition:"77777777-7777-4777-8777-777777777777"})]),/Public quiz unavailable/);
  await q("update quest_private.editions set questions=questions||questions||jsonb_build_array(questions->0) where code=$1",[edition]);
  const soloPublic=await one("select public.classroom('host_public_bingo',$1::jsonb)",[JSON.stringify({edition,teams:0})]);
+ await q("update classroom_private.bingo_rooms set shared_draws=false where code=$1",[soloPublic]);
  const other="88888888-8888-4888-8888-888888888888";
  const other2="99999999-9999-4999-8999-999999999999";
  await q("insert into auth.users(id,email_confirmed_at) values($1,now())",[other]);
@@ -183,6 +190,7 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  // 50-coin class bonus exactly once, including those who attempted a question.
  const teamCode=await one("select public.classroom('host_unified',$1::jsonb)",[JSON.stringify({
    mode:"bingo",bingoTeams:2,quizId:"team",classId:"55555555-5555-4555-8555-555555555555"})]);
+ await q("update classroom_private.bingo_rooms set shared_draws=false where code=$1",[teamCode]);
  const teamTokens=[];
  for(const name of ["A","B","C","D"]){
   await q("insert into public.desk_pins(owner,class_id,student) values($1,'55555555-5555-4555-8555-555555555555',$2)",[host,name]);
@@ -211,6 +219,7 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  await q("select set_config('test.uid',$1,false)",[host]);
  await assert.rejects(()=>one("select public.host_bingo_demo(3)"),/individual or two teams/);
  const demoCode=await one("select public.host_bingo_demo(2)");
+ await q("update classroom_private.bingo_rooms set shared_draws=false where code=$1",[demoCode]);
  const demoQuiz=await one("select quiz from public.desk_games where code=$1",[demoCode]);
  assert.equal(demoQuiz.bingoDemo,true);assert.equal(demoQuiz.bingoCasual,false);
  assert.equal(demoQuiz.questions.length,20);
@@ -240,6 +249,60 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  await assert.rejects(()=>one("select public.host_bingo_demo(0)"),/permission denied/);
  await q("reset role");
 
+ // New rooms share one draw at reveal, not one draw per correct player.
+ const sharedCode="3456789";
+ await q("select set_config('test.uid',$1,false)",[host]);
+ await q("insert into public.desk_games(code,owner,quiz,roster,guest_room) select $1,owner,quiz,roster,true from public.desk_games where code=$2",[sharedCode,code]);
+ await q("insert into classroom_private.bingo_rooms(code,team_count) values($1,0)",[sharedCode]);
+ assert.equal(await one("select shared_draws from classroom_private.bingo_rooms where code=$1",[sharedCode]),true);
+ const sharedJoin=async name=>one("select public.classroom('join',$1::jsonb)",[JSON.stringify({code:sharedCode,name})]);
+ const sp1=await sharedJoin("Shared A"),sp2=await sharedJoin("Shared B");
+ const sharedCall=async(op,extra={})=>one("select public.classroom($1,$2::jsonb)",[op,JSON.stringify({code:sharedCode,...extra})]);
+ await sharedCall("advance");
+ await sharedCall("answer",{token:sp1,idx:0,answer:["a"]});
+ await sharedCall("answer",{token:sp2,idx:0,answer:["b"]});
+ assert.deepEqual((await sharedCall("state",{token:sp1})).bingo.seat.drawn,[]);
+ assert.deepEqual((await sharedCall("state",{token:sp2})).bingo.seat.drawn,[]);
+ await sharedCall("advance");
+ let sa=(await sharedCall("state",{token:sp1})).bingo.seat,sb=(await sharedCall("state",{token:sp2})).bingo.seat;
+ assert.equal(sa.drawn.length,1);assert.deepEqual(sa.drawn,sb.drawn);assert.equal(sa.lastDraw,sb.lastDraw);
+ await sharedCall("advance");await sharedCall("answer",{token:sp1,idx:1,answer:["b"]});
+ await sharedCall("answer",{token:sp2,idx:1,answer:["a"]});await sharedCall("advance");
+ sa=(await sharedCall("state",{token:sp1})).bingo.seat;sb=(await sharedCall("state",{token:sp2})).bingo.seat;
+ assert.equal(sa.drawn.length,2);assert.deepEqual(sa.drawn,sb.drawn);assert.equal(new Set(sa.drawn).size,2);
+ assert.equal(await one("select count(*)::int from classroom_private.bingo_shared_draws where code=$1 and number is not null",[sharedCode]),2);
+ await q("insert into quest_private.room_screens values('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',now()+interval '1 hour',$1,$2,true)",[sharedCode,host]);
+ assert.equal((await one("select public.room_watch_bingo('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')")).action.draws,2);
+ // A synthetic 2 and 32 must both be highlighted on the same spotlight card.
+ const fixedCard=[1,16,31,46,61,2,17,32,47,62,3,18,33,48,63,4,19,34,49,64,5,20,35,50,65];
+ await q("update classroom_private.bingo_seats set card=$2::int[],drawn=array[2,32],draw_log='{\"main:0\":2,\"main:1\":32}',won_at=null where code=$1",[sharedCode,fixedCard]);
+ const sharedSpot=await one("select public.bingo_spotlight($1,null)",[sharedCode]);
+ assert.deepEqual([...sharedSpot.marked].sort((a,b)=>a-b),[2,32]);
+ // Overtime uses the same shared bag and never redraws an earlier number.
+ await sharedCall("advance",{phase:"reveal",idx:1});
+ assert.equal((await sharedCall("state",{token:sp1})).phase,"finished");
+ await sharedCall("bingo_ot_start");
+ await sharedCall("answer",{token:sp1,idx:0,answer:["a"]});
+ assert.equal((await sharedCall("state",{token:sp2})).bingo.seat.drawn.length,2);
+ await sharedCall("advance",{phase:"open",idx:0});
+ sa=(await sharedCall("state",{token:sp1})).bingo.seat;sb=(await sharedCall("state",{token:sp2})).bingo.seat;
+ assert.equal(sa.drawn.length,3);assert.deepEqual(sa.drawn,sb.drawn);assert.equal(new Set(sa.drawn).size,3);
+ // A qualifying team unlocks the same ball for every team.
+ const sharedTeam="4567890";
+ await q("insert into public.desk_games(code,owner,quiz,roster,guest_room) select $1,owner,quiz||'{\"teamCount\":2}'::jsonb,roster,true from public.desk_games where code=$2",[sharedTeam,code]);
+ await q("insert into classroom_private.bingo_rooms(code,team_count) values($1,2)",[sharedTeam]);
+ for(const team of [0,1])await q("insert into classroom_private.bingo_teams(code,team,card) values($1,$2,classroom_private.bingo_card())",[sharedTeam,team]);
+ const tt=[];for(const name of ["Team A","Team B","Team C","Team D"])
+  tt.push(await one("select public.classroom('join',$1::jsonb)",[JSON.stringify({code:sharedTeam,name})]));
+ const tc=async(op,extra={})=>one("select public.classroom($1,$2::jsonb)",[op,JSON.stringify({code:sharedTeam,...extra})]);
+ await tc("advance");
+ for(const [i,token] of tt.entries())await tc("answer",{token,idx:0,answer:[i%2===0?"a":"b"]});
+ await tc("advance");
+ const t0=(await tc("state",{token:tt[0]})).bingo.seat.drawn,t1=(await tc("state",{token:tt[1]})).bingo.seat.drawn;
+ assert.equal(t0.length,1);assert.deepEqual(t0,t1);
+ assert.equal(await one("select count(*)::int from classroom_private.bingo_shared_draws where code=$1 and number is not null",[sharedTeam]),1);
+
+
  // Proximity is aggregate-only, excludes open-round draws, and requires
  // either the room owner or a valid spectator capability.
  const signal=async(code,ticket)=>one("select public.bingo_signal($1,$2::uuid)",[code,ticket]);
@@ -255,23 +318,27 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
 
  await q("update classroom_private.bingo_seats set card=$2::int[],card2=$3::int[],draw_log='{\"main:0\":1,\"main:1\":2,\"main:2\":3,\"main:3\":4,\"main:4\":5}'::jsonb where code=$1",[code,nearCard,nearCard.map(n=>n+30)]);
  await q("update public.desk_games set phase='open',idx=4 where code=$1",[code]);
- let proximity=await signal(code,null);assert.ok(proximity.letters.includes("O"));assert.equal(proximity.near,1);
+ let proximity=await signal(code,null);assert.ok(proximity.letters.includes("O"));assert.equal(proximity.near,1);assert.equal(proximity.progress,80);
  assert.equal(proximity.cards,undefined);assert.equal(proximity.names,undefined);
  await q("update public.desk_games set phase='reveal' where code=$1",[code]);
- proximity=await signal(code,null);assert.equal(proximity.near,0);
+ proximity=await signal(code,null);assert.equal(proximity.near,0);assert.equal(proximity.progress,100);
  await q("select set_config('test.uid','',false)");
  assert.deepEqual(await signal(null,ticket),proximity);
  await q("update quest_private.room_screens set expires=now()-interval '1 second' where ticket=$1",[ticket]);
  assert.equal(await signal(null,ticket),null);
- // Spotlight only returns anonymous numbers and released marks to the owner
+ // Spotlight only returns a game display name, numbers and released marks to the owner
  // or a valid TV ticket. A card two squares from a row is eligible.
  const spot=async(code,ticket)=>one("select public.bingo_spotlight($1,$2::uuid)",[code,ticket]);
  await q("select set_config('test.uid',$1,false)",[host]);
  await q("update public.desk_games set phase='reveal',idx=4 where code=$1",[code]);
- await q("update classroom_private.bingo_seats set draw_log=jsonb_build_object('main:0',card[1],'main:1',card[2],'main:2',card[3]),won_at=null where code=$1",[code]);
+ await q("update classroom_private.bingo_rooms set cycle=0,phase='idle' where code=$1",[code]);
+ await q("update classroom_private.bingo_seats set draw_log='{}',won_at=null where code=$1",[code]);
+ const firstSpot=await spot(code,null);
+ assert.equal(firstSpot.away,5);assert.deepEqual(firstSpot.marked,[]);assert.equal(firstSpot.name,"Learner");
+ await q("update classroom_private.bingo_seats set draw_log=jsonb_build_object('main:0',card[1],'main:1',card[2],'main:4',card[3]),won_at=null where code=$1",[code]);
  const anonymous=await spot(code,null);
- assert.deepEqual(Object.keys(anonymous).sort(),["away","card","marked"]);
- assert.equal(anonymous.away,2);assert.equal(anonymous.card.length,25);assert.equal(anonymous.marked.length,3);
+ assert.deepEqual(Object.keys(anonymous).sort(),["away","card","lastDraw","marked","name"]);
+ assert.equal(anonymous.lastDraw,anonymous.card[2]);assert.equal(anonymous.away,2);assert.equal(anonymous.card.length,25);assert.equal(anonymous.marked.length,3);
  assert.deepEqual(await spot(code,null),anonymous); // stable across polling
  await q("select set_config('test.uid',$1,false)",[student]);
  assert.equal(await spot(code,null),null);
@@ -285,5 +352,17 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  assert.equal(await spot(null,ticket),null);
  assert.equal(await one("select has_function_privilege('anon','classroom_private.bingo_spotlight_gap(integer[],integer[])','execute')"),false);
  assert.equal(await one("select classroom_private.bingo_spotlight_gap($1::int[],$2::int[])",[nearCard,[1,2,3,4,5]]),0);
+ await q("select set_config('test.uid',$1,false)",[host]);
+ // The spotlight follows the leading line, including a verified full line.
+ await db.exec(await readFile(new URL("../supabase/review/bingo_spotlight_leading_line.sql",import.meta.url),"utf8"));
+ for(let count=0;count<=5;count++){
+  const log=Object.fromEntries(Array.from({length:count},(_,i)=>["main:"+i,i+1]));
+  await q("update classroom_private.bingo_seats set card=$2::int[],card2=$3::int[],card3=null,extra_status='none',draw_log=$4::jsonb,won_at=null where code=$1",
+   [code,nearCard,nearCard.map(n=>n+30),JSON.stringify(log)]);
+  const selected=await spot(code,null);
+  if(count===0)assert.equal(selected,null);
+  else {assert.equal(selected.away,5-count);assert.equal(selected.marked.length,count);
+   assert.equal((await signal(code,null)).progress,count*20);}
+ }
  }finally{await db.close()}
 });

@@ -2,54 +2,67 @@
 import {useEffect,useState,type ReactNode} from "react";
 import {db} from "@/classroom/model";
 import {BingoSignal} from "./BingoSignal";
+import {spotlightLine} from "@/lib/bingoLineDisplay";
 import "./bingo-spotlight.css";
 
-export type BingoSpotlightData={card:number[];marked:number[];away:number};
+export type BingoSpotlightData={card:number[];marked:number[];away:number;name?:string|null;lastDraw?:number|null};
 export type BingoBoardOptions={
  code?:string;revision:string;
- localSignal?:{letters:string[];near:number};localSpotlight?:BingoSpotlightData|null;
+ localSignal?:{letters:string[];near:number;progress?:number};localSpotlight?:BingoSpotlightData|null;
 };
 function valid(value:unknown):value is BingoSpotlightData {
  if(!value||typeof value!=="object")return false;
  const v=value as BingoSpotlightData;
- return Array.isArray(v.card)&&v.card.length===25&&new Set(v.card).size===25&&
+ return (v.name==null||typeof v.name==="string"&&v.name.length<=40)&&Array.isArray(v.card)&&v.card.length===25&&new Set(v.card).size===25&&
   v.card.every((n,i)=>Number.isInteger(n)&&n>Math.floor(i%5)*15&&n<=((i%5)+1)*15)&&
-  Array.isArray(v.marked)&&v.marked.every(n=>v.card.includes(n))&&(v.away===1||v.away===2);
+  Array.isArray(v.marked)&&v.marked.every(n=>v.card.includes(n))&&(v.lastDraw==null||Number.isInteger(v.lastDraw)&&v.lastDraw>=1&&v.lastDraw<=75)&&Number.isInteger(v.away)&&v.away>=0&&v.away<=4;
 }
-export function BingoSpotlight({code,ticket,revision,local}:{code?:string;ticket?:string;revision:string;local?:BingoSpotlightData|null}){
+export function BingoSpotlight({code,ticket,revision,local,showEmpty=false}:{code?:string;ticket?:string;revision:string;local?:BingoSpotlightData|null;showEmpty?:boolean}){
  const [remote,setRemote]=useState<BingoSpotlightData|null>(null);
+ const [status,setStatus]=useState<"loading"|"ready"|"error">("loading");
+ const [attempt,retry]=useState(0);
  useEffect(()=>{
-  setRemote(null);
+  setRemote(null);setStatus("loading");
   if(local!==undefined||(!code&&!ticket))return;
   const controller=new AbortController();
   void (async()=>{
    try{
     const {data,error}=await db().rpc("bingo_spotlight",{p_code:code??null,p_ticket:ticket??null})
      .abortSignal(AbortSignal.any([controller.signal,AbortSignal.timeout(8000)]));
-    if(!controller.signal.aborted&&!error&&valid(data))setRemote(data);
-   }catch{/* Unavailable until the separately approved review migration is applied. */}
+    if(controller.signal.aborted)return;
+    if(error){setStatus("error");return;}
+    setRemote(valid(data)?data:null);setStatus("ready");
+   }catch{if(!controller.signal.aborted)setStatus("error");}
   })();
   return()=>controller.abort();
- },[code,ticket,revision,local!==undefined]);
+ },[code,ticket,revision,local!==undefined,attempt]);
  const data=local!==undefined?local:remote;
- if(!valid(data))return null;
+ if(!valid(data))return showEmpty&&local===undefined&&status==="error"?<aside className="cq-bingo-spotlight cq-bingo-spotlight-empty" aria-label="Bingo card spotlight">
+  <small className="cq-spot-eyebrow">Spotlight unavailable</small>
+  <small role="status">The card could not be loaded.</small>
+  <button type="button" onClick={()=>retry(n=>n+1)}>Retry spotlight</button>
+ </aside>:null;
  const marked=new Set(data.marked);
- return <aside className="cq-bingo-spotlight" aria-label="Anonymous near-Bingo spotlight">
+ const line=spotlightLine(data);
+ return <aside className="cq-bingo-spotlight" data-winner={data.away===0} aria-label="Bingo card spotlight">
   <small className="cq-spot-eyebrow">✦ Random spotlight</small>
-  <strong>Near Bingo</strong>
-  <span className="cq-spot-distance">{data.away} {data.away===1?"square":"squares"} away</span>
-  <div className="cq-spot-grid" aria-label="Anonymous Bingo card">
+  <strong>{data.away===0?"Bingo!":data.away<=2?"Near Bingo":"Bingo progress"}</strong>
+  {data.name&&<span className="cq-spot-name">{data.name}</span>}
+  <span className="cq-spot-distance">{line?line.filled.length:0} of 5 on the closest line · {line?.percent??0}%</span>
+  {data.lastDraw!=null&&<p className="cq-spot-draw" role="status">Latest draw: <b>{"BINGO"[Math.floor((data.lastDraw-1)/15)]}{data.lastDraw}</b> · {data.card.includes(data.lastDraw)?"On this card":"Not on this card"}</p>}
+  {data.lastDraw==null&&<small>No draw for this card this round</small>}
+  <div className="cq-spot-grid" aria-label="Spotlight Bingo card">
    {[..."BINGO"].map(l=><b key={l} className="cq-spot-letter">{l}</b>)}
-   {data.card.map(n=><span key={n} data-marked={marked.has(n)} aria-label={n+(marked.has(n)?", marked":"")}>{n}</span>)}
+   {data.card.map((n,i)=><span key={n} data-line={line?.cells.includes(i)??false} data-marked={marked.has(n)} data-latest={n===data.lastDraw} aria-label={n+(n===data.lastDraw?", latest draw":marked.has(n)?", marked":"")}>{n}</span>)}
   </div>
-  <small>Anonymous · no player name or ID</small>
+  <small>{marked.size} marked numbers · game display name only</small>
  </aside>;
 }
 export function BingoLeaderboardFrame({options,children}:{options:BingoBoardOptions;children:ReactNode}){
  return <>
-  <BingoSignal code={options.code} revision={options.revision} local={options.localSignal}/>
+  <BingoSignal code={options.code} revision={options.revision} local={options.localSignal} localSpotlight={options.localSpotlight}/>
   <div className="cq-bingo-leader-layout">
-   <BingoSpotlight code={options.code} revision={options.revision} local={options.localSpotlight}/>
+   <BingoSpotlight code={options.code} revision={options.revision} local={options.localSpotlight} showEmpty/>
    <div className="cq-bingo-rank-content">{children}</div>
   </div>
  </>;
