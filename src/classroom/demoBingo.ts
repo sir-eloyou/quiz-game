@@ -51,7 +51,7 @@ export function bingoView(
   let near = 0;
   const nearLetters = new Set<string>();
   let seat: NonNullable<State["bingo"]>["seat"] = null;
-  const spotlightCandidates:{card:number[];marked:number[];away:number}[]=[];
+  const spotlightCandidates:{card:number[];marked:number[];away:number;name:string}[]=[];
   layout.forEach(({ members, cards, bag }, i) => {
     const drawn: number[] = [];
     let lastDraw = null,
@@ -75,9 +75,11 @@ export function bingoView(
         const missing=line.filter(k=>!drawn.includes(card[k]));
         if(missing.length===1){close=true;nearLetters.add("BINGO"[missing[0]%5]);}
       }
-      if(s.phase==="reveal"||s.phase==="finished")for(const card of cards){
-        const away=Math.min(...paths.map(line=>line.filter(k=>!drawn.includes(card[k])).length));
-        if(away>=1&&away<=2)spotlightCandidates.push({card:[...card],marked:card.filter(n=>drawn.includes(n)),away});
+      if(s.phase==="reveal"||s.phase==="finished"){
+        // One candidate per player/team, regardless of how many cards they own.
+        const choices=cards.map(card=>({card,away:Math.min(...paths.map(line=>line.filter(k=>!drawn.includes(card[k])).length))}))
+          .filter(c=>c.away>=1&&c.away<=5).sort((a,b)=>a.away-b.away);
+        if(choices.length){const {card,away}=choices[0];spotlightCandidates.push({card:[...card],marked:card.filter(n=>drawn.includes(n)),away,name:teamCount?"Team "+(i+1):s.board[i].name});}
       }
       if(close)near++;
     }
@@ -91,9 +93,9 @@ export function bingoView(
         team: teamCount ? 0 : undefined,
       };
   });
-  const closest=spotlightCandidates.length?Math.min(...spotlightCandidates.map(c=>c.away)):0;
-  const candidates=spotlightCandidates.filter(c=>c.away===closest);
-  const spotlight=candidates.length?candidates[Math.floor(demoRandom((s.idx+1)*7919)()*candidates.length)]:null;
+  const nearCandidates=spotlightCandidates.filter(c=>c.away<=2);
+  const candidates=nearCandidates.length?nearCandidates:spotlightCandidates;
+  const spotlight=candidates.length?candidates[Math.floor(demoRandom(((s.idx+1)*7919)^(layout[0]?.bag[0]??0))()*candidates.length)]:null;
   return {
     seat,
     spotlight,

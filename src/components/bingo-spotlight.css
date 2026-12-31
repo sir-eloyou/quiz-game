@@ -16,3 +16,6 @@
    including narrow/short phones where the card stacks above the ranks. */
 .rank-ceremony .focus-normal-board .cq-bingo-leader-layout{flex:1;min-height:0;overflow:auto;align-content:start}
 .rank-ceremony .cq-bingo-rank-content .ceremony-scroll{overflow:visible}
+.cq-bingo-spotlight-empty{align-content:start;min-height:100px}
+.cq-bingo-spotlight-empty button{justify-self:start;font-size:12px;min-height:36px}
+.cq-spot-name{font-size:15px;font-weight:800;color:#b9f5e4;overflow-wrap:anywhere}

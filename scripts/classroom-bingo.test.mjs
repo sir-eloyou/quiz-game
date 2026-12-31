@@ -76,6 +76,7 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  await db.exec(await readFile(new URL("../supabase/review/classroom_bingo_tv.sql",import.meta.url),"utf8"));
  await db.exec(await readFile(new URL("../supabase/review/bingo_proximity.sql",import.meta.url),"utf8"));
  await db.exec(await readFile(new URL("../supabase/review/bingo_spotlight.sql",import.meta.url),"utf8"));
+ await db.exec(await readFile(new URL("../supabase/review/bingo_spotlight_first_reveal.sql",import.meta.url),"utf8"));
  await db.exec(await readFile(new URL("../supabase/review/bingo_multi_device_demo.sql",import.meta.url),"utf8"));
  await q("select set_config('test.uid',$1,false)",[host]);
  const code=await one("select public.classroom('host_unified',$1::jsonb)",[JSON.stringify({mode:"bingo",teams:0,quizId:"x"})]);
@@ -263,14 +264,17 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  assert.deepEqual(await signal(null,ticket),proximity);
  await q("update quest_private.room_screens set expires=now()-interval '1 second' where ticket=$1",[ticket]);
  assert.equal(await signal(null,ticket),null);
- // Spotlight only returns anonymous numbers and released marks to the owner
+ // Spotlight only returns a game display name, numbers and released marks to the owner
  // or a valid TV ticket. A card two squares from a row is eligible.
  const spot=async(code,ticket)=>one("select public.bingo_spotlight($1,$2::uuid)",[code,ticket]);
  await q("select set_config('test.uid',$1,false)",[host]);
  await q("update public.desk_games set phase='reveal',idx=4 where code=$1",[code]);
+ await q("update classroom_private.bingo_seats set draw_log='{}',won_at=null where code=$1",[code]);
+ const firstSpot=await spot(code,null);
+ assert.equal(firstSpot.away,5);assert.deepEqual(firstSpot.marked,[]);assert.equal(firstSpot.name,"Learner");
  await q("update classroom_private.bingo_seats set draw_log=jsonb_build_object('main:0',card[1],'main:1',card[2],'main:2',card[3]),won_at=null where code=$1",[code]);
  const anonymous=await spot(code,null);
- assert.deepEqual(Object.keys(anonymous).sort(),["away","card","marked"]);
+ assert.deepEqual(Object.keys(anonymous).sort(),["away","card","marked","name"]);
  assert.equal(anonymous.away,2);assert.equal(anonymous.card.length,25);assert.equal(anonymous.marked.length,3);
  assert.deepEqual(await spot(code,null),anonymous); // stable across polling
  await q("select set_config('test.uid',$1,false)",[student]);

@@ -18,6 +18,7 @@ import { Rehearsal } from "./demo";
 import { linkedRoomRpc } from "./linkedRoom";
 import { LobbySnapshot } from "./lobbySnapshot";
 import { SoundToggle } from "@/components/SoundToggle";
+import {DemoPlayStyles} from "./DemoPlayStyles";
 import {StudentDemoToolbar} from "./StudentDemoToolbar";
 import {StudentDemoHero} from "./StudentDemoHero";
 import {characterName, type CharacterLook} from "@/lib/characters";
@@ -858,7 +859,8 @@ export default function Room({
             {demo ? list.length+" ready" : list.length ? list.length+" joined" : "Waiting for players"} · {s.total} questions
             {s.guest&&<><br/>Guest room · no student ID, class PIN, or gradebook credit.</>}
           </p>
-          {s.host && !s.bingo && (
+          {demo&&!following&&(s.host||studentDemo)&&<DemoPlayStyles student={studentDemo}/>}
+          {!demo && s.host && !s.bingo && (
             <div className="team-options">
               <strong>Play style</strong>
               <div className="line" role="group" aria-label="Play style">

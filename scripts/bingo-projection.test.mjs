@@ -53,7 +53,7 @@ test("fixed columns, repeat-safe independent draws, no demo payouts, TV counts o
     players: 30,
     winners: 0,
     signal: b.signal,
-    spotlight: null,
+    spotlight: b.spotlight,
   });
 });
 test("half the team triggers one shared draw, below half or skipped earns none", () => {
@@ -95,4 +95,14 @@ test("near signal highlights the missing column without exposing cards or number
   assert.ok(b.signal.letters.includes("O"));
   assert.deepEqual(Object.keys(b.signal).sort(),["letters","near"]);
   assert.deepEqual(demoTvAction({...s,bingo:b}).signal,b.signal);
+});
+
+test("first reveal shows an anonymous card even before near Bingo", () => {
+  const s=fixture(0,[false]);s.gradedRounds=[];
+  const b=bingoView(s,bingoLayout(42,1,0),false);
+  assert.equal(b.spotlight.away,5);
+  assert.equal(b.spotlight.card.length,25);
+  assert.deepEqual(b.spotlight.marked,[]);assert.equal(b.spotlight.name,"Player 1");
+  assert.deepEqual(Object.keys(b.spotlight).sort(),["away","card","marked","name"]);
+  assert.equal(bingoView({...s,phase:"open"},bingoLayout(42,1,0),false).spotlight,null);
 });
