@@ -9,6 +9,12 @@ try{
   for(const route of ["/demo","/demo/student"]){
    await page.goto(base+route+"?mode=classic");
    const group=page.getByRole("group",{name:"Demo play style"});
+   const buttons=group.getByRole("button");
+   assert.equal(await buttons.count(),5);
+   const metrics=await buttons.evaluateAll(els=>els.map(el=>({height:el.getBoundingClientRect().height,width:el.getBoundingClientRect().width,radius:parseFloat(getComputedStyle(el).borderRadius),background:getComputedStyle(el).backgroundColor})));
+   assert.ok(metrics.every(m=>m.height>=44&&m.radius>0),"all modes have rounded, touch-sized buttons");
+   assert.ok(Math.max(...metrics.map(m=>m.width))-Math.min(...metrics.map(m=>m.width))<=2,"equal button widths");
+   assert.notEqual(metrics[0].background,metrics[1].background,"selected button is distinct");
    await group.getByRole("button",{name:"Bingo",exact:true}).click();
    await page.waitForURL("**/*mode=bingo*");
    assert.equal(await group.getByRole("button",{name:"Bingo",exact:true}).getAttribute("aria-pressed"),"true");
