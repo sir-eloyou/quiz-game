@@ -28,6 +28,8 @@ import {
   type CharacterId,
 } from "@/lib/characters";
 import "./match.css";
+import {GameModeCards,gameMode,useBingoCompatible,type GameMode} from "@/components/GameModeCards";
+import {PublicBingoBoard,type PublicBingoState} from "@/components/PublicBingoBoard";
 
 type Quiz = { code: string; title: string; access: string; count: number };
 type Player = {
@@ -63,6 +65,7 @@ type State = {
   points?: number;
   action?:TvTug;
   publicReward?:PublicRewardOutcome;
+  bingo?:PublicBingoState;
   error?: string;
 };
 const sessionKey = "quest.duel.v1";
@@ -93,7 +96,7 @@ function Avatar({ id }: { id: CharacterId }) {
 export default function Match({signedIn=false,account}:{signedIn?:boolean;account?:string}) {
   const [quizzes, list] = useState<Quiz[]>([]),
     [code, choose] = useState(""),
-    [mode, setMode] = useState("classic"),
+    [mode, setMode] = useState<GameMode>("classic"),
     [nickname, setName] = useState("Blue Comet"),
     [hero, pick] = useState<CharacterId | "random">("random"),
     [gallery, showGallery] = useState(false),
@@ -121,6 +124,13 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
     [error, warn] = useState(""),
     [busy, lock] = useState(false),
     [loaded, load] = useState(false);
+  const compatible=useBingoCompatible(quizzes.map(q=>q.code),mode==="bingo"&&!game);
+  const eligible=mode==="bingo"?quizzes.filter(q=>compatible.codes.has(q.code)):quizzes;
+  const eligibleKey=eligible.map(q=>q.code).join(",");
+  useEffect(()=>{
+   if(game||!loaded||mode==="bingo"&&compatible.status!=="ready")return;
+   if(!eligible.some(q=>q.code===code))choose(eligible[0]?.code??"");
+  },[game,loaded,mode,compatible.status,eligibleKey,code]); // stable code key
   const quizReward=usePublicRewardEligibility(!game&&code?[code]:[],signedIn,account);
   const [group, setGroup] = useState(true),
     isGroup = useRef(true);
@@ -257,7 +267,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
         const preferences = new URLSearchParams(location.search);
         const selected = preferences.get("quiz");
         const preferredMode=preferences.get("mode");
-        if(preferredMode==="classic"||preferredMode==="racing"||preferredMode==="tug")setMode(preferredMode);
+        const selectedMode=gameMode(preferredMode);if(selectedMode)setMode(selectedMode);
         const preferredGroup=preferences.get("group");
         if(preferredGroup==="0"||preferredGroup==="1")setGroup(preferredGroup==="1");
         choose(
@@ -291,7 +301,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
     };
   }, []);
   function find() {
-    if (!code || busy || token.current) return;
+    if (!code || busy || token.current || !eligible.some(q=>q.code===code)) return;
     if (!nicknameOkay(nickname)) {
       warn(
         "Choose a playful nickname of 2–20 letters, numbers, spaces, or dashes. No contact details or offensive names.",
@@ -397,10 +407,14 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                     Join for up to 60 seconds. When all joined players are ready (at least two), the game starts right away.
                   </p>
                 )}
+                <div><h2>Choose your game</h2>
+                  <GameModeCards value={mode} onChange={setMode} disabled={busy}/>
+                </div>
+                {mode==="bingo"&&<p className="match-tug-help">Two free cards · verified line wins. One ungraded repeat cycle if needed. No paid extra card.</p>}
                 <label>
                   Public quiz
                   <select value={code} onChange={(e) => choose(e.target.value)}>
-                    {quizzes.map((q) => (
+                    {eligible.map((q) => (
                       <option key={q.code} value={q.code}>
                         {q.title} · {q.count}{" "}
                         {q.count === 1 ? "round" : "rounds"}
@@ -409,17 +423,9 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                   </select>
                 </label>
                 <PublicQuizRewardCard value={quizReward.data[code]} status={quizReward.status} loginNext={"/match?quiz="+code}/>
-                <div className="duel-pair match-mode-choices">
-                  {["classic", "racing", "tug"].map((m) => (
-                    <button
-                      key={m}
-                      aria-pressed={mode === m}
-                      onClick={() => setMode(m)}
-                    >
-                      {m === "classic" ? "Classic · 30s" : m==="racing" ? "Racing · 20s" : "Tug of War · 30s"}
-                    </button>
-                  ))}
-                </div>
+                {mode==="bingo"&&compatible.status==="loading"&&<p role="status">Checking Bingo-compatible quizzes…</p>}
+                {mode==="bingo"&&compatible.status==="error"&&<p role="alert">Bingo availability is unavailable. Try again later.</p>}
+                {mode==="bingo"&&compatible.status==="ready"&&!eligible.length&&<p>No public quizzes have at least five fully graded questions yet.</p>}
                 {mode==="tug"&&<p className="match-tug-help">Team Blaze vs Team Tide. Each fully correct answer earns one released team hit; the highest average hits per player wins.</p>}
                 <div className="duel-profile">
                   {hero === "random" ? (
@@ -483,7 +489,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                 <button
                   className="primary"
                   onClick={find}
-                  disabled={!nicknameOkay(nickname)}
+                  disabled={!nicknameOkay(nickname)||!eligible.some(q=>q.code===code)}
                 >
                   {group ? "Find group" : "Find opponent"}
                 </button>
@@ -546,7 +552,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
               {phase === "reveal" && (
                 <h2>
                   +{game.points} points ·{" "}
-                  {game.round + 1 === game.total ? "Results" : "Next round"} in{" "}
+                  {game.mode==="bingo"&&game.bingo?.winners.length?"Bingo results":game.round + 1 === game.total ? "Results" : "Next round"} in{" "}
                   {seconds}s
                 </h2>
               )}
@@ -593,6 +599,8 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                   send={submit}
                 />
               ))}
+            {game.mode==="bingo"&&game.bingo&&["open","reveal","finished"].includes(game.phase)&&
+              <PublicBingoBoard state={game.bingo} phase={game.phase} players={players}/>}
             {showRace&&raceFrame&&<MatchRaceBoard frame={raceFrame.frame} action={raceFrame.action} me={mine?.name} sharedAudio={matchAudio}/>}
             {showTug&&game.action&&<MatchTugBoard feed={{title:game.title,mode:"Tug of War",phase:game.phase,round:game.round+1,total:game.total,left:game.left,players,action:game.action}} action={game.action} me={mine?.name} team={mine?.team} recovering={recovering} audio={matchAudio}/>}
 
