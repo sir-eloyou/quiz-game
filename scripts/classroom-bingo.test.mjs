@@ -47,7 +47,7 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
   if g.phase='finished' then raise exception 'Refresh the session';end if;
   if g.phase='lobby' then g.phase:='open';g.idx:=0;
   elsif g.phase='open' then g.phase:='reveal';
-  elsif g.idx=0 then g.phase:='open';g.idx:=1;
+  elsif g.idx+1<jsonb_array_length(g.quiz->'questions') then g.phase:='open';g.idx:=g.idx+1;
   else g.phase:='finished';end if;
   update public.desk_games set phase=g.phase,idx=g.idx where code=g.code;return 'true';
  end if;
@@ -140,9 +140,8 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  await q("select set_config('test.uid',$1,false)",[host]);
  await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code:casual})]);
  await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code:casual,phase:"reveal",idx:0})]);
- assert.equal(await one("select coins from quest_rewards_private.wallets where user_id=$1",[student]),65);
- assert.equal(await one("select earned_count::int from quest_rewards_private.quiz_awards where user_id=$1",[student]),1);
- assert.equal(await one("select count(*)::int from classroom_private.bingo_bonuses where kind='public'"),1);
+ assert.equal(await one("select coins from quest_rewards_private.wallets where user_id=$1",[student]),15);
+ assert.equal(await one("select count(*)::int from classroom_private.bingo_bonuses where kind='public'"),0);
  assert.match(await one("select pg_get_functiondef('quest_rewards_private.settle(text,uuid)'::regprocedure)"),/bingo_bonuses/);
  assert.deepEqual(await one("select public.classroom('progress','{}')"),{progress:true});
  // Public-library hosting uses its approved edition, not a guessed classroom quiz ID.
@@ -151,19 +150,29 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  assert.equal(await one("select quiz->>'bingoPublicEdition' from public.desk_games where code=$1",[publicRoom]),edition);
  assert.equal(await one("select count(*)::int from classroom_private.bingo_teams where code=$1",[publicRoom]),2);
  await assert.rejects(()=>one("select public.classroom('host_public_bingo',$1::jsonb)",[JSON.stringify({edition:"77777777-7777-4777-8777-777777777777"})]),/Public quiz unavailable/);
+ await q("update quest_private.editions set questions=questions||questions||jsonb_build_array(questions->0) where code=$1",[edition]);
  const soloPublic=await one("select public.classroom('host_public_bingo',$1::jsonb)",[JSON.stringify({edition,teams:0})]);
  const other="88888888-8888-4888-8888-888888888888";
+ const other2="99999999-9999-4999-8999-999999999999";
  await q("insert into auth.users(id,email_confirmed_at) values($1,now())",[other]);
+ await q("insert into auth.users(id,email_confirmed_at) values($1,now())",[other2]);
  await q("select set_config('test.uid',$1,false)",[other]);
  const pt=await one("select public.classroom('join',$1::jsonb)",[JSON.stringify({code:soloPublic,name:"Public winner"})]);
+ await q("select set_config('test.uid',$1,false)",[other2]);
+ const pt2=await one("select public.classroom('join',$1::jsonb)",[JSON.stringify({code:soloPublic,name:"Public opponent"})]);
  await q("select set_config('test.uid',$1,false)",[host]);
  await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code:soloPublic})]);
- await q("update classroom_private.bingo_seats set drawn=array(select n from generate_series(1,75) n where n<>card[1]) where code=$1",[soloPublic]);
- await q("select set_config('test.uid',$1,false)",[other]);
- await one("select public.classroom('answer',$1::jsonb)",[JSON.stringify({code:soloPublic,token:pt,idx:0,answer:["a"]})]);
- await q("select set_config('test.uid',$1,false)",[host]);
- await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code:soloPublic})]);
- await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code:soloPublic,phase:"reveal",idx:0})]);
+ for(let i=0;i<5;i++){
+  if(i===4)await q("update classroom_private.bingo_seats set drawn=array(select n from generate_series(1,75) n where n<>card[1]) where code=$1 and player=(select (p->>'id')::uuid from public.desk_games g cross join lateral jsonb_array_elements(g.players) p where g.code=$1 and p->>'token'=$2)",[soloPublic,pt]);
+  for(const [uid,token] of [[other,pt],[other2,pt2]]){
+   await q("select set_config('test.uid',$1,false)",[uid]);
+   await one("select public.classroom('answer',$1::jsonb)",[JSON.stringify({code:soloPublic,token,idx:i,answer:["a"]})]);
+  }
+  await q("select set_config('test.uid',$1,false)",[host]);
+  await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code:soloPublic})]);
+  if(i<4)await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code:soloPublic})]);
+ }
+ await one("select public.classroom('advance',$1::jsonb)",[JSON.stringify({code:soloPublic,phase:"reveal",idx:4})]);
  assert.equal(await one("select coins from quest_rewards_private.wallets where user_id=$1",[other]),50);
  assert.equal(await one("select source_quiz::text from quest_rewards_private.quiz_awards where user_id=$1",[other]),"66666666-6666-4666-8666-666666666666");
  await q("select set_config('test.uid',$1,false)",[host]);
