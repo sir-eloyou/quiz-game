@@ -4,8 +4,8 @@
 .five-hub h2{font-size:clamp(2rem,4vw,3rem)}.five-hub h3{font-size:clamp(1.5rem,3vw,2.15rem)}
 .five-hub p,.five-hub small{color:#bdc9df;line-height:1.5}
 .five-hub .five-kicker{font-size:.75rem;text-transform:uppercase;letter-spacing:.14em;color:#92e6d3;font-weight:800}
-.five-join,.five-next,.five-back,.five-summary button,.five-sources button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #64728e;border-radius:12px;padding:9px 16px;font-weight:750;cursor:pointer;text-decoration:none}
-.five-join,.five-back,.five-summary button,.five-sources button{background:#27334b;color:#e6edfa}
+.five-next,.five-back,.five-summary button,.five-sources button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #64728e;border-radius:12px;padding:9px 16px;font-weight:750;cursor:pointer;text-decoration:none}
+.five-back,.five-summary button,.five-sources button{background:#27334b;color:#e6edfa}
 .five-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#1c263d;border:1px solid #46536d;border-radius:16px;padding:8px;margin:0 0 18px}
 .five-steps button{display:flex;align-items:center;gap:9px;min-height:42px;text-align:left;border:0;background:transparent;color:#aebbd3;border-radius:10px;padding:6px 10px}
 .five-steps button span{width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#34415a;color:#dce5f4;flex:none;font-weight:800}

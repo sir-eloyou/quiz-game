@@ -1,0 +1,38 @@
+name: Public Find Match Bingo review
+on:
+  pull_request:
+    paths:
+      - 'src/app/match/**'
+      - 'src/components/FiveModeHome.tsx'
+      - 'src/components/PublicBingoBoard.tsx'
+      - 'src/components/public-bingo-board.css'
+      - 'src/lib/homeGameModes.ts'
+      - 'src/lib/publicBingoCompatibility.ts'
+      - 'supabase/review/public_find_match_bingo.sql'
+      - 'scripts/public-find-match-bingo*'
+      - '.github/workflows/public-find-match-bingo-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund --no-package-lock
+      - run: node scripts/public-find-match-bingo.test.mjs
+      - run: npm run typecheck && npm run build
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/public-bingo.log 2>&1 &
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          node scripts/public-find-match-bingo.browser.mjs
+

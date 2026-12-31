@@ -5,7 +5,7 @@ export const HOME_GAME_MODES = [
   { id: "racing", name: "Race", description: "Race ahead with correct answers.", publicMatch: true },
   { id: "tug", name: "Tug of War", description: "Pull the rope toward your team.", publicMatch: true },
   { id: "boss", name: "Monster", description: "Work together to defeat the monster.", publicMatch: false },
-  { id: "bingo", name: "Bingo", description: "Mark your card and complete a line.", publicMatch: false },
+  { id: "bingo", name: "Bingo", description: "Mark your card and complete a line.", publicMatch: true },
 ] as const;
 
 export type HomeGameMode = (typeof HOME_GAME_MODES)[number]["id"];

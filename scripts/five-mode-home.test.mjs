@@ -12,18 +12,18 @@ test("the hub offers five unique existing host modes",()=>{
  assert.equal(homeGameMode(["boss"]),undefined);
 });
 test("only supported public modes enter matchmaking",()=>{
- for(const mode of ["classic","racing","tug"]){
+ for(const mode of ["classic","racing","tug","bingo"]){
   const url=new URL(homeMatchHref("a b",mode,true),"https://example.test");
   assert.equal(url.searchParams.get("quiz"),"a b");
   assert.equal(url.searchParams.get("mode"),mode);
   assert.equal(url.searchParams.get("group"),"1");
  }
  assert.equal(homeMatchHref("id","boss"),undefined);
- assert.equal(homeMatchHref("id","bingo"),undefined);
+ assert.equal(new URL(homeMatchHref("id","bingo"),"https://example.test").searchParams.get("mode"),"bingo");
 });
 
 test("match setup selects a mode without exposing quiz lists on Home",()=>{
- for(const m of ["classic","racing","tug"]) assert.equal(homeMatchSetupHref(m),"/match?mode="+m);
+ for(const m of ["classic","racing","tug","bingo"]) assert.equal(homeMatchSetupHref(m),"/match?mode="+m);
  assert.equal(homeMatchSetupHref("boss"),undefined);
- assert.equal(homeMatchSetupHref("bingo"),undefined);
+ assert.equal(homeMatchSetupHref("bingo"),"/match?mode=bingo");
 });

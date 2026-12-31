@@ -77,7 +77,7 @@ export function FiveModeHome({account}:{account?:string}){
  }
  return <section id="game-hub" className="five-hub" aria-labelledby="five-title">
   <header><div><p className="five-kicker">Covenant Quest</p><h2 id="five-title">Game hub</h2><p>Set up your game one step at a time.</p></div>
-   <a className="five-join" href="/join">Join with code</a></header>
+   </header>
   <nav className="five-steps" aria-label="Game setup steps">
    {STEPS.map((label,i)=><button key={label} type="button" disabled={i+1>step} aria-current={step===i+1?"step":undefined} onClick={()=>setStep(i+1)}>
     <span>{i+1}</span><b>{label}</b></button>)}
