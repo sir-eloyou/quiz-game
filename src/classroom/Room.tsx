@@ -740,6 +740,7 @@ export default function Room({
     >
       {following&&<p role="status">{online?"Player 1 · Host controls the rounds":"Reconnecting to the host tab…"}</p>}
       {s.bingo&&!demo&&<BingoStage demo={demo} roomCode={code} sound={audio.enabled} s={s} busy={pending||!online} send={op=>void act(undefined,op)}/>}
+
       {studentDemo?<StudentDemoToolbar title={s.title} team={mine&&teamCount>0?<TeamLabel team={mine.team}/>:undefined} auto={!!s.autoNext} paused={!!s.paused} showAuto={!following&&!done} showPause={!following&&open} pauseDisabled={!s.paused&&left<=0}
         changeAuto={()=>void act(undefined,"auto_settings",s.autoNext?0:8)} changePause={()=>void act(undefined,s.paused?"resume":"pause")}
         restart={!following&&!lobby&&!done?()=>resetDemo(list.length,teamCount,!!s.racing):undefined} audio={audio}
@@ -951,7 +952,7 @@ export default function Room({
               )}
             </>
           )}
-          {demo&&s.bingo&&<BingoStage demo s={s} send={()=>{}}/>}
+          {demo&&s.bingo&&<BingoStage demo sound={audio.enabled} s={s} send={()=>{}}/>}
           {mine && !editing && (
             <div className="picker-stage">
               <LobbyHero {...mine.look} />
@@ -1202,7 +1203,7 @@ export default function Room({
           )}
         </section>
       )}
-      {demo&&s.bingo&&!lobby&&<BingoStage demo s={s} send={()=>{}}/>}
+      {demo&&s.bingo&&!lobby&&<BingoStage demo sound={audio.enabled} s={s} send={()=>{}}/>}
       {studentDemo&&!lobby&&!open&&s.phase==="reveal"&&s.racing&&<div className="race-reveal-track"><Circuit key={"student:"+s.idx} s={s} list={list} onPresentationComplete={()=>{simulation.current?.settleStudentRace(s.idx);refresh.current();}}/></div>}
       {studentDemo&&!following&&s.phase==="reveal"&&<section className="sheet stack student-demo-results" aria-label="Continue after results">
         <p role="status">{!studentCanContinue?"Watch the race results first.":s.autoNext&&studentAutoWait!==null?"Auto Next in "+Math.ceil(studentAutoWait/1000)+"s":"Read your results, then continue."}</p>

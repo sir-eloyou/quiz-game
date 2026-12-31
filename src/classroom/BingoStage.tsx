@@ -22,6 +22,10 @@ export function BingoStage({s,send,busy=false,demo=false,roomCode,sound=false}:{
  const leaders=[...(b.leaders||[])].sort((a,c)=>c.points-a.points||c.correct-a.correct||a.name.localeCompare(c.name));
  const me=leaders.find(p=>p.id===s.mine);
  return <section className="bingo-stage" aria-label="Scripture Bingo">
+  {s.host&&demo&&<>
+   <BingoSignal local={b.signal??{letters:[],near:0}}/>
+   <BingoCelebration persist={false} sound={sound} eventKey={["reveal","finished"].includes(s.phase)&&b.winners.length?"demo:"+s.idx+":"+b.winners.length:undefined}/>
+  </>}
   {s.host&&!demo&&roomCode&&<>
    <BingoSignal code={roomCode} revision={s.phase+":"+s.idx}/>
    <BingoCelebration sound={sound} eventKey={["reveal","finished"].includes(s.phase)&&b.winners.length?roomCode+":"+b.winners.length:undefined}/>

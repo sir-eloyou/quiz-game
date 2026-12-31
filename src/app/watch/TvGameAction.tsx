@@ -124,8 +124,8 @@ function Bingo({feed,action}:{feed:TvFeed;action:TvBingo}){
  return <section className="tv-action tv-bingo" aria-label="Scripture Bingo spectator">
   <div className="tv-action-head"><div><small>NUMBER DRAW</small><h2>Scripture Bingo</h2></div><span>{label(feed)}</span></div>
   <button type="button" className="tv-effect-toggle" aria-pressed={audio.enabled} onClick={audio.toggle}>Bingo sound · {audio.enabled?"On":"Off"}</button>
-  <BingoSignal ticket={ticket} revision={feed.phase+":"+feed.round}/>
-  <BingoCelebration sound={audio.enabled} eventKey={scope&&["reveal","finished"].includes(feed.phase)&&action.winners?scope+":"+action.winners:undefined}/>
+  <BingoSignal ticket={ticket} local={scope.startsWith("demo:")?action.signal:undefined} revision={feed.phase+":"+feed.round}/>
+  <BingoCelebration persist={!scope.startsWith("demo:")} sound={audio.enabled} eventKey={scope&&["reveal","finished"].includes(feed.phase)&&action.winners?scope+":"+action.winners:undefined}/>
   <div className="tv-team-metrics"><div><small>PLAYERS</small><b>{action.players}</b></div><div><small>RELEASED DRAWS</small><b>{action.draws}</b></div></div>
   <p className="tv-action-sub" aria-live="polite">{action.winners?action.winners+" verified Bingo "+(action.winners===1?"line":"lines"):"Cards stay private · correct answers unlock draws"}</p>
  </section>;

@@ -4,7 +4,7 @@ export type TvRace = {kind:"race"; distance:number; previous:{name:string;score:
 export type TvBoss = {kind:"boss"; health:number; hits:number; roundHits:number};
 export type TvSide = {players:number; hits:number; roundHits:number; hero:string};
 export type TvTug = {kind:"tug"; sides:[TvSide,TvSide]};
-export type TvBingo = {kind:"bingo";players:number;draws:number;winners:number};
+export type TvBingo = {kind:"bingo";players:number;draws:number;winners:number;signal?:{letters:string[];near:number}};
 export type TvAction = TvRace | TvBoss | TvTug | TvBingo;
 export type TvPlayer = {name:string;hero:string;score:number;ready?:boolean};
 export type TvFeed = {prompt?:string;title:string;mode:string;phase:string;round:number;total:number;left:number;players:TvPlayer[];action?:TvAction;publicMatch?:boolean};
@@ -12,7 +12,7 @@ export type TvFeed = {prompt?:string;title:string;mode:string;phase:string;round
 // Demo state already contains the released scores/hits. Never forward raw
 // questions, answer values, keys, student IDs, names or seat tokens from it.
 export function demoTvAction(s:State):TvAction | undefined {
- if(s.bingo)return {kind:"bingo",players:s.board.length,draws:s.bingo.draws??0,winners:s.bingo.winners.length};
+ if(s.bingo)return {kind:"bingo",players:s.board.length,draws:s.bingo.draws??0,winners:s.bingo.winners.length,...(s.bingo.signal?{signal:s.bingo.signal}:{})};
  const reveal=s.phase==="reveal"&&!s.q?.skipped;
  const countHits=(p:State["board"][number])=>Math.max(0,p.hits??0);
  if(s.racing&&!s.arena){

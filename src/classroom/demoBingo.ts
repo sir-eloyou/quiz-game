@@ -48,6 +48,8 @@ export function bingoView(
   const teamCount = s.teamCount || 0;
   const winners: string[] = [];
   let draws = 0;
+  let near = 0;
+  const nearLetters = new Set<string>();
   let seat: NonNullable<State["bingo"]>["seat"] = null;
   layout.forEach(({ members, cards, bag }, i) => {
     const drawn: number[] = [];
@@ -66,6 +68,14 @@ export function bingoView(
       );
     }
     if (won) winners.push(teamCount ? "Team " + (i + 1) : s.board[i].name);
+    else {
+      let close=false;
+      for(const card of cards)for(const line of paths){
+        const missing=line.filter(k=>!drawn.includes(card[k]));
+        if(missing.length===1){close=true;nearLetters.add("BINGO"[missing[0]%5]);}
+      }
+      if(close)near++;
+    }
     if (player && i === 0)
       seat = {
         cards,
@@ -78,6 +88,7 @@ export function bingoView(
   });
   return {
     seat,
+    signal:{letters:[..."BINGO"].filter(l=>nearLetters.has(l)),near},
     winners,
     draws,
     teamCount,

@@ -6,11 +6,11 @@ import "./bingo-signal.css";
 
 type Signal={letters:string[];near:number};
 const letters=[..."BINGO"];
-export function BingoSignal({code,ticket,revision}:{code?:string;ticket?:string;revision?:string}){
+export function BingoSignal({code,ticket,revision,local}:{code?:string;ticket?:string;revision?:string;local?:Signal}){
  const [signal,setSignal]=useState<Signal|null>(null);
  useEffect(()=>{
   setSignal(null);
-  if(!code&&!ticket)return;
+  if(local||(!code&&!ticket))return;
   let stopped=false,request:AbortController|undefined,timer:ReturnType<typeof setTimeout>;
   async function read(){
    clearTimeout(timer);request?.abort();
@@ -28,29 +28,30 @@ export function BingoSignal({code,ticket,revision}:{code?:string;ticket?:string;
   const visible=()=>{if(!document.hidden)void read();else{request?.abort();clearTimeout(timer);setSignal(null)}};
   void read();document.addEventListener("visibilitychange",visible);
   return()=>{stopped=true;request?.abort();clearTimeout(timer);document.removeEventListener("visibilitychange",visible)};
- },[code,ticket,revision]);
+ },[code,ticket,revision,!!local]);
+ const current=local??signal;
  return <div className="cq-bingo-signal" aria-label="Bingo proximity">
-  <div className="cq-bingo-letters" aria-hidden="true">{letters.map(l=><b key={l} data-near={signal?.letters.includes(l)??false}>{l}</b>)}</div>
-  <p role="status">{signal&&signal.near>0
-    ? "Near Bingo · "+signal.near+" "+(signal.near===1?"player or team":"players or teams")+" one square away"
+  <div className="cq-bingo-letters" aria-hidden="true">{letters.map(l=><b key={l} data-near={current?.letters.includes(l)??false}>{l}</b>)}</div>
+  <p role="status">{current&&current.near>0
+    ? "Near Bingo · "+current.near+" "+(current.near===1?"player or team":"players or teams")+" one square away"
     : signal?"No near-Bingo line yet":"Bingo letters"}</p>
  </div>;
 }
-export function BingoCelebration({eventKey, sound}:{eventKey?:string;sound:boolean}){
+export function BingoCelebration({eventKey, sound, persist=true}:{eventKey?:string;sound:boolean;persist?:boolean}){
  const last=useRef("");const [active,setActive]=useState(false);
  useEffect(()=>{
-  if(!eventKey){setActive(false);return}
+  if(!eventKey){last.current="";setActive(false);return}
   if(last.current!==eventKey){
    last.current=eventKey;setActive(true);
    let seen=false;
-   try{seen=sessionStorage.getItem("cq.bingo.celebrated."+eventKey)==="1";
-     sessionStorage.setItem("cq.bingo.celebrated."+eventKey,"1")}catch{}
+   try{seen=persist&&sessionStorage.getItem("cq.bingo.celebrated."+eventKey)==="1";
+     if(persist)sessionStorage.setItem("cq.bingo.celebrated."+eventKey,"1")}catch{}
    if(!seen&&sound)playBingoSting();
    if(seen){setActive(false);return}
   }
   const timer=setTimeout(()=>setActive(false),4000);
   return()=>clearTimeout(timer);
- },[eventKey,sound]);
+ },[eventKey,sound,persist]);
  return active?<div className="cq-bingo-celebrate" role="status" aria-live="polite">
   <span aria-hidden="true">✦</span><strong>Bingo!</strong><span aria-hidden="true">✦</span>
   <small>Verified winning line</small>
