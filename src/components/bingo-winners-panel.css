@@ -1,0 +1,11 @@
+.bingo-winners-panel {
+  display:grid; gap:12px; width:100%; box-sizing:border-box; padding:clamp(16px,3vw,28px);
+  border:2px solid #e7b956; border-radius:20px; color:#fff4d5;
+  background:linear-gradient(125deg,#49321c,#262341 75%); text-align:left;
+}
+.bingo-winners-heading {display:flex;align-items:center;gap:12px}
+.bingo-winners-heading > span {display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#ffdb77;color:#463017;font-size:26px}
+.bingo-winners-heading small {color:#ffdc85;font-weight:800;letter-spacing:.12em}
+.bingo-winners-heading h2,.bingo-winners-panel p {margin:0}
+.bingo-winners-panel ul {display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+.bingo-winners-panel li {display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #b98b46;border-radius:12px;background:#332c35;overflow-wrap:anywhere}
