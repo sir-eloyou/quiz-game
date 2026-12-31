@@ -4,7 +4,8 @@ export type TvRace = {kind:"race"; distance:number; previous:{name:string;score:
 export type TvBoss = {kind:"boss"; health:number; hits:number; roundHits:number};
 export type TvSide = {players:number; hits:number; roundHits:number; hero:string};
 export type TvTug = {kind:"tug"; sides:[TvSide,TvSide]};
-export type TvAction = TvRace | TvBoss | TvTug;
+export type TvBingo = {kind:"bingo";players:number;draws:number;winners:number};
+export type TvAction = TvRace | TvBoss | TvTug | TvBingo;
 export type TvPlayer = {name:string;hero:string;score:number;ready?:boolean};
 export type TvFeed = {prompt?:string;title:string;mode:string;phase:string;round:number;total:number;left:number;players:TvPlayer[];action?:TvAction;publicMatch?:boolean};
 

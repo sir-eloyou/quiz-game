@@ -447,6 +447,7 @@ export function Library({
               <p>{quiz.count??quiz.questions?.length??0} questions · Find an opponent or group to play. Public quizzes do not offer solo practice.</p>
               <div className="cq-public-detail-actions">
                 <a className="cq-public-match-action" href={"/match?quiz="+encodeURIComponent(code)}>Find match <span aria-hidden="true">→</span></a>
+                <a className="cq-public-study-action" href={"/bingo/host/"+encodeURIComponent(code)}>Host Bingo <span aria-hidden="true">→</span></a>
                 {studyGuides.has(code)&&<a className="cq-public-study-action" href={"/study/"+code}>Study guide <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>}
               </div>
               <PublicQuizRewardCard value={reward.data[code]} status={reward.status} loginNext={"/library#quiz="+code}/>

@@ -453,3 +453,5 @@ body:has(.quest-tv) > footer.quest-credits {
   color: #171333;
   font-weight: 700;
 }
+.tv-bingo-letters{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:16px 0}
+.tv-bingo-letters b{display:grid;place-items:center;aspect-ratio:1;background:#263e57;border:1px solid #7694a7;border-radius:16px;color:#ffda87;font-size:clamp(1.5rem,4vw,4rem)}
