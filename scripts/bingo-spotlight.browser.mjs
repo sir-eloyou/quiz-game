@@ -21,9 +21,12 @@ try{
    assert.equal(await group.getByRole("button",{name:"Bingo",exact:true}).getAttribute("aria-pressed"),"true");
   }
   await page.goto(base+"/demo?mode=bingo");
+  await page.clock.install();
   await page.getByRole("button",{name:/Start game/}).click();
   const reveal=page.getByRole("button",{name:/Reveal answers/});
-  await reveal.waitFor({timeout:20000});await reveal.click();
+  await reveal.waitFor({timeout:20000});
+  // Let simulated students answer before revealing; zero progress has no card.
+  await page.clock.fastForward(30000);await reveal.click();
   const spot=page.getByRole("complementary",{name:"Bingo card spotlight"}).filter({has:page.locator(".cq-spot-grid")}).first();
   await spot.waitFor({timeout:20000});
   assert.ok(await spot.locator(".cq-spot-name").innerText());
