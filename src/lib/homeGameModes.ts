@@ -21,3 +21,9 @@ export function homeMatchHref(code: string, mode: HomeGameMode, group?: boolean)
   if (group !== undefined) params.set("group", group ? "1" : "0");
   return "/match?" + params.toString();
 }
+
+// The match setup page owns public quiz selection; the hub selects only the mode.
+export function homeMatchSetupHref(mode: HomeGameMode) {
+  if (!HOME_GAME_MODES.find(m => m.id === mode)?.publicMatch) return undefined;
+  return "/match?mode=" + encodeURIComponent(mode);
+}

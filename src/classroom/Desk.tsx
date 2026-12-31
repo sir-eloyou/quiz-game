@@ -456,7 +456,6 @@ export default function Desk({
               <h2>{q.title}</h2>
               <div className="line">
                 <Link className="cq-quiz-link" href={"/quizzes/"+q.id}>Edit</Link>
-                <Link className="cq-quiz-link" href={"/quizzes/"+q.id+"?play=local"}>Play on this device</Link>
                 <Link className="cq-quiz-link cq-primary-link" href={"/quizzes/"+q.id+"/host"}>Host →</Link>
                 {!quizzes.some(copy=>copy.id===q.id)&&<button disabled={busy||!(q.questions?.[0]?.count)} onClick={()=>run(()=>copyOriginal(q.id))}>Copy to classroom editor</button>}
                 <DeleteQuizButton compact quizId={q.id} title={q.title} disabled={busy} after={()=>{setOriginals(prev=>prev.filter(x=>x.id!==q.id));setOriginalGames(prev=>prev.filter(x=>x.quiz_id!==q.id));warn("Original quiz deleted.");}}/>

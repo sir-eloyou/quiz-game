@@ -134,11 +134,6 @@ def practice(browser,w):
  page.get_by_text("Owl · Question",exact=False).wait_for(timeout=60000)
  assert state["default"]["hero"]=="dragon"
  ctx.close()
- ctx,page,calls,state=fixture(browser,w,signed=False)
- page.goto(base+"/demo/local-play",timeout=120000);page.get_by_role("region",name="Practice hero selection").wait_for(timeout=60000)
- page.get_by_role("button",name="Change hero",exact=True).click()
- assert not page.get_by_role("button",name="Set as Main Hero").count()
- assert all(x[0]!="quest_hero_play" for x in calls);ctx.close()
  print("PASS library practice and offline demo temporary picker",w,flush=True)
 def public_match(browser,w,signed):
  ctx,page,calls,state=fixture(browser,w,signed=signed)

@@ -28,23 +28,6 @@ export function releaseActivity(kind: ActivityKind,token:string) {
   if(!uuid.test(token))return Promise.resolve();
   return activity("leave",{kind,token}).catch(()=>undefined);
 }
-export function usePracticePresence(publicCode: string | undefined) {
-  useEffect(()=>{
-    if(!publicCode||!uuid.test(publicCode))return;
-    let token:string;try{token=crypto.randomUUID();}catch{return;}
-    let timer:number|undefined, stopped=false;
-    const stop=()=>{window.clearTimeout(timer);void releaseActivity("practice",token);};
-    async function beat(){
-      window.clearTimeout(timer);if(stopped||document.hidden||!navigator.onLine)return;
-      await pulseActivity("practice",token,publicCode);
-      if(!stopped&&!document.hidden)timer=window.setTimeout(beat,5500+Math.random()*650);
-    }
-    const visibility=()=>document.hidden?stop():void beat();
-    window.addEventListener("pagehide",stop);window.addEventListener("offline",stop);window.addEventListener("online",visibility);
-    document.addEventListener("visibilitychange",visibility);
-    void beat();return()=>{stopped=true;stop();window.removeEventListener("pagehide",stop);window.removeEventListener("offline",stop);window.removeEventListener("online",visibility);document.removeEventListener("visibilitychange",visibility);};
-  },[publicCode]);
-}
 export function useLiveCounts(codes: string[]) {
   const key=[...new Set(codes.filter(c=>uuid.test(c)))].slice(0,100).sort().join(",");
   const [state,set]=useState<{key:string;counts:Record<string,ActivityCount>;status:"loading"|"ready"|"unavailable"}>({key,counts:{},status:"loading"});

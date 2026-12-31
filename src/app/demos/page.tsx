@@ -11,7 +11,6 @@ const icons={
  boss:"M12 2 21 7v5q0 6-9 10-9-4-9-10V7z M8 12l3 3 5-6",
  bingo:"M4 4h16v16H4z M4 9h16 M4 15h16 M9 4v16 M15 4v16",
  tug:"M2 12h20 M5 8l-4 4 4 4 M19 8l4 4-4 4 M8 8l8 8 M16 8l-8 8",
- solo:"M7 4h10v16H7z M9 7h6 M10 16h4",
  creator:"M4 4h12v16H4z M8 9h4 M8 13h3 M14 14l6-6 2 2-6 6-3 1z",
  roster:"M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M2 21v-2a7 6 0 1 1 14 0v2 M18 4v8 M14 8h8",
  analytics:"M4 3v17h17 M8 16v-5 M12 16V7 M16 16V5 M20 16v-7",
@@ -33,7 +32,6 @@ const presentations:DemoLink[]=[
 ];
 const teacher:DemoLink[]=[
 {title:"Learning games",description:"Play Speed Hunt, Mystery Word, Word Scramble and Memory Match.",href:"/demo?set=learning",tag:"4 rounds",accent:"#ffdc80",icon:icons.creator},
-{title:"Learning games practice",description:"Pick one game and adjust the timer for solo practice.",href:"/demo/learning-games",tag:"Local demo",accent:"#ffdc80",icon:icons.creator},
 {title:"Word Search",description:"Trace hidden answers or find several words in one puzzle.",href:"/demo/word-search",tag:"Local demo",accent:"#85e8d4",icon:icons.creator},
 {title:"Smart quiz creator",description:"Try the question-drafting workflow with sample material and temporary drafts.",href:"/demo/creator",tag:"Local demo",accent:"#e1d2ff",icon:icons.creator},
 {title:"Student cards",description:"Make fictional learner cards and test the roster interface. Demo IDs cannot join real games.",href:"/demo/classes",tag:"Fictional records",accent:"#91e5ce",icon:icons.roster},
@@ -52,12 +50,11 @@ function DemoCard({item,studentPlayable=false}:{item:DemoLink;studentPlayable?:b
 export default function Demos(){
  return <><Header/><main className={styles.hub}>
    <Link className={styles.back} href="/">← Back to Covenant Quest</Link>
-   <header className={styles.intro}><div><p className={styles.eyebrow}>TRY BEFORE YOU PLAY</p><h1>Demo library</h1><p>Explore Covenant Quest at your own pace. Try a game mode or explore classroom and learner tools without using real learner records.</p></div><aside className={styles.safe}><strong>Practice only</strong><span>Local demos need no sign-in or code. Shared Bingo on other devices is a separate option. No real grades or coins change.</span></aside></header>
+   <header className={styles.intro}><div><p className={styles.eyebrow}>TRY BEFORE YOU PLAY</p><h1>Demo library</h1><p>Explore Covenant Quest at your own pace. Try a game mode or explore classroom and learner tools without using real learner records.</p></div><aside className={styles.safe}><strong>Demo safety</strong><span>These demos use sample data. No real grades or coins change.</span></aside></header>
    <section className={styles.section} aria-labelledby="presentation-demos"><div className={styles.sectionTitle}><h2 id="presentation-demos">Presentation styles</h2><span>Choose how the quiz flows</span></div><div className={styles.grid}>{presentations.map(item=><DemoCard key={item.href} item={item} studentPlayable/>)}</div></section>
-   <section className={styles.section} aria-labelledby="game-demos"><div className={styles.sectionTitle}><h2 id="game-demos">Game modes</h2><span>Simulated games and practice</span></div><div className={styles.grid}>
+   <section className={styles.section} aria-labelledby="game-demos"><div className={styles.sectionTitle}><h2 id="game-demos">Game modes</h2><span>Simulated classroom games</span></div><div className={styles.grid}>
      {modes.map(item=><DemoCard key={item.href} item={item} studentPlayable/>)}</div>
      <div className={styles.solo+" "+styles.shared}><div><strong>Shared Bingo · multiple devices</strong><p>For a real room, the host signs in and guests join with a game code.</p></div><Link className={styles.soloAction} href="/demo/bingo">Host shared room</Link><Link href="/demo/bingo/join">Join shared room</Link></div>
-     <Link href="/demo/local-play" className={styles.solo}><span className={styles.soloIcon}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={icons.solo}/></svg></span><div><strong>Solo practice</strong><p>Play Classic, Racing, Boss Battle or take turns in Tug of War on this device. No room code or grades submitted.</p></div><span className={styles.soloAction}>Open practice</span></Link>
    </section>
    <section className={styles.section} aria-labelledby="teacher-demos"><div className={styles.sectionTitle}><h2 id="teacher-demos">Classroom & learner tools</h2><span>Fictional or temporary examples</span></div><div className={styles.grid}>{teacher.map(item=><DemoCard key={item.href} item={item} studentPlayable={item.href==="/demo?set=learning"}/>)}</div></section>
  </main></>

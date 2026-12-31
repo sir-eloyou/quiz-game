@@ -5,7 +5,6 @@ on:
       - 'src/classroom/Circuit.tsx'
       - 'src/classroom/RaceCameraTrack.tsx'
       - 'src/classroom/race-camera.css'
-      - 'src/components/LocalQuizPlayer.tsx'
       - 'src/lib/race-camera.ts'
       - 'scripts/race-camera*.mjs'
       - '.github/workflows/race-camera.yml'
@@ -41,14 +40,14 @@ jobs:
       - if: matrix.mode == 'after'
         run: |
           node scripts/race-camera.test.mjs
-          node --test scripts/local-play.test.mjs
+          node --test
           npm run typecheck
       - run: npm run build
       - run: npm install --no-save --ignore-scripts playwright
       - run: npx playwright install --with-deps chromium
       - run: |
           npm run start -- --hostname 127.0.0.1 >/tmp/race-camera.log 2>&1 &
-          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/demo/local-play >/dev/null && break; sleep 2; done
+          for i in $(seq 1 45); do curl -fsS http://127.0.0.1:3000/demo?mode=racing >/dev/null && break; sleep 2; done
           node scripts/race-camera-browser.test.mjs
       - name: Encode actual silent browser recordings
         if: always()

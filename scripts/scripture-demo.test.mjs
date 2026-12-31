@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {scriptureDemoBank, buildScriptureQuestions, buildSoloScriptureQuestions, demoAnswer, demoRandom, standaloneWordCard} from "../src/lib/scriptureDemo.ts";
+import {scriptureDemoBank, buildScriptureQuestions, demoAnswer, demoRandom, standaloneWordCard} from "../src/lib/scriptureDemo.ts";
 import {generateBoard,findWord,wordIssue} from "../src/lib/wordSearch.ts";
 import {checkPractice} from "../src/lib/classReview.ts";
 
@@ -29,12 +29,8 @@ test("every demo has five distinct formats, guaranteed Word Search and all three
  assert.equal(kinds.size,7);assert.equal(encountered.size,scriptureDemoBank.length);
  assert.ok(decks.size>200,"new games differ in question order, formats and content");
 });
-test("the standalone demo preserves two supported one-answer formats and a valid word puzzle at any level",()=>{
+test("the standalone word puzzle remains valid at any level",()=>{
  for(let seed=0;seed<100;seed++){
-  const q=buildSoloScriptureQuestions(seed);
-  assert.deepEqual(q,buildSoloScriptureQuestions(seed));assert.equal(q.length,2);
-  assert.equal(q[0].options.length,4);assert.equal(q[1].options.length,2);
-  assert.ok(q.every(x=>x.options.filter(o=>o.isCorrect).length===1&&x.timeLimit===20));
   for(const hunt of [false,true]){
    const card=standaloneWordCard(hunt,seed);
    assert.equal(card.answers.length>1,hunt);

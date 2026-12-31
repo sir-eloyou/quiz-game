@@ -11,9 +11,7 @@ const routes=[
  ["/demo?mode=racing","Racing Mode","room"],
  ["/demo?mode=boss","Boss Battle","room"],
  ["/demo?mode=tug","Tug of War","room"],
- ["/demo/local-play","Solo practice","solo"],
  ["/demo?set=learning","Learning games","learningHost"],
- ["/demo/learning-games","Learning games practice","learning"],
  ["/demo/word-search","Word Search","grid"],
  ["/demo/creator","Smart quiz creator","creator"],
  ["/demo/classes","Student cards","roster"],
@@ -21,7 +19,7 @@ const routes=[
  ["/student?demo=1","Student progress","student"],
 ];
 routes.push(...routes.filter(r=>r[2]==="presentation"||r[2]==="room").map(([path,title])=>[path.replace("/demo?","/demo/student?"),title,"student-play"]));
-const retired=["/design-preview","/design-preview?track=quests","/design-preview?track=verse","/design-preview?track=ponder"];
+const retired=["/demo/local-play","/demo/learning-games","/design-preview","/design-preview?track=quests","/design-preview?track=verse","/design-preview?track=ponder"];
 const browser=await chromium.launch({args:["--no-sandbox","--disable-webgl"]});
 try{
  for(const width of [390,635,1440]){
@@ -50,10 +48,10 @@ try{
   await fits();await footer.screenshot({path:"covenant-demo-footer-"+width+".png"});
   await page.locator(".arena").screenshot({path:"covenant-demo-clean-home-"+width+".png"});
   await demos.click();await page.waitForURL(base+"/demos");await page.getByRole("heading",{name:"Demo library",exact:true}).waitFor();
-  await fits();assert(await page.getByText("Practice only",{exact:true}).isVisible());
+  await fits();assert(await page.getByText("Demo safety",{exact:true}).isVisible());
   const list=await page.locator("main a").evaluateAll(links=>links.map(a=>a.getAttribute("href")).filter(h=>h!=="/"));
-  assert.deepEqual([...list].sort(),[...routes.map(r=>r[0]),"/demo/student?set=learning","/demo/bingo","/demo/bingo/join"].sort(),"All actual demos exactly once");
-  assert.equal(await page.locator('a[href="/demo/bingo"]').count(),1,"Optional shared host remains separate");
+  assert.deepEqual([...list].sort(),[...routes.map(r=>r[0]),"/demo/student?set=learning"].sort(),"All actual demos exactly once");
+  assert.equal(await page.locator('a[href="/demo/bingo"],a[href="/demo/bingo/join"]').count(),0,"Shared Bingo panels are hidden");
   assert.equal(await page.locator('a[href="/demo/student?mode=bingo"]').count(),1,"Local student needs no code");
   assert.equal(await page.locator('main a[href^="/design-preview"]').count(),0);
   assert(!/Scripture study|Verse Mastery|Ponder & Apply|Scripture Quests/i.test(await page.locator("main").innerText()),"Retired study cards are absent");
@@ -86,9 +84,6 @@ try{
     await page.getByText("Student demo · no grades saved",{exact:true}).waitFor();
     await page.getByRole("button",{name:"10 opponents",exact:true}).waitFor();
     await page.getByRole("button",{name:/Start playing/}).waitFor();
-   }else if(type==="solo"){
-    await page.getByRole("button",{name:"Start Classic",exact:true}).waitFor();
-    for(const mode of ["Classic","Racing Mode","Boss Battle","Tug of War"])assert(await page.getByRole("button",{name:new RegExp("^"+mode+"\\b")}).first().isVisible());
    }else if(type==="learning"){
     await page.getByRole("button",{name:/Memory Match/}).waitFor();
    }else if(type==="grid"){

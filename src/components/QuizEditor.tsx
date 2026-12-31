@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { DeleteQuizButton } from "./DeleteQuizButton";
 import { saveQuizAction } from "@/app/quizzes/actions";
 import { HostQuizButton } from "@/components/HostQuizButton";
-import { LocalQuizPlayer } from "@/components/LocalQuizPlayer";
 import { PreviewPanel, type PreviewQuestion } from "@/components/PreviewPanel";
 import { QuestionCard } from "@/components/QuestionCard";
 import {
@@ -23,19 +22,19 @@ import {
 
 const EMPTY_ERRORS: DraftErrors = { title: null, questions: {}, form: null };
 
-export function QuizEditor({ initial, startLocal = false }: { initial: QuizDraft; startLocal?: boolean }) {
+export function QuizEditor({ initial }: { initial: QuizDraft }) {
   const router = useRouter();
   const [quizId, setQuizId] = useState<string | null>(initial.id);
   const [title, setTitle] = useState(initial.title);
   const [questions, setQuestions] = useState<QuestionDraft[]>(initial.questions);
-  const [mode, setMode] = useState<"edit" | "preview" | "local">(startLocal ? "local" : "edit");
+  const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [previewIndex, setPreviewIndex] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const footerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const footer = footerRef.current;
-    if (!footer || mode === "local") return;
+    if (!footer) return;
     const update = () => document.documentElement.style.setProperty("--cq-editor-footer-height", footer.getBoundingClientRect().height + "px");
     update();
     const observer = new ResizeObserver(update);
@@ -168,9 +167,7 @@ export function QuizEditor({ initial, startLocal = false }: { initial: QuizDraft
   return (
     <>
       <main className="cq-quiz-editor mx-auto w-full max-w-4xl px-4 sm:px-6">
-        {mode === "local" ? (
-          <LocalQuizPlayer title={title} questions={previewQuestions} onBack={() => setMode("edit")} />
-        ) : mode === "preview" ? (
+        {mode === "preview" ? (
           <PreviewPanel
             title={title}
             questions={previewQuestions}
@@ -214,13 +211,7 @@ export function QuizEditor({ initial, startLocal = false }: { initial: QuizDraft
                 >
                   Preview
                 </button>
-                <button type="button" onClick={() => {
-                    const nextErrors = validateDraft({ id: quizId, title, questions });
-                    if (hasErrors(nextErrors)) {
-                      setErrors(nextErrors); setStatus({type:"error", text:"Complete your quiz questions before playing."}); return;
-                    }
-                    setMode("local");
-                  }} aria-pressed={false} className="rounded-xl px-4 py-2 text-white/75 transition hover:text-white">Play on this device</button>
+
               </div>
             </div>
 
@@ -290,7 +281,7 @@ export function QuizEditor({ initial, startLocal = false }: { initial: QuizDraft
         )}
       </main>
 
-      {mode !== "local" && <div ref={footerRef} className="cq-editor-footer">
+      <div ref={footerRef} className="cq-editor-footer">
         <div className="cq-editor-footer-inner">
           <div className="cq-editor-status" data-error={status?.type === "error"}>
             {status ? (
@@ -323,7 +314,7 @@ export function QuizEditor({ initial, startLocal = false }: { initial: QuizDraft
             </button>
           </div>
         </div>
-      </div>}
+      </div>
     </>
   );
 }

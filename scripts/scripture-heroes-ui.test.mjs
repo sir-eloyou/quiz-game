@@ -1,4 +1,3 @@
-import {soloPick} from "./scripture-demo-helpers.mjs";
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { SCRIPTURE_HEROES as roster, HERO_CATEGORIES } from '../src/lib/scriptureHeroes.ts';
@@ -72,18 +71,9 @@ try {
  await page.getByRole('button',{name:'Book of Mormon',exact:true}).click();
  await page.getByRole('button',{name:'Character Nephi',exact:true}).click();
  await page.getByRole('button',{name:'Random move with Nephi',exact:true}).waitFor();
- await page.goto(origin+'/demo/local-play');
- await page.getByRole('button',{name:/^Racing Mode/}).click();
- await page.getByRole('button',{name:'Start Racing Mode',exact:true}).click();
- await page.getByRole('button',{name:'Random move with Mary Magdalene',exact:true}).waitFor();
- await soloPick(page,true);
- await page.getByRole('button',{name:'Next question →'}).click();
- await soloPick(page,true);
- await page.getByRole('button',{name:'Finish →'}).click();
- await page.getByRole('heading',{name:'Quiz complete!',exact:true}).waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  assert.deepEqual(errors,[]);
- console.log('PASS saved NT hero, categories, home carousel, join picker and Racing');
+ console.log('PASS saved NT hero, categories, home carousel and join picker');
  // Old saved ID still renders locally, while classic choices remain hidden.
  const legacy=await browser.newPage({viewport:{width:390,height:844}});
  await legacy.addInitScript(()=>localStorage.setItem('quiz.studio.look.v1',JSON.stringify({characterId:'fox',color:'orange',item:'none'})));

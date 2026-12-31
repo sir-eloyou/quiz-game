@@ -1,4 +1,3 @@
-import {soloPick} from "./scripture-demo-helpers.mjs";
 // Start a local production build on port 3000. Only the synthetic demos are used.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -69,41 +68,6 @@ const starts = (page) =>
       .map(([, clip]) => clip),
   );
 try {
-  const solo = await open("/demo/local-play", 390);
-  await click(solo, "Start Classic");
-  await wait(solo, "start");
-  await soloPick(solo,true);
-  await wait(solo, "correct");
-  await click(solo, "Next question");
-  await soloPick(solo,false);
-  await wait(solo, "wrong");
-  await click(solo, /^Finish/);
-  await wait(solo, "finish");
-  assert.deepEqual(await starts(solo), [
-    "start",
-    "correct",
-    "start",
-    "wrong",
-    "finish",
-  ]);
-  await solo.close();
-
-  const tug = await open("/demo/local-play", 390);
-  await click(tug, /^Tug of War/);
-  await click(tug, "Start Tug of War");
-  await wait(tug, "start");
-  await soloPick(tug,true);
-  await click(tug, "Pass to Tide");
-  await click(tug, "Ready");
-  await soloPick(tug,false);
-  await wait(tug, "wrong");
-  assert.deepEqual(
-    await starts(tug),
-    ["start", "start", "wrong"],
-    "first team's result stays secret",
-  );
-  await tug.close();
-
   const page = await open("/demo?mode=classic&presentation=show", 1280);
   await click(page, "Game Show");
   await click(page, "Music off");

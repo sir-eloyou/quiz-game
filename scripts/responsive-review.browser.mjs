@@ -18,7 +18,7 @@ const record=async name=>{
 const check=async(name,action)=>{errors=[];try{await action();await record(name)}catch(e){console.log("UNVERIFIED",tag,name,e.message);report.push({tag,name,unverified:e.message});await page.screenshot({path:out+"/"+tag+"-"+name+"-error.png"}).catch(()=>{});}};
 const goto=async path=>{await page.goto(base+path,{waitUntil:"domcontentloaded"});await page.locator("main").first().waitFor();if(tag.endsWith("-large"))await page.addStyleTag({content:"html{font-size:125%}"});};
 const fit=async loc=>{const r=await loc.boundingBox();assert(r&&r.x>=-1&&r.x+r.width<=page.viewportSize().width+1,"Control clipped: "+await loc.innerText());};
-const guest=[["home","/"],["join","/join?hero=ot-david"],["library","/library"],["matching","/match"],["heroes","/heroes"],["login","/login"],["student","/student"],["student-demo","/student?demo=1"],["demos","/demos"],["demo-lobby","/demo"],["creator-demo","/demo/creator"],["classes-demo","/demo/classes"],["analytics-demo","/demo/analytics"],["local-mode-selection","/demo/local-play"],["classic-player-no-seat","/play/000000"],["classroom-player-no-seat","/room/0000000?student=1"],["watch-no-seat","/watch"]];
+const guest=[["home","/"],["join","/join?hero=ot-david"],["library","/library"],["matching","/match"],["heroes","/heroes"],["login","/login"],["student","/student"],["student-demo","/student?demo=1"],["demos","/demos"],["demo-lobby","/demo"],["creator-demo","/demo/creator"],["classes-demo","/demo/classes"],["analytics-demo","/demo/analytics"],["classic-player-no-seat","/play/000000"],["classroom-player-no-seat","/room/0000000?student=1"],["watch-no-seat","/watch"]];
 try{
 for(const [width,height,large] of cases){
  tag=width+"x"+height+(large?"-large":"");
@@ -32,10 +32,6 @@ for(const [width,height,large] of cases){
  await check("public-home-populated",async()=>{setPopulated(true);await goto("/");await page.locator(".quiz-shelf").getByText("Synthetic public science quiz").waitFor();assert(await page.locator(".cq-public-empty").count()===0,"Nonempty should not show empty state")});
  await check("public-library-populated",async()=>{await goto("/library");await page.getByText("Synthetic public science quiz").waitFor();assert(await page.locator(".cq-public-empty").count()===0,"Nonempty should retain quiz card")});
  setPopulated(false);
- for(const [mode,slug] of [["Classic","classic"],["Racing Mode","racing"],["Boss Battle","boss"],["Tug of War","tug"]]){
-  await check("local-"+slug+"-question",async()=>{await goto("/demo/local-play");await page.getByRole("button",{name:new RegExp("^"+mode+"\\b")}).first().click();await page.getByRole("button",{name:"Start "+mode,exact:true}).click();await page.locator(".quest-question .grid > button").first().waitFor()});
-  await check("local-"+slug+"-reveal",async()=>{await page.locator(".quest-question .grid > button").first().click();if(mode==="Tug of War"){await page.getByRole("button",{name:"Pass to Tide →"}).click();await page.getByRole("button",{name:"Ready",exact:true}).click();await page.locator(".quest-question .grid > button").first().click()}await page.getByRole("button",{name:"Next question →"}).waitFor()});
- }
  for(const slug of ["classic","racing","boss","tug"]){
    await check("host-"+slug,async()=>{await goto("/demo?mode="+slug+"&presentation=quick");await page.getByRole("button",{name:/Start game/}).waitFor()});
    const host=page;

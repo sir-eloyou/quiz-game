@@ -99,25 +99,20 @@ try{
    results.push({width,kind:q.kind,pass:true});
    console.log("PASS",width,q.kind);
   }
-  // Actual anonymous demo routes for host, local solo practice and Word Search.
+  // Actual anonymous demo routes for host and Word Search.
   await page.goto(base+"/demo?mode=classic");
   await page.getByRole("button",{name:/^Start game/}).click();
   const hostHelp=page.locator(".qguide-icon").first();await hostHelp.waitFor({timeout:45000});await hostHelp.click();
   const hostPopup=page.getByRole("dialog",{name:/How to play /});await hostPopup.waitFor();
   await hostPopup.getByText("Host guidance",{exact:true}).waitFor();await page.screenshot({path:`question-guide-evidence/${width}-host-help.png`});
   await page.keyboard.press("Escape");await hostPopup.waitFor({state:"hidden"});
-  await page.goto(base+"/demo/local-play");
-  await page.getByRole("button",{name:"Start Classic",exact:true}).click();
-  const soloHelp=page.getByRole("button",{name:"How to play Multiple choice",exact:true});await soloHelp.click();
-  const soloPopup=page.getByRole("dialog",{name:"How to play Multiple choice",exact:true});await soloPopup.getByText("Tap one answer. Your choice is submitted immediately.").waitFor();
-  await page.screenshot({path:`question-guide-evidence/${width}-solo-help.png`});await page.keyboard.press("Escape");await soloPopup.waitFor({state:"hidden"});
   await page.goto(base+"/demo/word-search");
   await page.getByRole("button",{name:"Find the Answer",exact:true}).click();
   const wordHelp=page.getByRole("button",{name:"How to play Word search",exact:true});await wordHelp.click();
   const wordPopup=page.getByRole("dialog",{name:"How to play Word search",exact:true});await wordPopup.waitFor();
   await page.screenshot({path:`question-guide-evidence/${width}-word-search-help.png`});await page.keyboard.press("Escape");await wordPopup.waitFor({state:"hidden"});
   assert.equal(await page.getByText("Show hint",{exact:true}).count(),1,"puzzle clue remains separate");
-  results.push({width,kind:"Host, Solo, Word Search demo guides",pass:true});
+  results.push({width,kind:"Host and Word Search demo guides",pass:true});
   if(!baseline&&width===390){
     timed.started=Date.now();
     await context.addInitScript(()=>sessionStorage.setItem("seat:1234567","fake-only-seat-token"));
