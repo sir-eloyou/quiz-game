@@ -25,6 +25,7 @@ jobs:
           cp scripts/bingo-winner-preview.page.tsx src/app/demo/bingo-winner-preview/page.tsx
       - run: npm run build
       - run: npm install --no-save --no-package-lock playwright && npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Capture sample winner highlights
         run: |
           npm run start -- --hostname 127.0.0.1 --port 3579 >/tmp/winner-preview.log 2>&1 &
