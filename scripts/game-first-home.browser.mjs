@@ -39,7 +39,7 @@ try{
   await hub.getByRole("button",{name:/Find Game/}).click();
   assert(await hub.getByRole("heading",{name:"Choose your hero"}).isVisible());
   await hub.getByRole("button",{name:/Random hero/}).click();
-  await hub.getByRole("link",{name:/Next: Choose a Quiz/}).click();
+  await hub.getByRole("button",{name:/Next: Choose a Quiz/}).click();
   await page.getByRole("heading",{name:"Choose a Quiz"}).waitFor({timeout:30000});
   await page.getByRole("button",{name:/Synthetic geography/}).waitFor({timeout:30000});
   assert.equal(new URL(page.url()).searchParams.get("mode"),"bingo");
@@ -56,7 +56,7 @@ try{
   await page.locator("#game-hub").getByRole("button",{name:/All games/}).click();
   await page.locator("#game-hub").getByRole("button",{name:"Classic",exact:true}).click();
   await page.locator("#game-hub").getByRole("button",{name:/Find Game/}).click();
-  await page.locator("#game-hub").getByRole("link",{name:/Next: Choose a Quiz/}).click();
+  await page.locator("#game-hub").getByRole("button",{name:/Next: Choose a Quiz/}).click();
   await page.getByRole("button",{name:"Join waiting group"}).waitFor({timeout:30000});
   assert.deepEqual(errors,[]);
   await context.close();console.log("PASS game-first home and quiz flow",width);

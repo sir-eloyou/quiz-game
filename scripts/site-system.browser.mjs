@@ -8,7 +8,7 @@ process.env.CREATOR_PORT=String(port);
 const publicRoutes=[
  ["/","Choose a game"],["/join","Join a game"],["/login","Welcome back"],
  ["/library",null],["/heroes","Heroes"],["/demos",null],["/demo",null],
- ["/match?flow=home&mode=tug&hero=random",null],["/watch",null],["/student",null],["/student?demo=1",null],
+ ["/match?mode=tug",null],["/watch",null],["/student",null],["/student?demo=1",null],
 ];
 const signedRoutes=[
  ["/classroom","My classroom"],["/classroom?create=1",null],["/quizzes","My quizzes"],
@@ -24,8 +24,15 @@ try{
  for(const width of [320,768,1440]){
   for(const signed of [false,true]){
    const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
+   let submittedNickname=null;
    await ctx.route("**/*",async route=>{
     const u=new URL(route.request().url());
+    if(u.origin===mock&&u.pathname.endsWith("/quest_group")){
+     const h={"access-control-allow-origin":base,"access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"*","content-type":"application/json"};
+     if(route.request().method()==="OPTIONS")return route.fulfill({status:204,headers:h,body:""});
+     submittedNickname=route.request().postDataJSON()?.args?.nickname;
+     return route.fulfill({status:400,headers:h,body:JSON.stringify({message:"Synthetic test stop"})});
+    }
     if(u.origin===mock&&u.pathname.endsWith("/quest_access")){
      const h={"access-control-allow-origin":base,"access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"*","content-type":"application/json"};
      return route.fulfill({status:route.request().method()==="OPTIONS"?204:200,headers:h,body:route.request().method()==="OPTIONS"?"":JSON.stringify([{code:quizId,title:"Synthetic long public quiz title for layout checking",count:15,access:"public"}])});
@@ -60,9 +67,21 @@ try{
     await hub.getByRole("button",{name:"Tug of War"}).click();
     assert(await hub.getByRole("heading",{name:"Tug of War",exact:true}).isVisible());
     await hub.getByRole("button",{name:/Find Game/}).click();
-    await hub.getByRole("link",{name:/Next: Choose a Quiz/}).click();
+    await hub.getByLabel("Nickname").fill("!");
+    await hub.getByRole("button",{name:/Next: Choose a Quiz/}).click();
+    await hub.getByRole("alert").waitFor();
+    await hub.getByLabel("Nickname").fill("Sunny Fox");
+    await hub.getByRole("button",{name:/Next: Choose a Quiz/}).click();
     await page.getByRole("heading",{name:"Choose a Quiz"}).waitFor();
-    await page.getByLabel("Nickname").waitFor({state:"visible",timeout:20000});
+    assert.equal(await page.getByLabel("Nickname").count(),0);
+    assert(!page.url().includes("Sunny"));
+    await page.getByRole("button",{name:/Find group|Join waiting group/}).waitFor({timeout:20000});
+    await page.getByRole("button",{name:/Find group|Join waiting group/}).click();
+    await page.waitForTimeout(500);
+    assert.equal(submittedNickname,"Sunny Fox");
+    await page.getByRole("link",{name:/Back to Choose Hero/}).click();
+    await page.getByRole("heading",{name:"Choose your hero"}).waitFor();
+    assert.equal(await page.getByLabel("Nickname").inputValue(),"Sunny Fox");
     assert.equal(await page.getByText(/Team Blaze vs Team Tide. Each fully correct answer/).count(),0);
     assert.equal(await page.getByRole("button",{name:/Choose Hero · Random/}).count(),0);
    }

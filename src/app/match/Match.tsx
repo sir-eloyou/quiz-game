@@ -27,6 +27,7 @@ import {
   type CharacterId,
 } from "@/lib/characters";
 import {homeGameMode,HOME_GAME_MODES} from "@/lib/homeGameModes";
+import {DEFAULT_MATCH_NICKNAME,nicknameOkay,readHomeNickname} from "@/lib/matchNickname";
 import {useBingoCompatible} from "@/lib/publicBingoCompatibility";
 import {PublicBingoBoard,type PublicBingoState} from "@/components/PublicBingoBoard";
 import {BingoWinningReplay} from "@/components/BingoWinningReplay";
@@ -75,16 +76,6 @@ const pendingKey="quest.answer.pending.v1";
 const done = (phase: string) =>
   ["finished", "cancelled", "expired", "unavailable"].includes(phase);
 const heroes = publicHeroCatalog;
-function nicknameOkay(value: string) {
-  const nick = value.trim();
-  return (
-    /^[A-Za-z][A-Za-z0-9 _-]{1,19}$/.test(nick) &&
-    !/\d{5,}/.test(nick) &&
-    !/(fuck|shit|bitch|cunt|nigger|nigga|faggot|kike)/i.test(
-      nick.replace(/[^a-z]/gi, ""),
-    )
-  );
-}
 function Avatar({ id }: { id: CharacterId }) {
   const hero = heroes.find((c) => c.id === id) ?? heroes[0];
   return (
@@ -95,15 +86,15 @@ function Avatar({ id }: { id: CharacterId }) {
     </div>
   );
 }
-export default function Match({signedIn=false,account}:{signedIn?:boolean;account?:string}) {
+export default function Match({signedIn=false,account,initialHomeFlow=false}:{signedIn?:boolean;account?:string;initialHomeFlow?:boolean}) {
   const [quizzes, list] = useState<Quiz[]>([]),
     [code, choose] = useState(""),
     [mode, setMode] = useState("classic"),
-    [nickname, setName] = useState("Blue Comet"),
+    [nickname, setName] = useState(DEFAULT_MATCH_NICKNAME),
     [hero, pick] = useState<CharacterId | "random">("random"),
     [gallery, showGallery] = useState(false),
     [preview, setPreview] = useState<CharacterId>("fox");
-  const [homeFlow,setHomeFlow]=useState(false),[quizSearch,setQuizSearch]=useState("");
+  const [homeFlow,setHomeFlow]=useState(initialHomeFlow),[quizSearch,setQuizSearch]=useState("");
   const [publicWallet,setPublicWallet]=useState<PublicWallet>();
   const [mainOptions,setMainOptions]=useState<HeroPlayOptions|null>(null),[mainNotice,setMainNotice]=useState(""),[mainBusy,setMainBusy]=useState(false);
   const availableHeroes=heroes.filter(c=>mainOptions?mainOptions.eligible.includes(c.id):freeHeroes.some(x=>x.id===c.id)||publicWallet?.unlocked.includes(c.id));
@@ -113,6 +104,17 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
    const fromHome=params.get("flow")==="home";
    setHomeFlow(fromHome);
    if(fromHome){
+    const savedName=readHomeNickname();
+    let activeSeat=false;
+    try{activeSeat=!!sessionStorage.getItem(sessionKey);}catch{}
+    if(!savedName&&!activeSeat){
+     const requestedMode=homeGameMode(params.get("mode"));
+     const publicMode=requestedMode&&HOME_GAME_MODES.find(m=>m.id===requestedMode)?.publicMatch?requestedMode:"classic";
+     const back=new URLSearchParams({hub:"hero",mode:publicMode,hero:params.get("hero")??"random"});
+     location.replace("/?"+back.toString()+"#game-hub");
+     return;
+    }
+    if(savedName)setName(savedName);
     const requested=params.get("hero") as CharacterId|null;
     const allowed=requested&&freeHeroes.some(h=>h.id===requested)?requested:"random";
     userPicked.current=true;previewTouched.current=true;pick(allowed);
@@ -457,14 +459,14 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                   {compatible.status==="error"&&<p role="alert">Bingo availability is unavailable. Try again later.</p>}
                   {compatible.status==="ready"&&!eligible.length&&<p>No public quizzes have at least five fully graded questions yet.</p>}
                 </>}
-                <div className={homeFlow?"match-home-profile":"duel-profile"}>
-                  {!homeFlow&&(hero === "random" ? (
+                {!homeFlow&&<div className="duel-profile">
+                  {hero === "random" ? (
                     <div className="match-random" aria-label="Random hero">
                       ✦
                     </div>
                   ) : (
                     <Avatar id={hero} />
-                  ))}
+                  )}
                   <div className="stack">
                     <label>
                       Nickname
@@ -483,15 +485,15 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                       Use a playful nickname, not your real name or contact
                       details.
                     </small>
-                    {!homeFlow&&<div className="match-current-choice">
+                    <div className="match-current-choice">
                       {hero!=="random"&&mainOptions?.mainEligible&&hero===mainOptions.mainHero&&<span className="match-main-badge">✦ Main Hero</span>}
                       <button type="button" aria-expanded={gallery} aria-controls="match-hero-gallery"
                         onClick={()=>{if(!gallery){previewTouched.current=false;setPreview(hero!=="random"&&availableHeroes.some(h=>h.id===hero)?hero:mainOptions?.selected??availableHeroes[0]?.id??"fox");}showGallery(!gallery)}}>
                         {gallery?"Hide heroes":hero==="random"?"Choose Hero · Random":characterName(hero)+" · Change hero"}
                       </button>
-                    </div>}
+                    </div>
                   </div>
-                </div>
+                </div>}
                 {!homeFlow&&mainOptions&&<p className="match-tug-help">{mainOptions.mainEligible?`${mainOptions.mainHero&&masteryHero(mainOptions.mainHero)?"Public Main Hero":"Main Hero"} · ${characterName(mainOptions.mainHero!)}. Choose another hero for this match only.`:"Your saved Main Hero is not public-eligible. Choose a free or public-owned hero; private class gear stays private."}</p>}
                 {!homeFlow&&<div id="match-hero-gallery" hidden={!gallery}>
                 {gallery&&<div className="match-gallery">

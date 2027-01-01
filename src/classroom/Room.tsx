@@ -763,6 +763,7 @@ export default function Room({
         phase={done||s.paused?"off":lobby||s.countdown?"lobby":open?s.roundBonus==="final"?"final":"question":"board"}
         urgency={open&&!s.countdown&&!s.paused?Math.max(0,1-left/10000):0}/>:s.host&&!student?<HostRoomToolbar
         bingo={!!s.bingo} title={s.title} homeHref={demo?"/demos":"/classroom"} homeLabel={demo?"Demos":"Teacher desk"}
+        demoTv={demo?<DemoTV state={s} compact/>:undefined}
         autoNext={!done&&typeof s.autoNext==="boolean"?<HostAutoNextNav demo={demo} enabled={s.autoNext} delay={s.autoDelay??8} disabled={pending||!online}
             onChange={seconds=>void act(undefined,"auto_settings",seconds)}
             status={!s.autoNext?"Manual host controls remain the default.":s.paused?"Auto Next paused with the timer.":lobby?"Start game manually. Auto Next works once questions begin.":s.countdown?"Waiting for countdown.":open?"Reveal after all joined players answer or time expires.":"Results reading time: "+(Number.isFinite(waitForReview)?Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"after leaderboard presentation")+". You can switch to manual or advance now."}/>:undefined}
@@ -797,10 +798,9 @@ export default function Room({
         )}
 
       </div>}
-      {s.host&&!student&&(demo?<div className="demo-host-actionbar">
-        {lobby&&!reviewRound&&stageTools}
-        <DemoTV state={s} compact/>
-      </div>:<RoomShare key={code} pin={code} lobby={lobby} shortCode={shortCode}/>)}
+      {s.host&&!student&&(demo?(lobby&&!reviewRound?<div className="demo-host-actionbar">
+        {stageTools}
+      </div>:null):<RoomShare key={code} pin={code} lobby={lobby} shortCode={shortCode}/>)}
       {s.bingo&&!demo&&<BingoStage demo={demo} roomCode={code} sound={audio.enabled} s={s} busy={pending||!online} send={op=>void act(undefined,op)}/>}
       {!demo&&!student&&<ConnectionPanel s={s} online={online}/>}
       {!demo && (lobby || !online) && <div className="line" role="status">

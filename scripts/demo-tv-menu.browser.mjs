@@ -10,10 +10,19 @@ try{
   const tv=page.getByRole("button",{name:"TV",exact:true});
   const start=page.getByRole("button",{name:/Start game/i});
   await tv.waitFor({timeout:30000});
+  const size=await tv.boundingBox();
+  assert(size&&size.height>=44&&size.width>=(width<650?66:98),"TV touch target");
+  assert.equal(await page.locator(".host-room-toolbar").getByRole("button",{name:"TV",exact:true}).count(),1);
+  assert.equal(await tv.locator(".demo-tv-chevron").count(),1);
   const before=await start.boundingBox();
   await tv.click();
   assert.equal(await tv.getAttribute("aria-expanded"),"true");
-  assert(await page.getByRole("region",{name:"TV settings"}).isVisible());
+  const panel=page.getByRole("region",{name:"TV settings"});
+  assert(await panel.isVisible());
+  if(process.env.CQ_TV_SCREENSHOT&&width===1440)
+   await page.screenshot({path:process.env.CQ_TV_SCREENSHOT,clip:{x:0,y:0,width:1440,height:500}});
+  const bounds=await panel.boundingBox();
+  assert(bounds&&bounds.x>=0&&bounds.x+bounds.width<=width+1,"TV menu must stay in viewport");
   const after=await start.boundingBox();
   assert.deepEqual(after,before,"TV menu must not move Start game at "+width);
   await page.getByRole("checkbox",{name:/Show current question text/}).check();

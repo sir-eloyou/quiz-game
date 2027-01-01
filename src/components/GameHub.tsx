@@ -1,6 +1,8 @@
 "use client";
 
 import {useEffect, useRef, useState} from "react";
+import {useRouter} from "next/navigation";
+import {DEFAULT_MATCH_NICKNAME, nicknameOkay, readHomeNickname, saveHomeNickname} from "@/lib/matchNickname";
 import {CharacterPicker} from "./CharacterPicker";
 import {GameArtwork} from "./GameArtwork";
 import {FiveModeHome} from "./FiveModeHome";
@@ -28,6 +30,9 @@ function safeHero(value:string|null):HeroChoice {
  return value && publicIds.includes(value as CharacterId) ? value as CharacterId : "random";
 }
 export function GameHub({account}:{account?:string}){
+ const router=useRouter();
+ const [nickname,setNickname]=useState(DEFAULT_MATCH_NICKNAME);
+ const [nicknameError,setNicknameError]=useState("");
  const [stage,setStage]=useState<Stage>("browse");
  const [mode,setMode]=useState<HomeGameMode>("classic");
  const [hero,setHero]=useState<HeroChoice>("random");
@@ -36,6 +41,8 @@ export function GameHub({account}:{account?:string}){
  const first=useRef(true);
  const saver=useDataSaver();
  useEffect(()=>{
+  const saved=readHomeNickname();
+  if(saved)setNickname(saved);
   const p=new URLSearchParams(location.search);
   const m=homeGameMode(p.get("mode"));
   if((p.get("hub")==="hero"||p.get("hub")==="mode")&&m){
@@ -46,6 +53,18 @@ export function GameHub({account}:{account?:string}){
  useEffect(()=>{if(first.current){first.current=false;return;}title.current?.focus({preventScroll:true});},[stage]);
  const current=HOME_GAME_MODES.find(m=>m.id===mode)!;
  const quizHref="/match?"+new URLSearchParams({flow:"home",mode,hero}).toString();
+ function chooseQuiz(){
+  if(!nicknameOkay(nickname)){
+   setNicknameError("Use 2–20 letters, numbers, spaces, underscores or dashes. Avoid contact details.");
+   return;
+  }
+  if(!saveHomeNickname(nickname)){
+   setNicknameError("Enable tab storage to continue to the quiz.");
+   return;
+  }
+  setNicknameError("");
+  router.push(quizHref);
+ }
  if(stage==="host")return <div className="cq-hub-host">
   <button type="button" className="cq-hub-back" onClick={()=>setStage("browse")}>← All games</button>
   <FiveModeHome account={account} initialMode={mode}/>
@@ -87,6 +106,14 @@ export function GameHub({account}:{account?:string}){
   </div>}
   {stage==="hero"&&<>
    <div className="cq-hub-hero">
+    <div className="cq-hub-nickname">
+     <label htmlFor="home-match-nickname">Nickname</label>
+     <input id="home-match-nickname" value={nickname} maxLength={20} autoComplete="off"
+      aria-invalid={!!nicknameError} aria-describedby="home-nickname-help"
+      onChange={e=>{setNickname(e.target.value);setNicknameError("")}}/>
+     <small id="home-nickname-help">Use a playful nickname, not your real name or contact details.</small>
+     {nicknameError&&<p role="alert">{nicknameError}</p>}
+    </div>
     <button type="button" className="cq-hub-secondary" aria-pressed={hero==="random"} onClick={()=>setHero("random")}>✦ Random hero</button>
     <CharacterPicker compact matchIdentityOnly publicVariants allowedHeroIds={publicIds}
      value={{characterId:preview,color:characterDefaultColor(preview),item:"none"}}
@@ -95,7 +122,7 @@ export function GameHub({account}:{account?:string}){
    </div>
    <footer className="cq-hub-footer">
     <button type="button" className="cq-hub-secondary" onClick={()=>setStage("browse")}>← All games</button>
-    <a className="cq-hub-primary" href={quizHref}>Next: Choose a Quiz →</a>
+    <button type="button" className="cq-hub-primary" onClick={chooseQuiz}>Next: Choose a Quiz →</button>
    </footer>
   </>}
  </section>;

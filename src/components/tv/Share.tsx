@@ -344,7 +344,11 @@ export function DemoTV({ state: s, compact=false }: { state: State; compact?:boo
   if(compact)return <div ref={menuRef} className="demo-tv-menu">
     <button ref={triggerRef} type="button" className="cq-share-action cq-tv demo-tv-trigger"
       aria-label="TV" aria-expanded={menuOpen} aria-controls={menuId} onClick={()=>setMenuOpen(v=>!v)}>
-      <Icon type="tv"/><span>TV</span><span aria-hidden="true">⌄</span>
+      <Icon type="tv"/><span>TV</span>
+      <svg className="demo-tv-chevron" viewBox="0 0 16 16" width="16" height="16"
+        fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m4 6 4 4 4-4"/>
+      </svg>
     </button>
     {menuOpen&&<div id={menuId} className="demo-tv-popover" role="region" aria-label="TV settings">
       <strong>Demo TV</strong>{actions}

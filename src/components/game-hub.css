@@ -92,3 +92,18 @@
   .cq-hub-footer > * { flex: 1 1 110px; }
 }
 @media (prefers-reduced-motion: reduce) { .cq-hub-card { transition: none; } }
+
+/* Nickname belongs to hero selection, before the quiz is chosen. */
+.cq-hub-nickname {
+  display:grid; gap:6px; max-width:32rem; min-width:0;
+  margin-bottom:16px; color:var(--cq-text,#f3f6fc);
+}
+.cq-hub-nickname label {font:800 1rem/1.3 var(--font-sans);}
+.cq-hub-nickname input {
+  width:100%; min-width:0; min-height:46px; padding:10px 13px;
+  border:1px solid #536782; border-radius:11px; background:#111b2e;
+  color:#f3f6fc; font:700 1rem/1.3 var(--font-sans);
+}
+.cq-hub-nickname input[aria-invalid=true] {border-color:#ffa7b7;}
+.cq-hub-nickname small {color:#c0cde0; font:600 .875rem/1.4 var(--font-sans);}
+.cq-hub-nickname [role=alert] {color:#ffb8c5; font-size:.875rem;}
