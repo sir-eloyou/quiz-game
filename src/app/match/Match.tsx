@@ -30,6 +30,8 @@ import {
 import {homeGameMode,HOME_GAME_MODES} from "@/lib/homeGameModes";
 import {useBingoCompatible} from "@/lib/publicBingoCompatibility";
 import {PublicBingoBoard,type PublicBingoState} from "@/components/PublicBingoBoard";
+import {BingoWinningReplay} from "@/components/BingoWinningReplay";
+import {spotlightLine} from "@/lib/bingoLineDisplay";
 import "./match.css";
 
 type Quiz = { code: string; title: string; access: string; count: number };
@@ -340,6 +342,8 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
     const v={token:token.current,round:game.round,answer:[...answer]};if(!validPending(v))return;
     savePending(v);void sync("answer",{round:v.round,answer:v.answer});
   }
+  const [bingoPodiumDone,setBingoPodiumDone]=useState(false);
+  useEffect(()=>{if(game?.phase!=="finished")setBingoPodiumDone(false)},[game?.phase]);
   const phase = game?.phase,
     players = game?.players ?? [],
     mine = game && players[game.seat];
@@ -625,11 +629,19 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
               <Standings
                 players={players}
                 sharedAudio={matchAudio}
+                onPodiumComplete={()=>setBingoPodiumDone(true)}
                 me={mine?.name}
                 phase={game.phase}
                 last={game.round + 1 === game.total}
               />
             )}
+            {game.mode==="bingo"&&phase==="finished"&&bingoPodiumDone&&game.bingo?.won&&mine&&(()=>{
+              const state=game.bingo!;
+              const card=state.cards.find(c=>spotlightLine({card:c,marked:state.drawn})?.percent===100);
+              return card?<BingoWinningReplay sound={matchAudio.enabled} local={[{
+                label:mine.name,hero:mine.hero,card,marked:state.drawn.filter(n=>card.includes(n)),coins:0
+              }]}/>:null;
+            })()}
           </>
         )}
       </section>
