@@ -5,6 +5,7 @@ import {
 } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { characterModelUrl, type CharacterLook } from "@/lib/characters";
 import { prepare, dress } from "./heroRig";
+import {createTugGripPose} from "./tugGripPose";
 
 // One offscreen WebGL atlas for the whole room. Only visible seats are registered.
 // Flatten each rigid part once. The eyes, tails and expressions retain separate
@@ -175,6 +176,7 @@ export function mount(
   event: string,
   podium: boolean,
   manual: () => string,
+  tugGrip?:0|1,
 ) {
   if (rendererUnavailable) {
     target.dataset.failed = "true";
@@ -211,6 +213,8 @@ export function mount(
       const lips = rig.root.getObjectByName("Voice");
       if (lips) lips.visible = false;
       dress(rig, look, "Idle");
+      // Hide held props before compact() reparents meshes to their arm bones.
+      const grip=tugGrip===undefined?undefined:createTugGripPose(rig.root,tugGrip);
       const release = compact(rig);
       const mixer = new T.AnimationMixer(rig.root);
       const eyes = rig.root.getObjectByName("Eyes");
@@ -250,6 +254,8 @@ export function mount(
             ? "Idle"
             : tap !== "Idle"
               ? tap
+              : tugGrip!==undefined
+                ? event
               : time >= 0 && time < duration * (podium ? 2 : 1)
                 ? event
                 : phase % 12 > 10.8
@@ -258,7 +264,9 @@ export function mount(
           if (clip !== current || slot.stale) {
             if (still) mixer.stopAllAction();
             else playing?.fadeOut(0.14);
-            const animation = gltf.animations.find((c) => c.name === clip)!;
+            // Cheer/Win normally jump with raised arms. Keep the grounded idle
+            // body while tugging; dress still applies the happy/sad expression.
+            const animation = gltf.animations.find((c) => c.name === (tugGrip!==undefined?"Idle":clip))!;
             playing = mixer.clipAction(animation).reset().fadeIn(0.14).play();
             if (clip === "Idle" && !still) playing.time = rank * 0.42;
             dress(rig, look, clip);
@@ -272,12 +280,15 @@ export function mount(
             playing.stopFading().setEffectiveWeight(1);
             playing.time = 0;
           }
+          if(tugGrip!==undefined)pivot.rotation.y=tugGrip===0?.26:-.26;
+          grip?.reset();
           mixer.update(still ? 0 : delta);
+          grip?.apply();
           if (eyes)
             eyes.scale.y = still
               ? 1
               : T.MathUtils.clamp(Math.abs((phase % 3.7) - 3.46) * 10, 0.06, 1);
-          pivot.rotation.y =
+          pivot.rotation.y = tugGrip!==undefined?(tugGrip===0?.26:-.26):
             clip === "Run" ? 1.18 : still ? 0 : 0.22 * Math.sin(phase * 1.6);
           pivot.position.y = still ? 0 : 0.025 * Math.sin(phase * 3.2);
           const jump = ["Top move", "Win", "Cheer", "Backflip"].includes(clip);

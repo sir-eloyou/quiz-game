@@ -1,0 +1,39 @@
+.cq-tug-scene{--tug-hero-size:clamp(76px,15vw,128px);padding-inline:clamp(18px,3vw,36px)}
+.cq-tug-scene .pull-side{flex-basis:var(--tug-hero-size)}
+.cq-tug-scene .pull-side>.race-hero{width:var(--tug-hero-size)!important;height:var(--tug-hero-size)!important}
+.race-hero:has(>.tug-grip-fallback){position:relative}
+.race-hero>.tug-grip-fallback{position:absolute;inset:0;width:100%!important;height:100%!important;pointer-events:none;z-index:2}
+.race-hero:has(canvas[data-ready])>.tug-grip-fallback{display:none!important}
+.cq-tug-scene .hemp{top:calc(var(--tug-hero-size)/2 - 4px)}
+.cq-tug-scene[data-tug-motion="left"]{--tug-dir:-1}
+.cq-tug-scene[data-tug-motion="right"]{--tug-dir:1}
+.cq-tug-scene[data-tug-motion] .hemp{background:none;box-shadow:none}
+.cq-tug-rope-wave{position:absolute;left:0;top:50%;width:100%;height:38px;overflow:visible;transform:translateY(-50%);pointer-events:none}
+.cq-tug-scene .hemp>div{z-index:2}
+.cq-tug-scene[data-tug-motion] .hemp>div{animation:cq-tug-marker .85s cubic-bezier(.25,1.3,.45,1) both}
+@keyframes cq-tug-marker{from{left:var(--tug-from)}to{left:var(--tug-to)}}
+.cq-tug-scene[data-tug-motion] .pull-side[data-tug-role="puller"]>.race-hero{
+  animation:cq-tug-pull 1.25s ease-in-out both;
+}
+.cq-tug-scene[data-tug-motion] .pull-side[data-tug-role="dragged"]>.race-hero{
+  animation:cq-tug-drag 1.25s ease-in-out both;
+}
+@keyframes cq-tug-pull{
+  0%{transform:translateX(0) rotate(0)}
+  22%,48%{transform:translateX(calc(var(--tug-dir)*clamp(12px,2vw,28px))) rotate(calc(var(--tug-dir)*8deg))}
+  35%,63%{transform:translateX(calc(var(--tug-dir)*clamp(9px,1.6vw,22px))) rotate(calc(var(--tug-dir)*5deg))}
+  78%{transform:translateX(calc(var(--tug-dir)*10px)) rotate(calc(var(--tug-dir)*3deg))}
+  100%{transform:translateX(0) rotate(0)}
+}
+@keyframes cq-tug-drag{
+  0%{transform:translateX(0) rotate(0)}
+  25%,70%{transform:translateX(calc(var(--tug-dir)*clamp(12px,2vw,28px))) rotate(calc(var(--tug-dir)*14deg))}
+  40%,57%{transform:translateX(calc(var(--tug-dir)*clamp(10px,1.8vw,24px))) rotate(calc(var(--tug-dir)*10deg))}
+  100%{transform:translateX(0) rotate(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .cq-tug-scene .pull-side>.race-hero{animation:none!important}
+  .cq-tug-scene[data-tug-motion] .hemp>div{animation:none!important}
+  .cq-tug-rope-wave{display:none}
+  .cq-tug-scene[data-tug-motion] .hemp{background:repeating-linear-gradient(125deg,#ffdb86 0 6px,#c9854e 6px 9px);box-shadow:0 4px 0 #542439}
+}

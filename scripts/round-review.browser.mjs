@@ -46,7 +46,7 @@ async function observeMotion(ctx){
     for(const hero of document.querySelectorAll(".rank-ceremony[data-stage=moving] .pull-side[data-pull=true] > .race-hero")){
      for(const anim of hero.getAnimations()){
       const frames=anim.effect?.getKeyframes?.()??[];
-      if(anim.animationName!=="team-pull"||new Set(frames.map(f=>f.transform)).size<2)continue;
+      if(anim.animationName!=="cq-tug-pull"||new Set(frames.map(f=>f.transform)).size<2)continue;
       const round=Number(hero.closest(".rank-ceremony")?.querySelector("header small")?.textContent.match(/ROUND (\d+)/)?.[1]);
       if(round&&!window.__tugPullEvents.includes(round))window.__tugPullEvents.push(round);
      }
