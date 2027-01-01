@@ -363,6 +363,14 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
   const showTug=!!game&&game.mode==="tug"&&game.action?.kind==="tug"&&game.action.sides?.length===2&&["countdown","open","reveal","finished"].includes(game.phase)&&players.length>0;
   const raceFrame=showRace&&game?(race??matchRaceFrame(undefined,{...game,round:game.round+1})):undefined;
   const seconds = Math.ceil((game?.left || 0) / 1000);
+  const formatControls = <div className="match-format-controls">
+    <span className="match-format-label">Match size</span>
+    <div className="duel-pair">
+      <button type="button" aria-pressed={group} onClick={()=>setGroup(true)}>Group · 2–50</button>
+      <button type="button" aria-pressed={!group} onClick={()=>setGroup(false)}>1 vs 1</button>
+    </div>
+    {group&&<small>Wait up to 60 seconds. The game starts when at least two players are ready.</small>}
+  </div>;
   return (
     <main className="desk stack duel">
       <section className="sheet stack">
@@ -382,11 +390,10 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
             </a>
           </div>
         </div>
-        <h1>{game?.title || (homeFlow?"Choose a Quiz":"Find Match")}</h1>
-        {homeFlow&&!game&&<nav className="match-home-steps" aria-label="Game setup progress">
-          <a href={"/?hub=mode&mode="+encodeURIComponent(mode)+"&hero="+encodeURIComponent(hero)+"#game-hub"}>← Back to game mode</a>
-          <span>1 · Choose Hero</span><span>2 · Find a Game</span><strong aria-current="step">3 · Choose a Quiz</strong>
+        {homeFlow&&!game&&<nav className="match-home-steps" aria-label="Back to hero selection">
+          <a href={"/?hub=hero&mode="+encodeURIComponent(mode)+"&hero="+encodeURIComponent(hero)+"#game-hub"}>← Back to Choose Hero</a>
         </nav>}
+        <h1>{game?.title || (homeFlow?"Choose a Quiz":"Find Match")}</h1>
         {error && (
           <div role="alert">
             {error}{" "}
@@ -410,24 +417,11 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
             </>
           ) : (
             <>
-              <p>
-                Join real players on the same quiz and mode. Play as a guest or sign in to earn public rewards. No chat.
-                Scores stay out of class grades.
+              <p className={homeFlow?"match-home-intro":undefined}>
+                {homeFlow?"Search for a public quiz, then choose your match size.":"Join real players on the same quiz and mode. Play as a guest or sign in to earn public rewards. No chat. Scores stay out of class grades."}
               </p>
               <fieldset disabled={busy} className="stack">
-                <div className="duel-pair">
-                  <button aria-pressed={group} onClick={() => setGroup(true)}>
-                    Group · 2–50
-                  </button>
-                  <button aria-pressed={!group} onClick={() => setGroup(false)}>
-                    1 vs 1
-                  </button>
-                </div>
-                {group && (
-                  <p>
-                    Join for up to 60 seconds. When all joined players are ready (at least two), the game starts right away.
-                  </p>
-                )}
+                {!homeFlow&&formatControls}
                 {homeFlow ? <div className="match-home-quizzes">
                   <label>Search public quizzes
                     <input type="search" value={quizSearch} onChange={e=>setQuizSearch(e.target.value)} placeholder="Search by title"/>
@@ -435,8 +429,12 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                   <div className="match-home-quiz-grid" role="group" aria-label="Public quizzes">
                    {eligible.filter(q=>q.title.toLowerCase().includes(quizSearch.trim().toLowerCase())).map(q=>
                     <button type="button" key={q.code} aria-pressed={code===q.code} onClick={()=>choose(q.code)}>
-                     <strong>{q.title}</strong><small>{q.count} {q.count===1?"round":"rounds"}</small>
-                     {homeCounts[q.code]?.joinGroup===group&&homeCounts[q.code]?.joinMode===mode&&<small>● Waiting match</small>}
+                     <strong>{q.title}</strong>
+                     <span className="match-home-quiz-meta">
+                      <small>{q.count} {q.count===1?"round":"rounds"}</small>
+                      {homeCounts[q.code]?.joinGroup===group&&homeCounts[q.code]?.joinMode===mode&&<small className="match-quiz-waiting">● Waiting match</small>}
+                      {code===q.code&&<small className="match-quiz-selected" aria-hidden="true">✓ Selected</small>}
+                     </span>
                     </button>)}
                   </div>
                   {eligible.length>0&&!eligible.some(q=>q.title.toLowerCase().includes(quizSearch.trim().toLowerCase()))&&<p role="status">No quizzes match your search.</p>}
@@ -451,8 +449,8 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                     ))}
                   </select>
                 </label>}
+                {homeFlow&&formatControls}
                 {eligible.some(q=>q.code===code)&&<PublicQuizRewardCard value={quizReward.data[code]} status={quizReward.status} loginNext={"/match?quiz="+encodeURIComponent(code)+"&mode="+encodeURIComponent(mode)}/>}
-                <p className="match-tug-help">Game mode: <strong>{mode==="classic"?"Classic":mode==="racing"?"Racing":mode==="bingo"?"Bingo":"Tug of War"}</strong> · <a href={homeFlow?"/?hub=mode&mode="+encodeURIComponent(mode)+"&hero="+encodeURIComponent(hero)+"#game-hub":"/#game-hub"}>Change game mode</a></p>
                 {mode==="bingo"&&<>
                   <p className="match-tug-help">Two free cards · verified line wins. One ungraded repeat cycle if needed. No paid extra card.</p>
                   {compatible.status==="loading"&&<p role="status">Checking Bingo-compatible quizzes…</p>}
