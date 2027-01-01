@@ -4,7 +4,7 @@ on:
     paths:
       - 'src/**'
       - 'supabase/**/bingo_winning_cards.sql'
-      - 'scripts/cloud-bingo-replay.test.mjs'
+      - 'scripts/cloud-bingo-replay.*.mjs'
       - '.github/workflows/cloud-bingo-replay.yml'
 jobs:
   verify:
@@ -18,3 +18,6 @@ jobs:
       - run: node --import tsx --test scripts/cloud-bingo-replay.test.mjs scripts/bingo-winners-panel.test.mjs scripts/bingo-line-display.test.mjs scripts/bingo-projection.test.mjs scripts/public-find-match-bingo.test.mjs
       - run: npm run typecheck
       - run: npm run build
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/cloud-bingo-replay.browser.mjs
