@@ -6,7 +6,7 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||"playwright");
 const port=Number(process.env.PORT||3000), base="http://127.0.0.1:"+port, mock="http://127.0.0.1:54321";
 process.env.CREATOR_PORT=String(port);
 const publicRoutes=[
- ["/","Choose a game"],["/join","Join a game"],["/login","Sign in or create an account"],
+ ["/","Choose a game"],["/join","Join a game"],["/login","Welcome back"],
  ["/library",null],["/heroes","Heroes"],["/demos",null],["/demo",null],
  ["/match?flow=home&mode=tug&hero=random",null],["/watch",null],["/student",null],["/student?demo=1",null],
 ];
