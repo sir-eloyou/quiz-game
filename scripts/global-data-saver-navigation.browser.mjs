@@ -88,13 +88,13 @@ try{
   const [dc,dp]=await init(w,role,true,scheme);await dp.goto(base+"/library#quiz="+guideId);
   const section=dp.locator(".cq-public-detail");await section.getByRole("heading",{name:guideTitle}).waitFor({timeout:60000});const primary=section.getByRole("link",{name:"Find match",exact:true}),secondary=section.getByRole("link",{name:"Study guide",exact:true}),back=section.getByRole("link",{name:"Back to library",exact:false});
   eq(await primary.getAttribute("href"),"/match?quiz="+guideId);eq(await secondary.getAttribute("href"),"/study/"+guideId);eq(await back.getAttribute("href"),"/library");eq(await section.getByRole("button",{name:/Start practice|Play solo|Copy quiz code/}).count(),0);eq(await section.getByRole("link",{name:/Play solo|Start practice|Copy quiz code/}).count(),0);
-  const report=role?section.getByRole("button",{name:"Report quiz",exact:true}):section.getByRole("link",{name:"Sign in to report",exact:true});
-  if(!role)ok((await report.getAttribute("href")).startsWith("/login?next="));
+  const report=section.getByRole("button",{name:"Report quiz",exact:true});
+  if(!role){await report.click();const dialog=dp.getByRole("dialog",{name:"Report a concern"});await dialog.waitFor();ok((await dialog.getByRole("link",{name:"Sign in to report"}).getAttribute("href")).startsWith("/login?next="));await dialog.getByRole("button",{name:"Cancel"}).click();}
   for(const el of [primary,secondary,back,report]){const r=await el.boundingBox();ok(r&&r.width>=44&&r.height>=44)}
   eq(await dp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   await primary.focus();eq(await primary.evaluate(el=>el===document.activeElement),true);await dp.keyboard.press("Tab");eq(await secondary.evaluate(el=>el===document.activeElement),true);
   await dp.screenshot({path:out+"/public-detail-"+w+"-"+scheme+".png"});
-  if(role==="teacher"){await report.click();await dp.getByText("Reported for review.",{exact:true}).waitFor()}
+  if(role==="teacher"){await report.click();await dp.getByRole("dialog",{name:"Report a concern"}).getByRole("button",{name:"Cancel"}).click()}
   await dp.goto(base+"/library#quiz="+otherId);await dp.reload();await section.getByRole("heading",{name:"Synthetic public quiz without guide"}).waitFor({timeout:60000});eq(await section.getByRole("link",{name:"Study guide"}).count(),0);eq(await section.getByRole("link",{name:"Find match",exact:true}).getAttribute("href"),"/match?quiz="+otherId);
   await dc.close();console.log("PASS public detail action cluster",w,scheme,role||"guest");
  }

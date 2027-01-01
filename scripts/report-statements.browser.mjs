@@ -131,6 +131,24 @@ try{
  await p.getByText("Report resolution history (1)",{exact:true}).click();await p.getByText("View original statements",{exact:true}).click();await visible(p.getByText(explanation,{exact:true}));await visible(p.getByText("No explanation provided.",{exact:true}));eq(requests.filter(r=>r.fn==="quest_report_statements"&&r.op==="history").at(-1).args,{id:resolution});
  await p.getByRole("button",{name:"History",exact:true}).click();await p.getByText("View original statements",{exact:true}).click();await visible(p.getByText(explanation,{exact:true}));await ctx.close();
  ({ctx,p}=await pageFor("creator",390,"/admin"));await p.waitForURL("**/library");eq(await p.getByRole("button",{name:/Master Admin Reports|Manage roles/}).count(),0);await ctx.close();
- ({ctx,p}=await pageFor(null,390,"/library#quiz="+other));await visible(p.getByRole("link",{name:"Sign in to report"}));eq(await p.getByRole("button",{name:"Report quiz",exact:true}).count(),0);await ctx.close();
+ ({ctx,p}=await pageFor(null,390,"/library"));await visible(p.getByRole("heading",{name:items[1].title,exact:true}));
+ const card=p.locator(".cq-live-card").filter({hasText:items[1].title});
+ await card.getByRole("button",{name:"Report quiz",exact:true}).click();
+ const guestDialog=p.getByRole("dialog",{name:"Report a concern"});await visible(guestDialog);
+ const signIn=guestDialog.getByRole("link",{name:"Sign in to report"});await visible(signIn);
+ eq(new URL(await signIn.getAttribute("href"),base).searchParams.get("next"),"/library?report="+other+"#quiz="+other);
+ eq(await guestDialog.getByRole("combobox").count(),0);
+ await guestDialog.getByRole("button",{name:"Cancel"}).click();await ctx.close();
+ ({ctx,p}=await pageFor("member",390,"/library"));await visible(p.getByRole("heading",{name:items[1].title,exact:true}));
+ const memberCard=p.locator(".cq-live-card").filter({hasText:items[1].title});
+ await memberCard.getByRole("button",{name:"Report quiz",exact:true}).click();
+ const memberDialog=p.getByRole("dialog",{name:"Report a concern"});await visible(memberDialog);
+ eq(await memberDialog.getByRole("link",{name:/Find match|Host Bingo|Study guide/}).count(),0);
+ eq(await p.locator(".cq-public-detail").count(),0);
+ await memberDialog.getByRole("button",{name:"Cancel"}).click();await ctx.close();
+ ({ctx,p}=await pageFor("member",390,"/library?report="+other+"#quiz="+other));
+ await visible(p.getByRole("dialog",{name:"Report a concern"}));
+ eq(new URL(p.url()).searchParams.has("report"),false);
+ await p.getByRole("dialog").getByRole("button",{name:"Cancel"}).click();await ctx.close();
  console.log("PASS "+checks+" responsive reporter / master / independent reviewer / history checks; mock RPC only, no hosted calls.");
 }finally{await browser.close();server.close();}
