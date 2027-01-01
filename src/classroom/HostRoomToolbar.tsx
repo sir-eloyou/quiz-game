@@ -8,14 +8,14 @@ type Props={
  title:string;homeHref:string;homeLabel:string;
  autoNext?:ReactNode;fullscreenLabel:string;toggleFullscreen:()=>void;
  cinematic?:boolean;toggleCinematic:()=>void;restart?:()=>void;
- audio:AudioControls;phase:MusicPhase;urgency:number;fullscreenNote?:string;
+ audio:AudioControls;phase:MusicPhase;urgency:number;bingo?:boolean;fullscreenNote?:string;
 };
 function Icon({name}:{name:"more"|"view"}){
  return <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth={name==="more"?3.5:1.8} strokeLinecap="round" strokeLinejoin="round"><path d={name==="more"?"M5 12h.01M12 12h.01M19 12h.01":"M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"}/></svg>;
 }
 
 /** Only hosts see these controls. The audio controller stays mounted when the menu is hidden. */
-export function HostRoomToolbar({title,homeHref,homeLabel,autoNext,fullscreenLabel,toggleFullscreen,cinematic,toggleCinematic,restart,audio,phase,urgency,fullscreenNote}:Props){
+export function HostRoomToolbar({title,homeHref,homeLabel,autoNext,fullscreenLabel,toggleFullscreen,cinematic,toggleCinematic,restart,audio,phase,urgency,bingo,fullscreenNote}:Props){
  const [open,setOpen]=useState(false),id=useId();
  const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),secondary=useRef<HTMLDivElement>(null);
  useEffect(()=>{
@@ -39,7 +39,7 @@ export function HostRoomToolbar({title,homeHref,homeLabel,autoNext,fullscreenLab
    <div ref={secondary} id={id} className="host-room-secondary" data-open={open} role="group" aria-label="Display, audio and demo controls">
     <strong className="host-room-menu-heading">Host controls</strong>
     {typeof cinematic==="boolean"&&<button type="button" className="host-room-focus" aria-label={"Automatic round focus "+(cinematic?"on":"off")} aria-pressed={cinematic} onClick={toggleCinematic}><span>Round focus</span><small>{cinematic?"On":"Off"}</small></button>}
-    <SoundToggle audio={audio} phase={phase} urgency={urgency}/>
+    <SoundToggle audio={audio} phase={phase} urgency={urgency} bingo={bingo}/>
     {restart&&<button type="button" className="host-room-restart" onClick={()=>{setOpen(false);restart();trigger.current?.focus({preventScroll:true})}}>Restart demo</button>}
    </div>
   </div>

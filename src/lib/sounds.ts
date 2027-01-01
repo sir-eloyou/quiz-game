@@ -19,7 +19,7 @@ const levels = {
 export type SoundName = keyof typeof levels;
 export type PlaybackStatus = "played" | "muted" | "blocked";
 export type MusicPhase = "off" | "lobby" | "question" | "final" | "board" | "victory";
-type Clip = SoundName | "loop" | "board" | "victory" | "stadium-applause";
+type Clip = SoundName | "loop" | "board" | "victory" | "stadium-applause" | "bingo-loop";
 let ctx: AudioContext | undefined;
 let mix: DynamicsCompressorNode;
 const cache = new Map<Clip, Promise<AudioBuffer>>();
@@ -41,9 +41,27 @@ export function unlockAudio() {
   } catch {}
 }
 
+// Original, locally synthesized Bingo backing. No network audio or speech service.
+function bingoLoop(context:AudioContext):AudioBuffer {
+  const rate=context.sampleRate,beat=60/112,seconds=beat*8;
+  const out=context.createBuffer(1,Math.round(rate*seconds),rate),data=out.getChannelData(0);
+  const notes=[0,7,12,10, 3,7,15,12, 5,12,17,15, 7,10,14,7];
+  for(let i=0;i<data.length;i++){
+    const t=i/rate,step=Math.floor(t/(beat/2)),local=t-step*beat/2;
+    const hz=220*Math.pow(2,notes[step%notes.length]/12);
+    const envelope=Math.min(1,local/.012)*Math.exp(-local*10);
+    const pluck=(Math.sin(2*Math.PI*hz*local)+.25*Math.sin(4*Math.PI*hz*local))*envelope;
+    const pulse=t%beat,bassHz=110*Math.pow(2,[0,3,5,7][Math.floor(t/(beat*2))%4]/12);
+    const bass=Math.sin(2*Math.PI*bassHz*pulse)*Math.min(1,pulse/.018)*Math.exp(-pulse*7);
+    data[i]=.12*pluck+.07*bass;
+  }
+  return out;
+}
+
 function buffer(name: Clip) {
   if (!cache.has(name)) {
     const context = ctx!;
+    if(name==="bingo-loop"){cache.set(name,Promise.resolve(bingoLoop(context)));return cache.get(name)!;}
     const file = name === "applause" ? "champion" : name;
     cache.set(
       name,
@@ -211,13 +229,13 @@ export type AudioControls = Pick<
   "enabled" | "toggle" | "music" | "toggleMusic"
 >;
 
-export function useMusic(music: boolean, phase: MusicPhase, urgency = 0) {
+export function useMusic(music: boolean, phase: MusicPhase, urgency = 0, bingo=false) {
   const track = useRef<AudioBufferSourceNode | null>(null);
   const speed =
     phase === "final" ? 1.14 : phase === "question" ? 1 + 0.09 * Math.min(1, Math.max(0, urgency)) : 1;
   useEffect(() => {
     if (!music || phase === "off") return;
-    const clip = phase==="final"?"board":phase === "board" || phase === "victory" ? phase : "loop";
+    const clip:Clip = bingo&&phase!=="victory"?"bingo-loop":phase==="final"?"board":phase === "board" || phase === "victory" ? phase : "loop";
     const level = { lobby: 0.28, question: 0.52, final:0.55, board: 0.63, victory: 0.8 }[
       phase
     ];
@@ -271,7 +289,7 @@ export function useMusic(music: boolean, phase: MusicPhase, urgency = 0) {
       document.removeEventListener("visibilitychange", start);
       stop();
     };
-  }, [music, phase]);
+  }, [music, phase, bingo]);
   useEffect(() => {
     if (ctx)
       track.current?.playbackRate.setTargetAtTime(speed, ctx.currentTime, 0.3);

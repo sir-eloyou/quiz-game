@@ -9,7 +9,8 @@ import {active,challenges} from "@/lib/challenges";
 import {LobbyShow,Signal,Intro,RoundShow,Awards,modes} from "./Show";
 import { ArenaStage } from "./ArenaStage";
 import {BingoStage} from "./BingoStage";
-import {BingoWinnersPanel} from "@/components/BingoWinnersPanel";
+import {BingoWinningReplay,BingoShareWinningCards,type WinningCard} from "@/components/BingoWinningReplay";
+import {spotlightLine} from "@/lib/bingoLineDisplay";
 import "@/components/bingo-winners-panel.css";
 import {BingoLeaderboardFrame,type BingoBoardOptions} from "@/components/BingoSpotlight";
 import { Battle, TeamLabel } from "./Battle";
@@ -753,12 +754,12 @@ export default function Room({
       {following&&<p role="status">{online?"Player 1 · Host controls the rounds":"Reconnecting to the host tab…"}</p>}
       {s.bingo&&!demo&&<BingoStage demo={demo} roomCode={code} sound={audio.enabled} s={s} busy={pending||!online} send={op=>void act(undefined,op)}/>}
 
-      {studentDemo?<StudentDemoToolbar title={s.title} team={mine&&teamCount>0?<TeamLabel team={mine.team}/>:undefined} auto={!!s.autoNext} paused={!!s.paused} showAuto={!following&&!done} showPause={!following&&open} pauseDisabled={!s.paused&&left<=0}
+      {studentDemo?<StudentDemoToolbar bingo={!!s.bingo} title={s.title} team={mine&&teamCount>0?<TeamLabel team={mine.team}/>:undefined} auto={!!s.autoNext} paused={!!s.paused} showAuto={!following&&!done} showPause={!following&&open} pauseDisabled={!s.paused&&left<=0}
         changeAuto={()=>void act(undefined,"auto_settings",s.autoNext?0:8)} changePause={()=>void act(undefined,s.paused?"resume":"pause")}
         restart={!following&&!lobby&&!done?()=>resetDemo(list.length,teamCount,!!s.racing):undefined} audio={audio}
         phase={done||s.paused?"off":lobby||s.countdown?"lobby":open?s.roundBonus==="final"?"final":"question":"board"}
         urgency={open&&!s.countdown&&!s.paused?Math.max(0,1-left/10000):0}/>:s.host&&!student?<HostRoomToolbar
-        title={s.title} homeHref={demo?"/demos":"/classroom"} homeLabel={demo?"Demos":"Teacher desk"}
+        bingo={!!s.bingo} title={s.title} homeHref={demo?"/demos":"/classroom"} homeLabel={demo?"Demos":"Teacher desk"}
         autoNext={!done&&typeof s.autoNext==="boolean"?<HostAutoNextNav demo={demo} enabled={s.autoNext} delay={s.autoDelay??8} disabled={pending||!online}
             onChange={seconds=>void act(undefined,"auto_settings",seconds)}
             status={!s.autoNext?"Manual host controls remain the default.":s.paused?"Auto Next paused with the timer.":lobby?"Start game manually. Auto Next works once questions begin.":s.countdown?"Waiting for countdown.":open?"Reveal after all joined players answer or time expires.":"Results reading time: "+(Number.isFinite(waitForReview)?Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"after leaderboard presentation")+". You can switch to manual or advance now."}/>:undefined}
@@ -777,6 +778,7 @@ export default function Room({
           <b>{mine ? <TeamLabel team={mine.team} /> : teamCount + " teams"}</b>
         )}
         <SoundToggle
+          bingo={!!s.bingo}
           audio={audio}
           phase={done || s.paused ? "off" : lobby || s.countdown ? "lobby" : open ? s.roundBonus==="final"?"final":"question" : "board"}
           urgency={
@@ -999,7 +1001,16 @@ export default function Room({
           {s.profile && <Progress profile={s.profile} />}
           <PodiumReveal players={list} personalWinnerId={studentDemo?s.mine:undefined} animate={(studentDemo||s.host&&!student)&&s.presentation!=="quick"} audio={audio}
             onStart={()=>setPodiumDone(false)} onComplete={()=>{stopEffects();setPodiumDone(true);}}/>
-          {s.bingo&&podiumDone&&<BingoWinnersPanel names={s.bingo.winners}/>}
+          {s.bingo&&podiumDone&&<>
+            {s.host&&!student&&!demo?<BingoWinningReplay code={code} sound={audio.enabled} fallbackNames={s.bingo.winners}/>:
+              mine&&s.bingo.seat?.won?(()=>{
+                const seat=s.bingo!.seat!;
+                const card=seat.cards.find(c=>spotlightLine({card:c,marked:seat.drawn})?.percent===100);
+                const local:WinningCard[]=card?[{label:mine.name,hero:mine.look.characterId,card,marked:seat.drawn.filter(n=>card.includes(n)),coins:seat.bonusAwarded?s.bingo!.winnerBonus:0}]:[];
+                return <BingoWinningReplay local={local} sound={audio.enabled}/>;
+              })():null}
+            {s.host&&!student&&!demo&&<BingoShareWinningCards code={code}/>}
+          </>}
           {s.host&&podiumDone&&(!demo||s.presentation)&&<Awards s={s} play={play}/>}
           {s.host&&!student&&podiumDone&&!!s.gradedRounds?.length&&<ClassReview room={s} code={code} demo={demo} demoQuestions={demo?simulation.current?.questionsForReview():undefined}/>}
           {mine && (

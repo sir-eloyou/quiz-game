@@ -55,3 +55,16 @@
 @media(prefers-reduced-motion:reduce){
  .bingo-grid>span[data-marked=true]::before{animation:none;display:none}
 }
+/* Paper cards with translucent glass markers; numbers remain readable. */
+.bingo-card{background:#fff7df;border-color:#dec796;color:#352c25;box-shadow:0 4px 12px #0004}
+.bingo-card>small{color:#654c27}
+.bingo-card .bingo-letter{background:#ead9a9;color:#493717}
+.bingo-card .bingo-grid>span{background:#fffaf0;border-color:#c9b992;color:#352c25}
+.bingo-card .bingo-grid>span[data-marked=true]{background:#fffaf0;border-color:#c9b992;color:#352c25}
+.bingo-card .bingo-grid>span[data-marked=true]::before{
+ content:"";position:absolute;inset:8%;padding:0;border-radius:50%;pointer-events:none;
+ background:radial-gradient(circle at 28% 24%,#ffffffb0,#64bdd066 48%,#34879c88);
+ border:1px solid #44899699;mask:none;-webkit-mask:none;animation:none
+}
+.bingo-card .bingo-grid>span b{position:relative;z-index:1}
+.bingo-card .bingo-grid>span small{display:none}

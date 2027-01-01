@@ -149,7 +149,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
   }
   const matchAudio=useQuizSounds({toggleCue:false});
   useMatchSounds(game,false,matchAudio.play,recovering,matchAudio.enabled);
-  useFindMatchMusic(matchAudio.music,game?.phase??(loaded?"setup":undefined),recovering);
+  useFindMatchMusic(matchAudio.music,game?.phase??(loaded?"setup":undefined),recovering,false,game?.mode==="bingo");
   const raceHistory=useRef<MatchRaceHistory|undefined>(undefined);
   const [race,setRace]=useState<MatchRaceHistory>();
   async function sync(op: string, params: object = {}) {
