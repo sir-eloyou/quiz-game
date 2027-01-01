@@ -1,7 +1,7 @@
 import {PGlite} from "@electric-sql/pglite";
 import {pgcrypto} from "@electric-sql/pglite/contrib/pgcrypto";
 import {readFileSync,readdirSync} from "node:fs";
-export async function connectionFixture(){
+export async function connectionFixture({deferPrivateLinkSunset=false}={}){
  const db=new PGlite({extensions:{pgcrypto}});
  await db.exec(`create schema auth;create schema extensions;create role anon;create role authenticated;
  create table auth.users(id uuid primary key,email_confirmed_at timestamptz,banned_until timestamptz,deleted_at timestamptz);create table auth.sessions(id uuid primary key,user_id uuid,not_after timestamptz);
@@ -12,6 +12,7 @@ export async function connectionFixture(){
  create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;
  create publication supabase_realtime;`);
  for(const name of readdirSync("supabase/migrations").filter(x=>x.endsWith(".sql")).sort()){
+   if(deferPrivateLinkSunset&&name==="20270114120000_private_quiz_link_sunset.sql")continue;
    try{await db.exec(readFileSync("supabase/migrations/"+name,"utf8"))}catch(e){throw Error(name+": "+e.message,{cause:e})}
  }
  for(const name of ["student_identity","linked_room_admission","linked_student_rewards","linked_hero_unlock"]){

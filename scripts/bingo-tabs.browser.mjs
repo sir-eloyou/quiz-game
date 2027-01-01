@@ -1,3 +1,4 @@
+import {showDemoTV} from "./entry-controls.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { scriptureDemoBank } from "../src/lib/scriptureDemo.ts";
@@ -135,6 +136,7 @@ try {
   await snap(player, "cards");
   const fixed = await cards(player);
   assert.equal(fixed.length, 50);
+  await showDemoTV(host);
   tv = await openTab(host, "Open demo TV");
   await viewport(tv, 768);
   await tv.locator(".tv-bingo").waitFor();

@@ -50,6 +50,7 @@ export function GameHub({account}:{account?:string}){
   if(hero==="random")chooseRandom();
   setStage("hero");
  }
+ const hostBack=useRef<HTMLButtonElement>(null);
  const title=useRef<HTMLHeadingElement>(null);
  const first=useRef(true);
  const saver=useDataSaver();
@@ -58,6 +59,7 @@ export function GameHub({account}:{account?:string}){
   if(saved)setNickname(saved);
   const p=new URLSearchParams(location.search);
   const m=homeGameMode(p.get("mode"));
+  if(p.get("hub")==="host"&&m){setMode(m);setStage("host");return}
   if((p.get("hub")==="hero"||p.get("hub")==="mode")&&m){
    setMode(m);const restored=safeHero(p.get("hero"));
    if(p.get("hub")==="hero"&&m!=="boss"&&restored==="random"){
@@ -68,7 +70,7 @@ export function GameHub({account}:{account?:string}){
    if(p.get("hub")==="hero"&&m!=="boss")setStage("hero");
   }
  },[]);
- useEffect(()=>{if(first.current){first.current=false;return;}title.current?.focus({preventScroll:true});},[stage]);
+ useEffect(()=>{if(first.current){first.current=false;return;}const target=title.current??hostBack.current;target?.focus({preventScroll:true});target?.scrollIntoView({block:"start"});},[stage]);
  const current=HOME_GAME_MODES.find(m=>m.id===mode)!;
  const quizHref="/match?"+new URLSearchParams({flow:"home",mode,hero}).toString();
  function chooseQuiz(){
@@ -84,41 +86,38 @@ export function GameHub({account}:{account?:string}){
   router.push(quizHref);
  }
  if(stage==="host")return <div className="cq-hub-host">
-  <button type="button" className="cq-hub-back" onClick={()=>setStage("browse")}>← All games</button>
+  <button ref={hostBack} type="button" className="cq-hub-back" onClick={()=>setStage("browse")}>← All games</button>
   <FiveModeHome account={account} initialMode={mode}/>
  </div>;
  return <section id="game-hub" className="cq-game-hub" aria-labelledby="cq-hub-title">
   <header className="cq-hub-header">
-   <p className="cq-hub-kicker">Game hub</p>
+   {stage==="hero"&&<p className="cq-hub-kicker">{scenes[mode].name}</p>}
    <h2 id="cq-hub-title" ref={title} tabIndex={-1}>{stage==="browse"?"Choose a game":"Choose your hero"}</h2>
-   <p>{stage==="browse"?"Select a game to see how to play.":"Choose a hero, then continue to the quiz."}</p>
+
   </header>
   {stage==="browse"&&<div className="cq-hub-layout">
    <div className="cq-hub-grid" role="group" aria-label="Game styles">
     {HOME_GAME_MODES.map(m=><button key={m.id} type="button" className="cq-hub-card"
-      aria-pressed={mode===m.id} aria-controls="cq-game-guide" onClick={()=>setMode(m.id)}>
+      aria-pressed={mode===m.id} aria-controls="cq-game-guide" onClick={()=>{setMode(m.id);document.getElementById("cq-game-guide")?.scrollIntoView({block:"nearest"})}}>
      <GameArtwork mode={m.id} still={saver}/>
      <span className="cq-card-caption"><b>{scenes[m.id].name}</b>{mode===m.id&&<i aria-hidden="true">✓</i>}</span>
     </button>)}
    </div>
    <section id="cq-game-guide" className="cq-hub-guide" aria-labelledby="cq-guide-title">
     <div className="cq-guide-content" aria-live="polite">
-     <div className="cq-guide-intro">
-      <div>
-       <p className="cq-guide-kicker">How to play</p>
-       <h3 id="cq-guide-title">{scenes[mode].name}</h3>
-       <p className="cq-guide-summary">{scenes[mode].hint}</p>
-      </div>
-      <GameArtwork mode={mode} still={saver} className="cq-guide-art"/>
-     </div>
-     <ol className="cq-guide-steps">
-      {scenes[mode].steps.map((step,i)=><li key={step}><span aria-hidden="true">{i+1}</span><p>{step}</p></li>)}
-     </ol>
+     <h3 id="cq-guide-title">{scenes[mode].name}</h3>
+     <p className="cq-guide-summary">{scenes[mode].hint}</p>
+     <details key={mode}>
+      <summary>How to play</summary>
+      <ol className="cq-guide-steps">
+       {scenes[mode].steps.map((step,i)=><li key={step}><span aria-hidden="true">{i+1}</span><p>{step}</p></li>)}
+      </ol>
+     </details>
     </div>
     <div className="cq-hub-actions">
      <button type="button" className="cq-hub-secondary" onClick={()=>setStage("host")}>Host game</button>
      {current.publicMatch&&<button type="button" className="cq-hub-primary" onClick={enterHero}>Find Game →</button>}
-     {!current.publicMatch&&<small>Host with your quiz</small>}
+     {!current.publicMatch&&<small>Host only</small>}
     </div>
    </section>
   </div>}

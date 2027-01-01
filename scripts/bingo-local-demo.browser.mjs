@@ -1,3 +1,4 @@
+import {showDemoTV} from "./entry-controls.mjs";
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
 // Start the app without Supabase credentials. Both default demo routes must
@@ -17,6 +18,7 @@ try{
   const [player]=await Promise.all([ctx.waitForEvent("page"),page.getByRole("button",{name:"Open Player tab"}).click()]);
   await player.getByText(/Waiting for the host to start/).waitFor();
   assert.ok(!player.url().includes("/login")&&!player.url().includes("/join"));
+  await showDemoTV(page);
   const [tv]=await Promise.all([ctx.waitForEvent("page"),page.getByRole("button",{name:"Open demo TV"}).click()]);
   await tv.getByText("Scripture Bingo",{exact:true}).first().waitFor();
   assert.ok(tv.url().includes("#demo:"));

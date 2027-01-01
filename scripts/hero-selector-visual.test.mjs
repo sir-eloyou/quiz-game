@@ -1,7 +1,8 @@
+import {enterJoinPicker} from "./entry-controls.mjs";
 import {chromium} from "playwright";
 import assert from "node:assert/strict";
-const browser=await chromium.launch({args:["--no-sandbox","--disable-webgl"]});
-const home="http://127.0.0.1:3000", live="https://quiz-game-gold.vercel.app";
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--no-sandbox","--disable-webgl"]});
+const home=(process.env.TEST_BASE_URL||"http://127.0.0.1:3000"), live="https://quiz-game-gold.vercel.app";
 const widths=[320,360,390,768,1024,1440],cats=["Old Testament","New Testament","Book of Mormon","Classic"];
 try {
  for(const width of widths){
@@ -9,13 +10,13 @@ try {
    await page.route("**/*",r=>{const u=r.request().url();return (u.startsWith(home)||u.startsWith(live)||u.startsWith("data:"))&&["GET","HEAD","OPTIONS"].includes(r.request().method())?r.continue():r.abort()});
    for(const [name,path,grid,count] of [["join","/join?hero=ot-ruth",".hero-roster",40],["studio","/heroes",".studio-grid",52]]){
     if([390,1440].includes(width)&&process.env.TILE_BASELINE==="1"){
-      await page.goto(live+path);
+      await page.goto(live+path);if(name==="join")await enterJoinPicker(page);
       if(name==="studio") await page.locator(grid).getByRole("button",{name:/Ruth/}).click();
       await page.locator(grid).waitFor();await page.evaluate(()=>document.fonts.ready);
       await page.screenshot({path:`tile-before-${name}-${width}.png`,fullPage:true});
     }
     const errors=[];const listener=e=>errors.push(e.message);page.on("pageerror",listener);
-    await page.goto(home+path);
+    await page.goto(home+path);if(name==="join")await enterJoinPicker(page);
     const tabs=page.getByRole("group",{name:"Hero categories"});await tabs.waitFor();
     await page.evaluate(()=>document.fonts.ready);
     const cells=await tabs.locator("button").evaluateAll(ns=>ns.map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,y:r.y}}));

@@ -1,3 +1,4 @@
+import {showDemoTV} from "./entry-controls.mjs";
 import {chromium} from "playwright";
 import fs from "node:fs/promises";
 import server,{cookieValue,quizId,gameId,setPopulated} from "./responsive-review-fixture.mjs";
@@ -37,6 +38,7 @@ for(const [width,height,large] of cases){
    const host=page;
    let tv;
    await check("spectator-"+slug,async()=>{
+     await showDemoTV(host);
      const opened=ctx.waitForEvent("page");await host.getByRole("button",{name:"Open demo TV",exact:true}).click();tv=await opened;await tv.locator(".quest-tv h1").waitFor();
      page=tv;
      assert(await page.locator(".quest-tv header").isVisible(),"TV header missing");

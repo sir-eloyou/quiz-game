@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {connectionFixture} from "./connection-fixture.mjs";
-const db=await connectionFixture();
+const db=await connectionFixture({deferPrivateLinkSunset:true});
 const q=async(sql,p=[]) => (await db.query(sql,p)).rows[0], rows=async(sql,p=[]) => (await db.query(sql,p)).rows;
 const read=n=>readFileSync("supabase/review/"+n+".sql","utf8");
 const [master,reviewer,reporter,reporter2,creator,anonAccount,unverified,quiz]=Array.from({length:8},()=>crypto.randomUUID());
@@ -45,6 +45,8 @@ try{
  eq((await q("select md5(btrim(prosrc,E' \\n\\r\\t')) h from pg_proc where oid='public.quest_access(text,jsonb)'::regprocedure")).h,oldBody);
  await db.exec(read("report_explanations"));
  eq((await q("select md5(btrim(prosrc,E' \\n\\r\\t')) h from pg_proc where oid='public.quest_access(text,jsonb)'::regprocedure")).h,"ebd2cc4bed59407b892966765efb17aa");
+ // The newer link sunset uses submit_report. Install it after verifying the original migration.
+ await db.exec(readFileSync("supabase/migrations/20270114120000_private_quiz_link_sunset.sql","utf8"));
  const dataAfter=await q("select (select md5(string_agg(row(owner,quiz_id,code,access,title,questions)::text,'' order by code)) from quest_private.editions) e,(select md5(string_agg(to_jsonb(d)::text,'' order by owner,id)) from public.desk_docs d) d,(select md5(string_agg(to_jsonb(p)::text,'' order by to_jsonb(p)::text)) from public.desk_pins p) p,(select md5(string_agg(to_jsonb(g)::text,'' order by to_jsonb(g)::text)) from public.desk_games g) g,(select md5(string_agg(row(report_id,edition,reporter,reported_at)::text,'' order by report_id)) from quest_private.reports) r");
  eq(dataAfter,dataBefore);
  // Public opens stay match-only and no new answer or question information leaks.

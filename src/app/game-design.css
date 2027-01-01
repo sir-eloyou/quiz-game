@@ -1,40 +1,31 @@
 /* Shared game selection language: artwork identifies the mode, text explains it.
    The selected game stays in one stable guide panel. */
-body .cq-game-hub .cq-hub-layout {
-  display:grid; grid-template-columns:minmax(230px,.72fr) minmax(0,1.65fr);
-  gap:16px; align-items:stretch;
-}
-body .cq-game-hub .cq-hub-grid {
-  display:grid; grid-template-columns:minmax(0,1fr); gap:8px; align-content:start;
-}
+body .cq-game-hub .cq-hub-layout {display:grid;gap:14px}
+body .cq-game-hub .cq-hub-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1vw,12px)}
 body .cq-game-hub .cq-hub-card {
-  display:grid; grid-template-columns:82px minmax(0,1fr); grid-template-rows:1fr;
-  align-items:center; min-height:66px; padding:5px; gap:9px;
-  border:1px solid var(--cq-stroke); border-radius:12px; text-align:left;
-  background:var(--cq-raised); overflow:hidden;
+ position:relative;display:grid;grid-column:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;
+ align-items:center;padding:5px;gap:4px;border:2px solid var(--cq-stroke);border-radius:14px;
+ text-align:center;background:var(--cq-raised);overflow:hidden;
 }
+body .cq-game-hub .cq-hub-card:focus-visible,.cq-hub-guide summary:focus-visible {outline:3px solid #91ead4;outline-offset:3px}
+.cq-hub-header h2,.cq-hub-back {scroll-margin-top:90px}
 .cq-mode-art {display:block; min-width:0; overflow:hidden; border-radius:9px; background:#25344e;}
 .cq-mode-art img {display:block; width:100%; height:auto; aspect-ratio:5/3; object-fit:cover;}
 body .cq-game-hub .cq-hub-card .cq-card-caption {
-  padding:5px 6px 5px 0; font:800 1rem/1.25 var(--font-sans);
-  justify-content:space-between; min-width:0;
+  padding:6px 0; font:800 1rem/1.25 var(--font-sans);
+  justify-content:center; min-width:0;
 }
 body .cq-game-hub .cq-hub-card[aria-pressed=true] {
   border-color:var(--cq-warm); background:#34334d; box-shadow:inset 3px 0 var(--cq-warm);
 }
 body .cq-game-hub .cq-hub-card .cq-card-caption i {
-  width:20px; height:20px; flex-basis:20px; font-size:12px;
+  position:absolute;top:7px;right:7px;width:20px; height:20px; flex-basis:20px; font-size:12px;
 }
 body .cq-game-hub .cq-hub-guide {
-  margin:0; display:flex; flex-direction:column; align-items:stretch; justify-content:space-between;
-  gap:16px; min-width:0; padding:clamp(16px,2.3vw,24px);
-  background:linear-gradient(145deg,#22334c,#17253a);
-  border:1px solid #4b607a; border-radius:16px;
+  margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;
+  min-width:0;padding:16px;background:var(--cq-inset);border:1px solid var(--cq-stroke);border-radius:16px;
 }
-.cq-guide-intro {
-  display:grid; grid-template-columns:minmax(0,1fr) minmax(120px,34%);
-  gap:16px; align-items:center;
-}
+.cq-guide-content summary {cursor:pointer;color:#91ead4;font-weight:800;padding:11px 0;min-height:44px;width:fit-content}
 body .cq-game-hub .cq-guide-content h3 {
   font:700 clamp(1.6rem,3vw,2.35rem)/1.1 var(--font-display);
   letter-spacing:-.03em; margin:3px 0 6px;
@@ -51,7 +42,7 @@ body .cq-game-hub .cq-guide-steps li {
 body .cq-game-hub .cq-guide-steps li:last-child {border-bottom:0;}
 body .cq-game-hub .cq-hub-actions {
   display:flex; flex-direction:row; align-items:center; justify-content:flex-end;
-  border-top:1px solid var(--cq-soft-stroke); padding-top:14px;
+  padding-top:4px;
 }
 body .cq-game-hub .cq-hub-actions small {margin-inline-start:auto;}
 /* The same mode art, selection edge and text hierarchy in Host setup. */
@@ -81,23 +72,20 @@ body .unified-host .uh-modes button[aria-pressed=true] .uh-check {
 @media (min-width:761px) {
   body .unified-host .uh-modes button:last-child:nth-child(odd) {grid-column:1/-1;}
 }
-@media (max-width:900px) {
-  body .cq-game-hub .cq-hub-layout {grid-template-columns:minmax(0,1fr);}
-  body .cq-game-hub .cq-hub-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
-  body .cq-game-hub .cq-hub-card {grid-column:auto; grid-template-columns:60px minmax(0,1fr);}
-  body .cq-game-hub .cq-hub-card:nth-last-child(-n+2) {grid-column:auto;}
+@media(max-width:900px){
+ body .cq-game-hub .cq-hub-guide {grid-template-columns:minmax(0,1fr);gap:2px}
+ body .cq-game-hub .cq-hub-actions>button {flex:1}
+ body .cq-game-hub .cq-hub-card .cq-card-caption{font-size:.89rem}
+}
+@media(max-width:670px){
+ body .cq-game-hub .cq-hub-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ body .cq-game-hub .cq-hub-card:nth-child(n){grid-column:span 2;padding:3px}
+ body .cq-game-hub .cq-hub-card:nth-last-child(-n+2){grid-column:span 3}
+ body .cq-game-hub .cq-hub-card:last-child img{height:auto}
+ body .cq-game-hub .cq-hub-guide{padding:10px}
+ body .cq-game-hub .cq-hub-actions>button{padding:9px 4px;min-height:46px;font-size:.9rem}
 }
 @media (max-width:600px) {
-  body .cq-game-hub .cq-hub-grid {grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px;}
-  body .cq-game-hub .cq-hub-card {
-    grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr; padding:4px; gap:3px;
-  }
-  body .cq-game-hub .cq-hub-card:last-child {
-    grid-column:1/-1; grid-template-columns:70px minmax(0,1fr); grid-template-rows:1fr;
-  }
-  body .cq-game-hub .cq-hub-card .cq-card-caption {font-size:.9rem; padding:5px;}
-  .cq-guide-intro {grid-template-columns:minmax(0,1fr) minmax(92px,32%); gap:8px;}
-  body .cq-game-hub .cq-hub-actions > button {flex:1 1 110px;}
   body .unified-host .uh-modes {grid-template-columns:minmax(0,1fr);}
   body .unified-host .uh-modes button {grid-template-columns:76px minmax(0,1fr);}
 }

@@ -98,7 +98,8 @@ try{
   await solveWordDemo(page,true);
   await page.screenshot({path:"demo-auto-evidence/phase7-word-search.png"});
   await page.goto(base+"/student?demo=1");
-  await page.getByRole("heading",{name:/My progress/}).first().waitFor();await page.getByRole("button",{name:"Exit demo"}).waitFor();
+  await page.getByRole("navigation",{name:"Class rewards"}).getByRole("button",{name:"My Progress",pressed:true}).waitFor();await page.getByRole("button",{name:"Exit demo"}).waitFor();
+  await page.getByText("Demo · Sample results only",{exact:true}).waitFor();
   await page.screenshot({path:"demo-auto-evidence/phase6-progress.png"});
   console.log("PASS Phase 6/7 sample progress and actual Word Search solve");
  }

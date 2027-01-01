@@ -1,3 +1,4 @@
+import {showDemoTV} from "./entry-controls.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { scriptureDemoBank } from "../src/lib/scriptureDemo.ts";
@@ -105,6 +106,7 @@ try {
   player = await openTab(host,"Open Player tab");
   await viewport(player,320);
   await player.getByText(/Shared card/).waitFor();
+  await showDemoTV(host);
   tv = await openTab(host,"Open demo TV");
   await tv.locator(".tv-bingo").waitFor();
   await btn(host,/Start game/).click();
