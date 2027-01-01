@@ -17,13 +17,13 @@ function Icon({name}:{name:IconName}){
  return <svg aria-hidden="true" className="student-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={name==="more"?4:1.7} strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>;
 }
 
-export function StudentDemoToolbar({title,team,auto,paused,showPause,pauseDisabled,showAuto,changeAuto,changePause,restart,audio,phase,urgency}:{
+export function StudentDemoToolbar({title,team,auto,paused,showPause,pauseDisabled,showAuto,changeAuto,changePause,restart,audio,phase,urgency,bingo}:{
  title:string;team?:ReactNode;auto:boolean;paused:boolean;showPause:boolean;pauseDisabled:boolean;showAuto:boolean;
- changeAuto:()=>void;changePause:()=>void;restart?:()=>void;audio:AudioControls;phase:MusicPhase;urgency:number;
+ changeAuto:()=>void;changePause:()=>void;restart?:()=>void;audio:AudioControls;phase:MusicPhase;urgency:number;bingo?:boolean;
 }){
  const {music,toggleMusic,enabled,toggle}=audio;
  // Exactly one music controller per room, even when the menu is closed.
- useMusic(music,phase,urgency);
+ useMusic(music,phase,urgency,bingo);
  const [menuOpen,setMenuOpen]=useState(false),id=useId();
  const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),secondary=useRef<HTMLDivElement>(null);
  useEffect(()=>{

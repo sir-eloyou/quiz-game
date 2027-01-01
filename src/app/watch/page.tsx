@@ -9,6 +9,7 @@ import {useFindMatchMusic} from "../match/useFindMatchMusic";
 import {useQuizSounds} from "@/lib/sounds";
 import { matchRaceFrame,publicMatchRace,type MatchRaceHistory } from "@/lib/matchRace";
 import {TvModeFinale,useTvFinaleSound} from "./TvModeFinale";
+import {BingoTvReplay} from "@/components/BingoWinningReplay";
 import type {TvFeed as Feed} from "@/lib/tvAction";
 import "@/classroom/style.css";
 import "./tv.css";
@@ -41,7 +42,7 @@ export default function Watch() {
   const finaleSound=useTvFinaleSound();
   const matchAudio=useQuizSounds({initialEnabled:false,persist:false,toggleCue:false});
   useMatchSounds(feed?.publicMatch?feed:undefined,true,matchAudio.play,!!notice,matchAudio.enabled);
-  useFindMatchMusic(matchAudio.music,feed?.publicMatch?feed.phase:undefined,!!notice,true);
+  useFindMatchMusic(matchAudio.music,feed?.publicMatch?feed.phase:undefined,!!notice,true,feed?.mode==="Scripture Bingo");
   const closeFinale=useCallback(()=>setFinale(undefined),[]);
   useEffect(()=>{
     if(!feed){priorFinale.current=null;setPendingFinale(undefined);setFinale(undefined);setBossCeremony(false);return}
@@ -296,6 +297,7 @@ export default function Watch() {
             </>}
           </div>
           {finale&&<TvModeFinale feed={finale} play={finaleSound.cue} onComplete={closeFinale}/>}
+          {final&&feed.mode==="Scripture Bingo"&&!finale&&!pendingFinale&&<BingoTvReplay sound={finaleSound.enabled}/>}
         </section>
       )}
     </main>

@@ -20,6 +20,7 @@ export function Standings({
   podium = true,
   animateRanks = spectator,
   sharedAudio,
+  onPodiumComplete,
 }: {
   players: Entry[];
   phase: string;
@@ -29,6 +30,7 @@ export function Standings({
   podium?: boolean;
   animateRanks?: boolean;
   sharedAudio?: ReturnType<typeof useQuizSounds>;
+  onPodiumComplete?:()=>void;
 }) {
   const [limit, select] = useState(5);
   const localAudio = useQuizSounds();
@@ -140,7 +142,7 @@ export function Standings({
             personalWinnerId={me}
             audio={audio}
             onStart={() => {}}
-            onComplete={() => {}}
+            onComplete={() => onPodiumComplete?.()}
           />
         </div>
       )}

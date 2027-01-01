@@ -1,0 +1,23 @@
+name: Cloud Bingo replay review
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'supabase/**/bingo_winning_cards.sql'
+      - 'scripts/cloud-bingo-replay.*.mjs'
+      - '.github/workflows/cloud-bingo-replay.yml'
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: node --import tsx --test scripts/cloud-bingo-replay.test.mjs scripts/bingo-winners-panel.test.mjs scripts/bingo-line-display.test.mjs scripts/bingo-projection.test.mjs scripts/public-find-match-bingo.test.mjs
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/cloud-bingo-replay.browser.mjs

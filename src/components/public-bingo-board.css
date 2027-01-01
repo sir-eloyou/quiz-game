@@ -13,3 +13,8 @@
 .public-bingo-grid span[data-marked=true]{background:#245b52;border-color:#83e6d0;color:#d0fff1;box-shadow:inset 0 0 6px #83e6d044}
 .public-bingo-win{font-weight:800}
 
+.public-bingo-cards article{background:#fff7df;color:#352c25;border-color:#dec796;box-shadow:0 4px 12px #0004}
+.public-bingo-cards small{color:#654c27}
+.public-bingo-grid b{background:#ead9a9;color:#493717}
+.public-bingo-grid span,.public-bingo-grid span[data-marked=true]{position:relative;background:#fffaf0;border-color:#c9b992;color:#352c25}
+.public-bingo-grid span[data-marked=true]::after{content:"";position:absolute;inset:8%;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 28% 24%,#ffffffb0,#64bdd066 48%,#34879c88);border:1px solid #44899699}
