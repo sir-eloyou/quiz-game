@@ -37,24 +37,25 @@ async function observeMotion(ctx){
   };
  });
 }
-// Preserve the browser's actual animation evidence at the stage transition.
- // A later Playwright round trip can arrive after the 1.25s moving stage.
- async function observeTugMotion(ctx){
-  await ctx.addInitScript(()=>{
-   window.__tugPullEvents=[];
-   const watch=()=>new MutationObserver(()=>{
-    for(const hero of document.querySelectorAll(".rank-ceremony[data-stage=moving] .pull-side[data-pull=true] > .race-hero")){
-     for(const anim of hero.getAnimations()){
-      const frames=anim.effect?.getKeyframes?.()??[];
-      if(anim.animationName!=="cq-tug-pull"||new Set(frames.map(f=>f.transform)).size<2)continue;
-      const round=Number(hero.closest(".rank-ceremony")?.querySelector("header small")?.textContent.match(/ROUND (\d+)/)?.[1]);
-      if(round&&!window.__tugPullEvents.includes(round))window.__tugPullEvents.push(round);
-     }
+// Record the actual interpolated transform while the moving stage is visible.
+async function observeTugMotion(ctx){
+ await ctx.addInitScript(()=>{
+  window.__tugPullEvents=[];
+  const watch=()=>{
+   const check=()=>{
+    for(const hero of document.querySelectorAll(".rank-ceremony[data-stage=moving] .pull-side[data-tug-role=puller] > .race-hero")){
+     const style=getComputedStyle(hero),m=style.transform==="none"?null:new DOMMatrixReadOnly(style.transform);
+     if(!style.transitionProperty.includes("transform")||!m||Math.abs(m.m41)<0.5)continue;
+     const round=Number(hero.closest(".rank-ceremony")?.querySelector("header small")?.textContent.match(/ROUND (\d+)/)?.[1]);
+     if(round&&!window.__tugPullEvents.includes(round))window.__tugPullEvents.push(round);
     }
-   }).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:["data-stage","data-pull"]});
-   if(document.documentElement)watch();else document.addEventListener("DOMContentLoaded",watch,{once:true});
-  });
- }
+   };
+   new MutationObserver(()=>{let frames=0;const sample=()=>{check();if(++frames<35&&document.querySelector(".rank-ceremony[data-stage=moving]"))requestAnimationFrame(sample)};requestAnimationFrame(sample)})
+    .observe(document.documentElement,{subtree:true,attributes:true,childList:true,attributeFilter:["data-stage","data-tug-motion","data-tug-role"]});
+  };
+  if(document.documentElement)watch();else document.addEventListener("DOMContentLoaded",watch,{once:true});
+ });
+}
  async function tugMotionObserved(page,round){
   await page.waitForFunction(round=>window.__tugPullEvents.includes(round),round,{timeout:10000});
  }

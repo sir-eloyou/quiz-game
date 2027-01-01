@@ -10,11 +10,11 @@ test("Host and Student demo play styles use consistent selectable buttons",()=>{
   for(const student of [false,true]){
    globalThis.window={location:{search:"?mode=classic"}};
    const html=renderToStaticMarkup(React.createElement(DemoPlayStyles,{student}));
-   for(const label of ["Classic","Racing Mode","Boss Battle","Tug of War","Bingo"])
-    assert.ok(html.includes(">"+label+"</button>"));
+   for(const label of ["Classic","Racing","Boss Battle","Tug of War","Bingo"])
+    assert.ok(html.includes("<span>"+label+"</span>"));
    assert.equal((html.match(/aria-pressed="true"/g)||[]).length,1);
    globalThis.window={location:{search:"?mode=bingo"}};
-   assert.match(renderToStaticMarkup(React.createElement(DemoPlayStyles,{student})),/aria-pressed="true">Bingo<\/button>/);
+   assert.match(renderToStaticMarkup(React.createElement(DemoPlayStyles,{student})),/aria-pressed="true"[^>]*>.*?<span>Bingo<\/span><\/button>/);
    const url=new URL(demoStyleHref(student,"bingo","?mode=classic&presentation=show"),"https://example.test");
    assert.equal(url.pathname,student?"/demo/student":"/demo");
    assert.equal(url.searchParams.get("mode"),"bingo");

@@ -6,7 +6,7 @@ const base="http://127.0.0.1:3000";
 await fs.mkdir("phase3-rank-evidence",{recursive:true});
 const browser=await chromium.launch({args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 try{
- for(const mode of ["Round Remix","Survival","Story Adventure"]){
+ for(const mode of ["Round Remix","Survival","Story"]){
   const ctx=await browser.newContext({viewport:{width:390,height:900},reducedMotion:"no-preference"});
   const page=await ctx.newPage();page.setDefaultTimeout(30000);
   const errors=[],blocked=[];page.on("pageerror",e=>errors.push(e.message));
@@ -17,6 +17,7 @@ try{
   await page.goto(base+"/demo?mode=classic");
   const choices=page.getByRole("region",{name:"Classic challenge",exact:true}),choice=choices.getByRole("button",{name:mode,exact:true});
   await choice.click();assert.equal(await choice.getAttribute("aria-pressed"),"true");
+  await choices.getByText("Rules",{exact:true}).click();
   await choices.getByText(/Accuracy grades stay unchanged/).waitFor();
   await clickHostSecondary(page,"Automatic round focus on");
   await page.getByRole("button",{name:/Start game/}).click();

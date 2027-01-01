@@ -1,7 +1,6 @@
 "use client";
 import {useDataSaver} from "@/lib/dataSaver";
 import type {HomeGameMode} from "@/lib/homeGameModes";
-import "./game-scene-picker.css";
 
 export const sceneModes:readonly HomeGameMode[]=["classic","racing","boss","tug","bingo"];
 const scenes:Record<HomeGameMode,{name:string;art:string;hint:string}>={
