@@ -269,3 +269,30 @@ body .cq-saved-quiz-card:hover { background: #21314a; }
 @media (max-width: 520px) {
   .cq-saved-quiz-actions { justify-content: flex-start; padding: 9px 12px; }
 }
+
+/* The two Home actions share a row when they fit. On narrow phones, both
+   occupy the full width instead of leaving Create / Host in a half row. */
+body .arena.quest-landscape .pitch .actions {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:10px; align-items:stretch; width:100%;
+}
+body .arena.quest-landscape .pitch .actions a,
+body .arena.quest-landscape .pitch .actions a:first-child {
+  grid-column:auto; min-width:0; min-height:50px; padding:10px 12px;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  font:800 clamp(15px,1.6vw,18px)/1.25 var(--font-sans),sans-serif;
+  border-radius:13px; text-align:center; text-decoration:none;
+}
+body .arena.quest-landscape .pitch .actions a:first-child {
+  background:var(--cq-action); color:#182418; border-color:var(--cq-action);
+  box-shadow:0 3px #81974e;
+}
+body .arena.quest-landscape .pitch .actions a:nth-child(2) {
+  background:#23344c; color:#ecf4ff; border:1px solid #7186a0; box-shadow:none;
+}
+body .arena.quest-landscape .pitch .actions a:focus-visible {
+  outline:3px solid var(--cq-focus); outline-offset:3px;
+}
+@media(max-width:420px) {
+  body .arena.quest-landscape .pitch .actions {grid-template-columns:minmax(0,1fr); gap:8px;}
+}
