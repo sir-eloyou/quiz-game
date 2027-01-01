@@ -238,7 +238,7 @@ body:has(.quest-tv) > footer.quest-credits {
 .quest-tv .tv-tug .pull-side>.race-hero{width:var(--tug-hero-size)!important;height:var(--tug-hero-size)!important;max-width:100%}
 .quest-tv .tv-tug .pull-side{gap:4px;align-items:center;justify-content:flex-start}
 .quest-tv .tv-tug .pull-field{align-items:flex-start}
-.quest-tv .tv-tug .hemp{top:calc(var(--tug-hero-size)/2 - 4px)}
+.quest-tv .tv-tug .hemp{top:calc(var(--tug-hero-size)*.63 - 4px)}
 .quest-tv .tv-tug .hemp:before{top:-24px;height:62px}
 .quest-tv .tv-monster .crystal{display:grid;place-items:center;overflow:hidden}
 .quest-tv .tv-monster .crystal>:is(div,canvas,svg){max-width:100%;max-height:100%;min-height:0}

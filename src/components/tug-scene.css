@@ -4,7 +4,7 @@
 .race-hero:has(>.tug-grip-fallback){position:relative}
 .race-hero>.tug-grip-fallback{position:absolute;inset:0;width:100%!important;height:100%!important;pointer-events:none;z-index:2}
 .race-hero:has(canvas[data-ready])>.tug-grip-fallback{display:none!important}
-.cq-tug-scene .hemp{top:calc(var(--tug-hero-size)/2 - 4px)}
+.cq-tug-scene .hemp{top:calc(var(--tug-hero-size)*.63 - 4px)}
 .cq-tug-scene[data-tug-motion="left"]{--tug-dir:-1}
 .cq-tug-scene[data-tug-motion="right"]{--tug-dir:1}
 .cq-tug-scene[data-tug-motion] .hemp{background:none;box-shadow:none}

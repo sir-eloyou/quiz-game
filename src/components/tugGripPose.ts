@@ -39,7 +39,9 @@ export function createTugGripPose(root:THREE.Object3D,side:0|1) {
       const dir=side===0?1:-1;
       for(const c of chains){
         const sign=c.label==="L"?-1:1,near=sign===dir;
-        const target=root.localToWorld(new THREE.Vector3(dir*(near?.29:.10),1.22+(near?-.025:.035),.23));
+        // Hands wrap across the front of the body, just above the rope below
+        // the waist. The fingertips curl down onto the rope at hip level.
+        const target=root.localToWorld(new THREE.Vector3(dir*(near?.22:-.10),1.03+(near?0:.03),.19));
         const shoulder=world(c.arm),elbow=world(c.elbow),wrist=world(c.wrist);
         const l1=shoulder.distanceTo(elbow),l2=elbow.distanceTo(wrist);
         if(l1<.001||l2<.001)continue;

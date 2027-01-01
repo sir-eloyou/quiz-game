@@ -23,7 +23,7 @@ test("both rig families hold the same rope from either side and reset cleanly",(
    const sign=label==="L"?-1:1,near=sign===dir;
    const wrist=root.getObjectByName((scripture?"Hand":"Wrist")+label);
    const p=wrist.getWorldPosition(new T.Vector3());
-   const expected=new T.Vector3(dir*(near?.29:.10),1.22+(near?-.025:.035),.23);
+   const expected=new T.Vector3(dir*(near?.22:-.10),1.03+(near?0:.03),.19);
    assert.ok(p.distanceTo(expected)<.002, label+" reaches the rope");
   }
   pose.reset();

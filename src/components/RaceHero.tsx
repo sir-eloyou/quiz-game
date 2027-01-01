@@ -95,9 +95,9 @@ export function RaceHero({
       />
       {tugGrip!==undefined&&<svg className="tug-grip-fallback" viewBox="0 0 120 120" aria-hidden="true">
         <g transform={tugGrip===0?undefined:"translate(120 0) scale(-1 1)"}>
-          <path d="M43 94 Q49 83 64 76 L78 64 M70 96 Q79 85 88 68" fill="none" stroke="#263249" strokeWidth="13" strokeLinecap="round"/>
-          <path d="M43 94 Q49 83 64 76 L78 64 M70 96 Q79 85 88 68" fill="none" stroke="#e0a879" strokeWidth="9" strokeLinecap="round"/>
-          {[77,89].map((x,i)=><g key={x} transform={`translate(${x} ${i?62:59})`}>
+          <path d="M39 88 Q40 98 49 96 L51 78 M77 88 Q83 98 78 95 L73 78" fill="none" stroke="#263249" strokeWidth="13" strokeLinecap="round"/>
+          <path d="M39 88 Q40 98 49 96 L51 78 M77 88 Q83 98 78 95 L73 78" fill="none" stroke="#e0a879" strokeWidth="9" strokeLinecap="round"/>
+          {[51,73].map((x,i)=><g key={x} transform={`translate(${x} ${i?76:77})`}>
             <rect x="-6" y="-5" width="13" height="10" rx="4" fill="#ffd0a3" stroke="#7d4b36" strokeWidth="1.4"/>
             <path d="M-3 -3v5m3-6v6m3-5v5" stroke="#b77d5e" strokeWidth="1.1" strokeLinecap="round"/>
           </g>)}
