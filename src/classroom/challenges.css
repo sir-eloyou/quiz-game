@@ -91,3 +91,6 @@
 @keyframes guard-hover {
   to { transform: translateY(-5px); }
 }
+.challenge-details{font-size:.88rem;color:#b9c9dd}
+.challenge-details summary{cursor:pointer;display:list-item;width:fit-content;color:#9debdc;font-weight:700}
+.challenge-details[open] p,.challenge-details[open] small{display:block;margin-top:6px}

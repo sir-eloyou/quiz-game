@@ -173,7 +173,7 @@ export function mount(
   target: HTMLCanvasElement,
   look: CharacterLook,
   rank: number,
-  event: string,
+  getEvent: () => string,
   podium: boolean,
   manual: () => string,
   tugGrip?:0|1,
@@ -225,12 +225,17 @@ export function mount(
         playing: T.AnimationAction | undefined,
         viewZ = 4.9,
         viewY = 1.23;
-      let current = "";
+      let current = "", lastEvent = getEvent(), eventStart = start;
       const slot: Slot = {
         ctx,
         target,
         stale: true,
         draw(now) {
+          const event = getEvent();
+          if (event !== lastEvent) {
+            lastEvent = event;
+            eventStart = now;
+          }
           const still = reduced.matches,
             t = (now - start) / 1000,
             phase = t + rank * 0.73;
@@ -240,7 +245,7 @@ export function mount(
               : podium
                 ? (2 - rank) * 1.25
                 : 0.15 + (rank % 5) * 0.27;
-          const time = t - delay;
+          const time = (now - eventStart) / 1000 - delay;
           const tap = manual();
           const duration =
             event === "Run"

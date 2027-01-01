@@ -6,7 +6,13 @@ const names = {
   standard: "Standard",
   remix: "Round Remix",
   survival: "Survival",
-  quest: "Story Adventure",
+  quest: "Story",
+};
+const shortRules = {
+  standard: "Normal scoring.",
+  remix: "Bonus rounds · Final 2×",
+  survival: "3 lives · Answer correctly to revive",
+  quest: "Work together to rescue the lighthouse",
 };
 const rules = {
   standard: "Normal scoring. No extra powers or bonuses.",
@@ -43,7 +49,7 @@ export function ChallengePanel({
   if (s.phase === "lobby")
     return (
       <section className="challenge-choice" aria-label="Classic challenge">
-        <h3>Classic challenge</h3>
+        <h3>Challenge</h3>
         {s.host ? (
           <div className="challenge-list">
             {challenges.map((key, i) => (
@@ -61,15 +67,16 @@ export function ChallengePanel({
         ) : (
           <strong>{names[mode]}</strong>
         )}
-        <p>{rules[mode]}</p>
-        {mode !== "standard" && (
-          <small>
+        <p>{shortRules[mode]}</p>
+        <details className="challenge-details">
+          <summary>Rules</summary>
+          <p>{rules[mode]}</p>
+          {mode !== "standard" && <small>
             One power per question, each once per game.{" "}
-            {s.speedScoring &&
-              "Freeze locks speed points without changing the timer. "}
+            {s.speedScoring && "Freeze locks speed points without changing the timer. "}
             Final graded question · 2× points. Accuracy grades stay unchanged.
-          </small>
-        )}
+          </small>}
+        </details>
       </section>
     );
   const finished = s.phase === "finished";

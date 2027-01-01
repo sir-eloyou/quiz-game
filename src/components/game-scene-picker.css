@@ -1,0 +1,12 @@
+.game-scene-picker{width:100%;min-width:0;display:grid;gap:8px}
+.game-scene-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+body .desk .game-scene-card,.game-scene-card{
+ display:grid;grid-template-rows:auto auto;gap:0;min-width:0;padding:0;overflow:hidden;
+ border:2px solid #465873;border-radius:14px;background:#25334a;color:#f3f6ff;
+ text-align:center;box-shadow:none;white-space:normal;
+}
+body .desk .game-scene-card img,.game-scene-card img{display:block;width:100%;height:auto;aspect-ratio:5/3;object-fit:cover}
+body .desk .game-scene-card span,.game-scene-card span{display:block;padding:8px 4px;font-size:clamp(12px,1.2vw,16px);font-weight:800}
+body .desk .game-scene-card[aria-pressed=true],.game-scene-card[aria-pressed=true]{border-color:#ffda82;background:#35324c;box-shadow:0 0 0 2px #ffda8230}
+.game-scene-hint{margin:0;text-align:center;color:#c4d2e6;font-size:.9rem}
+@media(max-width:650px){.game-scene-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.game-scene-card:last-child:nth-child(odd){grid-column:1/-1;max-width:50%;justify-self:center;width:100%}}

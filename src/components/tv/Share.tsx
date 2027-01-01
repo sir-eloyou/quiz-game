@@ -242,7 +242,7 @@ export function RoomShare({ pin, lobby, shortCode }: { pin: string; lobby: boole
   );
 }
 
-export function DemoTV({ state: s }: { state: State }) {
+export function DemoTV({ state: s, compact=false }: { state: State; compact?:boolean }) {
   const [id, set] = useState("");
   const [prompt, setPrompt] = useState(!!s.bingo);
   const bingo=!!s.bingo;
@@ -303,8 +303,8 @@ export function DemoTV({ state: s }: { state: State }) {
     };
   }, [id, prompt,bingo]);
   return (
-    <div className="cq-share cq-actions">
-      <PromptOption checked={prompt} disabled={!!id} change={setPrompt} />
+    <div className={"cq-share cq-actions"+(compact?" demo-tv-compact":"")}>
+      {!compact&&<PromptOption checked={prompt} disabled={!!id} change={setPrompt} />}
       <button
         className="cq-share-action cq-tv"
         type="button"
@@ -334,7 +334,11 @@ export function DemoTV({ state: s }: { state: State }) {
           Stop demo TV
         </button>
       )}
-      <small>Same browser · Move the TV tab to a second screen.</small>
+      {compact?<details className="demo-tv-settings">
+        <summary>TV settings</summary>
+        <PromptOption checked={prompt} disabled={!!id} change={setPrompt}/>
+        <small>Same browser · Move the TV tab to a second screen.</small>
+      </details>:<small>Same browser · Move the TV tab to a second screen.</small>}
     </div>
   );
 }

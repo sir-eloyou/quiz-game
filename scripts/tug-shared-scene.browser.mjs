@@ -15,7 +15,7 @@ try{
       roles:[...scene.querySelectorAll("[data-tug-role]")].map(e=>e.dataset.tugRole),
       wave:!!scene.querySelector(".cq-tug-rope-wave"),
       clips:[...scene.querySelectorAll(".race-hero")].map(e=>e.getAttribute("data-reaction")),
-      animations:[...scene.querySelectorAll(".race-hero")].map(e=>getComputedStyle(e).animationName)});
+      transitions:[...scene.querySelectorAll(".race-hero")].map(e=>getComputedStyle(e).transitionProperty)});
    }).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:["data-tug-motion","data-tug-role"]});
   },{surface});
   const sides=[0,1].map(i=>({players:1,hits:i===direction?2:1,roundHits:i===direction?1:0,hero:i?"panda":"fox"}));
@@ -42,7 +42,7 @@ try{
   assert.ok(evidence.some(e=>e.direction===(direction===0?"left":"right")&&e.wave&&
     e.roles[direction]==="puller"&&e.roles[1-direction]==="dragged"&&
     e.clips[direction]==="Cheer"&&e.clips[1-direction]==="Sad"&&
-    e.animations[direction]==="cq-tug-pull"&&e.animations[1-direction]==="cq-tug-drag"),surface+" shared direction/roles/wave");
+    e.transitions.every(t=>t.includes("transform"))),surface+" shared direction/roles/wave");
   if(surface!=="host"){
    const scene=page.locator(".cq-tug-scene[data-tug-motion]");
    assert.equal(await scene.count(),1);

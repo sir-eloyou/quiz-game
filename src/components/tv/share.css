@@ -190,3 +190,17 @@
   padding: 0;
   accent-color: #67efd1;
 }
+
+/* Keep the demo broadcast mounted across phases, beside Start in the lobby. */
+.demo-host-actionbar,.demo-tv-compact{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.demo-host-actionbar>.stage-tools{flex:1 1 180px;margin:0}
+.demo-host-actionbar .demo-tv-compact{width:auto;flex:0 1 auto}
+.demo-host-actionbar .stage-tools .primary{min-height:46px}
+.demo-tv-settings{position:relative;min-width:0}
+.demo-tv-settings summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:6px 10px;border:1px solid #536580;border-radius:10px;font-size:.8rem;font-weight:750}
+.demo-tv-settings[open]{flex-basis:100%}
+.demo-tv-settings .cq-prompt{margin:8px 0}
+@media(max-width:540px){
+ .demo-host-actionbar>.stage-tools{flex-basis:100%}
+ .demo-host-actionbar .demo-tv-compact{width:100%}
+}

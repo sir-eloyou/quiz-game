@@ -37,3 +37,34 @@
   .cq-tug-rope-wave{display:none}
   .cq-tug-scene[data-tug-motion] .hemp{background:repeating-linear-gradient(125deg,#ffdb86 0 6px,#c9854e 6px 9px);box-shadow:0 4px 0 #542439}
 }
+
+/* Keep the same canvas and rope mounted. Transitions start at the current
+   interpolated position even if the other team pulls before a cue ends. */
+.cq-tug-scene .hemp>div{
+  animation:none!important;
+  transition:left .85s cubic-bezier(.25,1.15,.45,1);
+}
+.cq-tug-scene .cq-tug-rope-wave{opacity:0;transition:opacity .16s linear}
+.cq-tug-scene[data-tug-motion] .cq-tug-rope-wave{opacity:1}
+.cq-tug-scene .pull-side>.race-hero{
+  animation:none!important;
+  transform:translateX(0) rotate(0);
+  transition:transform .42s cubic-bezier(.25,.7,.3,1);
+  will-change:transform;
+}
+.cq-tug-scene[data-tug-motion] .pull-side[data-tug-role="puller"]>.race-hero{
+  transform:translateX(calc(var(--tug-dir)*clamp(9px,1.6vw,22px))) rotate(calc(var(--tug-dir)*6deg));
+}
+.cq-tug-scene[data-tug-motion] .pull-side[data-tug-role="dragged"]>.race-hero{
+  transform:translateX(calc(var(--tug-dir)*clamp(12px,2vw,28px))) rotate(calc(var(--tug-dir)*12deg));
+}
+@media(prefers-reduced-motion:reduce){
+ .cq-tug-scene .pull-side>.race-hero,
+ .cq-tug-scene .hemp>div,.cq-tug-scene .cq-tug-rope-wave{transition:none!important;will-change:auto}
+ .cq-tug-scene .pull-side>.race-hero{transform:none!important}
+}
+/* A solid rope remains underneath the wave during the opacity transition. */
+.cq-tug-scene[data-tug-motion] .hemp{
+  background:repeating-linear-gradient(125deg,#ffdb86 0 6px,#c9854e 6px 9px);
+  box-shadow:0 4px 0 #542439;
+}

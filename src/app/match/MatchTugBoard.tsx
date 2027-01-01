@@ -21,7 +21,7 @@ export function MatchTugBoard({feed,action,me,team,recovering,audio}:{feed:TvFee
   <section className="public-tug-board" aria-label="Live Tug of War action" data-phase={feed.phase} data-marker={view.marker.toFixed(2)}>
    <header><div><small>TEAM CHALLENGE</small><h2>{title}</h2></div><span>Round {feed.round} / {feed.total}</span></header>
    {team!==undefined&&teams[team]&&<p className="public-tug-you" style={{color:teams[team].color}}>You are Team {teams[team].name}</p>}
-   <TugScene key={feed.round} sides={action.sides.map((s,i)=>({
+   <TugScene sides={action.sides.map((s,i)=>({
      name:"Team "+teams[i].name,detail:s.players+" "+(s.players===1?"player":"players"),
      look:tugHeroLook(s.hero),roundHits:s.roundHits
    })) as [React.ComponentProps<typeof TugScene>["sides"][0],React.ComponentProps<typeof TugScene>["sides"][1]]}
