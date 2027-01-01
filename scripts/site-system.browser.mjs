@@ -67,6 +67,13 @@ try{
     await hub.getByRole("button",{name:"Tug of War"}).click();
     assert(await hub.getByRole("heading",{name:"Tug of War",exact:true}).isVisible());
     await hub.getByRole("button",{name:/Find Game/}).click();
+    const random=hub.getByRole("button",{name:"Random hero",exact:true});
+    await random.waitFor();
+    const selected=hub.getByRole("status");
+    const beforeRandom=await selected.innerText();
+    await random.click();
+    assert.notEqual(await selected.innerText(),beforeRandom,"Random hero changes the preview");
+    assert.equal(await random.getAttribute("aria-pressed"),"true");
     await hub.getByLabel("Nickname").fill("!");
     await hub.getByRole("button",{name:/Next: Choose a Quiz/}).click();
     await hub.getByRole("alert").waitFor();
@@ -75,6 +82,7 @@ try{
     await page.getByRole("heading",{name:"Choose a Quiz"}).waitFor();
     assert.equal(await page.getByLabel("Nickname").count(),0);
     assert(!page.url().includes("Sunny"));
+    assert.notEqual(new URL(page.url()).searchParams.get("hero"),"random");
     await page.getByRole("button",{name:/Find group|Join waiting group/}).waitFor({timeout:20000});
     await page.getByRole("button",{name:/Find group|Join waiting group/}).click();
     await page.waitForTimeout(500);

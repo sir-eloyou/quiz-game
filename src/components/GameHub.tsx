@@ -26,6 +26,10 @@ const scenes: Record<HomeGameMode, {name:string; art:string; hint:string; steps:
 type Stage = "browse" | "hero" | "host";
 type HeroChoice = CharacterId | "random";
 const publicIds=freeHeroes.map(h=>h.id);
+function randomPublicHero(exclude?:CharacterId):CharacterId {
+ const choices=publicIds.filter(id=>id!==exclude);
+ return choices[Math.floor(Math.random()*choices.length)]??publicIds[0];
+}
 function safeHero(value:string|null):HeroChoice {
  return value && publicIds.includes(value as CharacterId) ? value as CharacterId : "random";
 }
@@ -37,6 +41,15 @@ export function GameHub({account}:{account?:string}){
  const [mode,setMode]=useState<HomeGameMode>("classic");
  const [hero,setHero]=useState<HeroChoice>("random");
  const [preview,setPreview]=useState<CharacterId>("fox");
+ const [randomPicked,setRandomPicked]=useState(true);
+ function chooseRandom(){
+  const next=randomPublicHero(preview);
+  setPreview(next);setHero(next);setRandomPicked(true);
+ }
+ function enterHero(){
+  if(hero==="random")chooseRandom();
+  setStage("hero");
+ }
  const title=useRef<HTMLHeadingElement>(null);
  const first=useRef(true);
  const saver=useDataSaver();
@@ -46,7 +59,12 @@ export function GameHub({account}:{account?:string}){
   const p=new URLSearchParams(location.search);
   const m=homeGameMode(p.get("mode"));
   if((p.get("hub")==="hero"||p.get("hub")==="mode")&&m){
-   setMode(m);const restored=safeHero(p.get("hero"));setHero(restored);if(restored!=="random")setPreview(restored);
+   setMode(m);const restored=safeHero(p.get("hero"));
+   if(p.get("hub")==="hero"&&m!=="boss"&&restored==="random"){
+    const next=randomPublicHero();setHero(next);setPreview(next);setRandomPicked(true);
+   }else{
+    setHero(restored);if(restored!=="random"){setPreview(restored);setRandomPicked(false);}
+   }
    if(p.get("hub")==="hero"&&m!=="boss")setStage("hero");
   }
  },[]);
@@ -99,7 +117,7 @@ export function GameHub({account}:{account?:string}){
     </div>
     <div className="cq-hub-actions">
      <button type="button" className="cq-hub-secondary" onClick={()=>setStage("host")}>Host game</button>
-     {current.publicMatch&&<button type="button" className="cq-hub-primary" onClick={()=>setStage("hero")}>Find Game →</button>}
+     {current.publicMatch&&<button type="button" className="cq-hub-primary" onClick={enterHero}>Find Game →</button>}
      {!current.publicMatch&&<small>Host with your quiz</small>}
     </div>
    </section>
@@ -114,11 +132,11 @@ export function GameHub({account}:{account?:string}){
      <small id="home-nickname-help">Use a playful nickname, not your real name or contact details.</small>
      {nicknameError&&<p role="alert">{nicknameError}</p>}
     </div>
-    <button type="button" className="cq-hub-secondary" aria-pressed={hero==="random"} onClick={()=>setHero("random")}>✦ Random hero</button>
     <CharacterPicker compact matchIdentityOnly publicVariants allowedHeroIds={publicIds}
+     onRandom={chooseRandom} randomSelected={randomPicked}
      value={{characterId:preview,color:characterDefaultColor(preview),item:"none"}}
-     onChange={v=>{setPreview(v.characterId);setHero(v.characterId)}}/>
-    <p role="status">Selected: <strong>{hero==="random"?"Random hero":characterName(hero)}</strong></p>
+     onChange={v=>{setPreview(v.characterId);setHero(v.characterId);setRandomPicked(false)}}/>
+    <p role="status">Selected: <strong>{hero==="random"?"Random hero":characterName(hero)}</strong>{randomPicked&&hero!=="random"?" · Random pick":""}</p>
    </div>
    <footer className="cq-hub-footer">
     <button type="button" className="cq-hub-secondary" onClick={()=>setStage("browse")}>← All games</button>

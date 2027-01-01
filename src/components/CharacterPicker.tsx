@@ -170,12 +170,16 @@ export function CharacterPicker({
   publicVariants=false,
   allowedHeroIds,
   mainHeroId,
+  onRandom,
+  randomSelected=false,
 }: {
   value: CharacterLook;
   matchIdentityOnly?:boolean;
   publicVariants?:boolean;
   allowedHeroIds?:readonly CharacterId[];
   mainHeroId?:CharacterId;
+  onRandom?:()=>void;
+  randomSelected?:boolean;
   onChange: (next: CharacterLook) => void;
   compact?: boolean;
 }) {
@@ -202,7 +206,7 @@ export function CharacterPicker({
   const voice=useHeroVoice(value.characterId);
   return (
     <section className="mt-6" aria-label="Pick your character">
-      <div className="flex items-center justify-between gap-2">
+      {!onRandom&&<div className="flex items-center justify-between gap-2">
         {!compact&&<h2 className="font-display text-lg font-semibold text-white">
           Pick your character{" "}
           <span className="text-sm font-normal text-white/50">(optional)</span>
@@ -215,11 +219,20 @@ export function CharacterPicker({
         >
           Reset
         </button>
-      </div>
+      </div>}
 
       {/* Four categories; Classic guest choices retain their existing starter entitlement. */}
       <div className="hero-categories mt-4">
-      <h3 className="font-display text-lg font-bold text-white">Heroes</h3>
+      <div className="hero-category-heading">
+       <h3 className="font-display text-lg font-bold text-white">Heroes</h3>
+       {onRandom&&<button type="button" className="hero-random-action" aria-pressed={randomSelected}
+        onClick={onRandom} aria-label="Random hero" title="Pick another random hero">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+         <path d="M3 6h3c5 0 6 12 11 12h4m-4-4 4 4-4 4M3 18h3c2 0 3-2 4-4m4-6c1-1 2-2 4-2h3m-4-4 4 4-4 4"/>
+        </svg>
+        Random hero
+       </button>}
+      </div>
       <HeroCategoryTabs category={category} onChange={setCategory}/>
       </div>
       {/* One 3D preview that turns and plays Idle. */}
@@ -242,7 +255,7 @@ export function CharacterPicker({
         aria-label={category}
       >
         {heroesForCategory(category,!matchIdentityOnly,publicVariants).filter(c=>!allowedHeroIds||allowedHeroIds.includes(c.id)).map((c) => {
-          const selected = c.id === value.characterId;
+          const selected = !randomSelected && c.id === value.characterId;
           return (
             <button
               key={c.id}

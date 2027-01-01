@@ -27,3 +27,22 @@ body :is(.hero-category-tabs,.hero-roster,.studio-grid) > :is(.hero-tile,.hero-c
 body :is(.hero-category-tabs,.hero-roster,.studio-grid) > :is(.hero-tile,.hero-category-tab)[aria-pressed]:focus-visible{outline:3px solid #70f9eb;outline-offset:3px}
 body .desk .hero-studio .studio-grid > button.hero-tile small{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
 @media(max-width:420px){body .desk .hero-studio .studio-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Random is a hero selection, not a separate customization step. */
+.hero-category-heading {
+  display:flex; align-items:center; justify-content:space-between;
+  flex-wrap:wrap; gap:8px; margin-bottom:8px;
+}
+body .hero-category-heading .hero-random-action {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  min-height:44px; padding:8px 12px; border:1px solid #647a96;
+  border-radius:11px; background:#25364e; color:#e6effb;
+  font:800 .9rem/1.2 var(--font-sans),sans-serif;
+}
+body .hero-category-heading .hero-random-action[aria-pressed=true] {
+  border-color:#e8c77c; background:#38334b; color:#ffe0a0;
+}
+body .hero-category-heading .hero-random-action:focus-visible {
+  outline:3px solid #81ead5; outline-offset:3px;
+}
+.hero-random-action svg {flex:none;}
