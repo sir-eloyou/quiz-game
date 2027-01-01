@@ -16,7 +16,6 @@ import {
   option,
   db,
   graded,
-  launch,
   type Quiz,
   type Game,
   type Group,
@@ -227,7 +226,7 @@ export default function Desk({
           initial={editing}
           library={quizzes}
           save={save}
-          reviewShare={q=><Sharing quiz={q} groups={groups} initialMode="pending" buttonLabel="Submit for public review"/>}
+          reviewShare={q=><Sharing quiz={q} groups={groups} publicOnly/>}
           back={() => {
             restore(undefined);
             setDrafts(backups(ownerId));
@@ -263,21 +262,6 @@ export default function Desk({
       />
     );
   }
-  const chooser = (
-    <label>
-      Host for
-      <select value={selected} onChange={(e) => pick(e.target.value)}>
-        <option value="">Choose class</option>
-        {groups
-          .filter((c) => !c.archived)
-          .map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-      </select>
-    </label>
-  );
   return (
     <main className="desk stack cq-classroom-desk">
       {drafts.map((b,index)=><section ref={index===0?recoveryPanel:undefined} key={b.quiz.id} className="sheet stack" aria-label="Unsaved quiz">
@@ -352,10 +336,12 @@ export default function Desk({
         </FeedbackNotice>
       )}
       {originalWarning&&(tab==="Quizzes"||tab==="History")&&<FeedbackNotice tone="warning" message={originalWarning}><Link href="/quizzes">Open saved-quiz library</Link></FeedbackNotice>}
-      {tab === "Quizzes" && <div className="line"><Link href="/classroom/public">My Public Quizzes →</Link></div>}
+      {tab === "Quizzes" && <div className="line"><Link className="cq-public-quizzes-link" href="/classroom/public">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 2.5 4.5 5.5 4.5 9S15 18.5 12 21c-3-2.5-4.5-5.5-4.5-9S9 5.5 12 3Z"/></svg>
+        My Public Quizzes <span aria-hidden="true">→</span>
+      </Link></div>}
       {tab === "Quizzes" && (
-        <div className="quiz-toolbar cq-unified-toolbar">
-          {chooser}
+        <div className="quiz-toolbar cq-quiz-search-only">
           <input
             aria-label="Search quizzes"
             placeholder="Search quizzes"
@@ -402,7 +388,8 @@ export default function Desk({
                   {!archived && (
                     <>
                       <button onClick={() => edit(q)}>Edit</button>
-                      <Sharing quiz={q} groups={groups} />
+                      <Sharing quiz={q} groups={groups} publicOnly />
+                      <Sharing quiz={q} groups={groups} manageOnly />
                       <button
                         onClick={() =>
                           run(() =>
@@ -416,13 +403,7 @@ export default function Desk({
                       >
                         Duplicate
                       </button>
-                      <button
-                        className="primary"
-                        disabled={busy}
-                        onClick={() => run(() => launch(q, selected))}
-                      >
-                        Host →
-                      </button>
+                      <Link className="cq-quiz-link cq-primary-link" href={"/quizzes/"+q.id+"/host?source=desk"}>Host →</Link>
                     </>
                   )}
                   <button
@@ -634,20 +615,9 @@ export default function Desk({
             <button onClick={() => changeTab(tab)}>
               ← {archived ? "Archive" : "History"}
             </button>
-            {chooser}
-            <button
-              disabled={busy||!selected}
-              onClick={() =>
-                run(async () => {
-                  const quiz = quizzes.find((q) => q.id === session.quiz.id&&!q.archived);
-                  if (!quiz) throw Error("Original quiz is unavailable.");
-                  if(!groups.some(c=>c.id===selected&&!c.archived))throw Error("Choose an active class before the rematch.");
-                  await launch(quiz, selected);
-                })
-              }
-            >
-              Rematch · Play latest version
-            </button>
+            {quizzes.some(q=>q.id===session.quiz.id&&!q.archived)
+              ? <Link className="cq-quiz-link cq-primary-link" href={"/quizzes/"+session.quiz.id+"/host?source=desk"}>Rematch · Play latest version</Link>
+              : <small>Original quiz is unavailable.</small>}
           </div>
           <div className="line noPrint">{deleteResult(session)}</div>
           <QuizProgress ownerId={ownerId} key={"compare-" + session.code} game={session} />
