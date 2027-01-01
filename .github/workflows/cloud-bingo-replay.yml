@@ -4,7 +4,6 @@ on:
     paths:
       - 'src/**'
       - 'supabase/**/bingo_winning_cards.sql'
-      - 'supabase/migrations/20270115120000_bingo_winning_cards.sql'
       - 'scripts/cloud-bingo-replay.test.mjs'
       - '.github/workflows/cloud-bingo-replay.yml'
 jobs:
