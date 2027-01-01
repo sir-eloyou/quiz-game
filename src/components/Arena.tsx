@@ -101,7 +101,7 @@ export function Arena({ signedIn, account }: { signedIn: boolean; account?:strin
           Play solo or challenge others. {!signedIn && "Try a guest match."}
         </p>
         <div className="actions">
-          <Link href="/match"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 3l3 1 12 12-3 3L4 7zM14 20l6-6m-3 3 4 4M14 8l5-5 2 1-1 3-4 4M9 15l-6 6m1-7 6 6"/></svg> Find Match</Link>
+
           <Link
             href={
               !showLinked && chosen && freeHeroes.some(c=>c.id===hero.id) ? `/join?hero=${hero.id}` : "/join"

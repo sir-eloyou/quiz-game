@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||"playwright");
+const base="http://127.0.0.1:"+(process.env.PORT||3000);
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--no-sandbox","--disable-webgl"]});
+const library=[{code:"00000000-0000-4000-8000-000000000001",title:"Synthetic geography",count:5,access:"public"},{code:"00000000-0000-4000-8000-000000000002",title:"Synthetic science",count:6,access:"public"},{code:"00000000-0000-4000-8000-000000000003",title:"Private fixture",count:5,access:"private"}];
+try{
+ for(const width of [390,768,1440]){
+  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
+  await context.route("http://127.0.0.1:54321/**",async route=>{
+   const req=route.request(),path=new URL(req.url()).pathname;
+   const headers={"access-control-allow-origin":base,"access-control-allow-headers":"*","access-control-allow-methods":"GET,POST,OPTIONS","content-type":"application/json"};
+   if(req.method()==="OPTIONS")return route.fulfill({status:204,headers});
+   let body=[];
+   if(path.endsWith("/quest_access"))body=library;
+   else if(path.endsWith("/quest_live_activity"))body={items:[{code:"00000000-0000-4000-8000-000000000001",online:1,waiting:1,joinGroup:true,joinMode:"classic"}]};
+   else if(path.endsWith("/quest_bingo_compatible"))body=["00000000-0000-4000-8000-000000000001","00000000-0000-4000-8000-000000000002"];
+   return route.fulfill({status:200,headers,body:JSON.stringify(body)});
+  });
+  const page=await context.newPage();
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  const fit=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
+  await page.goto(base+"/");
+  const hub=page.locator("#game-hub");await hub.getByRole("heading",{name:"Choose a game"}).waitFor();
+  assert.equal(await hub.getByRole("button").count(),7);
+  assert.equal(await hub.getByText("Synthetic geography").count(),0);
+  assert.equal(await page.getByText("How to Play",{exact:true}).count(),0);
+  assert.equal(await page.getByRole("link",{name:"Find Match",exact:true}).count(),0);
+  assert(await fit(),"home overflow "+width);
+  await hub.getByRole("button",{name:"Boss Battle"}).click();
+  assert(await hub.getByText("Host this mode with a quiz.").isVisible());
+  assert.equal(await hub.getByRole("button",{name:/Find Game/}).count(),0);
+  await hub.getByRole("button",{name:"Host game"}).click();
+  assert(await page.getByRole("heading",{name:"Choose a game mode"}).isVisible());
+  await page.getByRole("button",{name:"← All games"}).click();
+  await hub.getByRole("button",{name:"Classic",exact:true}).click();
+  await hub.getByRole("button",{name:/Find Game/}).click();
+  assert(await hub.getByRole("heading",{name:"Choose your hero"}).isVisible());
+  await hub.getByRole("button",{name:/Random hero/}).click();
+  await hub.getByRole("button",{name:/Next: Find a Game/}).click();
+  await hub.getByRole("button",{name:"Bingo",exact:true}).click();
+  assert(await fit(),"mode overflow "+width);
+  await hub.getByRole("link",{name:/Choose a Quiz/}).click();
+  await page.getByRole("heading",{name:"Choose a Quiz"}).waitFor({timeout:30000});
+  await page.getByRole("button",{name:/Synthetic geography/}).waitFor({timeout:30000});
+  assert.equal(new URL(page.url()).searchParams.get("mode"),"bingo");
+  assert.equal(await page.getByText("Private fixture").count(),0);
+  await page.getByLabel("Search public quizzes").fill("science");
+  assert.equal(await page.getByRole("button",{name:/Synthetic geography/}).count(),0);
+  await page.getByRole("button",{name:/Synthetic science/}).click();
+  assert.equal(await page.getByRole("button",{name:/Synthetic science/}).getAttribute("aria-pressed"),"true");
+  assert(await fit(),"quiz overflow "+width);
+  await page.getByRole("link",{name:/Back to game mode/}).click();
+  await page.getByRole("heading",{name:"Choose a game mode"}).waitFor();
+  assert.equal(await page.locator("#game-hub").getByRole("button",{name:"Bingo",exact:true}).getAttribute("aria-pressed"),"true");
+  await page.locator("#game-hub").getByRole("button",{name:"Classic",exact:true}).click();
+  await page.locator("#game-hub").getByRole("link",{name:/Choose a Quiz/}).click();
+  await page.getByRole("button",{name:"Join waiting group"}).waitFor({timeout:30000});
+  assert.deepEqual(errors,[]);
+  await context.close();console.log("PASS game-first home and quiz flow",width);
+ }
+}finally{await browser.close()}

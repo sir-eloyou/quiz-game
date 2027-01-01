@@ -51,7 +51,7 @@ body .quest-landscape .intro {
 }
 body .quest-landscape .actions {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
 }
 body .quest-landscape .actions a {
   font-size: clamp(15px, 1.35vw, 19px);
