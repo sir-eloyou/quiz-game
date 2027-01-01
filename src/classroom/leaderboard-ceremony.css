@@ -133,3 +133,20 @@ dialog.desk.rank-ceremony .cq-bingo-rank-content .ceremony-scroll{
 @media(max-width:760px){
  dialog.desk.rank-ceremony:has(.cq-bingo-leader-layout)>header{position:static}
 }
+
+/* Keep the Round controls flush with the viewport, not below the dialog's
+   content inset. The content retains its usual padding on every side. */
+dialog.desk.rank-ceremony[open]{
+ --ceremony-inset:clamp(12px,2.5vw,36px);
+ padding:0 var(--ceremony-inset) var(--ceremony-inset);
+ scroll-padding-top:calc(72px + env(safe-area-inset-top, 0px));
+}
+dialog.desk.rank-ceremony[open]>header{
+ position:sticky;top:0;z-index:4;
+ margin:0 calc(-1 * var(--ceremony-inset));
+ padding: max(8px, env(safe-area-inset-top, 0px)) var(--ceremony-inset) 8px;
+ background:#10182a;
+}
+@media(max-height:620px) and (min-width:660px){
+ dialog.desk.rank-ceremony.paired-arena-ceremony[open]{--ceremony-inset:10px}
+}

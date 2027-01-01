@@ -984,7 +984,6 @@ export default function Room({
         </section>
       ) : done ? (
         <>
-        {s.bingo&&<BingoWinnersPanel names={s.bingo.winners}/>}
         <section
           className={"sheet center stack" + (s.racing ? " victory" : "")}
         >
@@ -1000,6 +999,7 @@ export default function Room({
           {s.profile && <Progress profile={s.profile} />}
           <PodiumReveal players={list} personalWinnerId={studentDemo?s.mine:undefined} animate={(studentDemo||s.host&&!student)&&s.presentation!=="quick"} audio={audio}
             onStart={()=>setPodiumDone(false)} onComplete={()=>{stopEffects();setPodiumDone(true);}}/>
+          {s.bingo&&podiumDone&&<BingoWinnersPanel names={s.bingo.winners}/>}
           {s.host&&podiumDone&&(!demo||s.presentation)&&<Awards s={s} play={play}/>}
           {s.host&&!student&&podiumDone&&!!s.gradedRounds?.length&&<ClassReview room={s} code={code} demo={demo} demoQuestions={demo?simulation.current?.questionsForReview():undefined}/>}
           {mine && (
