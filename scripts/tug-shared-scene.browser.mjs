@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
 const base=process.env.TEST_BASE_URL||"http://127.0.0.1:3000";
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--no-sandbox"]});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--no-sandbox","--disable-webgl"]});
 const q={kind:"Multiple choice",text:"Which planet is closest to the Sun?",key:["a"],options:[{id:"a",text:"Mercury"},{id:"b",text:"Venus"}],seconds:30,points:1000};
 try{
  for(const surface of ["host","match","tv"])for(const direction of [0,1]){
@@ -36,8 +36,10 @@ try{
    return route.fulfill({status:200,headers,json:data});
   });
   const page=await ctx.newPage();
+  page.on("pageerror",e=>console.error("Tug browser error",surface,direction,e.message));
+  console.log("Checking shared Tug scene",surface,direction);
   await page.goto(base+(surface==="host"?"/room/1000001":surface==="tv"?"/watch#room:33333333-3333-4333-8333-333333333333":"/match?mode=tug"));
-  await page.waitForFunction(()=>window.__tugEvidence.length>0,undefined,{timeout:30000});
+  try{await page.waitForFunction(()=>window.__tugEvidence.length>0,undefined,{timeout:10000});}catch(e){console.error("Page state",surface,direction,(await page.locator("body").innerText()).slice(0,1600));throw e;}
   const evidence=await page.evaluate(()=>window.__tugEvidence);
   assert.ok(evidence.some(e=>e.direction===(direction===0?"left":"right")&&e.wave&&
     e.roles[direction]==="puller"&&e.roles[1-direction]==="dragged"&&

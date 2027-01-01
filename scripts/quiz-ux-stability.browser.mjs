@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
-const browser=await chromium.launch({headless:true,args:["--no-sandbox","--enable-unsafe-swiftshader"]});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:["--no-sandbox","--enable-unsafe-swiftshader"]});
 const base=process.env.TEST_BASE_URL||"http://127.0.0.1:3000";
 try{
  for(const width of [390,820,1440]){

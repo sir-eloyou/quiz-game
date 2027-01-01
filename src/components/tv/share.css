@@ -204,3 +204,7 @@
  .demo-host-actionbar>.stage-tools{flex-basis:100%}
  .demo-host-actionbar .demo-tv-compact{width:100%}
 }
+/* The compact row must retain its intrinsic width despite the share container's size containment. */
+.demo-host-actionbar .demo-tv-compact{container-type:normal;flex:0 1 auto;max-width:100%;width:auto}
+.demo-host-actionbar>.stage-tools{min-width:0}
+@media(max-width:540px){.demo-host-actionbar .demo-tv-compact{width:100%}}
