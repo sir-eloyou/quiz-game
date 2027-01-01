@@ -234,10 +234,11 @@ body:has(.quest-tv) > footer.quest-credits {
 .quest-tv .tv-racing-lane .road.race-window{--tv-runner-size:clamp(48px,7.5vh,72px);height:calc(var(--tv-runner-size) + 12px)}
 .quest-tv .tv-racing-lane .road .runner.race-follow-runner{width:var(--tv-runner-size);height:var(--tv-runner-size);bottom:4px}
 .quest-tv .tv-racing-lane .runner>.race-hero{width:var(--tv-runner-size)!important;height:var(--tv-runner-size)!important}
-.quest-tv .tv-tug .pull-side>.race-hero{width:clamp(64px,9vh,88px)!important;height:clamp(64px,9vh,88px)!important;max-width:100%}
+.quest-tv .tv-tug .cq-tug-scene{--tug-hero-size:clamp(72px,12vh,128px)}
+.quest-tv .tv-tug .pull-side>.race-hero{width:var(--tug-hero-size)!important;height:var(--tug-hero-size)!important;max-width:100%}
 .quest-tv .tv-tug .pull-side{gap:4px;align-items:center;justify-content:flex-start}
 .quest-tv .tv-tug .pull-field{align-items:flex-start}
-.quest-tv .tv-tug .hemp{top:clamp(30px,4.6vh,44px)}
+.quest-tv .tv-tug .hemp{top:calc(var(--tug-hero-size)*.63 - 4px)}
 .quest-tv .tv-tug .hemp:before{top:-24px;height:62px}
 .quest-tv .tv-monster .crystal{display:grid;place-items:center;overflow:hidden}
 .quest-tv .tv-monster .crystal>:is(div,canvas,svg){max-width:100%;max-height:100%;min-height:0}
@@ -264,7 +265,7 @@ body:has(.quest-tv) > footer.quest-credits {
  .quest-tv .tv-round-signal{font-size:clamp(.85rem,1.9vh,1.2rem);margin:6px 0 3px}
  .quest-tv .tv-tug-lead{font-size:clamp(1.05rem,2.6vh,1.8rem);margin:6px 0}
  .quest-tv .tv-tug .pull-field{margin:6px 0 10px;min-height:0}
- .quest-tv .tv-tug .pull-side>.race-hero{width:clamp(60px,9.4vh,90px)!important;height:clamp(60px,9.4vh,90px)!important}
+ .quest-tv .tv-tug .cq-tug-scene{--tug-hero-size:clamp(66px,11vh,100px)}
  .quest-tv .tv-team-metrics>div{padding:6px}
  .quest-tv .tv-leaderboard .match-board li:has(.race-hero){--hero-size:clamp(40px,6vh,65px)}
  .quest-tv .tv-leaderboard .match-board li{min-height:0}

@@ -97,18 +97,18 @@ export function Sharing({
   quiz,
   group,
   groups = [],
-  initialMode="class",buttonLabel,
+  buttonLabel,publicOnly=false,manageOnly=false,
 }: {
   quiz?: Quiz;
   group?: Group;
   groups?: Group[];
-  initialMode?:"class"|"link"|"pending";buttonLabel?:string;
+  buttonLabel?:string;
+  publicOnly?:boolean;manageOnly?:boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { run, busy, message } = useTask();
-  const [mode, choose] = useState<string>(initialMode),
-    [guest, allow] = useState(false),
-    [cid, pick] = useState(""),
+  const mode=publicOnly?"pending":"class";
+  const [cid, pick] = useState(""),
     [invite, setInvite] = useState("");
   const [shareNotice,setShareNotice]=useState("");
   const [versions, list] = useState<Entry[]>([]),
@@ -145,9 +145,9 @@ export function Sharing({
       questions,
       classId: mode === "class" ? cid : undefined,
       access: mode,
-      guests: mode === "link" && guest,
+      guests: false,
     });
-    setShareNotice(mode==="pending"?(quiz.studyGuide?"Submitted for public review. The questions and Study Guide remain private until approved.":"Submitted for public review. The quiz remains private until approved."):(mode==="class"?"Private assignment created.":"Private share link created."));
+    setShareNotice(mode==="pending"?"Submitted for public review. Existing private links keep their expiry.":"Private assignment created.");
     await reload();
   }
   return (
@@ -159,7 +159,7 @@ export function Sharing({
           void run(reload);
         }}
       >
-        {group ? "Class invitations" : buttonLabel||"Share"}
+        {group ? "Class invitations" : buttonLabel||(publicOnly?"Share to Public":manageOnly?"Manage access":"Share")}
       </button>
       <dialog
         ref={dialog}
@@ -227,14 +227,6 @@ export function Sharing({
             </>
           ) : (
             <>
-              <label>
-                Quiz visibility
-                <select value={mode} onChange={(e) => choose(e.target.value)}>
-                  <option value="class">Private class only</option>
-                  <option value="link">Anyone with link or code</option>
-                  <option value="pending">Public · requires review</option>
-                </select>
-              </label>
               {mode === "class" && (
                 <label>
                   Assign to
@@ -248,20 +240,10 @@ export function Sharing({
                   </select>
                 </label>
               )}
-              {mode === "link" && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={guest}
-                    onChange={(e) => allow(e.target.checked)}
-                  />{" "}
-                  Allow guests without an account
-                </label>
-              )}
               <small>
                 {mode === "pending"
-                  ? "Approval replaces current access. A reviewer will see all questions and answers."
-                  : "Saving replaces previous access, including public listings and pending reviews. Links expire in 30 days."}{" "}
+                  ? "A reviewer will see all questions and answers. Approval replaces the previous public edition only; existing private links keep their expiry."
+                  : "Assigning replaces the previous assignment for that class only. Existing private links expire on their original dates."}{" "}
                 Shared quizzes are untimed practice. Keep private information
                 out of questions.
               </small>

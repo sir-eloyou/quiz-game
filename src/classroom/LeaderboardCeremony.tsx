@@ -80,7 +80,7 @@ export function LeaderboardCeremony({board,round,onRise,highlightOnly=false,aren
     <header><small>ROUND {round}{paired?(tug?" · TUG OF WAR":" · BOSS BATTLE"):""}</small>
       <button className={stage==="final"||stage==="fading"?"ceremony-next":undefined} type="button" disabled={stage==="fading"} onClick={stage==="before"||stage==="moving"?skip:fade}>{stage==="before"||stage==="moving"?"Skip animation":"Return to results"}</button>
     </header>
-    {paired&&visual&&<div className="paired-arena-scene"><ArenaStage s={visual} settled={tug&&stage!=="moving"}/></div>}
+    {paired&&visual&&<div className="paired-arena-scene"><ArenaStage s={visual} settled={tug&&stage!=="moving"} tugMotion={tug&&stage==="moving"}/></div>}
     <section className="sheet stack rank-standings focus-normal-board" aria-label="Leaderboard">
       <div className="line rank-heading"><h2 id="ceremony-heading">Leaderboard</h2>{[5,10,9999].map(n=><button key={n} type="button" aria-pressed={limit===n} onClick={()=>chooseView(n)} disabled={stage==="fading"||(tug&&(stage==="before"||stage==="moving"))}>{n===9999?"Everyone":"Top "+n}</button>)}</div>
       {stage!=="before"&&leader&&<div className="rank-signal"><strong aria-hidden="true">↑</strong><div><small>Top climber</small><b>{leader.name} climbed {(prior.get(leader.id)??0)-final.indexOf(leader)} places!</b></div></div>}

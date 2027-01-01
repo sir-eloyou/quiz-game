@@ -7,6 +7,8 @@ import {Monster} from "@/classroom/ArenaStage";
 import {useTvBossEffects} from "./useTvBossEffects";
 import {RaceRoad,useRaceMotion} from "@/classroom/RaceCameraTrack";
 import {RaceHero} from "@/components/RaceHero";
+import {TugScene,tugHeroLook} from "@/components/TugScene";
+import {tugSideDirection,tugPreviousMarker} from "@/lib/tugMotion";
 import {isCharacterId,characterDefaultColor,type CharacterLook} from "@/lib/characters";
 import {scorePosition} from "@/lib/race-camera";
 import {teams} from "@/classroom/teams";
@@ -106,10 +108,13 @@ function Tug({feed,action}:{feed:TvFeed;action:TvTug}){
  return <section className="tv-action tv-tug rope-stage" aria-label="Live Tug of War action" data-scene="tug">
   <div className="tv-action-head"><div><small>TUG OF WAR</small><h2>Blaze vs Tide</h2></div><span>{label(feed)}</span></div>
   <h3 className="tv-tug-lead" aria-live="polite">{empty?"Waiting for teams":feed.phase==="lobby"?"Pull for your team":view.lead===null?(finished?"It’s a draw!":"Even pull"):(teams[view.lead].name+(finished?" wins!":" leads"))}</h3>
-  <div className="pull-field">
-   {action.sides.map((side,i)=><div className="pull-side" key={i} data-side={i} data-pull={reveal&&side.roundHits>0} style={{color:teams[i].color}}><RaceHero rank={i} look={look(side.hero)} size={96} celebrate={finished&&view.lead===i?"Win":reveal&&side.roundHits>0?"Cheer":"Idle"} interactive={false}/><b>{teams[i].name}</b><span>{side.players} {side.players===1?"player":"players"}</span></div>)}
-   <div className="hemp" role="img" aria-label={"Rope marker · "+(view.lead===null?"Even pull":teams[view.lead].name+" leads")}><div style={{left:view.marker+"%"}}><i/></div></div>
-  </div>
+  <TugScene key={feed.round} sides={action.sides.map((side,i)=>({
+   name:teams[i].name,detail:side.players+" "+(side.players===1?"player":"players"),
+   look:tugHeroLook(side.hero),roundHits:side.roundHits
+  })) as [React.ComponentProps<typeof TugScene>["sides"][0],React.ComponentProps<typeof TugScene>["sides"][1]]}
+   marker={view.marker} previousMarker={tugPreviousMarker(action.sides)} direction={tugSideDirection(action.sides)} active={reveal}
+   finalLeader={finished?view.lead:null}
+   markerLabel={"Rope marker · "+(view.lead===null?"Even pull":teams[view.lead].name+" leads")}/>
   <div className="tv-team-metrics">{action.sides.map((side,i)=><div key={i} style={{borderColor:teams[i].color}}><small>{teams[i].name.toUpperCase()}</small><b>{side.hits} hits</b><span>{(i===0?view.blaze:view.tide).toFixed(2)} hits/player</span>{reveal&&<strong>+{side.roundHits} this round</strong>}</div>)}</div>
   <p className="tv-action-sub">Highest average confirmed hits per player leads.</p>
  </section>;

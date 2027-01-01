@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState,useRef,useCallback,type CSSProperties} from "
 import {tvFinaleOutcome,tvPodium,type RankedGroup} from "@/lib/tvFinale";
 import {tugView,type TvFeed} from "@/lib/tvAction";
 import {RaceHero} from "@/components/RaceHero";
+import {TugScene,tugHeroLook} from "@/components/TugScene";
 import {RaceRoad} from "@/classroom/RaceCameraTrack";
 import {isCharacterId,characterDefaultColor,type CharacterLook} from "@/lib/characters";
 import {teams} from "@/classroom/teams";
@@ -46,10 +47,9 @@ function FinaleOpening({feed,outcome}:{feed:TvFeed;outcome:ReturnType<typeof tvF
     <div className="tv-finale-checker" aria-hidden="true"/>
     {outcome.winner&&outcome.winner.players.slice(0,2).map((p,i)=><div className="tv-finale-driver" key={p.name}><strong>{p.name} · {p.score.toLocaleString()} pts</strong>{feed.action?.kind==="race"?<RaceRoad name={p.name} look={look(p.hero)} rank={i} position={1} focusPosition={0} view="overview" run={false} finish reached readOnly/>:<RaceHero look={look(p.hero)} rank={i} celebrate="Win" interactive={false} size={102}/>}</div>)}
    </div>}
-   {outcome.kind==="tug"&&tug&&tugState&&<div className="tv-finale-rope">
-    {tug.sides.map((side,i)=><div key={i} className="tv-finale-team" style={{color:teams[i].color}}><RaceHero look={look(side.hero)} rank={i} celebrate={tugState.lead===i?"Win":"Idle"} interactive={false} size={104}/><b>{teams[i].name}</b><span>{(i===0?tugState.blaze:tugState.tide).toFixed(2)} hits/player</span></div>)}
-    <div className="tv-finale-hemp" role="img" aria-label="Final rope marker"><i style={{"--final-marker":tugState.marker+"%"} as CSSProperties}/></div>
-   </div>}
+   {outcome.kind==="tug"&&tug&&tugState&&<TugScene
+    sides={tug.sides.map((side,i)=>({name:teams[i].name,detail:(i===0?tugState.blaze:tugState.tide).toFixed(2)+" hits/player",look:tugHeroLook(side.hero),roundHits:0})) as [React.ComponentProps<typeof TugScene>["sides"][0],React.ComponentProps<typeof TugScene>["sides"][1]]}
+    marker={tugState.marker} direction={null} active={false} finalLeader={tugState.lead} markerLabel="Final rope marker"/>}
    {(outcome.kind==="quiz"||outcome.kind==="boss"||outcome.kind==="tug"&&!tug)&&<div className="tv-finale-orbit" aria-hidden="true"><i/><i/><span>✦</span></div>}
  </div>;
 }

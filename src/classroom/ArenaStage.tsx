@@ -1,7 +1,8 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { RaceHero } from "@/components/RaceHero";
+import { TugScene } from "@/components/TugScene";
+import { tugSidesFromRows,tugSideDirection,tugPreviousMarker } from "@/lib/tugMotion";
 import { DEFAULT_LOOK } from "@/lib/characters";
 import type { State, Row } from "./model";
 import { teams } from "./teams";
@@ -44,7 +45,7 @@ export function Monster({ down, hit }: { down: boolean; hit: boolean }) {
   );
 }
 const hits = (rows: Row[]) => rows.reduce((n, p) => n + (p.hits ?? 0), 0);
-export function ArenaStage({ s,settled=false }: { s: State;settled?:boolean }) {
+export function ArenaStage({ s,settled=false,tugMotion }: { s: State;settled?:boolean;tugMotion?:boolean }) {
   const { board, phase } = s,
     total = s.gradedTotal ?? 0,
     done = phase === "finished",
@@ -103,6 +104,7 @@ export function ArenaStage({ s,settled=false }: { s: State;settled?:boolean }) {
   const diff = a - b,
     lead = diff > 0 ? 0 : 1;
   const offset = (diff / Math.max(1, a, b)) * 33;
+  const tugSides=tugSidesFromRows(board);
   return (
     <section className="arena-pane rope-stage" aria-label="Tug of War">
       <small>TUG OF WAR · BLAZE VS TIDE</small>
@@ -117,33 +119,14 @@ export function ArenaStage({ s,settled=false }: { s: State;settled?:boolean }) {
                 : "Even pull"
               : teams[lead].name + (done ? " wins!" : " leads")}
       </h2>
-      <div className="pull-field">
-        {sides.map((side, i) => (
-          <div className="pull-side" key={i} data-pull={reveal&&!settled&&side.some(p=>p.last?.correct)} data-side={i} style={{ color: teams[i].color }}>
-            <RaceHero
-              look={side[0]?.look ?? { ...DEFAULT_LOOK, color: i ? "teal" : "red" }}
-              rank={i}
-              size={84}
-              celebrate={
-                done && diff !== 0 && lead === i
-                  ? "Win"
-                  : reveal && !settled && side.some((p) => p.last?.correct)
-                    ? "Cheer"
-                    : "Idle"
-              }
-            />
-            <b>{teams[i].name}</b>
-            <span>
-              {hits(side)} hits · {side.length} players
-            </span>
-          </div>
-        ))}
-        <div className="hemp">
-          <div style={{ left: 50 - offset + "%" }}>
-            <i />
-          </div>
-        </div>
-      </div>
+      <TugScene sides={sides.map((side,i)=>({
+        name:teams[i].name,detail:hits(side)+" hits · "+side.length+" players",
+        look:side[0]?.look??{...DEFAULT_LOOK,color:i?"teal":"red"},
+        roundHits:reveal?side.filter(p=>p.last?.correct).length:0,
+      })) as [React.ComponentProps<typeof TugScene>["sides"][0],React.ComponentProps<typeof TugScene>["sides"][1]]}
+        marker={50-offset} previousMarker={tugPreviousMarker(tugSides)} direction={tugSideDirection(tugSides)} active={tugMotion??(reveal&&!settled)}
+        finalLeader={done&&diff!==0?lead:null} interactive
+        markerLabel={"Rope marker · "+(diff===0?"Even pull":teams[lead].name+" leads")}/>
       <p>
         {lobby
           ? "Two teams. Every correct answer pulls the rope."
