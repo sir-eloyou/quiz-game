@@ -49,6 +49,14 @@ try{
      await page.goto(base+path,{waitUntil:"domcontentloaded"});
      if(heading)await page.getByRole("heading",{name:heading,exact:true}).first().waitFor({timeout:12000});
      await page.evaluate(()=>document.fonts.ready);
+     if(path==="/match?mode=tug"){
+      const controls=page.getByRole("group",{name:"Player game controls"});
+      const box=await controls.boundingBox();
+      const buttons=await controls.locator("button,a").evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,width:r.width,height:r.height}}));
+      assert(box&&buttons.length===3&&buttons.every(b=>b.height>=44),"player controls visible");
+      assert(Math.max(...buttons.map(b=>b.width))-Math.min(...buttons.map(b=>b.width))<=2,"equal player controls");
+      assert(Math.abs(buttons[2].x+buttons[2].width-(box.x+box.width))<=2,"controls fill available width");
+     }
      const m=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,headings:[...document.querySelectorAll("h1,h2")].slice(0,3).map(x=>x.textContent?.trim())}));
      if(m.scroll>width+1)findings.push({width,signed,path,problem:"horizontal overflow",...m});
      if(errors.length)findings.push({width,signed,path,problem:"page errors",errors:[...errors]});

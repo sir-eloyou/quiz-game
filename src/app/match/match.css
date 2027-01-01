@@ -265,3 +265,9 @@ body main.desk.duel .match-home-steps a:hover { text-decoration: underline; }
 /* Hero was already chosen on Home; keep only the required player name here. */
 .match-home-profile {display:grid;max-width:32rem;min-width:0}
 .match-home-profile .stack {gap:6px}
+
+/* Three player controls fill the available row; do not reserve a fourth slot. */
+body main.desk.duel .match-player-head .match-head-actions {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  width:100%; max-width:none; justify-self:stretch;
+}
