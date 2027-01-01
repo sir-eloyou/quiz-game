@@ -1,6 +1,6 @@
 import {chromium} from "playwright";
 import assert from "node:assert/strict";
-const base="http://127.0.0.1:3000";
+const base=process.env.TEST_BASE_URL??"http://127.0.0.1:3000";
 const routes=[
  ["/demo?mode=bingo","Scripture Bingo","bingo"],
  ["/demo/student?mode=bingo","Scripture Bingo","student-play"],
@@ -8,7 +8,7 @@ const routes=[
  ["/demo?mode=classic&presentation=show","Game Show","presentation"],
  ["/demo?mode=classic&presentation=learn","Learning Mode","presentation"],
  ["/demo?mode=classic","Classic","room"],
- ["/demo?mode=racing","Racing Mode","room"],
+ ["/demo?mode=racing","Racing","room"],
  ["/demo?mode=boss","Boss Battle","room"],
  ["/demo?mode=tug","Tug of War","room"],
  ["/demo?set=learning","Learning games","learningHost"],
@@ -20,7 +20,7 @@ const routes=[
 ];
 routes.push(...routes.filter(r=>r[2]==="presentation"||r[2]==="room").map(([path,title])=>[path.replace("/demo?","/demo/student?"),title,"student-play"]));
 const retired=["/demo/local-play","/demo/learning-games","/design-preview","/design-preview?track=quests","/design-preview?track=verse","/design-preview?track=ponder"];
-const browser=await chromium.launch({args:["--no-sandbox","--disable-webgl"]});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--no-sandbox","--disable-webgl"]});
 try{
  for(const width of [390,635,1440]){
   const page=await browser.newPage({viewport:{width,height:width===635?541:900},reducedMotion:"reduce"});page.setDefaultTimeout(15000);
@@ -31,8 +31,8 @@ try{
   assert.equal(await page.locator('main a[href^="/demo"],main a[href^="/design-preview"],main a[href="/student?demo=1"]').count(),0,"All demo links removed from homepage main");
   assert.equal(await page.locator('.arena [aria-label="Hero categories"]').count(),0);
   assert.equal(await page.locator(".arena .hero-voice-icon").count(),0);
-  assert.equal(await page.locator(".quest-home-links").getByRole("link",{name:/Explore Heroes/}).getAttribute("href"),"/heroes");
-  assert.equal(await page.locator(".quest-home-links").getByRole("link",{name:/My progress/}).getAttribute("href"),"/student");
+  assert.equal(await page.getByRole("navigation",{name:"Explore",exact:true}).getByRole("link",{name:"Hero Studio",exact:true}).getAttribute("href"),"/heroes");
+  assert.equal(await page.getByRole("navigation",{name:"Explore",exact:true}).getByRole("link",{name:/My progress/}).getAttribute("href"),"/student");
   assert.equal(await page.locator(".arena").getByRole("link",{name:/Join Game/}).count(),1);
   assert.equal(await page.locator(".arena").getByRole("link",{name:/Create \/ Host/}).count(),1);
   const footer=page.getByRole("navigation",{name:"Explore",exact:true});

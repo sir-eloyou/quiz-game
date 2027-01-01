@@ -6,7 +6,7 @@ import {existsSync,statSync} from "node:fs";
 import {voices} from "../src/lib/heroVoices.ts";
 import {HERO_LINES} from "../src/lib/heroLines.ts";
 import {SCRIPTURE_HEROES} from "../src/lib/scriptureHeroes.ts";
-const root="http://127.0.0.1:3000";
+const root=process.env.TEST_BASE_URL??"http://127.0.0.1:3000";
 const classic=["fox","panda","dino","robot","cat","penguin","frog","astronaut","bunny","bear","bee","mouse","dragon","deer","shark","owl","lotus","comet","frost","sun"];
 const roster=[...classic,...SCRIPTURE_HEROES.map(h=>h.id)],free=new Set([...classic.slice(0,8),...SCRIPTURE_HEROES.map(h=>h.id)]);
 const recordings=roster.filter(id=>voices[id]);
@@ -14,7 +14,7 @@ const fallbacks=roster.filter(id=>!voices[id]);
 assert.equal(roster.length,52);assert.equal(recordings.length,41);assert.equal(fallbacks.length,11);
 for(const id of recordings){const path="public/audio/voices/"+id+".mp3";assert(existsSync(path));assert(statSync(path).size>0)}
 for(const id of fallbacks)assert(HERO_LINES[id]?.text);
-const browser=await chromium.launch({args:["--no-sandbox","--disable-webgl"]});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--no-sandbox","--disable-webgl"]});
 const getId=page=>page.locator("[data-home-hero]").getAttribute("data-home-hero");
 const next=page=>page.getByRole("button",{name:"Next hero",exact:true});
 const prev=page=>page.getByRole("button",{name:"Previous hero",exact:true});
@@ -54,7 +54,7 @@ try{
   assert.equal(await actions.getByRole("link",{name:/Create \/ Host/}).count(),1);
   assert.equal(await page.locator(".arena a[href^=\u0022/demo\u0022],.arena a[href^=\u0022/design-preview\u0022]").count(),0);
   assert.equal(await page.getByRole("navigation",{name:"Explore",exact:true}).getByRole("link",{name:"Demos",exact:true}).getAttribute("href"),"/demos");
-  assert.equal(await page.locator(".quest-home-links").getByRole("link",{name:/Explore Heroes/}).getAttribute("href"),"/heroes");
+  assert.equal(await page.getByRole("navigation",{name:"Explore",exact:true}).getByRole("link",{name:"Hero Studio",exact:true}).getAttribute("href"),"/heroes");
   const initial=await getId(page);
   const seen=new Set([initial]);
   const order=[initial];
