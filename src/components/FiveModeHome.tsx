@@ -13,9 +13,9 @@ type Source="mine"|"class";
 type Action="host"|"match";
 const STEPS=["Play option","Game mode","Choose quiz"];
 
-export function FiveModeHome({account}:{account?:string}){
- const [step,setStep]=useState(1);
- const [mode,setMode]=useState<HomeGameMode>("classic");
+export function FiveModeHome({account,initialMode}:{account?:string;initialMode?:HomeGameMode}){
+ const [step,setStep]=useState(initialMode?2:1);
+ const [mode,setMode]=useState<HomeGameMode>(initialMode??"classic");
  const [action,setAction]=useState<Action>("host");
  const [source,setSource]=useState<Source>("mine");
  const [entries,setEntries]=useState<Entry[]|null>();
