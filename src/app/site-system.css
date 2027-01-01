@@ -1,0 +1,271 @@
+/* Covenant Quest site system. Expressive art belongs to the game; working
+   surfaces share quieter ink, consistent edges, and a single action color. */
+:root {
+  --cq-canvas: #0d1426;
+  --cq-surface: #18243a;
+  --cq-raised: #22314a;
+  --cq-inset: #111b2e;
+  --cq-stroke: #435570;
+  --cq-soft-stroke: #34445e;
+  --cq-text: #f3f6fc;
+  --cq-secondary: #c0cde0;
+  --cq-focus: #81ead5;
+  --cq-action: #d2f38b;
+  --cq-warm: #ffd582;
+  --cq-radius: 16px;
+  --quest-bg: var(--cq-canvas);
+  --quest-panel: var(--cq-surface);
+  --quest-panel-raised: var(--cq-raised);
+  --quest-line: var(--cq-stroke);
+  --quest-ink: var(--cq-text);
+  --quest-muted: var(--cq-secondary);
+  --quest-accent: var(--cq-action);
+  --quest-gold: var(--cq-warm);
+  --quest-teal: var(--cq-focus);
+}
+body {
+  background-color: var(--cq-canvas);
+  background-image: radial-gradient(ellipse 56rem 30rem at 88% -8%, #34476b65, transparent 70%),
+    radial-gradient(ellipse 38rem 30rem at -15% 50%, #1e4c5350, transparent 72%);
+  color: var(--cq-text);
+  font-family: var(--font-sans), ui-sans-serif, sans-serif;
+}
+body :focus-visible { outline: 3px solid var(--cq-focus); outline-offset: 3px; }
+body main :is(input, select, textarea):not([type=checkbox],[type=radio]) {
+  min-width: 0;
+}
+body main :is(input, select, textarea):not([type=checkbox],[type=radio]):focus-visible {
+  border-color: var(--cq-focus);
+}
+body main:not(.quest-tv) > h1,
+body .desk:not(.duel) h1,
+body .unified-host h1,
+body .join-panel h1 {
+  font-family: var(--font-display), ui-rounded, sans-serif;
+  font-weight: 700;
+  letter-spacing: -.025em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+/* Navigation: one brand, distinct game destinations and account actions. */
+body .quest-header.cq-responsive-header {
+  padding: 14px clamp(16px, 3vw, 28px);
+  margin-bottom: 18px;
+  gap: 14px;
+  border-bottom: 1px solid var(--cq-soft-stroke);
+}
+body .cq-responsive-header .quest-brand { gap: 11px; }
+body .cq-responsive-header .quest-brand img { width: 42px; height: 42px; }
+body .cq-brand-title { font-size: clamp(1.15rem, 2vw, 1.55rem); letter-spacing: -.025em; }
+body .cq-brand-title small { font-family: var(--font-sans); letter-spacing: .045em; color: var(--cq-focus); }
+.cq-nav-main, .cq-nav-account { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.cq-nav-account { border-inline-start: 1px solid var(--cq-soft-stroke); padding-inline-start: 8px; }
+body .cq-navigation .cq-nav-link { font-family: var(--font-sans); font-weight: 800; }
+body .cq-navigation .cq-nav-play[aria-current=page] { background: #233e47; color: #b5f5e5; }
+body .cq-navigation .cq-nav-signin { background: var(--cq-action); color: #192518; }
+body .cq-navigation .cq-nav-signin:hover { background: #e0ffa3; color: #192518; }
+@media (max-width: 1100px) {
+  body .quest-header.cq-responsive-header { padding: 9px 14px; margin-bottom: 10px; }
+  body .cq-responsive-header .quest-brand img { width: 36px; height: 36px; }
+  .cq-nav-main, .cq-nav-account { display: grid; gap: 3px; }
+  .cq-nav-account { border-inline-start: 0; border-top: 1px solid var(--cq-soft-stroke); padding: 5px 0 0; }
+  body .cq-navigation .cq-nav-link { width: 100%; justify-content: flex-start; }
+}
+
+/* Home: keep the character stage and illustration, then the game choices. */
+body .arena.quest-landscape {
+  border: 1px solid #526782;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 80% 35%, #426b70 0%, transparent 50%),
+    linear-gradient(125deg, #263354 0%, #24364b 58%, #21444b 100%);
+  box-shadow: 0 16px 42px #050b1970, inset 0 1px #ffffff12;
+}
+body .quest-landscape .pitch h1.gospel-headline {
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+body .quest-landscape .pitch em { color: var(--cq-action); }
+body .quest-landscape .pitch .intro { color: var(--cq-secondary); }
+body .cq-game-hub {
+  background: linear-gradient(145deg, #1c2941, #172238);
+  border-color: var(--cq-soft-stroke);
+  border-radius: 20px;
+}
+body .cq-hub-header { margin-bottom: 20px; }
+body .cq-hub-header h2 { font-weight: 700; letter-spacing: -.025em; }
+body .cq-hub-card { background: var(--cq-raised); border-color: var(--cq-stroke); }
+body .cq-hub-card[aria-pressed=true] { border-color: var(--cq-warm); background: #34324c; }
+body .cq-hub-card .cq-card-caption { font-family: var(--font-sans); font-weight: 850; }
+body .cq-hub-guide { background: var(--cq-inset); border-color: var(--cq-soft-stroke); }
+body .cq-guide-steps li { background: #223149; border-color: var(--cq-soft-stroke); }
+body .cq-hub-primary { background: var(--cq-action); border-color: var(--cq-action); color: #182418; }
+body .cq-hub-secondary { background: var(--cq-raised); border-color: var(--cq-stroke); }
+
+/* Working views: a clear title, compact toolbar, and aligned records. */
+body .desk:not(.duel) { line-height: 1.55; }
+body .desk :is(.sheet, .banner):not(.answer):not(.titan):not(.rope-stage) {
+  border: 1px solid var(--cq-soft-stroke);
+  border-radius: var(--cq-radius);
+  background: var(--cq-surface);
+  box-shadow: 0 8px 24px #070d1a38;
+}
+body .desk .banner.cq-classroom-banner {
+  background: linear-gradient(110deg, #263650, #1b3341);
+  border-color: #496477;
+  box-shadow: inset 4px 0 var(--cq-focus), 0 8px 24px #070d1a38;
+}
+body .cq-classroom-identity h1 { font-size: clamp(1.75rem, 3.6vw, 2.65rem); }
+body .cq-classroom-identity small { font: 750 .8rem/1.4 var(--font-sans); color: var(--cq-secondary); }
+body .desk .class-sections {
+  background: var(--cq-inset); border: 1px solid var(--cq-soft-stroke);
+  border-radius: 13px; padding: 5px; gap: 4px;
+}
+body .desk .class-sections button[aria-pressed=true] {
+  background: #29434d; color: #bdf5e8; border-color: #578d88;
+}
+body .desk .tiles { gap: 14px; align-items: stretch; }
+body .desk .tiles > .sheet { min-width: 0; display: flex; flex-direction: column; }
+body .desk .tiles > .sheet h2 {
+  font-family: var(--font-sans); font-weight: 850; font-size: clamp(1.15rem, 2vw, 1.5rem);
+  line-height: 1.25; overflow-wrap: anywhere;
+}
+body .desk .tiles > .sheet > .line { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--cq-soft-stroke); }
+body .desk .stats > div {
+  border: 1px solid var(--cq-soft-stroke); background: var(--cq-inset); border-radius: 12px;
+}
+body .desk .stats b { color: var(--cq-focus); font-variant-numeric: tabular-nums; }
+body .desk :is(input:not([type=checkbox],[type=radio]), select, textarea) {
+  background-color: var(--cq-inset); border-color: var(--cq-stroke); color: var(--cq-text);
+}
+body .desk button.primary:not(.hero-model,.answer,.race-hero) {
+  background: var(--cq-action); border-color: var(--cq-action); color: #182418;
+  box-shadow: 0 3px #71874a;
+}
+body .desk :is(.scroll, .table-wrap) { border-color: var(--cq-soft-stroke); }
+body .desk table { font-variant-numeric: tabular-nums; }
+body .desk th { color: #bbebdf; background: #23334b; }
+body .desk tbody tr:nth-child(even) { background-color: #ffffff05; }
+
+/* Play setup and public library: long titles never compete with metadata. */
+body .quest-library .cq-public-detail,
+body .quest-library .sheet { border-color: var(--cq-soft-stroke); }
+body .unified-host .uh-card {
+  border: 1px solid var(--cq-soft-stroke); background: var(--cq-surface);
+  border-radius: var(--cq-radius);
+}
+body .unified-host .uh-header h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; }
+body .unified-host .uh-quiz { background: var(--cq-raised); border-color: var(--cq-stroke); border-radius: 13px; }
+body .unified-host .uh-modes button { background: var(--cq-inset); border-color: var(--cq-soft-stroke); }
+body .unified-host .uh-modes button[aria-pressed=true] { background: #29434d; border-color: var(--cq-focus); }
+body .unified-host .uh-summary { background: #1b2940; }
+body .unified-host .uh-create { background: var(--cq-action); }
+body .match-home-quiz-grid button strong { overflow-wrap: anywhere; }
+body .match-home-profile .stack { gap: 6px; }
+body .join-panel {
+  background: var(--cq-surface); border: 1px solid var(--cq-soft-stroke);
+  border-radius: 18px; box-shadow: 0 12px 32px #070d1a55;
+}
+body .join-panel form { border-top: 1px solid var(--cq-soft-stroke); padding-top: 18px; }
+body .join-panel h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); }
+body .join-panel input { background: var(--cq-inset); border-color: var(--cq-stroke); }
+
+/* Editor and forms use the body face for work, display type for the title. */
+body .cq-quiz-editor { min-width: 0; }
+body .cq-quiz-editor section[class*="rounded"] {
+  background-color: var(--cq-surface); border-color: var(--cq-soft-stroke);
+  border-radius: var(--cq-radius); box-shadow: 0 8px 24px #070d1a38;
+}
+body .cq-quiz-editor :is(label, input, textarea, select) { font-family: var(--font-sans); }
+body .cq-quiz-editor :is(input, textarea, select):not([type=checkbox],[type=radio]) {
+  background-color: var(--cq-inset); border-color: var(--cq-stroke);
+}
+body .cq-editor-footer { background: #142037f5; border-top-color: var(--cq-stroke); }
+body .cq-editor-save { background: var(--cq-action); border-color: var(--cq-action); }
+
+/* Account screens retain their two-column art/form composition. */
+body .cq-auth-shell {
+  --auth-ink: var(--cq-text); --auth-muted: var(--cq-secondary);
+  --auth-mint: var(--cq-focus); --auth-lime: var(--cq-action);
+  --auth-line: var(--cq-stroke); --auth-card: var(--cq-surface);
+  background: radial-gradient(ellipse at 15% 0%, #34476b60, transparent 55%), var(--cq-canvas);
+}
+body .cq-auth-card { border-radius: 18px; box-shadow: 0 16px 40px #070d1a70; }
+body .cq-auth-card h1 { font-family: var(--font-display); font-weight: 700; }
+body .cq-auth-label { font-size: .9rem; }
+body .cq-auth-field input { background: var(--cq-inset); }
+body .cq-auth-art { border-color: var(--cq-stroke); background: linear-gradient(150deg, #2b3e5b, #1b3540); }
+body .cq-auth-art h2 { font-weight: 700; letter-spacing: -.035em; }
+body .cq-auth-art p { line-height: 1.55; }
+
+/* Spectator screens remain readable from a distance. Do not recolor answer
+   choices, race lanes, game pieces, or animation layers. */
+body .quest-tv {
+  background: radial-gradient(ellipse 70% 35% at 50% 0%, #344566, transparent 75%), #10182b;
+}
+body .quest-tv > header {
+  border-bottom: 1px solid #465875;
+  padding-bottom: clamp(10px, 1.5vh, 18px);
+  letter-spacing: normal;
+}
+body .quest-tv .tv-title h1 { font-family: var(--font-display); font-weight: 700; letter-spacing: -.02em; }
+body .quest-tv .tv-control-button { border-color: var(--cq-stroke); background: #1e2c44; }
+body .quest-tv .tv-control-button[aria-pressed=true] { background: #23464b; border-color: var(--cq-focus); }
+body .quest-tv .tv-live-label { border-color: var(--cq-stroke); }
+body .quest-tv .tv-meter { background: #34455f; }
+body .quest-tv .tv-meter i { background: var(--cq-focus); }
+
+/* Footer is a destination aid, not another hero. */
+body .quest-credits {
+  background: #172238; border-color: var(--cq-soft-stroke); border-radius: 18px;
+}
+body .quest-footer-brand { font-size: 1.35rem; }
+body .quest-footer-bottom { border-top-color: var(--cq-soft-stroke); }
+@media (max-width: 700px) {
+  body .arena.quest-landscape, body .cq-game-hub { border-radius: 16px; }
+  body .desk .tiles { grid-template-columns: minmax(0, 1fr); }
+  body .desk .tiles > .sheet > .line { flex-wrap: wrap; }
+  body .unified-host .uh-header { margin-block: 8px 16px; }
+  body .cq-auth-layout { padding-inline: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body .cq-hub-card, body .cq-nav-link { transition: none; }
+}
+@media print {
+  body { background: white; color: black; }
+  body .desk :is(.sheet, .banner) { box-shadow: none; }
+}
+
+/* Saved quizzes: one record surface, with its actions attached to the record. */
+body .cq-saved-quiz-item {
+  display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  border: 1px solid var(--cq-soft-stroke); border-radius: var(--cq-radius);
+  background: var(--cq-surface);
+}
+body .cq-saved-quiz-card {
+  display: flex; flex: 1; flex-direction: column; gap: 10px;
+  padding: clamp(16px, 2.5vw, 24px); color: var(--cq-text); text-decoration: none;
+}
+.cq-saved-quiz-label {
+  display: flex; align-items: center; gap: 8px; color: var(--cq-focus);
+  font: 800 .8rem/1.3 var(--font-sans); letter-spacing: .04em;
+}
+.cq-saved-quiz-label span {
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px;
+  background: #24434b; color: #b4f5e4; font-size: 1.05rem;
+}
+body .cq-saved-quiz-card h2 {
+  margin: 0; font: 850 clamp(1.15rem, 2.1vw, 1.5rem)/1.28 var(--font-sans);
+  overflow-wrap: anywhere; color: var(--cq-text);
+}
+body .cq-saved-quiz-card > div:last-child { margin-top: auto; color: var(--cq-secondary); }
+body .cq-saved-quiz-card:hover { background: #21314a; }
+.cq-saved-quiz-actions {
+  display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px;
+  padding: 10px 16px; border-top: 1px solid var(--cq-soft-stroke); background: var(--cq-inset);
+}
+@media (max-width: 520px) {
+  .cq-saved-quiz-actions { justify-content: flex-start; padding: 9px 12px; }
+}

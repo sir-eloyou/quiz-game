@@ -39,13 +39,13 @@ export function HeaderMenu({ signedIn, home, role = null }: { signedIn: boolean;
   }, [open]);
 
   function link(href: string, label: string) {
-    const current = path === href || (href !== "/" && path.startsWith(href + "/"));
+    const current = href === "/#game-hub" ? home : path === href || (href !== "/" && path.startsWith(href + "/"));
     return (
       <Link
         href={href}
         aria-current={current ? "page" : undefined}
         onClick={() => setOpen(false)}
-        className="cq-nav-link"
+        className={"cq-nav-link"+(href==="/#game-hub"?" cq-nav-play":href==="/login"?" cq-nav-signin":"")}
       >
         {label}
       </Link>
@@ -76,7 +76,12 @@ export function HeaderMenu({ signedIn, home, role = null }: { signedIn: boolean;
         <span>Menu</span>
       </button>
       <nav ref={nav} id={id} aria-label="Main navigation" className="cq-navigation" data-open={open}>
-        {!home && <>{link("/join", "Join game")}{link("/#game-hub", "Play")}</>}
+        <div className="cq-nav-main">
+          {link("/#game-hub", "Play")}
+          {link("/join", "Join game")}
+          {link("/library", "Library")}
+        </div>
+        <div className="cq-nav-account">
         {signedIn ? (
           <>
             {link("/classroom", "My Classroom")}
@@ -90,6 +95,7 @@ export function HeaderMenu({ signedIn, home, role = null }: { signedIn: boolean;
         {signedIn && <form className="cq-nav-signout" action={signOutAction}>
           <button type="submit" className="cq-nav-link cq-signout">Sign out</button>
         </form>}
+        </div>
       </nav>
     </div>
   );

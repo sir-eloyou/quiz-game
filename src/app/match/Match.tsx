@@ -457,15 +457,14 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                   {compatible.status==="error"&&<p role="alert">Bingo availability is unavailable. Try again later.</p>}
                   {compatible.status==="ready"&&!eligible.length&&<p>No public quizzes have at least five fully graded questions yet.</p>}
                 </>}
-                {mode==="tug"&&<p className="match-tug-help">Team Blaze vs Team Tide. Each fully correct answer earns one released team hit; the highest average hits per player wins.</p>}
-                <div className="duel-profile">
-                  {hero === "random" ? (
+                <div className={homeFlow?"match-home-profile":"duel-profile"}>
+                  {!homeFlow&&(hero === "random" ? (
                     <div className="match-random" aria-label="Random hero">
                       ✦
                     </div>
                   ) : (
                     <Avatar id={hero} />
-                  )}
+                  ))}
                   <div className="stack">
                     <label>
                       Nickname
@@ -484,17 +483,17 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                       Use a playful nickname, not your real name or contact
                       details.
                     </small>
-                    <div className="match-current-choice">
+                    {!homeFlow&&<div className="match-current-choice">
                       {hero!=="random"&&mainOptions?.mainEligible&&hero===mainOptions.mainHero&&<span className="match-main-badge">✦ Main Hero</span>}
                       <button type="button" aria-expanded={gallery} aria-controls="match-hero-gallery"
                         onClick={()=>{if(!gallery){previewTouched.current=false;setPreview(hero!=="random"&&availableHeroes.some(h=>h.id===hero)?hero:mainOptions?.selected??availableHeroes[0]?.id??"fox");}showGallery(!gallery)}}>
                         {gallery?"Hide heroes":hero==="random"?"Choose Hero · Random":characterName(hero)+" · Change hero"}
                       </button>
-                    </div>
+                    </div>}
                   </div>
                 </div>
-                {mainOptions&&<p className="match-tug-help">{mainOptions.mainEligible?`${mainOptions.mainHero&&masteryHero(mainOptions.mainHero)?"Public Main Hero":"Main Hero"} · ${characterName(mainOptions.mainHero!)}. Choose another hero for this match only.`:"Your saved Main Hero is not public-eligible. Choose a free or public-owned hero; private class gear stays private."}</p>}
-                <div id="match-hero-gallery" hidden={!gallery}>
+                {!homeFlow&&mainOptions&&<p className="match-tug-help">{mainOptions.mainEligible?`${mainOptions.mainHero&&masteryHero(mainOptions.mainHero)?"Public Main Hero":"Main Hero"} · ${characterName(mainOptions.mainHero!)}. Choose another hero for this match only.`:"Your saved Main Hero is not public-eligible. Choose a free or public-owned hero; private class gear stays private."}</p>}
+                {!homeFlow&&<div id="match-hero-gallery" hidden={!gallery}>
                 {gallery&&<div className="match-gallery">
                     <div className="match-gallery-heading">
                       <small>Preview only · choose to use this hero</small>
@@ -516,7 +515,7 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
                     {mainNotice&&<p role="status">{mainNotice}</p>}
                     <small>{signedIn?"Use for this match is temporary. Scripture Mastery variants can be saved as your Public Main Hero; ordinary heroes retain the personal Main Hero behavior. Private class heroes and gear stay separate.":"Guests can choose any of the 40 free heroes. Sign in to unlock premium public heroes."}</small>
                   </div>}
-                </div>
+                </div>}
                 <button
                   className="primary"
                   onClick={find}

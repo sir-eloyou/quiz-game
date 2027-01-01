@@ -31,7 +31,7 @@ const server=http.createServer((req,res)=>{
  if(url.pathname==="/auth/v1/user")body=user;
  else if(url.pathname==="/rest/v1/desk_docs")body=[{kind:"quiz",data:quiz},{kind:"class",data:group},{kind:"class",data:secondGroup},{kind:"class",data:emptyGroup}];
  else if(url.pathname==="/rest/v1/desk_games")body=[deskGame,priorDeskGame,secondDeskGame];
- else if(url.pathname==="/rest/v1/quizzes")body=url.searchParams.has("id")?{id:quizId,title:quiz.title,questions:[classicQuestion]}:[{id:quizId,title:quiz.title,updated_at:date,questions:[{count:1}]}];
+ else if(url.pathname==="/rest/v1/quizzes")body=url.searchParams.has("id")?{id:quizId,title:quiz.title,questions:url.searchParams.get("select")?.includes("questions(count)")?[{count:1}]:[classicQuestion]}:[{id:quizId,title:quiz.title,updated_at:date,questions:[{count:1}]}];
  else if(url.pathname==="/rest/v1/games")body=url.searchParams.has("id")?classicGame:[classicGame];
  else if(url.pathname==="/rest/v1/questions")body=[classicQuestion];
  else if(url.pathname==="/rest/v1/players")body=group.students.map((s,i)=>({id:"p"+i,nickname:s.name,joined_at:date,score:0,character_id:"ot-deborah",character_color:"blue",character_item:"none"}));

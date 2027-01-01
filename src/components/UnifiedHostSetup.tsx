@@ -1,6 +1,8 @@
 "use client";
 import { useState, useRef } from "react";
 import { homeGameMode } from "@/lib/homeGameModes";
+import {GameArtwork} from "./GameArtwork";
+import {useDataSaver} from "@/lib/dataSaver";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { rpc,issue,prepare,signImages,type Quiz } from "@/classroom/model";
@@ -15,6 +17,7 @@ export const HOST_MODES = [
 type Mode=(typeof HOST_MODES)[number]["id"];
 export function UnifiedHostSetup({quiz,classes,initialMode,deskQuiz}:{initialMode?:Mode;deskQuiz?:Quiz;quiz:{id:string;title:string;count:number};classes:{id:string;name:string;count:number}[]}){
  const router=useRouter();
+ const saver=useDataSaver();
  const [casual,setCasual]=useState(false);
  const [mode,setMode]=useState<Mode>(initialMode??"classic"),[classId,setClassId]=useState(()=>classes.find(c=>c.count>0)?.id??""),[teams,setTeams]=useState(0);
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
@@ -49,7 +52,11 @@ export function UnifiedHostSetup({quiz,classes,initialMode,deskQuiz}:{initialMod
       <h2><span>1</span> Choose game mode</h2>
       <p className="uh-note">{"One quiz, five ways to play."}</p>
       <div className="uh-modes" role="group" aria-label="Play style">
-      {HOST_MODES.map(x=><button key={x.id} data-mode={x.id} type="button" disabled={busy} aria-pressed={mode===x.id} onClick={()=>{setMode(x.id);setTeams(0);setCasual(false)}}><strong>{x.name}</strong><small>{x.description}</small><span className="uh-check" aria-hidden>{mode===x.id?"✓":""}</span></button>)}
+      {HOST_MODES.map(x=><button key={x.id} data-mode={x.id} type="button" disabled={busy} aria-pressed={mode===x.id} onClick={()=>{setMode(x.id);setTeams(0);setCasual(false)}}>
+       <GameArtwork mode={x.id} still={saver}/>
+       <span className="uh-mode-copy"><strong>{x.name}</strong><small>{x.description}</small></span>
+       <span className="uh-check" aria-hidden>{mode===x.id?"✓":""}</span>
+      </button>)}
       </div>
       <section className="uh-group-card">
         <h2><span>2</span> Grouping</h2>

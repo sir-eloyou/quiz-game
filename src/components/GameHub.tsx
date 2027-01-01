@@ -2,6 +2,7 @@
 
 import {useEffect, useRef, useState} from "react";
 import {CharacterPicker} from "./CharacterPicker";
+import {GameArtwork} from "./GameArtwork";
 import {FiveModeHome} from "./FiveModeHome";
 import {HOME_GAME_MODES, homeGameMode, type HomeGameMode} from "@/lib/homeGameModes";
 import {characterDefaultColor, characterName, freeHeroes, type CharacterId} from "@/lib/characters";
@@ -55,19 +56,24 @@ export function GameHub({account}:{account?:string}){
    <h2 id="cq-hub-title" ref={title} tabIndex={-1}>{stage==="browse"?"Choose a game":"Choose your hero"}</h2>
    <p>{stage==="browse"?"Select a game to see how to play.":"Choose a hero, then continue to the quiz."}</p>
   </header>
-  {stage==="browse"&&<>
+  {stage==="browse"&&<div className="cq-hub-layout">
    <div className="cq-hub-grid" role="group" aria-label="Game styles">
     {HOME_GAME_MODES.map(m=><button key={m.id} type="button" className="cq-hub-card"
       aria-pressed={mode===m.id} aria-controls="cq-game-guide" onClick={()=>setMode(m.id)}>
-     <img src={"/game-scenes/"+scenes[m.id].art+(saver?"-still":"")+".svg"} alt="" width={300} height={180}/>
+     <GameArtwork mode={m.id} still={saver}/>
      <span className="cq-card-caption"><b>{scenes[m.id].name}</b>{mode===m.id&&<i aria-hidden="true">✓</i>}</span>
     </button>)}
    </div>
    <section id="cq-game-guide" className="cq-hub-guide" aria-labelledby="cq-guide-title">
     <div className="cq-guide-content" aria-live="polite">
-     <p className="cq-guide-kicker">How to play</p>
-     <h3 id="cq-guide-title">{scenes[mode].name}</h3>
-     <p className="cq-guide-summary">{scenes[mode].hint}</p>
+     <div className="cq-guide-intro">
+      <div>
+       <p className="cq-guide-kicker">How to play</p>
+       <h3 id="cq-guide-title">{scenes[mode].name}</h3>
+       <p className="cq-guide-summary">{scenes[mode].hint}</p>
+      </div>
+      <GameArtwork mode={mode} still={saver} className="cq-guide-art"/>
+     </div>
      <ol className="cq-guide-steps">
       {scenes[mode].steps.map((step,i)=><li key={step}><span aria-hidden="true">{i+1}</span><p>{step}</p></li>)}
      </ol>
@@ -78,7 +84,7 @@ export function GameHub({account}:{account?:string}){
      {!current.publicMatch&&<small>Host with your quiz</small>}
     </div>
    </section>
-  </>}
+  </div>}
   {stage==="hero"&&<>
    <div className="cq-hub-hero">
     <button type="button" className="cq-hub-secondary" aria-pressed={hero==="random"} onClick={()=>setHero("random")}>✦ Random hero</button>

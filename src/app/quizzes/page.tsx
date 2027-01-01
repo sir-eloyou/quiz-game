@@ -70,19 +70,15 @@ export default async function QuizzesPage() {
           </div>
         ) : (
           <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-            {quizzes.map((quiz, i) => {
+            {quizzes.map((quiz) => {
               const count = quiz.questions?.[0]?.count ?? 0;
-              const accents = ["bg-answer-red", "bg-answer-blue", "bg-answer-yellow", "bg-answer-green"];
               return (
-                                 <li key={quiz.id} className="flex flex-col gap-3">
+                                 <li key={quiz.id} className="cq-saved-quiz-item">
                    <Link
                      href={`/quizzes/${quiz.id}`}
-                     className="group flex h-full flex-col rounded-3xl border border-white/10 bg-stage-800/70 p-5 transition hover:-translate-y-0.5 hover:border-sun-400/50 hover:bg-stage-700/70"
+                     className="cq-saved-quiz-card group"
                    >
-                    <div className="flex items-center gap-2">
-                      <span className={`h-2.5 w-2.5 rounded-full ${accents[i % accents.length]}`} />
-                      <span className="text-xs font-bold tracking-wider text-white/50 uppercase">Edit quiz</span>
-                    </div>
+                    <div className="cq-saved-quiz-label"><span aria-hidden="true">▤</span> Saved quiz</div>
                     <h2 className="mt-2 font-display text-2xl leading-snug font-semibold text-white group-hover:text-sun-400">
                       {quiz.title}
                     </h2>
@@ -93,7 +89,7 @@ export default async function QuizzesPage() {
                       <span>Updated {formatDate(quiz.updated_at)}</span>
                                          </div>
                    </Link>
-                   <div className="flex flex-wrap justify-end gap-2">
+                   <div className="cq-saved-quiz-actions">
                      <DeleteQuizButton quizId={quiz.id} title={quiz.title} />
                      <HostQuizButton quizId={quiz.id} />
                    </div>
