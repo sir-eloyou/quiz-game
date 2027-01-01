@@ -1,0 +1,39 @@
+name: Bingo winner video preview
+on:
+  pull_request:
+    paths:
+      - 'scripts/bingo-winner-preview*'
+      - '.github/workflows/bingo-winner-video.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund --no-package-lock
+      - name: Install test-only preview route
+        run: |
+          mkdir -p src/app/demo/bingo-winner-preview
+          cp scripts/bingo-winner-preview.page.tsx src/app/demo/bingo-winner-preview/page.tsx
+      - run: npm run build
+      - run: npm install --no-save --no-package-lock playwright && npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Capture sample winner highlights
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3579 >/tmp/winner-preview.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3579/demo/bingo-winner-preview >/dev/null && break; sleep 2; done
+          node scripts/bingo-winner-preview.capture.mjs
+          ffmpeg -hide_banner -loglevel error -y -ss "$(cat winner-preview/start-seconds.txt)" -i winner-preview/raw.webm -t 24 -an -c:v libx264 -pix_fmt yuv420p -movflags +faststart winner-preview/bingo-winner-highlights.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bingo-winner-highlights-video
+          path: winner-preview/bingo-winner-highlights.mp4
+          if-no-files-found: error

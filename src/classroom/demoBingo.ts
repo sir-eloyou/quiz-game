@@ -47,6 +47,7 @@ export function bingoView(
 ): NonNullable<State["bingo"]> {
   const teamCount = s.teamCount || 0;
   const winners: string[] = [];
+  const winnerHighlights:NonNullable<State["bingo"]>["winnerHighlights"]=[];
   let near = 0, progress = 0;
   const nearLetters = new Set<string>();
   let seat: NonNullable<State["bingo"]>["seat"] = null;
@@ -77,7 +78,13 @@ export function bingoView(
         spotlightCandidates.push({card:[...card],marked:card.filter(n=>drawn.includes(n)),away:gap,name:teamCount?"Team "+(i+1):s.board[i].name,lastDraw});
       }
     }
-    if(won)winners.push(teamCount?"Team "+(i+1):s.board[i].name);
+    if(won){
+      winners.push(teamCount?"Team "+(i+1):s.board[i].name);
+      const winning=cards.find(card=>paths.some(line=>line.every(k=>drawn.includes(card[k]))));
+      if(winning)for(const member of layout[i].members)winnerHighlights.push({
+       name:s.board[member].name,card:[...winning],marked:winning.filter(n=>drawn.includes(n)),coins:null,xp:null
+      });
+    }
     else if(close)near++;
     if(player&&i===0)seat={cards,drawn:[...drawn],won,lastDraw,extraStatus:"none",team:teamCount?0:undefined};
   });
@@ -90,6 +97,7 @@ export function bingoView(
     spotlight,
     signal:{letters:[..."BINGO"].filter(l=>nearLetters.has(l)),near,progress},
     winners,
+    winnerHighlights,
     draws:drawn.length,
     sharedDraws:true,
     teamCount,

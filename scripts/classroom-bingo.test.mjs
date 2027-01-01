@@ -275,6 +275,9 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  assert.equal((await one("select public.room_watch_bingo('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')")).action.draws,2);
  // A synthetic 2 and 32 must both be highlighted on the same spotlight card.
  const fixedCard=[1,16,31,46,61,2,17,32,47,62,3,18,33,48,63,4,19,34,49,64,5,20,35,50,65];
+ // Keep the room-wide draw ledger consistent with this synthetic seat fixture.
+ await q("update classroom_private.bingo_shared_draws set number=null where code=$1",[sharedCode]);
+ await q("update classroom_private.bingo_shared_draws set number=case round_id when 'main:0' then 2 when 'main:1' then 32 end where code=$1",[sharedCode]);
  await q("update classroom_private.bingo_seats set card=$2::int[],drawn=array[2,32],draw_log='{\"main:0\":2,\"main:1\":32}',won_at=null where code=$1",[sharedCode,fixedCard]);
  const sharedSpot=await one("select public.bingo_spotlight($1,null)",[sharedCode]);
  assert.deepEqual([...sharedSpot.marked].sort((a,b)=>a-b),[2,32]);
@@ -364,5 +367,34 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
   else {assert.equal(selected.away,5-count);assert.equal(selected.marked.length,count);
    assert.equal((await signal(code,null)).progress,count*20);}
  }
+ // Winner highlights are final-only, scoped to the owner or a valid TV ticket.
+ await db.exec(await readFile(new URL("../supabase/review/bingo_winner_highlights.sql",import.meta.url),"utf8"));
+ const highlights=async(code,ticket)=>one("select public.bingo_winner_highlights($1,$2::uuid)",[code,ticket]);
+ assert.equal(await highlights(code,null),null); // still in reveal
+ await q("update public.desk_games set phase='finished' where code=$1",[code]);
+ await q("update classroom_private.bingo_rooms set phase='idle' where code=$1",[code]);
+ await q("update classroom_private.bingo_seats set card=$2::int[],card2=$3::int[],card3=null,extra_status='none',draw_log='{\"main:0\":1,\"main:1\":2,\"main:2\":3,\"main:3\":4,\"main:4\":5}'::jsonb,won_at=now() where code=$1",[code,nearCard,nearCard.map(n=>n+30)]);
+ await q("insert into classroom_private.bingo_bonuses(session_id,player,source_owner,source_quiz,kind,coins) select r.session_id,s.player,$2::uuid,'44444444-4444-4444-8444-444444444444','class',50 from classroom_private.bingo_rooms r join classroom_private.bingo_seats s on s.code=r.code where r.code=$1 on conflict do nothing",[code,host]);
+ const wh=await highlights(code,null);assert.equal(wh.length,1);assert.equal(wh[0].name,"Learner");
+ assert.deepEqual(wh[0].card,nearCard);assert.deepEqual(wh[0].marked,[1,2,3,4,5]);assert.equal(wh[0].coins,50);assert.equal(wh[0].xp,null);
+ assert.deepEqual(Object.keys(wh[0]).sort(),["card","coins","marked","name","xp"]);
+ await q("select set_config('test.uid',$1,false)",[student]);assert.equal(await highlights(code,null),null);
+ await q("update quest_private.room_screens set expires=now()+interval '1 hour' where ticket=$1",[ticket]);
+ const tvHighlights=await highlights(null,ticket);
+ assert.equal(tvHighlights[0].name,"Player 1");
+ assert.deepEqual({...tvHighlights[0],name:wh[0].name},wh[0]);
+ await q("update quest_private.room_screens set expires=now()-interval '1 second' where ticket=$1",[ticket]);
+ assert.equal(await highlights(null,ticket),null);
+ await q("select set_config('test.uid',$1,false)",[host]);
+ assert.equal(await one("select has_table_privilege('anon','classroom_private.bingo_bonuses','select')"),false);
+ // A winning team yields each member once, with the shared winning card.
+ await q("update public.desk_games set phase='finished' where code=$1",[sharedTeam]);
+ await q("update classroom_private.bingo_rooms set phase='idle' where code=$1",[sharedTeam]);
+ await q("update classroom_private.bingo_teams set card=$2::int[],round_log=$3::jsonb,won_at=now() where code=$1 and team=0",[sharedTeam,nearCard,JSON.stringify({"main:0":1,"main:1":2,"main:2":3,"main:3":4,"main:4":5})]);
+ await q("update classroom_private.bingo_seats s set won_at=now() from public.desk_games g,jsonb_array_elements(g.players) p where g.code=s.code and s.code=$1 and s.player::text=p->>'id' and p->>'team'='0'",[sharedTeam]);
+ const teamHighlights=await highlights(sharedTeam,null);
+ assert.equal(teamHighlights.length,2);assert.ok(teamHighlights.every(w=>w.coins===null&&w.xp===null));
+ assert.ok(teamHighlights.every(w=>JSON.stringify(w.card)===JSON.stringify(nearCard)));
+
  }finally{await db.close()}
 });

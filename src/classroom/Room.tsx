@@ -42,6 +42,7 @@ import QuestionGuide from "./QuestionGuide";
 import { rankGains } from "@/lib/rankMovement";
 import "./rank-movement.css";
 import {PodiumReveal,prewarmPodium} from "./PodiumReveal";
+import {BingoWinnerHighlights} from "./BingoWinnerHighlights";
 import {LeaderboardCeremony} from "./LeaderboardCeremony";
 import {ceremonyKey,nextCeremonyGate,holdAdvance,type CeremonyGate} from "@/lib/leaderboardCeremony";
 import {nextRoundReview,reviewWait,type RoundReviewGate} from "@/lib/roundReview";
@@ -1000,6 +1001,9 @@ export default function Room({
           {s.profile && <Progress profile={s.profile} />}
           <PodiumReveal players={list} personalWinnerId={studentDemo?s.mine:undefined} animate={(studentDemo||s.host&&!student)&&s.presentation!=="quick"} audio={audio}
             onStart={()=>setPodiumDone(false)} onComplete={()=>{stopEffects();setPodiumDone(true);}}/>
+          {s.host&&!student&&podiumDone&&s.bingo&&<BingoWinnerHighlights code={demo?undefined:code} practice={demo}
+            local={demo?s.bingo.winnerHighlights??[]:undefined}
+            players={list.map(p=>({...p.look,name:p.name,score:p.score}))}/>}
           {s.host&&podiumDone&&(!demo||s.presentation)&&<Awards s={s} play={play}/>}
           {s.host&&!student&&podiumDone&&!!s.gradedRounds?.length&&<ClassReview room={s} code={code} demo={demo} demoQuestions={demo?simulation.current?.questionsForReview():undefined}/>}
           {mine && (

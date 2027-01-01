@@ -5,6 +5,9 @@ on:
       - 'src/classroom/**'
       - 'src/app/watch/tv.css'
       - 'supabase/review/bingo_shared_draw.sql'
+      - 'supabase/review/bingo_winner_highlights.sql'
+      - 'src/lib/bingoWinnerHighlights.ts'
+      - 'src/app/watch/page.tsx'
       - 'supabase/review/bingo_spotlight_leading_line.sql'
       - 'src/components/BingoSpotlight.tsx'
       - 'src/components/bingo-spotlight.css'
@@ -13,7 +16,7 @@ on:
       - 'src/components/BingoSignal.tsx'
       - 'src/components/bingo-signal.css'
       - 'src/lib/bingoLineDisplay.ts'
-      - 'scripts/bingo-line-display.test.mjs'
+      - 'scripts/bingo-line-display.test.mjs scripts/bingo-winner-highlights.test.mjs'
       - 'scripts/*bingo*'
       - 'scripts/demo-play-styles.test.mjs'
       - '.github/workflows/bingo-spotlight-visibility-review.yml'
@@ -33,7 +36,7 @@ jobs:
         with:
           node-version: 24
       - run: npm install --no-audit --no-fund --no-package-lock
-      - run: node --import tsx --test scripts/demo-play-styles.test.mjs scripts/classroom-bingo.test.mjs scripts/bingo-projection.test.mjs scripts/bingo-line-display.test.mjs
+      - run: node --import tsx --test scripts/demo-play-styles.test.mjs scripts/classroom-bingo.test.mjs scripts/bingo-projection.test.mjs scripts/bingo-line-display.test.mjs scripts/bingo-winner-highlights.test.mjs
       - run: npm run typecheck && npm run build
       - run: npm install --no-save --no-package-lock playwright && npx playwright install --with-deps chromium
       - run: |
