@@ -1,12 +1,6 @@
 "use client";
-
-const styles = [
-  ["classic","Classic"],
-  ["racing","Racing Mode"],
-  ["boss","Boss Battle"],
-  ["tug","Tug of War"],
-  ["bingo","Bingo"],
-] as const;
+import {GameScenePicker} from "@/components/GameScenePicker";
+import type {HomeGameMode} from "@/lib/homeGameModes";
 
 export function demoStyleHref(student:boolean,mode:string,search:string) {
   const params=new URLSearchParams(search);
@@ -21,12 +15,9 @@ export function DemoPlayStyles({student=false}:{student?:boolean}) {
     if(mode===current)return;
     window.location.assign(demoStyleHref(student,mode,window.location.search));
   }
+  const mode:HomeGameMode=current==="racing"||current==="boss"||current==="tug"||current==="bingo"?current:"classic";
   return <section className="team-options">
     <strong>Play style</strong>
-    <div className="line demo-play-style-options" role="group" aria-label="Demo play style">
-      {styles.map(([mode,label])=><button key={mode} type="button"
-        aria-pressed={current===mode} onClick={()=>choose(mode)}>{label}</button>)}
-    </div>
-    <p>{current==="bingo"?"Correct answers unlock a draw. Complete a line to win.":"Choose a demo game. Switching starts or restores that style’s separate rehearsal."}</p>
+    <GameScenePicker current={mode} onChoose={choose} label="Demo play style"/>
   </section>;
 }

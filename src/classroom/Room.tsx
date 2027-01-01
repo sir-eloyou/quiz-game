@@ -21,6 +21,8 @@ import { linkedRoomRpc } from "./linkedRoom";
 import { LobbySnapshot } from "./lobbySnapshot";
 import { SoundToggle } from "@/components/SoundToggle";
 import {DemoPlayStyles} from "./DemoPlayStyles";
+import {GameScenePicker} from "@/components/GameScenePicker";
+import type {HomeGameMode} from "@/lib/homeGameModes";
 import {StudentDemoToolbar} from "./StudentDemoToolbar";
 import {StudentDemoHero} from "./StudentDemoHero";
 import {characterName, type CharacterLook} from "@/lib/characters";
@@ -52,7 +54,6 @@ import {RankRows} from "./RankRows";
 import {TugSceneFocus} from "./TugSceneFocus";
 import {HostAutoNextNav} from "./HostAutoNextNav";
 import {HostRoomToolbar} from "./HostRoomToolbar";
-import {DataSaverToggle} from "@/components/DataSaverToggle";
 import {ConnectionPanel} from "./ConnectionPanel";
 import {isDataSaverEnabled} from "@/lib/dataSaver";
 import {classroomPollDelay} from "@/lib/connectionPolicy";
@@ -92,8 +93,7 @@ export function Standings({ s, autoOverview=true, settled=false,bingo }: { s: St
   const displayed = overview ? 9999 : limit;
   const compact = displayed === 9999 && list.length > 5;
   const ranking=<RankRows rows={list.slice(0,displayed)} previous={previous} gains={gains} winner={winner} compact={compact} highlight={highlight} settled={settled} mine={s.mine}/>;
-  return (
-    <section className="sheet stack rank-standings" aria-label={winner ? "Final standings" : "Leaderboard"}>
+  const controls=<>
       <div className="line rank-heading">
         <h2>{winner ? "Final standings" : "Leaderboard"}</h2>
         {[5, 10, 9999].map((n) => (
@@ -107,8 +107,12 @@ export function Standings({ s, autoOverview=true, settled=false,bingo }: { s: St
           <strong aria-hidden="true">↑</strong><div><small>Top climber</small><b>{mover.name} climbed {gains.get(mover.id)} {gains.get(mover.id) === 1 ? "place" : "places"}!</b></div>
         </div>
       )}
+  </>;
+  return (
+    <section className="sheet stack rank-standings" aria-label={winner ? "Final standings" : "Leaderboard"}>
+      {!bingo&&controls}
       {overview && <small className="rank-overview-label" role="status">Whole leaderboard overview · returns shortly</small>}
-      {bingo?<BingoLeaderboardFrame options={bingo}>{ranking}</BingoLeaderboardFrame>:ranking}
+      {bingo?<BingoLeaderboardFrame options={bingo} controls={controls}>{ranking}</BingoLeaderboardFrame>:ranking}
     </section>
   );
 }
@@ -751,7 +755,6 @@ export default function Room({
       }
     >
       {following&&<p role="status">{online?"Player 1 · Host controls the rounds":"Reconnecting to the host tab…"}</p>}
-      {s.bingo&&!demo&&<BingoStage demo={demo} roomCode={code} sound={audio.enabled} s={s} busy={pending||!online} send={op=>void act(undefined,op)}/>}
 
       {studentDemo?<StudentDemoToolbar title={s.title} team={mine&&teamCount>0?<TeamLabel team={mine.team}/>:undefined} auto={!!s.autoNext} paused={!!s.paused} showAuto={!following&&!done} showPause={!following&&open} pauseDisabled={!s.paused&&left<=0}
         changeAuto={()=>void act(undefined,"auto_settings",s.autoNext?0:8)} changePause={()=>void act(undefined,s.paused?"resume":"pause")}
@@ -792,8 +795,11 @@ export default function Room({
         )}
 
       </div>}
-      {s.host&&!student&&(demo?<DemoTV state={s}/>:<RoomShare key={code} pin={code} lobby={lobby} shortCode={shortCode}/>)}
-      {(!demo||s.bingo)&&<div className="line"><DataSaverToggle/></div>}
+      {s.host&&!student&&(demo?<div className="demo-host-actionbar">
+        {lobby&&!reviewRound&&stageTools}
+        <DemoTV state={s} compact/>
+      </div>:<RoomShare key={code} pin={code} lobby={lobby} shortCode={shortCode}/>)}
+      {s.bingo&&!demo&&<BingoStage demo={demo} roomCode={code} sound={audio.enabled} s={s} busy={pending||!online} send={op=>void act(undefined,op)}/>}
       {!demo&&!student&&<ConnectionPanel s={s} online={online}/>}
       {!demo && (lobby || !online) && <div className="line" role="status">
         <strong className={online?"text-teal-200":"gold"}>{online?"● Connected":"Reconnecting… Keep this tab open."}</strong>
@@ -801,7 +807,7 @@ export default function Room({
       </div>}
       {error && online && <p role="alert">{error}</p>}
       {reviewRound&&<div className="round-review-banner"><div><small>ROUND {s.idx+1} · REVIEW RESULTS</small><h2>Review before continuing</h2><p>See the question, answer breakdown and updated leaderboard below.</p></div><strong>{s.autoNext?(Number.isFinite(waitForReview)?"Auto Next in "+Math.max(Math.ceil(waitForReview/1000),s.autoWait??0)+"s":"Auto Next waits for the review"):"Manual · Next when ready"}</strong>{racePlayback?.complete&&racePresentationKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayRace}>Replay race</button>}{!ceremony&&stateCeremonyKey(s)&&<button type="button" disabled={pending||!online||autoTickInFlight.current} onClick={replayCeremony}>{s.arena==="tug"?"Show Tug of War":s.arena==="boss"?"Show Boss Battle standings":"Show leaderboard focus"}</button>}</div>}
-      {!reviewRound&&stageTools}
+      {!reviewRound&&!(demo&&lobby&&s.host&&!student)&&stageTools}
       {!reviewRound&&!studentDemo&&modeResults}
       {!studentDemo&&s.racing&&s.phase==="reveal"&&<div className="race-reveal-track"><Circuit key={s.idx+":"+(racePlayback?.cycle??0)} s={s} list={list} presentationActive={racePlayback?racePending:undefined} presentationSettled={racePlayback?.settled} onPresentationComplete={racePlayback?()=>settleRace(racePlayback.key,racePlayback.cycle):undefined} onReturn={racePlayback?()=>completeRacePresentation(racePlayback.key,racePlayback.cycle):undefined}/></div>}
       {!lobby&&!s.countdown&&active(s.challenge)&&<ChallengePanel s={s}/>}
@@ -867,35 +873,12 @@ export default function Room({
           {!demo && s.host && !s.bingo && (
             <div className="team-options">
               <strong>Play style</strong>
-              <div className="line" role="group" aria-label="Play style">
-                {["Classic", "Racing Mode", "Boss Battle", "Tug of War"].map(
-                  (mode, n) => (
-                    <button
-                      key={mode}
-                      disabled={pending}
-                      aria-pressed={
-                        (s.arena === "boss"
-                          ? 2
-                          : s.arena === "tug"
-                            ? 3
-                            : Number(!!s.racing)) === n
-                      }
-                      onClick={() =>
-                        act(undefined, n > 1 ? "arena" : "racing", n)
-                      }
-                    >
-                      {mode}
-                    </button>
-                  ),
-                )}
-              </div>
-              <p>
-                {s.arena
-                  ? "Battle results are separate from individual scores and grades."
-                  : s.racing
-                    ? "Race after each reveal. Power-ups change game points. Grades still use accuracy."
-                    : active(s.challenge)?"Challenge rules change points only. Grades still use accuracy.":"Standard scoring without power-ups."}
-              </p>
+              <GameScenePicker modes={["classic","racing","boss","tug"]}
+                current={s.arena==="boss"?"boss":s.arena==="tug"?"tug":s.racing?"racing":"classic"}
+                disabled={pending} onChoose={(mode:HomeGameMode)=>{
+                  const n=["classic","racing","boss","tug"].indexOf(mode);
+                  if(n>=0)void act(undefined,n>1?"arena":"racing",n);
+                }}/>
             </div>
           )}
           {s.racing && (

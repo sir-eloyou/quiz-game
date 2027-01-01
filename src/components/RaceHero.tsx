@@ -27,6 +27,9 @@ export function RaceHero({
   const canvas = useRef<HTMLCanvasElement>(null);
   const { move, perform } = useHeroMove(look.characterId);
   const action = useRef(move);
+  // Keep the rig mounted while the Tug direction changes.
+  const event = useRef(celebrate);
+  event.current = celebrate;
   useEffect(() => {
     action.current = move;
   }, [move]);
@@ -51,7 +54,7 @@ export function RaceHero({
             target,
             { characterId, color, hair, item, outfit, face, rewards },
             rank,
-            celebrate,
+            () => event.current,
             podium,
             () => action.current,
             tugGrip,
@@ -76,7 +79,6 @@ export function RaceHero({
     face,
     rewards,
     rank,
-    celebrate,
     podium,saver,tugGrip,
   ]);
   const Tag=interactive?"button":"div";

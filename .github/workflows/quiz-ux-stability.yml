@@ -1,0 +1,33 @@
+name: Quiz UX stability review
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'public/game-scenes/**'
+      - 'scripts/quiz-ux-stability.browser.mjs'
+      - 'scripts/game-scene-art.test.mjs'
+      - '.github/workflows/quiz-ux-stability.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-local-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck && node --import tsx scripts/tug-motion.test.mjs && node scripts/game-scene-art.test.mjs
+      - run: npm run build
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright && npx playwright install --with-deps chromium
+      - name: Browser checks
+        run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/quiz-ux.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 2; done
+          node scripts/quiz-ux-stability.browser.mjs
+          node scripts/tug-shared-scene.browser.mjs

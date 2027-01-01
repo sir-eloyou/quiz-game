@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
 const base=process.env.TEST_BASE_URL||"http://127.0.0.1:3000";
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--no-sandbox"]});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--no-sandbox","--disable-webgl"]});
 const q={kind:"Multiple choice",text:"Which planet is closest to the Sun?",key:["a"],options:[{id:"a",text:"Mercury"},{id:"b",text:"Venus"}],seconds:30,points:1000};
 try{
  for(const surface of ["host","match","tv"])for(const direction of [0,1]){
@@ -15,7 +15,7 @@ try{
       roles:[...scene.querySelectorAll("[data-tug-role]")].map(e=>e.dataset.tugRole),
       wave:!!scene.querySelector(".cq-tug-rope-wave"),
       clips:[...scene.querySelectorAll(".race-hero")].map(e=>e.getAttribute("data-reaction")),
-      animations:[...scene.querySelectorAll(".race-hero")].map(e=>getComputedStyle(e).animationName)});
+      transitions:[...scene.querySelectorAll(".race-hero")].map(e=>getComputedStyle(e).transitionProperty)});
    }).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:["data-tug-motion","data-tug-role"]});
   },{surface});
   const sides=[0,1].map(i=>({players:1,hits:i===direction?2:1,roundHits:i===direction?1:0,hero:i?"panda":"fox"}));
@@ -36,13 +36,15 @@ try{
    return route.fulfill({status:200,headers,json:data});
   });
   const page=await ctx.newPage();
+  page.on("pageerror",e=>console.error("Tug browser error",surface,direction,e.message));
+  console.log("Checking shared Tug scene",surface,direction);
   await page.goto(base+(surface==="host"?"/room/1000001":surface==="tv"?"/watch#room:33333333-3333-4333-8333-333333333333":"/match?mode=tug"));
-  await page.waitForFunction(()=>window.__tugEvidence.length>0,undefined,{timeout:30000});
+  try{await page.waitForFunction(()=>window.__tugEvidence.length>0,undefined,{timeout:10000});}catch(e){console.error("Page state",surface,direction,(await page.locator("body").innerText()).slice(0,1600));throw e;}
   const evidence=await page.evaluate(()=>window.__tugEvidence);
   assert.ok(evidence.some(e=>e.direction===(direction===0?"left":"right")&&e.wave&&
     e.roles[direction]==="puller"&&e.roles[1-direction]==="dragged"&&
     e.clips[direction]==="Cheer"&&e.clips[1-direction]==="Sad"&&
-    e.animations[direction]==="cq-tug-pull"&&e.animations[1-direction]==="cq-tug-drag"),surface+" shared direction/roles/wave");
+    e.transitions.every(t=>t.includes("transform"))),surface+" shared direction/roles/wave");
   if(surface!=="host"){
    const scene=page.locator(".cq-tug-scene[data-tug-motion]");
    assert.equal(await scene.count(),1);

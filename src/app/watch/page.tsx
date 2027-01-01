@@ -220,33 +220,21 @@ export default function Watch() {
   return (
     <main className="quest-tv">
       <header>
-        <b className="tv-brand">✦ COVENANT QUEST</b>
-        {feed && (
-          <h1>
-            {feed.mode} ·{" "}
-            {feed.phase === "lobby"
-              ? "Lobby"
-              : final
-                ? "Final"
-                : "Round " + feed.round + " / " + feed.total}
-          </h1>
-        )}
-        <div className="tv-status">
-          <span className="tv-live-label">
-            {notice
-              ? "TV"
-              : feed?.title === "Host demo · Simulated players"
-                ? "Demo · Simulated"
-                : final
-                  ? "Final"
-                  : "● Live"}
-          </span>
-          {feed && (
-            <b>
-              {feed.players.length}{" "}
-              {feed.players.length === 1 ? "player" : "players"}
-            </b>
-          )}
+        <div className="tv-brand" aria-label="Covenant Quest">
+          <img src="/covenant-path.svg" width="48" height="48" alt=""/>
+          <span>Covenant Quest<small>Explore. Learn. Become.</small></span>
+        </div>
+        <div className="tv-title">
+          {feed && <h1>
+            {feed.mode} <span aria-hidden="true">·</span>{" "}
+            {feed.phase === "lobby" ? "Lobby" : final ? "Final" : "Round " + feed.round + " / " + feed.total}
+          </h1>}
+          <div className="tv-status">
+            <span className="tv-live-label" data-demo={feed?.title==="Host demo · Simulated players"}>
+              {notice ? "TV" : feed?.title === "Host demo · Simulated players" ? "Demo · Simulated" : final ? "Final" : "● Live"}
+            </span>
+            {feed && <b>{feed.players.length} {feed.players.length === 1 ? "player" : "players"}</b>}
+          </div>
         </div>
         {(feed||canFull)&&<div className="tv-controls" role="group" aria-label="Spectator controls">
           {feed?.publicMatch&&<TvAudioButton kind="music" label="Music" name="Game music" enabled={matchAudio.music} onClick={matchAudio.toggleMusic}/>}

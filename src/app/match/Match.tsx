@@ -15,7 +15,6 @@ import {PublicQuizRewardCard,usePublicRewardEligibility} from "@/components/Publ
 import {publicRewards,publicRewardExplanation,publicRewardProgress,type PublicWallet,type PublicRewardOutcome} from "@/classroom/publicRewards";
 import { pulseActivity, releaseActivity } from "@/classroom/liveActivity";
 import { Response } from "@/classroom/Question";
-import {DataSaverToggle} from "@/components/DataSaverToggle";
 import {isDataSaverEnabled} from "@/lib/dataSaver";
 import {matchPollDelay,matchPendingOutcome,validPending,type MatchPending} from "@/lib/connectionPolicy";
 import {masteryHero} from "@/lib/scriptureHeroes";
@@ -353,7 +352,6 @@ export default function Match({signedIn=false,account}:{signedIn?:boolean;accoun
         <div className="duel-head match-player-head">
           <small>LIVE · {group ? "GROUP · 2–50" : "1 V 1"}</small>
           <div className="match-head-actions" role="group" aria-label="Player game controls">
-            <DataSaverToggle compact/>
             <button type="button" className="match-effects match-music" aria-pressed={matchAudio.music} aria-label={"Music "+(matchAudio.music?"on":"off")} onClick={matchAudio.toggleMusic}>
               <span className="match-control-label">Music</span>
               <span className="match-control-status">{matchAudio.music?"On":"Off"}</span>

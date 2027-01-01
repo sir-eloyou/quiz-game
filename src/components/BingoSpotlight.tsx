@@ -58,12 +58,13 @@ export function BingoSpotlight({code,ticket,revision,local,showEmpty=false}:{cod
   <small>{marked.size} marked numbers · game display name only</small>
  </aside>;
 }
-export function BingoLeaderboardFrame({options,children}:{options:BingoBoardOptions;children:ReactNode}){
- return <>
+export function BingoLeaderboardFrame({options,children,controls}:{options:BingoBoardOptions;children:ReactNode;controls?:ReactNode}){
+ return <div className="cq-bingo-leader-frame">
   <BingoSignal code={options.code} revision={options.revision} local={options.localSignal} localSpotlight={options.localSpotlight}/>
+  {controls&&<div className="cq-bingo-leader-controls">{controls}</div>}
   <div className="cq-bingo-leader-layout">
    <BingoSpotlight code={options.code} revision={options.revision} local={options.localSpotlight} showEmpty/>
    <div className="cq-bingo-rank-content">{children}</div>
   </div>
- </>;
+ </div>;
 }

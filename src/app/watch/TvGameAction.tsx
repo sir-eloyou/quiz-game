@@ -108,7 +108,7 @@ function Tug({feed,action}:{feed:TvFeed;action:TvTug}){
  return <section className="tv-action tv-tug rope-stage" aria-label="Live Tug of War action" data-scene="tug">
   <div className="tv-action-head"><div><small>TUG OF WAR</small><h2>Blaze vs Tide</h2></div><span>{label(feed)}</span></div>
   <h3 className="tv-tug-lead" aria-live="polite">{empty?"Waiting for teams":feed.phase==="lobby"?"Pull for your team":view.lead===null?(finished?"It’s a draw!":"Even pull"):(teams[view.lead].name+(finished?" wins!":" leads"))}</h3>
-  <TugScene key={feed.round} sides={action.sides.map((side,i)=>({
+  <TugScene sides={action.sides.map((side,i)=>({
    name:teams[i].name,detail:side.players+" "+(side.players===1?"player":"players"),
    look:tugHeroLook(side.hero),roundHits:side.roundHits
   })) as [React.ComponentProps<typeof TugScene>["sides"][0],React.ComponentProps<typeof TugScene>["sides"][1]]}

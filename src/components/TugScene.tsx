@@ -23,7 +23,7 @@ function RopeWave(){
     {[{color:"#71402b",width:12},{color:"#f3bc72",width:8},{color:"#b87843",width:3,dash:"3 7"}].map((s,i)=>
       <path key={i} d="M0 18 H240" fill="none" stroke={s.color} strokeWidth={s.width}
         strokeLinecap="round" strokeDasharray={s.dash} vectorEffect="non-scaling-stroke">
-        <animate attributeName="d" dur="0.24s" repeatCount="4" values={wave}/>
+        <animate attributeName="d" dur="0.48s" repeatCount="indefinite" values={wave}/>
       </path>)}
   </svg>;
 }
@@ -46,7 +46,7 @@ export function TugScene({sides,marker,previousMarker=marker,direction,active,fi
       </div>;
     })}
     <div className="hemp" role="img" aria-label={markerLabel}>
-      {moving&&<RopeWave/>}
+      <RopeWave/>
       <div style={{left:marker+"%","--tug-from":previousMarker+"%","--tug-to":marker+"%"} as React.CSSProperties}><i/></div>
     </div>
   </div>;
