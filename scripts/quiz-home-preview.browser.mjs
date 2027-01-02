@@ -47,7 +47,7 @@ try{
   await card.getByRole("link",{name:/Try quiz/}).click();
   await page.getByRole("heading",{name:"Choose your hero"}).waitFor();
   await page.getByLabel("Nickname").fill("Sunny Owl");
-  await page.getByRole("button",{name:/Next: Choose a Quiz/}).click();
+  await page.getByRole("button",{name:/Find Game/}).click();
   await page.getByRole("heading",{name:"Choose a Quiz"}).waitFor();
   const list=page.getByRole("group",{name:"Public quizzes"});
   await list.locator(".match-quiz-card").first().waitFor();

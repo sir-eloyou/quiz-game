@@ -119,7 +119,7 @@ export function GameHub({account}:{account?:string}){
     </div>
     <div className="cq-hub-actions">
      <button type="button" className="cq-hub-secondary" onClick={()=>setStage("host")}>Host game</button>
-     {current.publicMatch&&<button type="button" className="cq-hub-primary" onClick={enterHero}>Find Game →</button>}
+     {current.publicMatch&&<button type="button" className="cq-hub-primary" onClick={enterHero}>Choose Hero →</button>}
      {!current.publicMatch&&<small>Host only</small>}
     </div>
    </section>
@@ -142,8 +142,8 @@ export function GameHub({account}:{account?:string}){
    </div>
    <footer className="cq-hub-footer">
     <button type="button" className="cq-hub-secondary" onClick={()=>setStage("browse")}>← All games</button>
-    <button type="button" className="cq-hub-primary cq-hub-next" aria-label="Next: Choose a Quiz" onClick={chooseQuiz}>
-     <span>Next: Quiz</span><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
+    <button type="button" className="cq-hub-primary cq-hub-next" aria-label="Find Game" onClick={chooseQuiz}>
+     <span>Find Game</span><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
     </button>
    </footer>
   </>}

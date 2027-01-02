@@ -12,12 +12,12 @@ try{
   });
   const p=await ctx.newPage();await p.goto(base);
   const hub=p.locator("#game-hub");
-  await hub.getByRole("button",{name:/Find Game/}).click();
+  await hub.getByRole("button",{name:/Choose Hero/}).click();
   await hub.getByRole("heading",{name:"Choose your hero"}).waitFor();
-  const next=hub.getByRole("button",{name:"Next: Choose a Quiz"}),back=hub.getByRole("button",{name:/All games/});
+  const next=hub.getByRole("button",{name:"Find Game"}),back=hub.getByRole("button",{name:/All games/});
   const [n,b]=await Promise.all([next.boundingBox(),back.boundingBox()]);
   assert(n&&b&&Math.abs(n.height-b.height)<=1&&n.height>=44,"equal button height "+width);
-  assert.equal(await next.innerText(),"Next: Quiz");
+  assert.equal(await next.innerText(),"Find Game");
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"no overflow "+width);
   await next.click();await p.getByRole("heading",{name:"Choose a Quiz"}).waitFor();
   await ctx.close();console.log("PASS compact hero actions",width);

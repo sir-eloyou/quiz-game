@@ -140,14 +140,14 @@ try {
         assert.equal(await bingo.getAttribute("aria-pressed"),"true");
         await fit(p);
         await hub.screenshot({path:out+"/bingo-home-"+w+".png"});
-        await hub.getByRole("button",{name:/^Find Game/}).click();
+        await hub.getByRole("button",{name:/^Choose Hero/}).click();
         await hub.getByRole("heading",{name:"Choose your hero"}).waitFor();
         await hub.getByLabel("Nickname").fill(i ? "Sunny Owl" : "Blue Comet");
         const status=hub.getByRole("status").filter({hasText:"Selected:"});
         const first=await status.innerText();
         await hub.getByRole("button",{name:"Random hero"}).click();
         assert.notEqual(await status.innerText(),first);
-        await hub.getByRole("button",{name:/Next: Choose a Quiz/}).click();
+        await hub.getByRole("button",{name:/Find Game/}).click();
         await p.waitForURL(u=>u.pathname==="/match"&&u.searchParams.get("flow")==="home"&&u.searchParams.get("mode")==="bingo"&&!!u.searchParams.get("hero")&&u.searchParams.get("hero")!=="random");
         const quizzes=p.getByRole("group",{name:"Public quizzes"});
         const quizCard=quizzes.getByRole("button",{name:/Scripture practice/});

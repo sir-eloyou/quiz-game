@@ -39,7 +39,7 @@ for(const width of [320,390,768,1440]){
   assert.equal(await card.getAttribute("aria-pressed"),"true");
   await hub.getByRole("heading",{name:n,exact:true}).waitFor();
   assert.equal(await hub.locator("details[open]").count(),0);
-  assert.equal(await hub.getByRole("button",{name:/Find Game/}).count(),n==="Boss Battle"?0:1);
+  assert.equal(await hub.getByRole("button",{name:/Choose Hero/}).count(),n==="Boss Battle"?0:1);
  }
  if(mode==="bingo")await btn("Bingo").click();
  await hub.screenshot({path:out+"/hub-"+width+".png"});
@@ -47,12 +47,12 @@ for(const width of [320,390,768,1440]){
  await hub.locator("summary").click();assert.equal(await hub.getByRole("listitem").count(),3);
  await btn("Host game").click();await hub.getByRole("heading",{name:"Choose a quiz",exact:true}).waitFor();
  await btn("← All games").click();
- await hub.getByRole("button",{name:/Find Game/}).click();
+ await hub.getByRole("button",{name:/Choose Hero/}).click();
  await p.getByLabel("Nickname").fill("Orion");
  const status=hub.getByRole("status").filter({hasText:"Selected:"});
  for(let i=0;i<3;i++){const old=await status.innerText();await btn("Random hero").click();assert.notEqual(await status.innerText(),old)}
  await fit();await hub.screenshot({path:out+"/hero-"+width+".png"});
- await hub.getByRole("button",{name:/Next: Choose a Quiz/}).click();await p.waitForURL("**/match?**");
+ await hub.getByRole("button",{name:/Find Game/}).click();await p.waitForURL("**/match?**");
  const params=new URL(p.url()).searchParams;
  assert.equal(params.get("mode"),mode);assert(!p.url().includes("Orion"));
  const search=p.getByLabel("Search public quizzes");await search.fill("nonexistent");await p.getByText("No quizzes match your search.").waitFor();await search.fill("Samaritan");
