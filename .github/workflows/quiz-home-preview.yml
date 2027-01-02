@@ -1,0 +1,42 @@
+name: Quiz home and TV preview
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "supabase/review/tv_numeric_pairing.sql"
+      - ".github/workflows/quiz-home-preview.yml"
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-test-only
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install
+      - run: node --import tsx --test scripts/public-quiz-topics.test.mjs scripts/join-entry.test.mjs scripts/tv-numeric-pair.test.mjs
+      - run: npm run build
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Browser checks using synthetic data
+        run: |
+          npm run start -- -H 127.0.0.1 -p 3000 > /tmp/quiz-server.log 2>&1 &
+          server=$!
+          trap 'kill $server || true' EXIT
+          for i in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:3000/tv >/dev/null && break || sleep 1
+          done
+          node scripts/quiz-home-preview.browser.mjs
+          node scripts/compact-hero-actions.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quiz-preview-screenshots
+          path: /tmp/quest-preview-proof/*.png
+          if-no-files-found: ignore

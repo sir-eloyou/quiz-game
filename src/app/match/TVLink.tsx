@@ -1,6 +1,7 @@
 "use client";
 import { TVPanel } from "@/components/tv/Share";
 import { db } from "@/classroom/model";
+import {tvShareUrl} from "@/lib/tvPair";
 export default function TVLink({
   token,
   group,
@@ -19,9 +20,7 @@ export default function TVLink({
           })
           .abortSignal(AbortSignal.timeout(8000));
         if (error) throw error;
-        return enabled && data
-          ? location.origin + "/watch#" + (group ? "group:" : "") + data
-          : "";
+        return enabled && data ? tvShareUrl(group?"group":"match",data,location.origin) : "";
       }}
     />
   );

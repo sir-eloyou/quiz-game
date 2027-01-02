@@ -35,6 +35,7 @@ function safeHero(value:string|null):HeroChoice {
 }
 export function GameHub({account}:{account?:string}){
  const router=useRouter();
+ const [presetQuiz,setPresetQuiz]=useState("");
  const [nickname,setNickname]=useState(DEFAULT_MATCH_NICKNAME);
  const [nicknameError,setNicknameError]=useState("");
  const [stage,setStage]=useState<Stage>("browse");
@@ -59,6 +60,8 @@ export function GameHub({account}:{account?:string}){
   if(saved)setNickname(saved);
   const p=new URLSearchParams(location.search);
   const m=homeGameMode(p.get("mode"));
+  const preset=p.get("quiz")??"";
+  if(/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(preset))setPresetQuiz(preset);
   if(p.get("hub")==="host"&&m){setMode(m);setStage("host");return}
   if((p.get("hub")==="hero"||p.get("hub")==="mode")&&m){
    setMode(m);const restored=safeHero(p.get("hero"));
@@ -72,7 +75,7 @@ export function GameHub({account}:{account?:string}){
  },[]);
  useEffect(()=>{if(first.current){first.current=false;return;}const target=title.current??hostBack.current;target?.focus({preventScroll:true});target?.scrollIntoView({block:"start"});},[stage]);
  const current=HOME_GAME_MODES.find(m=>m.id===mode)!;
- const quizHref="/match?"+new URLSearchParams({flow:"home",mode,hero}).toString();
+ const quizHref="/match?"+new URLSearchParams({flow:"home",mode,hero,...(presetQuiz?{quiz:presetQuiz}:{})}).toString();
  function chooseQuiz(){
   if(!nicknameOkay(nickname)){
    setNicknameError("Use 2–20 letters, numbers, spaces, underscores or dashes. Avoid contact details.");
@@ -116,7 +119,7 @@ export function GameHub({account}:{account?:string}){
     </div>
     <div className="cq-hub-actions">
      <button type="button" className="cq-hub-secondary" onClick={()=>setStage("host")}>Host game</button>
-     {current.publicMatch&&<button type="button" className="cq-hub-primary" onClick={enterHero}>Find Game →</button>}
+     {current.publicMatch&&<button type="button" className="cq-hub-primary" onClick={enterHero}>Choose Hero →</button>}
      {!current.publicMatch&&<small>Host only</small>}
     </div>
    </section>
@@ -139,7 +142,9 @@ export function GameHub({account}:{account?:string}){
    </div>
    <footer className="cq-hub-footer">
     <button type="button" className="cq-hub-secondary" onClick={()=>setStage("browse")}>← All games</button>
-    <button type="button" className="cq-hub-primary" onClick={chooseQuiz}>Next: Choose a Quiz →</button>
+    <button type="button" className="cq-hub-primary cq-hub-next" aria-label="Find Game" onClick={chooseQuiz}>
+     <span>Find Game</span><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
+    </button>
    </footer>
   </>}
  </section>;

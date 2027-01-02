@@ -74,7 +74,7 @@ try{
     const hub=page.locator("#game-hub");
     await hub.getByRole("button",{name:"Tug of War"}).click();
     assert(await hub.getByRole("heading",{name:"Tug of War",exact:true}).isVisible());
-    await hub.getByRole("button",{name:/Find Game/}).click();
+    await hub.getByRole("button",{name:/Choose Hero/}).click();
     const random=hub.getByRole("button",{name:"Random hero",exact:true});
     await random.waitFor();
     const selected=hub.getByRole("status");
@@ -83,10 +83,10 @@ try{
     assert.notEqual(await selected.innerText(),beforeRandom,"Random hero changes the preview");
     assert.equal(await random.getAttribute("aria-pressed"),"true");
     await hub.getByLabel("Nickname").fill("!");
-    await hub.getByRole("button",{name:/Next: Choose a Quiz/}).click();
+    await hub.getByRole("button",{name:/Find Game/}).click();
     await hub.getByRole("alert").waitFor();
     await hub.getByLabel("Nickname").fill("Sunny Fox");
-    await hub.getByRole("button",{name:/Next: Choose a Quiz/}).click();
+    await hub.getByRole("button",{name:/Find Game/}).click();
     await page.getByRole("heading",{name:"Choose a Quiz"}).waitFor();
     assert.equal(await page.getByLabel("Nickname").count(),0);
     assert(!page.url().includes("Sunny"));

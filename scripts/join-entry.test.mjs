@@ -7,7 +7,8 @@ test("recognizes game, quiz and class codes without external navigation",()=>{
  assert.deepEqual(parseJoinEntry("1000001"),{kind:"room",value:"1000001"});
  assert.deepEqual(parseJoinEntry(id),{kind:"id",value:id});
  assert.deepEqual(parseJoinEntry("https://covenantquest.vercel.app/library#invite="+id),{kind:"invite",value:id});
- assert.deepEqual(parseJoinEntry("https://quiz-game-gold.vercel.app/library#quiz="+id),{kind:"quiz",value:id});
+ assert.equal(parseJoinEntry("https://quiz-game-gold.vercel.app/library#quiz="+id),null);
+ assert.deepEqual(parseJoinEntry("https://covenantquest.vercel.app/library#quiz="+id),{kind:"quiz",value:id});
  assert.deepEqual(parseJoinEntry("https://covenantquest.vercel.app/join?code=K7F3QX"),{kind:"short",value:"K7F3QX"});
  assert.equal(parseJoinEntry("https://evil.example/library#invite="+id),null);
  assert.equal(parseJoinEntry("not a code"),null);

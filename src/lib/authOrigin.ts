@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 
-const production = ["https://covenantquest.vercel.app", "https://quiz-game-gold.vercel.app"];
+const production = ["https://covenantquest.vercel.app"];
 export function allowedAuthOrigin(value: string | null): string | null {
   if (!value) return null;
   try {
