@@ -116,7 +116,7 @@ export function GameHub({account}:{account?:string}){
     </div>
     <div className="cq-hub-actions">
      <button type="button" className="cq-hub-secondary" onClick={()=>setStage("host")}>Host game</button>
-     {current.publicMatch&&<button type="button" className="cq-hub-primary" onClick={enterHero}>Find Game →</button>}
+     {current.publicMatch&&<button type="button" className="cq-hub-primary" onClick={enterHero}>Choose Hero →</button>}
      {!current.publicMatch&&<small>Host only</small>}
     </div>
    </section>
@@ -139,7 +139,7 @@ export function GameHub({account}:{account?:string}){
    </div>
    <footer className="cq-hub-footer">
     <button type="button" className="cq-hub-secondary" onClick={()=>setStage("browse")}>← All games</button>
-    <button type="button" className="cq-hub-primary" onClick={chooseQuiz}>Next: Choose a Quiz →</button>
+    <button type="button" className="cq-hub-primary" onClick={chooseQuiz} aria-label="Find Quiz">Find Quiz →</button>
    </footer>
   </>}
  </section>;
