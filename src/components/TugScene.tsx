@@ -1,4 +1,5 @@
 "use client";
+import {useSyncExternalStore} from "react";
 import {RaceHero} from "@/components/RaceHero";
 import {characterDefaultColor,isCharacterId,type CharacterLook} from "@/lib/characters";
 import {teams} from "@/classroom/teams";
@@ -18,12 +19,20 @@ const wave=[
   "M0 18 C30 18 45 9 75 18 S120 27 150 18 S200 10 240 18"
 ].join(";");
 
-function RopeWave(){
+const motionQuery="(prefers-reduced-motion: reduce)";
+function subscribeMotion(update:()=>void){
+  const media=window.matchMedia(motionQuery);
+  media.addEventListener("change",update);
+  return ()=>media.removeEventListener("change",update);
+}
+
+function RopeWave({moving}:{moving:boolean}){
+  const reduced=useSyncExternalStore(subscribeMotion,()=>window.matchMedia(motionQuery).matches,()=>true);
   return <svg className="cq-tug-rope-wave" viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true">
     {[{color:"#71402b",width:12},{color:"#f3bc72",width:8},{color:"#b87843",width:3,dash:"3 7"}].map((s,i)=>
       <path key={i} d="M0 18 H240" fill="none" stroke={s.color} strokeWidth={s.width}
         strokeLinecap="round" strokeDasharray={s.dash} vectorEffect="non-scaling-stroke">
-        <animate attributeName="d" dur="0.48s" repeatCount="indefinite" values={wave}/>
+        {moving&&!reduced&&<animate attributeName="d" dur="0.48s" repeatCount="indefinite" values={wave}/>}
       </path>)}
   </svg>;
 }
@@ -46,7 +55,7 @@ export function TugScene({sides,marker,previousMarker=marker,direction,active,fi
       </div>;
     })}
     <div className="hemp" role="img" aria-label={markerLabel}>
-      <RopeWave/>
+      <RopeWave moving={moving}/>
       <div style={{left:marker+"%","--tug-from":previousMarker+"%","--tug-to":marker+"%"} as React.CSSProperties}><i/></div>
     </div>
   </div>;

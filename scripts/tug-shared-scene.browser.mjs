@@ -4,8 +4,8 @@ const base=process.env.TEST_BASE_URL||"http://127.0.0.1:3000";
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--no-sandbox","--disable-webgl"]});
 const q={kind:"Multiple choice",text:"Which planet is closest to the Sun?",key:["a"],options:[{id:"a",text:"Mercury"},{id:"b",text:"Venus"}],seconds:30,points:1000};
 try{
- for(const surface of ["host","match","tv"])for(const direction of [0,1]){
-  const ctx=await browser.newContext({viewport:{width:1280,height:720},reducedMotion:"no-preference"});
+ for(const surface of ["host","match","tv"])for(const direction of [0,1,null]){
+  const ctx=await browser.newContext({viewport:{width:1280,height:720},reducedMotion:direction===1?"reduce":"no-preference"});
   await ctx.addInitScript(({surface})=>{
    window.__tugEvidence=[];
    if(surface==="match")sessionStorage.setItem("quest.duel.v1","11111111-1111-4111-8111-111111111111");
@@ -39,12 +39,28 @@ try{
   page.on("pageerror",e=>console.error("Tug browser error",surface,direction,e.message));
   console.log("Checking shared Tug scene",surface,direction);
   await page.goto(base+(surface==="host"?"/room/1000001":surface==="tv"?"/watch#room:33333333-3333-4333-8333-333333333333":"/match?mode=tug"));
+  const field=page.locator(".cq-tug-scene").first();
+  await field.waitFor({timeout:25000});
+  const rope=field.locator(".hemp");
+  await rope.locator("svg.cq-tug-rope-wave").waitFor();
+  if(direction===0)await rope.locator("animate").first().waitFor({state:"attached"});
+  assert.equal(await rope.locator("animate").count(),direction===0?3:0);
+  assert.deepEqual(await rope.evaluate(el=>{
+    const css=getComputedStyle(el),svg=getComputedStyle(el.querySelector("svg"));
+    return [css.backgroundImage,css.backgroundColor,css.boxShadow,svg.opacity,el.querySelectorAll("svg").length];
+  }),["none","rgba(0, 0, 0, 0)","none","1",1]);
+  assert.ok(await rope.locator("div i").isVisible());
+  if(process.env.PROOF_DIR)await field.screenshot({path:process.env.PROOF_DIR+"/tug-"+surface+"-"+(direction??"idle")+".png"});
+  if(direction===null){
+    assert.equal(await field.getAttribute("data-tug-motion"),null);
+    await ctx.close();console.log("PASS idle rope",surface);continue;
+  }
   try{await page.waitForFunction(()=>window.__tugEvidence.length>0,undefined,{timeout:10000});}catch(e){console.error("Page state",surface,direction,(await page.locator("body").innerText()).slice(0,1600));throw e;}
   const evidence=await page.evaluate(()=>window.__tugEvidence);
   assert.ok(evidence.some(e=>e.direction===(direction===0?"left":"right")&&e.wave&&
     e.roles[direction]==="puller"&&e.roles[1-direction]==="dragged"&&
     e.clips[direction]==="Cheer"&&e.clips[1-direction]==="Sad"&&
-    e.transitions.every(t=>t.includes("transform"))),surface+" shared direction/roles/wave");
+    e.transitions.every(t=>direction===1?t==="none":t.includes("transform"))),surface+" shared direction/roles/wave");
   if(surface!=="host"){
    const scene=page.locator(".cq-tug-scene[data-tug-motion]");
    assert.equal(await scene.count(),1);
