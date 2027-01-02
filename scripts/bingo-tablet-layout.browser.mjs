@@ -16,7 +16,7 @@ try{
     if(req.method()==="OPTIONS"){await route.fulfill({status:204,headers});return;}
     let data=null;
     if(url.includes("/classroom"))data={host:true,mine:null,phase:"finished",idx:4,total:5,title:"Synthetic Bingo",left:0,board,paused:false,autoNext:false,presentation:"quick",bingo:{sharedDraws:true,winners:["Player 1"],winnerBonus:50,draws:5,teamCount:0,casual:false}};
-    else if(url.includes("/bingo_spotlight"))data={card,marked:[1,2,3,4,5],away:0,name:"Player 1",lastDraw:5};
+    else if(url.includes("/bingo_spotlight"))data={card,marked:[1,2,3,4,5],away:0,name:"Player 1",look:board[0].look,lastDraw:5};
     else if(url.includes("/bingo_signal"))data={letters:[..."BINGO"],near:0,progress:100};
     await route.fulfill({status:200,json:data,headers});return;
    }
@@ -24,6 +24,14 @@ try{
   });
   const page=await ctx.newPage();await page.goto(base+"/room/1000001");
   await page.locator(".bingo-results .rank-standings .cq-spot-grid").waitFor({timeout:30000});
+  const spot=page.locator(".bingo-results .rank-standings .cq-bingo-spotlight");
+  assert.equal(await spot.locator(".cq-spot-owner").getAttribute("data-hero"),"fox");
+  assert.equal(await spot.locator("[data-marked=true]").count(),5);
+  assert(await spot.locator("[data-marked=true]").first().evaluate(el=>{
+   const mark=getComputedStyle(el,"::before");
+   return mark.display!=="none"&&mark.borderRadius==="50%"&&mark.backgroundImage.includes("radial-gradient")&&mark.animationName==="none";
+  }),"reduced motion retains static glass markers");
+  if(process.env.PROOF_DIR)await spot.screenshot({path:process.env.PROOF_DIR+"/winner-"+width+".png"});
   await page.getByRole("button",{name:"Everyone",exact:true}).click();
   const sizes=await page.evaluate(()=>{
    const rect=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}};

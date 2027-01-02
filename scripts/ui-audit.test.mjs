@@ -122,12 +122,27 @@ for(const width of widths){
  for(const mode of ["Classic","Racing Mode","Boss Battle","Tug of War"]){
   let slug=mode.toLowerCase().replaceAll(" ","-");
   if(sizes.has(width)){
-   await safe(page,width,"classroom-"+slug+"-lobby",errors,async()=>{await page.goto(root+"/demo?mode="+({Classic:"classic","Racing Mode":"racing","Boss Battle":"boss","Tug of War":"tug"}[mode]));await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();await page.getByRole("button",{name:mode,exact:true}).waitFor()});
+   await safe(page,width,"classroom-"+slug+"-lobby",errors,async()=>{await page.goto(root+"/demo?mode="+({Classic:"classic","Racing Mode":"racing","Boss Battle":"boss","Tug of War":"tug"}[mode]));await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();await page.getByRole("group",{name:"Demo play style"}).getByRole("button",{name:mode==="Racing Mode"?"Racing":mode,exact:true,pressed:true}).waitFor()});
    await safe(page,width,"classroom-"+slug+"-question",errors,async()=>{await page.getByRole("button",{name:/Start game/}).click();await page.getByRole("button",{name:/Reveal answers/}).waitFor({timeout:18000})});
    await safe(page,width,"classroom-"+slug+"-reveal",errors,async()=>{await page.getByRole("button",{name:/Reveal answers/}).click();await page.getByRole("button",{name:/Next question/}).waitFor()});
-   await safe(page,width,"classroom-"+slug+"-podium",errors,async()=>{for(let i=0;i<4;i++){await page.getByRole("button",{name:/Next question/}).click();await page.getByRole("button",{name:/Reveal answers/}).waitFor({timeout:18000});await page.getByRole("button",{name:/Reveal answers/}).click()}await page.getByRole("button",{name:/Show podium/}).click();await page.getByRole("button",{name:"Play demo again"}).waitFor()});
+   await safe(page,width,"classroom-"+slug+"-podium",errors,async()=>{
+    for(let round=1;round<=5;round++){
+     await page.getByRole("button",{name:"Return to results",exact:true}).click({timeout:15000});
+     await page.locator(".round-review .round-question").waitFor();
+     if(round===5)break;
+     await page.getByRole("button",{name:/Next question/}).click();
+     await page.getByRole("button",{name:/Reveal answers/}).click({timeout:18000});
+    }
+    await page.getByRole("button",{name:/Show podium/}).click();
+    const podium=page.locator(".podium-cinema[data-stage=complete][open]");
+    await podium.waitFor({timeout:30000});
+    if(await podium.locator(".reveal-podium-seat[data-visible=true]").count()!==3)throw Error("Incomplete podium");
+    await podium.getByRole("button",{name:"Return to results",exact:true}).click();
+    await page.getByRole("button",{name:"Play demo again"}).waitFor();
+   });
   }
  }
  await context.close()
 }
 await browser.close();await fs.writeFile("ui-audit/report.json",JSON.stringify(report,null,2));
+if(report.some(item=>item.unverified))throw Error("Incomplete UI audit. See report.json for unverified routes.");

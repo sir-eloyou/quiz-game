@@ -275,9 +275,11 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
  assert.equal((await one("select public.room_watch_bingo('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')")).action.draws,2);
  // A synthetic 2 and 32 must both be highlighted on the same spotlight card.
  const fixedCard=[1,16,31,46,61,2,17,32,47,62,3,18,33,48,63,4,19,34,49,64,5,20,35,50,65];
+ await db.exec("begin");
  await q("update classroom_private.bingo_seats set card=$2::int[],drawn=array[2,32],draw_log='{\"main:0\":2,\"main:1\":32}',won_at=null where code=$1",[sharedCode,fixedCard]);
  const sharedSpot=await one("select public.bingo_spotlight($1,null)",[sharedCode]);
  assert.deepEqual([...sharedSpot.marked].sort((a,b)=>a-b),[2,32]);
+ await db.exec("rollback"); // Restore the original shared draw history before overtime.
  // Overtime uses the same shared bag and never redraws an earlier number.
  await sharedCall("advance",{phase:"reveal",idx:1});
  assert.equal((await sharedCall("state",{token:sp1})).phase,"finished");
@@ -364,5 +366,21 @@ test("Bingo cards, private draws, duplicate protection and ungraded overtime",as
   else {assert.equal(selected.away,5-count);assert.equal(selected.marked.length,count);
    assert.equal((await signal(code,null)).progress,count*20);}
  }
+ const original=await one("select pg_get_functiondef('classroom_private.bingo_spotlight(text,uuid)'::regprocedure)");
+ const avatarSql=await readFile(new URL("../supabase/review/bingo_spotlight_avatar.sql",import.meta.url),"utf8");
+ const look={characterId:"ot-ruth",color:"purple",hair:"buns",outfit:"armor",item:"hat",face:"012304"};
+ await q("update public.desk_games set players=jsonb_set(players,'{0,look}',$2::jsonb) where code=$1",[code,JSON.stringify({...look,student:"private",rewards:"private",personalSnapshot:true})]);
+ const before=await spot(code,null);
+ await db.exec(avatarSql);await db.exec(avatarSql);
+ assert.deepEqual(await spot(code,null),{...before,look});
+ await q("select set_config('test.uid','',false)");
+ assert.equal(await spot(code,null),null);
+ assert.equal(await spot(null,ticket),null);
+ await q("update quest_private.room_screens set expires=now()+interval '1 hour' where ticket=$1",[ticket]);
+ assert.deepEqual(await spot(null,ticket),{...before,look});
+ await q("update public.desk_games set phase='open' where code=$1",[code]);
+ assert.equal(await spot(null,ticket),null);
+ await db.exec(original);
+ assert.equal(await one("select pg_get_functiondef('classroom_private.bingo_spotlight(text,uuid)'::regprocedure)"),original);
  }finally{await db.close()}
 });
