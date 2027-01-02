@@ -1,0 +1,35 @@
+name: Quiz card spacing review
+on:
+  pull_request:
+    paths:
+      - 'src/app/match/match.css'
+      - 'scripts/quiz-card-spacing.browser.mjs'
+      - '.github/workflows/quiz-card-spacing-review.yml'
+jobs:
+  spacing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-test-only
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck && npm run build
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Check card badges at four viewport widths
+        run: |
+          npm run start -- -H 127.0.0.1 -p 3000 > /tmp/quiz-card-server.log 2>&1 &
+          server=$!; trap 'kill $server' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 1; done
+          node scripts/quiz-card-spacing.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quiz-card-spacing
+          path: /tmp/quiz-card-spacing-*.png
