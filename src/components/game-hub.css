@@ -107,3 +107,16 @@
 .cq-hub-nickname input[aria-invalid=true] {border-color:#ffa7b7;}
 .cq-hub-nickname small {color:#c0cde0; font:600 .875rem/1.4 var(--font-sans);}
 .cq-hub-nickname [role=alert] {color:#ffb8c5; font-size:.875rem;}
+
+/* Keep the hero step's two actions equally sized on narrow screens. */
+.cq-hub-footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}
+.cq-hub-footer>button{width:100%;min-width:0;min-height:46px;padding:9px 10px;line-height:1.25;text-align:center}
+.cq-hub-next{gap:6px;white-space:nowrap}
+.cq-hub-next svg{flex:none}
+@media(max-width:360px){
+ .cq-hub-footer>button{font-size:.9rem;padding:8px 5px}
+ .cq-hub-next{gap:4px}
+}
+@media(max-width:300px){
+ .cq-hub-footer{grid-template-columns:1fr}
+}

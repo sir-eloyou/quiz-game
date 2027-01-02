@@ -142,7 +142,9 @@ export function GameHub({account}:{account?:string}){
    </div>
    <footer className="cq-hub-footer">
     <button type="button" className="cq-hub-secondary" onClick={()=>setStage("browse")}>← All games</button>
-    <button type="button" className="cq-hub-primary" onClick={chooseQuiz}>Next: Choose a Quiz →</button>
+    <button type="button" className="cq-hub-primary cq-hub-next" aria-label="Next: Choose a Quiz" onClick={chooseQuiz}>
+     <span>Next: Quiz</span><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
+    </button>
    </footer>
   </>}
  </section>;
