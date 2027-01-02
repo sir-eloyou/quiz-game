@@ -431,11 +431,13 @@ export default function Match({signedIn=false,account,initialHomeFlow=false}:{si
                   <div className="match-home-quiz-grid" role="group" aria-label="Public quizzes">
                    {eligible.filter(q=>q.title.toLowerCase().includes(quizSearch.trim().toLowerCase())).map(q=>
                     <button type="button" key={q.code} aria-pressed={code===q.code} onClick={()=>choose(q.code)}>
-                     <strong>{q.title}</strong>
-                     <span className="match-home-quiz-meta">
-                      <small>{q.count} {q.count===1?"round":"rounds"}</small>
-                      {homeCounts[q.code]?.joinGroup===group&&homeCounts[q.code]?.joinMode===mode&&<small className="match-quiz-waiting">● Waiting match</small>}
-                      {code===q.code&&<small className="match-quiz-selected" aria-hidden="true">✓ Selected</small>}
+                     <span className="match-home-quiz-card-content">
+                      <strong>{q.title}</strong>
+                      <span className="match-home-quiz-meta">
+                       <small>{q.count} {q.count===1?"round":"rounds"}</small>
+                       {homeCounts[q.code]?.joinGroup===group&&homeCounts[q.code]?.joinMode===mode&&<small className="match-quiz-waiting">● Waiting match</small>}
+                       {code===q.code&&<small className="match-quiz-selected" aria-hidden="true">✓ Selected</small>}
+                      </span>
                      </span>
                     </button>)}
                   </div>
