@@ -221,6 +221,8 @@ body main.desk.duel .match-gallery .match-gallery-choice button:focus-visible{ou
 /* Public quiz picker: titles and metadata occupy separate rows, never squeezed
    into side-by-side columns by the general button styles. */
 body main.desk.duel .match-home-quiz-grid {
+  /* Keep every row at its content height when the list reaches its scroll limit. */
+  grid-auto-rows: max-content;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px; max-height: 380px; padding: 3px;
 }
