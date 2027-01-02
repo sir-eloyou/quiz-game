@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'src/app/match/match.css'
+      - 'src/app/match/Match.tsx'
       - 'scripts/quiz-card-spacing.browser.mjs'
       - '.github/workflows/quiz-card-spacing-review.yml'
 jobs:
@@ -22,7 +23,7 @@ jobs:
       - run: npm run typecheck && npm run build
       - run: npm install --no-save --ignore-scripts playwright
       - run: npx playwright install --with-deps chromium
-      - name: Check card badges at four viewport widths
+      - name: Check card badges on mobile, enlarged text and desktop
         run: |
           npm run start -- -H 127.0.0.1 -p 3000 > /tmp/quiz-card-server.log 2>&1 &
           server=$!; trap 'kill $server' EXIT
