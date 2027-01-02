@@ -4,8 +4,9 @@ const base=process.env.TEST_BASE_URL||"http://127.0.0.1:3000";
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--no-sandbox","--disable-webgl"]});
 const q={kind:"Multiple choice",text:"Which planet is closest to the Sun?",key:["a"],options:[{id:"a",text:"Mercury"},{id:"b",text:"Venus"}],seconds:30,points:1000};
 try{
- for(const surface of ["host","match","tv"])for(const direction of [0,1]){
-  const ctx=await browser.newContext({viewport:{width:1280,height:720},reducedMotion:"no-preference"});
+ for(const surface of ["host","match","tv"])for(const direction of [0,1,null,"reduced"]){
+  const reduced=direction==="reduced",winner=reduced?1:direction;
+  const ctx=await browser.newContext({viewport:{width:1280,height:720},reducedMotion:reduced?"reduce":"no-preference"});
   await ctx.addInitScript(({surface})=>{
    window.__tugEvidence=[];
    if(surface==="match")sessionStorage.setItem("quest.duel.v1","11111111-1111-4111-8111-111111111111");
@@ -18,10 +19,10 @@ try{
       transitions:[...scene.querySelectorAll(".race-hero")].map(e=>getComputedStyle(e).transitionProperty)});
    }).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:["data-tug-motion","data-tug-role"]});
   },{surface});
-  const sides=[0,1].map(i=>({players:1,hits:i===direction?2:1,roundHits:i===direction?1:0,hero:i?"panda":"fox"}));
+  const sides=[0,1].map(i=>({players:1,hits:i===winner?2:1,roundHits:i===winner?1:0,hero:i?"panda":"fox"}));
   const board=sides.map((s,i)=>({id:"p"+i,name:i?"Tide player":"Blaze player",team:i,score:s.hits*500,previous:500,
    hits:s.hits,answered:true,look:{characterId:s.hero,color:i?"teal":"red",item:"none"},
-   last:{correct:i===direction,points:i===direction?500:0,value:["a"],ms:250,streak:1}}));
+   last:{correct:i===winner,points:i===winner?500:0,value:["a"],ms:250,streak:1}}));
   const feed={title:"Synthetic Tug",mode:"Tug of War",phase:"reveal",round:2,total:5,left:0,
    players:board.map(p=>({name:p.name,hero:p.look.characterId,score:p.score,ready:true})),action:{kind:"tug",sides}};
   await ctx.route("**/rest/v1/rpc/**",async route=>{
@@ -38,7 +39,37 @@ try{
   const page=await ctx.newPage();
   page.on("pageerror",e=>console.error("Tug browser error",surface,direction,e.message));
   console.log("Checking shared Tug scene",surface,direction);
+  // Keep the 1.25s host pull open while slower browsers inspect and capture it.
+  if(surface==="host"){
+   await page.clock.install({time:new Date("2026-01-01T00:00:00Z")});
+   await page.clock.pauseAt(new Date("2026-01-01T00:00:01Z"));
+  }
   await page.goto(base+(surface==="host"?"/room/1000001":surface==="tv"?"/watch#room:33333333-3333-4333-8333-333333333333":"/match?mode=tug"));
+  if(surface==="host"){
+   await page.locator(".cq-tug-scene").first().waitFor();
+   await page.clock.runFor(850);
+  }
+  const active=!reduced&&direction!==null;
+  const field=page.locator(active?".cq-tug-scene[data-tug-motion]":".cq-tug-scene").first();
+  await field.waitFor({timeout:25000});
+  const rope=field.locator(".hemp");
+  await rope.locator("svg.cq-tug-rope-wave").waitFor();
+  if(active)await rope.locator("animate").first().waitFor({state:"attached"});
+  assert.equal(await rope.locator("animate").count(),active?3:0);
+  assert.deepEqual(await rope.evaluate(el=>{
+    const css=getComputedStyle(el),svg=getComputedStyle(el.querySelector("svg"));
+    return [css.backgroundImage,css.backgroundColor,css.boxShadow,svg.opacity,el.querySelectorAll("svg").length];
+  }),["none","rgba(0, 0, 0, 0)","none","1",1]);
+  assert.ok(await rope.locator("div i").isVisible());
+  if(process.env.PROOF_DIR)await field.screenshot({path:process.env.PROOF_DIR+"/tug-"+surface+"-"+(direction??"idle")+".png"});
+  if(reduced){
+    assert.equal(await rope.locator("div").evaluate(el=>getComputedStyle(el).transitionDuration),"0s");
+    await ctx.close();console.log("PASS reduced rope",surface);continue;
+  }
+  if(direction===null){
+    assert.equal(await field.getAttribute("data-tug-motion"),null);
+    await ctx.close();console.log("PASS idle rope",surface);continue;
+  }
   try{await page.waitForFunction(()=>window.__tugEvidence.length>0,undefined,{timeout:10000});}catch(e){console.error("Page state",surface,direction,(await page.locator("body").innerText()).slice(0,1600));throw e;}
   const evidence=await page.evaluate(()=>window.__tugEvidence);
   assert.ok(evidence.some(e=>e.direction===(direction===0?"left":"right")&&e.wave&&

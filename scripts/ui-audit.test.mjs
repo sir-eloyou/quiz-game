@@ -1,3 +1,4 @@
+import {enterJoinPicker} from "./entry-controls.mjs";
 import {chromium} from "playwright";
 import fs from "node:fs/promises";
 const root="http://127.0.0.1:3000", phase=process.env.AUDIT_PHASE||"before";
@@ -34,13 +35,18 @@ for(const viewport of viewportCases){
  const page=await context.newPage();page.setDefaultTimeout(12000);
  for(const [name,path] of [["login","/login"],["join","/join"],["student","/student"],["home-long","/"],["student-long","/student?demo=1"]]){
   await page.goto(root+path,{waitUntil:"domcontentloaded"});
-  const footer=page.locator("body > .quest-credits");await footer.waitFor();await page.locator("main").waitFor();
+  const siteFooter=page.locator("body > .quest-credits");
+  const login=name==="login";
+  const footer=login?page.locator(".cq-auth-shell > .cq-auth-credit"):siteFooter;
+  await siteFooter.waitFor({state:"attached"});
+  if(login && (await siteFooter.isVisible() || !(await footer.innerText()).includes("Covenant Quest")))throw Error("Login must have only its own credit");
+  await footer.waitFor();await page.locator("main").waitFor();
   await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(300);
-  const measure=()=>page.evaluate(()=>{
-    const f=document.querySelector("body > .quest-credits"),r=f.getBoundingClientRect(),s=getComputedStyle(f);
-    const previous=[...document.body.children].filter(e=>e!==f&&e.getBoundingClientRect().height&&getComputedStyle(e).position!=="fixed"&&getComputedStyle(e).position!=="absolute");
+  const measure=()=>footer.evaluate(f=>{
+    const r=f.getBoundingClientRect(),s=getComputedStyle(f);
+    const previous=[...f.parentElement.children].filter(e=>e!==f&&e.getBoundingClientRect().height&&getComputedStyle(e).position!=="fixed"&&getComputedStyle(e).position!=="absolute");
     const lastBottom=Math.max(0,...previous.map(e=>e.getBoundingClientRect().bottom));
-    return {viewport:innerHeight,document:document.documentElement.scrollHeight,width:innerWidth,scrollWidth:document.documentElement.scrollWidth,footerTop:r.top,footerBottom:r.bottom,footerHeight:r.height,lastBottom,mainWidth:document.querySelector("main")?.getBoundingClientRect().width??0,bottomMargin:parseFloat(s.marginBottom),position:s.position,bodyDisplay:getComputedStyle(document.body).display};
+    return {viewport:innerHeight,document:document.documentElement.scrollHeight,width:innerWidth,scrollWidth:document.documentElement.scrollWidth,footerTop:r.top,footerBottom:r.bottom,footerHeight:r.height,lastBottom,mainWidth:document.querySelector("main")?.getBoundingClientRect().width??0,bottomMargin:parseFloat(s.marginBottom),position:s.position,bodyDisplay:getComputedStyle(f.parentElement).display};
   });
   // Restore only the original two declarations to reproduce the base layout, not a mock page.
   const old=await page.addStyleTag({content:"body:not(:has(.show-room)){display:block;min-height:100vh}body:not(:has(.show-room))>.desk{width:auto;margin-block:auto}body:not(:has(.show-room))>.quest-credits{margin:0 auto 30px}"});
@@ -57,7 +63,7 @@ for(const viewport of viewportCases){
   if(Math.abs(after.document-after.footerBottom-after.bottomMargin)>2)errors.push("incorrect document bottom gap");
   if(after.lastBottom+after.footerHeight+after.bottomMargin<=viewport.height+1&&Math.abs(viewport.height-after.footerBottom-after.bottomMargin)>2)errors.push("short page footer is not at viewport bottom");
   await page.emulateMedia({media:"print"});
-  if(await footer.isVisible())errors.push("footer visible in print");
+  if(await siteFooter.isVisible())errors.push("site footer visible in print");
   await page.emulateMedia({media:"screen"});
   footerChecks.push({name,viewport,before,after,errors});console.log("FOOTER FLOW",JSON.stringify(footerChecks.at(-1)));
  }
@@ -71,7 +77,7 @@ if(footerChecks.some(c=>c.errors.length))throw Error("Footer flow regression: se
 for(const width of [320,390,768,1024,1314,1440]){
  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",deviceScaleFactor:1});
  await context.route("**/*",r=>r.request().url().startsWith(root)||r.request().url().startsWith("data:")||r.request().url().startsWith("blob:")?r.continue():r.abort());
- const page=await context.newPage();await page.goto(root+"/join?hero=ot-ruth");
+ const page=await context.newPage();await page.goto(root+"/join?hero=fox");await enterJoinPicker(page);
  await page.getByRole("group",{name:"Outfit color",exact:true}).waitFor();
  const metric=await page.evaluate(()=>{const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom}};const section=document.querySelector(".join-fields section[aria-label='Pick your character']");return {section:rect(section),preview:rect(section.querySelector(".hero-preview")),roster:rect(section.querySelector(".hero-roster")),custom:rect(section.querySelector(".hero-customization")),swatches:[...section.querySelectorAll(".hero-color-swatch")].map(rect),overflow:document.documentElement.scrollWidth>innerWidth+1}});
  if(metric.overflow||metric.custom.y<Math.max(metric.preview.bottom,metric.roster.bottom)-1||metric.swatches.length!==8||metric.swatches.some(r=>r.width<40||r.height<44||Math.abs(r.width-metric.swatches[0].width)>1))throw Error("Join customization geometry "+JSON.stringify({width,metric}));
@@ -116,12 +122,27 @@ for(const width of widths){
  for(const mode of ["Classic","Racing Mode","Boss Battle","Tug of War"]){
   let slug=mode.toLowerCase().replaceAll(" ","-");
   if(sizes.has(width)){
-   await safe(page,width,"classroom-"+slug+"-lobby",errors,async()=>{await page.goto(root+"/demo?mode="+({Classic:"classic","Racing Mode":"racing","Boss Battle":"boss","Tug of War":"tug"}[mode]));await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();await page.getByRole("button",{name:mode,exact:true}).waitFor()});
+   await safe(page,width,"classroom-"+slug+"-lobby",errors,async()=>{await page.goto(root+"/demo?mode="+({Classic:"classic","Racing Mode":"racing","Boss Battle":"boss","Tug of War":"tug"}[mode]));await page.getByRole("heading",{name:"Rehearse a live game"}).waitFor();await page.getByRole("group",{name:"Demo play style"}).getByRole("button",{name:mode==="Racing Mode"?"Racing":mode,exact:true,pressed:true}).waitFor()});
    await safe(page,width,"classroom-"+slug+"-question",errors,async()=>{await page.getByRole("button",{name:/Start game/}).click();await page.getByRole("button",{name:/Reveal answers/}).waitFor({timeout:18000})});
    await safe(page,width,"classroom-"+slug+"-reveal",errors,async()=>{await page.getByRole("button",{name:/Reveal answers/}).click();await page.getByRole("button",{name:/Next question/}).waitFor()});
-   await safe(page,width,"classroom-"+slug+"-podium",errors,async()=>{for(let i=0;i<4;i++){await page.getByRole("button",{name:/Next question/}).click();await page.getByRole("button",{name:/Reveal answers/}).waitFor({timeout:18000});await page.getByRole("button",{name:/Reveal answers/}).click()}await page.getByRole("button",{name:/Show podium/}).click();await page.getByRole("button",{name:"Play demo again"}).waitFor()});
+   await safe(page,width,"classroom-"+slug+"-podium",errors,async()=>{
+    for(let round=1;round<=5;round++){
+     await page.getByRole("button",{name:"Return to results",exact:true}).click({timeout:15000});
+     await page.locator(".round-review .round-question").waitFor();
+     if(round===5)break;
+     await page.getByRole("button",{name:/Next question/}).click();
+     await page.getByRole("button",{name:/Reveal answers/}).click({timeout:18000});
+    }
+    await page.getByRole("button",{name:/Show podium/}).click();
+    const podium=page.locator(".podium-cinema[data-stage=complete][open]");
+    await podium.waitFor({timeout:30000});
+    if(await podium.locator(".reveal-podium-seat[data-visible=true]").count()!==3)throw Error("Incomplete podium");
+    await podium.getByRole("button",{name:"Return to results",exact:true}).click();
+    await page.getByRole("button",{name:"Play demo again"}).waitFor();
+   });
   }
  }
  await context.close()
 }
 await browser.close();await fs.writeFile("ui-audit/report.json",JSON.stringify(report,null,2));
+if(report.some(item=>item.unverified))throw Error("Incomplete UI audit. See report.json for unverified routes.");
