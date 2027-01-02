@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+import { scriptureBlinkOffset } from "@/lib/heroBlink";
 import { ShopRewardArt } from "./ShopRewardArt";
 import { originalHeroId,type ScriptureHero } from "@/lib/scriptureHeroes";
 import { colorHex, type CharacterColorId, type CharacterItemId } from "@/lib/characters";
@@ -11,7 +13,7 @@ export function ScripturePicture({hero:s,className,title,color,face,hairStyle,ou
   const feminine=s.gender==="female";
   const older=["scripture-lehi","scripture-king-benjamin","scripture-moroni","ot-moses","ot-samuel","nt-paul"].includes(identity);
   const long=["long-gray","shoulder","shawl","tied-back","side-braid","double-braids","half-up"].includes(effectiveHair)||(feminine&&effectiveHair==="headband");
-  return <svg className={className} viewBox="0 0 120 120" role="img" aria-label={title??s.name}>
+  return <svg className={className} viewBox="0 0 120 120" role="img" aria-label={title??s.name} data-scripture-hero={s.id} style={{"--cq-scripture-blink-delay":`-${scriptureBlinkOffset(s.id)}ms`} as CSSProperties}>
     <title>{title??s.name}</title>
     <path fill={clothColor} d="M18 120Q20 91 38 88H82Q100 92 102 120Z"/>
     <path fill={s.trim} d="M33 92L47 87L90 120H69Z"/>
@@ -28,7 +30,8 @@ export function ScripturePicture({hero:s,className,title,color,face,hairStyle,ou
     {effectiveHair==="shawl"&&<path fill={s.trim} d="M23 91Q10 34 33 17Q60 0 87 17Q110 35 98 91L86 89Q94 38 79 26Q59 13 42 26Q28 43 35 89Z"/>}
     {older&&<path fill={s.hair} d="M34 69Q31 90 60 106Q90 89 86 69L74 77Q60 89 46 77Z"/>}
     <path stroke="#3f2c23" strokeWidth={feminine?2:3} strokeLinecap="round" fill="none" d={feminine?"M40 46q6-4 13-1M67 45q7-3 13 1":"M41 46l12-1M67 45l12 1"}/>
-    {[47,73].map(x=><g key={x}><ellipse cx={x} cy="54" rx={eye===1?9:eye===2?7:8} ry={eye===1?9:eye===3?5:7} fill="#fff8ee"/><circle cx={x} cy="55" r="4.5" fill={s.iris}/><circle cx={x} cy="54" r="2" fill="#2e2018"/><circle cx={x-1} cy="53" r="1" fill="white"/></g>)}
+    <g className="cq-scripture-eyes-open">{[47,73].map(x=><g key={x}><ellipse cx={x} cy="54" rx={eye===1?9:eye===2?7:8} ry={eye===1?9:eye===3?5:7} fill="#fff8ee"/><circle cx={x} cy="55" r="4.5" fill={s.iris}/><circle cx={x} cy="54" r="2" fill="#2e2018"/><circle cx={x-1} cy="53" r="1" fill="white"/></g>)}</g>
+    <path className="cq-scripture-eyes-closed" d="M39 54Q47 60 55 54M65 54Q73 60 81 54" fill="none" stroke="#50372b" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"/>
     <path stroke="#754e37" strokeWidth="2" fill="none" strokeLinecap="round" d={mouth===4?"M59 58l-2 8 4 1M52 73h16":mouth===1?"M59 58l-2 8 4 1M50 72q10 12 20 0":"M59 58l-2 8 4 1M52 73q8 7 16 0"}/>
     {outfit==="armor"&&<path d="M33 91L44 87 60 104 76 87 87 91 92 120H28Z" fill="#5d4632" stroke={s.trim} strokeWidth="2"/>}
     {outfit==="scarf"&&<path d="M30 87Q60 101 91 87L92 98 47 107 32 120Z" fill={s.trim}/>}

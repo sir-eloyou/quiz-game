@@ -1,0 +1,27 @@
+/* Only the eyes move. Keep the head, outfit and accessible label stationary.
+   These stops match heroBlink.ts so 2D portraits and 3D rigs share the cadence. */
+.cq-scripture-eyes-open {
+  transform-box: view-box;
+  transform-origin: 60px 54px;
+  animation: cq-scripture-blink-open 4.4s linear infinite;
+  animation-delay: var(--cq-scripture-blink-delay, 0ms);
+}
+.cq-scripture-eyes-closed {
+  opacity: 0;
+  animation: cq-scripture-blink-lids 4.4s linear infinite;
+  animation-delay: var(--cq-scripture-blink-delay, 0ms);
+}
+@keyframes cq-scripture-blink-open {
+  0%, 85%, 100% { transform: scaleY(1); opacity: 1; }
+  89% { transform: scaleY(.25); opacity: 1; }
+  91%, 94% { transform: scaleY(.045); opacity: 0; }
+  97% { transform: scaleY(.45); opacity: 1; }
+}
+@keyframes cq-scripture-blink-lids {
+  0%, 89%, 97%, 100% { opacity: 0; }
+  91%, 94% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cq-scripture-eyes-open { animation: none; transform: none; opacity: 1; }
+  .cq-scripture-eyes-closed { animation: none; opacity: 0; }
+}
