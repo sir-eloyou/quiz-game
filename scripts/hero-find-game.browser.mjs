@@ -12,17 +12,17 @@ try{
   });
   const p=await ctx.newPage();await p.goto(base);
   const hub=p.locator("#game-hub");
-  assert.equal(await hub.getByRole("button",{name:/Find Game/}).count(),0);
+  assert.equal(await hub.getByRole("button",{name:/Find Quiz/}).count(),0);
   await hub.getByRole("button",{name:/Choose Hero/}).click();
   await hub.getByRole("heading",{name:"Choose your hero"}).waitFor();
   await hub.getByLabel("Nickname").fill("Sunny Owl");
   await hub.getByRole("button",{name:"Random hero"}).click();
-  await hub.getByRole("button",{name:"Find Game",exact:true}).click();
+  await hub.getByRole("button",{name:"Find Quiz",exact:true}).click();
   await p.getByRole("heading",{name:"Choose a Quiz"}).waitFor();
   await p.getByRole("link",{name:/Back to Choose Hero/}).click();
   await hub.getByRole("heading",{name:"Choose your hero"}).waitFor();
-  assert.equal(await hub.getByRole("button",{name:"Find Game",exact:true}).count(),1);
+  assert.equal(await hub.getByRole("button",{name:"Find Quiz",exact:true}).count(),1);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  await ctx.close();console.log("PASS Choose Hero → Find Game → Choose Quiz → Back",width);
+  await ctx.close();console.log("PASS Choose Hero → Find Quiz → Choose Quiz → Back",width);
  }
 }finally{await browser.close()}

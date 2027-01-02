@@ -147,7 +147,7 @@ try {
         const first=await status.innerText();
         await hub.getByRole("button",{name:"Random hero"}).click();
         assert.notEqual(await status.innerText(),first);
-        await hub.getByRole("button",{name:/Find Game/}).click();
+        await hub.getByRole("button",{name:/Find Quiz/}).click();
         await p.waitForURL(u=>u.pathname==="/match"&&u.searchParams.get("flow")==="home"&&u.searchParams.get("mode")==="bingo"&&!!u.searchParams.get("hero")&&u.searchParams.get("hero")!=="random");
         const quizzes=p.getByRole("group",{name:"Public quizzes"});
         const quizCard=quizzes.getByRole("button",{name:/Scripture practice/});

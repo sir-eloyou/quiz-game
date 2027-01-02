@@ -1,4 +1,4 @@
-name: Hero Find Game release checks
+name: Hero Find Quiz release checks
 on:
   pull_request:
     branches: [main]

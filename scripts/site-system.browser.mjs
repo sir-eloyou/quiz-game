@@ -83,10 +83,10 @@ try{
     assert.notEqual(await selected.innerText(),beforeRandom,"Random hero changes the preview");
     assert.equal(await random.getAttribute("aria-pressed"),"true");
     await hub.getByLabel("Nickname").fill("!");
-    await hub.getByRole("button",{name:/Find Game/}).click();
+    await hub.getByRole("button",{name:/Find Quiz/}).click();
     await hub.getByRole("alert").waitFor();
     await hub.getByLabel("Nickname").fill("Sunny Fox");
-    await hub.getByRole("button",{name:/Find Game/}).click();
+    await hub.getByRole("button",{name:/Find Quiz/}).click();
     await page.getByRole("heading",{name:"Choose a Quiz"}).waitFor();
     assert.equal(await page.getByLabel("Nickname").count(),0);
     assert(!page.url().includes("Sunny"));

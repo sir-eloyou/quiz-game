@@ -52,7 +52,7 @@ for(const width of [320,390,768,1440]){
  const status=hub.getByRole("status").filter({hasText:"Selected:"});
  for(let i=0;i<3;i++){const old=await status.innerText();await btn("Random hero").click();assert.notEqual(await status.innerText(),old)}
  await fit();await hub.screenshot({path:out+"/hero-"+width+".png"});
- await hub.getByRole("button",{name:/Find Game/}).click();await p.waitForURL("**/match?**");
+ await hub.getByRole("button",{name:/Find Quiz/}).click();await p.waitForURL("**/match?**");
  const params=new URL(p.url()).searchParams;
  assert.equal(params.get("mode"),mode);assert(!p.url().includes("Orion"));
  const search=p.getByLabel("Search public quizzes");await search.fill("nonexistent");await p.getByText("No quizzes match your search.").waitFor();await search.fill("Samaritan");

@@ -139,7 +139,7 @@ export function GameHub({account}:{account?:string}){
    </div>
    <footer className="cq-hub-footer">
     <button type="button" className="cq-hub-secondary" onClick={()=>setStage("browse")}>← All games</button>
-    <button type="button" className="cq-hub-primary" onClick={chooseQuiz} aria-label="Find Game">Find Game →</button>
+    <button type="button" className="cq-hub-primary" onClick={chooseQuiz} aria-label="Find Quiz">Find Quiz →</button>
    </footer>
   </>}
  </section>;
