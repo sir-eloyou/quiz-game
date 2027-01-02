@@ -3,6 +3,7 @@ import Link from "next/link";
 import "@fontsource-variable/fredoka/index.css";
 import "@fontsource-variable/nunito/index.css";
 import "./globals.css";
+import "./scripture-blink.css";
 import "./quest-refinements.css";
 import "./hero-selectors.css";
 import "./hero-voice.css";

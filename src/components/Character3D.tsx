@@ -1,12 +1,23 @@
 "use client";
 
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback, useSyncExternalStore } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useAnimations, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { characterModelUrl, type CharacterId } from "@/lib/characters";
+import { scriptureHero } from "@/lib/scriptureHeroes";
+import { scriptureBlinkScale } from "@/lib/heroBlink";
 
 import { prepare, dress } from "./heroRig";
+const motionQuery = "(prefers-reduced-motion: reduce)";
+function subscribeMotion(listener: () => void) {
+  const media = window.matchMedia(motionQuery);
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
+function readMotion() { return window.matchMedia(motionQuery).matches; }
+const serverMotion = () => true;
+
 function CharacterRig({
   characterId,
   voice,
@@ -47,6 +58,8 @@ function CharacterRig({
   const { actions } = useAnimations(gltf.animations, pivot);
 
   const eyes = useMemo(() => prepared.root.getObjectByName("Eyes"), [prepared]);
+  const openEyeScale = useMemo(() => eyes?.scale.y ?? 1, [eyes]);
+  const scripture = !!scriptureHero(characterId);
   const lips = useMemo(
     () => prepared.root.getObjectByName("Voice"),
     [prepared],
@@ -59,10 +72,7 @@ function CharacterRig({
     () => () => prepared.materials.forEach((m) => m.dispose()),
     [prepared],
   );
-  const reduced = useMemo(
-    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    [],
-  );
+  const reduced = useSyncExternalStore(subscribeMotion, readMotion, serverMotion);
 
   useLayoutEffect(() => {
     dress(
@@ -154,14 +164,17 @@ function CharacterRig({
       lips.visible = amount > 0 && lips.scale.y > 0.1;
       smile.visible = !lips.visible;
     }
-    if (reduced || !pivot.current) return;
+    if (reduced || !pivot.current) {
+      if (eyes) eyes.scale.y = openEyeScale;
+      return;
+    }
     const t = clock.elapsedTime;
-    if (eyes)
-      eyes.scale.y = THREE.MathUtils.clamp(
-        Math.abs((t % 3.6) - 3.4) * 12,
-        0.06,
-        1,
-      );
+    if (eyes) {
+      const blink = scripture
+        ? scriptureBlinkScale(t * 1000, characterId)
+        : THREE.MathUtils.clamp(Math.abs((t % 3.6) - 3.4) * 12, 0.06, 1);
+      eyes.scale.y = openEyeScale * blink;
+    }
     if (turn) {
       const target = 0.17 * Math.sin(t * 1.3) + pointer.x * 0.64;
       pivot.current.rotation.y = THREE.MathUtils.damp(
