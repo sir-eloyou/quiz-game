@@ -45,7 +45,11 @@ export function PublicQuizPicker({ quizzes, selected, onSelect, isWaiting }: {
         return <section className="match-topic-group" key={group.key}>
           <button type="button" className="match-topic-toggle" aria-expanded={expanded} aria-controls={panel} onClick={() => toggle(group.key)}>
             <span>{group.label}</span><small>{group.quizzes.length} {group.quizzes.length === 1 ? "quiz" : "quizzes"}</small>
-            <span className="match-topic-chevron" aria-hidden="true">{expanded ? "⌃" : "⌄"}</span>
+            <span className="match-topic-chevron" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </span>
           </button>
           <div className="match-topic-cards" id={panel} hidden={!expanded}>
             {group.quizzes.map(q => <button type="button" className="match-quiz-card" key={q.code}

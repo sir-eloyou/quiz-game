@@ -119,13 +119,8 @@ function Tug({feed,action}:{feed:TvFeed;action:TvTug}){
   <p className="tv-action-sub">Highest average confirmed hits per player leads.</p>
  </section>;
 }
-function Bingo({feed,action}:{feed:TvFeed;action:TvBingo}){
+function Bingo({feed,action,scope}:{feed:TvFeed;action:TvBingo;scope:string}){
  const audio=useQuizSounds({initialEnabled:false,persist:false,toggleCue:false});
- const [scope,setScope]=useState("");
- useEffect(()=>{
-  const sync=()=>setScope(location.hash.slice(1));
-  sync();window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync);
- },[]);
  const ticket=scope.startsWith("room:")?scope.slice(5):undefined;
  return <section className="tv-action tv-bingo" aria-label="Scripture Bingo spectator">
   <div className="tv-action-head"><div><small>NUMBER DRAW</small><h2>Scripture Bingo</h2></div><span>{label(feed)}</span></div>
@@ -137,9 +132,9 @@ function Bingo({feed,action}:{feed:TvFeed;action:TvBingo}){
   <p className="tv-action-sub" aria-live="polite">{action.winners?action.winners+" verified Bingo "+(action.winners===1?"line":"lines"):"Player names stay private · correct answers unlock draws"}</p>
  </section>;
 }
-export function TvGameAction({feed,onBossCeremony}:{feed:TvFeed;onBossCeremony?:(active:boolean)=>void}){
+export function TvGameAction({feed,scope="",onBossCeremony}:{feed:TvFeed;scope?:string;onBossCeremony?:(active:boolean)=>void}){
  const a=feed.action;
- if(feed.mode==="Scripture Bingo"&&a?.kind==="bingo")return <Bingo feed={feed} action={a}/>;
+ if(feed.mode==="Scripture Bingo"&&a?.kind==="bingo")return <Bingo feed={feed} action={a} scope={scope}/>;
  if(feed.mode==="Racing"&&a?.kind==="race"&&a.distance>0&&Array.isArray(a.previous))return <Race feed={feed} action={a}/>;
  if(feed.mode==="Boss Battle"&&a?.kind==="boss")return <Boss feed={feed} action={a} onCeremony={onBossCeremony}/>;
  if(feed.mode==="Tug of War"&&a?.kind==="tug"&&a.sides?.length===2)return <Tug feed={feed} action={a}/>;

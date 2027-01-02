@@ -37,6 +37,7 @@ export default function TvWatch({pairCode}:{pairCode?:string}) {
     [notice, say] = useState("Connecting to the match…"),
     [full, toggle] = useState(false),
     [canFull, allow] = useState(false);
+  const [watchScope,setWatchScope]=useState("");
   const retryRead = useRef<(() => void) | null>(null);
   const [pendingFinale,setPendingFinale]=useState<Feed>(),[finale,setFinale]=useState<Feed>(),[bossCeremony,setBossCeremony]=useState(false);
   const priorFinale=useRef<{phase:string;mode:string}|null>(null);
@@ -109,6 +110,7 @@ export default function TvWatch({pairCode}:{pairCode?:string}) {
         say(closed);
         return;
       }
+      setWatchScope((local?"demo:":room?"room:":group?"group:":"")+ticket);
       if (local) {
         stopDemo();
         const channel = (demo = new BroadcastChannel("cq.demo." + ticket));
@@ -306,7 +308,7 @@ export default function TvWatch({pairCode}:{pairCode?:string}) {
           ):<>{progress}<div className="tv-clock" role="status">{clock}</div></>}
           <div className={"tv-stage-grid"+(scene?" tv-stage-action":"")}>
             {feed.mode==="Racing"&&feed.action?.kind==="race"&&publicMatchRace(feed.action)?<MatchRaceBoard frame={feed} action={feed.action} spectator/>:<>
-              {scene&&<TvGameAction feed={feed} onBossCeremony={setBossCeremony}/>}
+              {scene&&<TvGameAction feed={feed} scope={watchScope} onBossCeremony={setBossCeremony}/>}
               <div className="tv-leaderboard">
                 <Standings spectator podium={false} players={feed.players} phase={feed.phase} last={feed.round === feed.total}/>
               </div>
