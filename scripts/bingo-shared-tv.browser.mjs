@@ -23,6 +23,10 @@ try{
   assert.ok(selected);
   for(const [surface,spot] of [["host",hostCard],["tv",card]]){
    assert.equal(await spot.locator(".cq-spot-owner").getAttribute("data-hero"),selected);
+   const label=spot.locator(".cq-spot-name");
+   const ownerName=(await label.textContent()).trim();
+   assert.ok(ownerName && (await label.boundingBox()).width<=1);
+   assert.ok((await spot.locator(".cq-spot-owner").ariaSnapshot()).includes(ownerName));
    assert.equal(await spot.locator(".cq-spot-name").innerText(),await hostCard.locator(".cq-spot-name").innerText());
    assert.equal(await spot.locator(".cq-spot-portrait svg").count(),1);
    assert.equal(await spot.locator(".bingo-card .bingo-grid > span").count(),25);
@@ -32,7 +36,7 @@ try{
    assert(await spot.evaluate(el=>{
     const paper=el.querySelector(".bingo-card"),owner=el.querySelector(".cq-spot-owner");
     const center=n=>n.getBoundingClientRect().x+n.getBoundingClientRect().width/2;
-    return Math.abs(center(paper)-center(owner))<2 && getComputedStyle(paper).backgroundColor==="rgb(255, 247, 223)" && el.scrollWidth<=el.clientWidth+1;
+    return Math.abs(center(paper)-center(owner.querySelector('.cq-spot-portrait')))<2 && getComputedStyle(paper).backgroundColor==="rgb(255, 247, 223)" && el.scrollWidth<=el.clientWidth+1;
    }),surface+" center, paper and bounds "+width);
   }
   const action=await tv.locator(".tv-bingo").boundingBox(),ranks=await tv.locator(".tv-leaderboard").boundingBox(),spot=await card.boundingBox();

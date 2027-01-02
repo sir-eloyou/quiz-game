@@ -58,7 +58,7 @@ export function BingoSpotlight({code,ticket,revision,local,showEmpty=false}:{cod
      {look ? <CharacterPicture {...look}/> :
       <svg viewBox="0 0 48 48" fill="currentColor"><circle cx="24" cy="16" r="9"/><path d="M7 42a17 15 0 0 1 34 0Z"/></svg>}
     </div>
-    <span className="cq-spot-name">{data.name || "Card owner"}</span>
+    <span className={look ? "cq-spot-name sr-only" : "cq-spot-name"}>{data.name || "Card owner"}</span>
     {look && <span className="sr-only">{characterName(look.characterId)}</span>}
    </div>
    <span className="cq-spot-distance">{line?line.filled.length:0} of 5 on the closest line · {line?.percent??0}%</span>
