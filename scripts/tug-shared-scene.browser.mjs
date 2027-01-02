@@ -39,7 +39,16 @@ try{
   const page=await ctx.newPage();
   page.on("pageerror",e=>console.error("Tug browser error",surface,direction,e.message));
   console.log("Checking shared Tug scene",surface,direction);
+  // Keep the 1.25s host pull open while slower browsers inspect and capture it.
+  if(surface==="host"){
+   await page.clock.install({time:new Date("2026-01-01T00:00:00Z")});
+   await page.clock.pauseAt(new Date("2026-01-01T00:00:01Z"));
+  }
   await page.goto(base+(surface==="host"?"/room/1000001":surface==="tv"?"/watch#room:33333333-3333-4333-8333-333333333333":"/match?mode=tug"));
+  if(surface==="host"){
+   await page.locator(".cq-tug-scene").first().waitFor();
+   await page.clock.runFor(850);
+  }
   const active=!reduced&&direction!==null;
   const field=page.locator(active?".cq-tug-scene[data-tug-motion]":".cq-tug-scene").first();
   await field.waitFor({timeout:25000});
