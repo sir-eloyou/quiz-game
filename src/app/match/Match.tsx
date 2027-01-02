@@ -30,6 +30,7 @@ import {homeGameMode,HOME_GAME_MODES} from "@/lib/homeGameModes";
 import {DEFAULT_MATCH_NICKNAME,nicknameOkay,readHomeNickname} from "@/lib/matchNickname";
 import {useBingoCompatible} from "@/lib/publicBingoCompatibility";
 import {PublicBingoBoard,type PublicBingoState} from "@/components/PublicBingoBoard";
+import {PublicQuizPicker} from "@/components/PublicQuizPicker";
 import {BingoWinningReplay} from "@/components/BingoWinningReplay";
 import {spotlightLine} from "@/lib/bingoLineDisplay";
 import "./match.css";
@@ -94,7 +95,7 @@ export default function Match({signedIn=false,account,initialHomeFlow=false}:{si
     [hero, pick] = useState<CharacterId | "random">("random"),
     [gallery, showGallery] = useState(false),
     [preview, setPreview] = useState<CharacterId>("fox");
-  const [homeFlow,setHomeFlow]=useState(initialHomeFlow),[quizSearch,setQuizSearch]=useState("");
+  const [homeFlow,setHomeFlow]=useState(initialHomeFlow);
   const [publicWallet,setPublicWallet]=useState<PublicWallet>();
   const [mainOptions,setMainOptions]=useState<HeroPlayOptions|null>(null),[mainNotice,setMainNotice]=useState(""),[mainBusy,setMainBusy]=useState(false);
   const availableHeroes=heroes.filter(c=>mainOptions?mainOptions.eligible.includes(c.id):freeHeroes.some(x=>x.id===c.id)||publicWallet?.unlocked.includes(c.id));
@@ -110,7 +111,7 @@ export default function Match({signedIn=false,account,initialHomeFlow=false}:{si
     if(!savedName&&!activeSeat){
      const requestedMode=homeGameMode(params.get("mode"));
      const publicMode=requestedMode&&HOME_GAME_MODES.find(m=>m.id===requestedMode)?.publicMatch?requestedMode:"classic";
-     const back=new URLSearchParams({hub:"hero",mode:publicMode,hero:params.get("hero")??"random"});
+     const back=new URLSearchParams({hub:"hero",mode:publicMode,hero:params.get("hero")??"random",...(params.get("quiz")?{quiz:params.get("quiz")!}:{})});
      location.replace("/?"+back.toString()+"#game-hub");
      return;
     }
@@ -393,7 +394,7 @@ export default function Match({signedIn=false,account,initialHomeFlow=false}:{si
           </div>
         </div>
         {homeFlow&&!game&&<nav className="match-home-steps" aria-label="Back to hero selection">
-          <a href={"/?hub=hero&mode="+encodeURIComponent(mode)+"&hero="+encodeURIComponent(hero)+"#game-hub"}>← Back to Choose Hero</a>
+          <a href={"/?hub=hero&mode="+encodeURIComponent(mode)+"&hero="+encodeURIComponent(hero)+(typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("quiz")?"&quiz="+encodeURIComponent(new URLSearchParams(window.location.search).get("quiz")!):"")+"#game-hub"}>← Back to Choose Hero</a>
         </nav>}
         <h1>{game?.title || (homeFlow?"Choose a Quiz":"Find Match")}</h1>
         {error && (
@@ -424,23 +425,8 @@ export default function Match({signedIn=false,account,initialHomeFlow=false}:{si
               </p>
               <fieldset disabled={busy} className="stack">
                 {!homeFlow&&formatControls}
-                {homeFlow ? <div className="match-home-quizzes">
-                  <label>Search public quizzes
-                    <input type="search" value={quizSearch} onChange={e=>setQuizSearch(e.target.value)} placeholder="Search by title"/>
-                  </label>
-                  <div className="match-home-quiz-grid" role="group" aria-label="Public quizzes">
-                   {eligible.filter(q=>q.title.toLowerCase().includes(quizSearch.trim().toLowerCase())).map(q=>
-                    <button type="button" key={q.code} aria-pressed={code===q.code} onClick={()=>choose(q.code)}>
-                     <strong>{q.title}</strong>
-                     <span className="match-home-quiz-meta">
-                      <small>{q.count} {q.count===1?"round":"rounds"}</small>
-                      {homeCounts[q.code]?.joinGroup===group&&homeCounts[q.code]?.joinMode===mode&&<small className="match-quiz-waiting">● Waiting match</small>}
-                      {code===q.code&&<small className="match-quiz-selected" aria-hidden="true">✓ Selected</small>}
-                     </span>
-                    </button>)}
-                  </div>
-                  {eligible.length>0&&!eligible.some(q=>q.title.toLowerCase().includes(quizSearch.trim().toLowerCase()))&&<p role="status">No quizzes match your search.</p>}
-                </div> : <label>
+                {homeFlow ? <PublicQuizPicker quizzes={eligible} selected={code} onSelect={choose}
+                  isWaiting={q => homeCounts[q]?.joinGroup===group && homeCounts[q]?.joinMode===mode}/> : <label>
                   Public quiz
                   <select value={eligible.some(q=>q.code===code)?code:""} disabled={!eligible.length||mode==="bingo"&&compatible.status!=="ready"} onChange={(e) => choose(e.target.value)}>
                     {eligible.map((q) => (

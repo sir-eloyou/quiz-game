@@ -4,6 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { db, type State } from "@/classroom/model";
 import { isCharacterId } from "@/lib/characters";
 import { demoTvAction } from "@/lib/tvAction";
+import {tvShareUrl,TV_CODE,newDemoTvCode,registerDemoTv,unregisterDemoTv} from "@/lib/tvPair";
 import "./share.css";
 
 function Icon({ type }: { type: "tv" | "copy" | "invite" | "exit" }) {
@@ -145,6 +146,7 @@ export function TVPanel({
         />
         {url && (
           <>
+            {/\/tv\/(\d{6})$/.test(url)&&<p className="cq-tv-pair-code">TV code · <strong>{url.slice(-6)}</strong></p>}
             <QRCodeSVG
               value={url}
               size={176}
@@ -235,7 +237,7 @@ export function RoomShare({ pin, lobby, shortCode }: { pin: string; lobby: boole
             .rpc("room_tv_link", { pin, enabled, display_question })
             .abortSignal(AbortSignal.timeout(8000));
           if (error) throw error;
-          return enabled && data ? origin + "/watch#room:" + data : "";
+          return enabled && data ? tvShareUrl("room",data,origin) : "";
         }}
       />
     </div>
@@ -267,7 +269,7 @@ export function DemoTV({ state: s, compact=false }: { state: State; compact?:boo
     if(!bingo)return;
     try{
       const prior=sessionStorage.getItem(tvKey);
-      if(prior){const {ticket,show,until}=JSON.parse(prior);if(until>Date.now()){setPrompt(show);set(ticket)}}
+      if(prior){const {ticket,show,until}=JSON.parse(prior);if(until>Date.now()&&TV_CODE.test(ticket)){setPrompt(show);set(ticket)}}
     }catch{}
   },[bingo]);
   const current = useRef(s);
@@ -319,13 +321,15 @@ export function DemoTV({ state: s, compact=false }: { state: State; compact?:boo
     };
   }, [id, prompt,bingo]);
   function openTv(){
-    const key=id||crypto.randomUUID();
+    const key=TV_CODE.test(id)?id:newDemoTvCode();
+    registerDemoTv(key,Date.now()+7200000);
     if(bingo)try{sessionStorage.setItem(tvKey,JSON.stringify({ticket:key,show:prompt,until:Date.now()+7200000}))}catch{}
     set(key);
-    window.open("/watch#demo:"+key,"_blank","noopener,noreferrer");
+    window.open("/tv/"+key,"_blank","noopener,noreferrer");
     setMenuOpen(false);
   }
   function stopTv(){
+    unregisterDemoTv(id);
     if(bingo){
       try{sessionStorage.removeItem(tvKey)}catch{}
       const channel=new BroadcastChannel("cq.demo."+id);

@@ -9,7 +9,7 @@ export function parseJoinEntry(raw:string,origin="https://covenantquest.vercel.a
  if(/^https?:\/\//i.test(value)){
   try{
    const url=new URL(value);
-   const hosts=new Set([new URL(origin).host,"covenantquest.vercel.app","quiz-game-gold.vercel.app"]);
+   const hosts=new Set([new URL(origin).host,"covenantquest.vercel.app"]);
    if(!hosts.has(url.host)||!["http:","https:"].includes(url.protocol))return null;
    if(url.pathname==="/join"){value=url.searchParams.get("code")||"";}
    else if(url.pathname==="/library"){

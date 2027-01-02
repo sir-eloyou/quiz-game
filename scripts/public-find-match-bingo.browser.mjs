@@ -152,10 +152,10 @@ try {
         const quizzes=p.getByRole("group",{name:"Public quizzes"});
         const quizCard=quizzes.getByRole("button",{name:/Scripture practice/});
         await quizCard.waitFor();
-        assert.equal(await quizzes.getByRole("button").count(),1);
+        assert.equal(await quizzes.locator(".match-quiz-card").count(),1);
         assert.equal(await p.locator(".match-mode-choices,.game-mode-cards").count(),0);
         await p.getByLabel("Search public quizzes").fill("Too short");
-        assert.equal(await quizzes.getByRole("button").count(),0);
+        assert.equal(await quizzes.locator(".match-quiz-card").count(),0);
         await p.getByLabel("Search public quizzes").fill("Scripture");
         await quizCard.click();
         assert.equal(await quizCard.getAttribute("aria-pressed"),"true");

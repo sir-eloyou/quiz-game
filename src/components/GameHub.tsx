@@ -35,6 +35,7 @@ function safeHero(value:string|null):HeroChoice {
 }
 export function GameHub({account}:{account?:string}){
  const router=useRouter();
+ const [presetQuiz,setPresetQuiz]=useState("");
  const [nickname,setNickname]=useState(DEFAULT_MATCH_NICKNAME);
  const [nicknameError,setNicknameError]=useState("");
  const [stage,setStage]=useState<Stage>("browse");
@@ -59,6 +60,8 @@ export function GameHub({account}:{account?:string}){
   if(saved)setNickname(saved);
   const p=new URLSearchParams(location.search);
   const m=homeGameMode(p.get("mode"));
+  const preset=p.get("quiz")??"";
+  if(/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(preset))setPresetQuiz(preset);
   if(p.get("hub")==="host"&&m){setMode(m);setStage("host");return}
   if((p.get("hub")==="hero"||p.get("hub")==="mode")&&m){
    setMode(m);const restored=safeHero(p.get("hero"));
@@ -72,7 +75,7 @@ export function GameHub({account}:{account?:string}){
  },[]);
  useEffect(()=>{if(first.current){first.current=false;return;}const target=title.current??hostBack.current;target?.focus({preventScroll:true});target?.scrollIntoView({block:"start"});},[stage]);
  const current=HOME_GAME_MODES.find(m=>m.id===mode)!;
- const quizHref="/match?"+new URLSearchParams({flow:"home",mode,hero}).toString();
+ const quizHref="/match?"+new URLSearchParams({flow:"home",mode,hero,...(presetQuiz?{quiz:presetQuiz}:{})}).toString();
  function chooseQuiz(){
   if(!nicknameOkay(nickname)){
    setNicknameError("Use 2–20 letters, numbers, spaces, underscores or dashes. Avoid contact details.");
