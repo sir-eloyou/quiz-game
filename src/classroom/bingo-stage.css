@@ -53,7 +53,7 @@
  .bingo-grid>span[data-marked=true]{box-shadow:inset 0 0 7px #69ddad45}
 }
 @media(prefers-reduced-motion:reduce){
- .bingo-grid>span[data-marked=true]::before{animation:none;display:none}
+ .bingo-grid>span[data-marked=true]::before{animation:none}
 }
 /* Paper cards with translucent glass markers; numbers remain readable. */
 .bingo-card{background:#fff7df;border-color:#dec796;color:#352c25;box-shadow:0 4px 12px #0004}

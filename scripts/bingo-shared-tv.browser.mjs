@@ -4,8 +4,8 @@ import {chromium} from "playwright";
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:["--no-sandbox"]});
 const base=process.env.BINGO_BASE||"http://127.0.0.1:3579";
 try{
- for(const width of [390,1280,1920]){
-  const ctx=await browser.newContext({viewport:{width,height:850},reducedMotion:"reduce"});
+ for(const width of [320,390,768,1280,1920]){
+  const ctx=await browser.newContext({viewport:{width,height:width===768?1024:850},reducedMotion:"reduce"});
   const host=await ctx.newPage();const errors=[];ctx.on("page",p=>p.on("pageerror",e=>errors.push(e.message)));
   await host.clock.install();
   await host.goto(base+"/demo?mode=bingo");
@@ -17,6 +17,24 @@ try{
   await host.clock.fastForward(30000);await reveal.click();
   const card=tv.locator(".tv-bingo .cq-bingo-spotlight").filter({has:tv.locator(".cq-spot-grid")});
   await card.waitFor({timeout:25000});
+  const hostCard=host.locator("dialog.rank-ceremony[open] .cq-bingo-spotlight");
+  await hostCard.waitFor();
+  const selected=await hostCard.locator(".cq-spot-owner").getAttribute("data-hero");
+  assert.ok(selected);
+  for(const [surface,spot] of [["host",hostCard],["tv",card]]){
+   assert.equal(await spot.locator(".cq-spot-owner").getAttribute("data-hero"),selected);
+   assert.equal(await spot.locator(".cq-spot-name").innerText(),await hostCard.locator(".cq-spot-name").innerText());
+   assert.equal(await spot.locator(".cq-spot-portrait svg").count(),1);
+   assert.equal(await spot.locator(".bingo-card .bingo-grid > span").count(),25);
+   assert.equal(await spot.locator(".bingo-letter").allTextContents().then(s=>s.join("")),"BINGO");
+   assert.deepEqual(await spot.locator(".cq-spot-grid span").allTextContents(),await hostCard.locator(".cq-spot-grid span").allTextContents());
+   if(process.env.PROOF_DIR)await spot.screenshot({path:process.env.PROOF_DIR+"/"+surface+"-"+width+".png"});
+   assert(await spot.evaluate(el=>{
+    const paper=el.querySelector(".bingo-card"),owner=el.querySelector(".cq-spot-owner");
+    const center=n=>n.getBoundingClientRect().x+n.getBoundingClientRect().width/2;
+    return Math.abs(center(paper)-center(owner))<2 && getComputedStyle(paper).backgroundColor==="rgb(255, 247, 223)" && el.scrollWidth<=el.clientWidth+1;
+   }),surface+" center, paper and bounds "+width);
+  }
   const action=await tv.locator(".tv-bingo").boundingBox(),ranks=await tv.locator(".tv-leaderboard").boundingBox(),spot=await card.boundingBox();
   assert.ok(action&&ranks&&spot);
   assert.ok(spot.x>=action.x-1&&spot.x+spot.width<=action.x+action.width+1&&spot.y>=action.y-1&&spot.y+spot.height<=action.y+action.height+1,"TV card stays inside its panel");

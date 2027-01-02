@@ -3,9 +3,13 @@ import {useEffect,useState,type ReactNode} from "react";
 import {db} from "@/classroom/model";
 import {BingoSignal} from "./BingoSignal";
 import {spotlightLine} from "@/lib/bingoLineDisplay";
+import {BingoPaperGrid} from "./BingoPaperGrid";
+import {CharacterPicture} from "./CharacterPicture";
+import {spotlightLook} from "@/lib/spotlightLook";
+import {characterName} from "@/lib/characters";
 import "./bingo-spotlight.css";
 
-export type BingoSpotlightData={card:number[];marked:number[];away:number;name?:string|null;lastDraw?:number|null};
+export type BingoSpotlightData={card:number[];marked:number[];away:number;look?:ReturnType<typeof spotlightLook>;name?:string|null;lastDraw?:number|null};
 export type BingoBoardOptions={
  code?:string;revision:string;
  localSignal?:{letters:string[];near:number;progress?:number};localSpotlight?:BingoSpotlightData|null;
@@ -42,25 +46,32 @@ export function BingoSpotlight({code,ticket,revision,local,showEmpty=false}:{cod
   <small role="status">The card could not be loaded.</small>
   <button type="button" onClick={()=>retry(n=>n+1)}>Retry spotlight</button>
  </aside>:null;
+ const look=spotlightLook(data.look);
  const marked=new Set(data.marked);
  const line=spotlightLine(data);
  return <aside className="cq-bingo-spotlight" data-winner={data.away===0} aria-label="Bingo card spotlight">
-  <header className="cq-spot-header">
+  <div className="cq-spot-header">
    <small className="cq-spot-eyebrow"><span aria-hidden="true">✦</span> Random spotlight</small>
    <h3>{data.away===0?"Bingo!":data.away<=2?"Near Bingo":"Bingo progress"}</h3>
-   {data.name&&<span className="cq-spot-name">{data.name}</span>}
+   <div className="cq-spot-owner" data-hero={look?.characterId}>
+    <div className="cq-spot-portrait" aria-hidden="true">
+     {look ? <CharacterPicture {...look}/> :
+      <svg viewBox="0 0 48 48" fill="currentColor"><circle cx="24" cy="16" r="9"/><path d="M7 42a17 15 0 0 1 34 0Z"/></svg>}
+    </div>
+    <span className="cq-spot-name">{data.name || "Card owner"}</span>
+    {look && <span className="sr-only">{characterName(look.characterId)}</span>}
+   </div>
    <span className="cq-spot-distance">{line?line.filled.length:0} of 5 on the closest line · {line?.percent??0}%</span>
    {data.lastDraw!=null&&<p className="cq-spot-draw" role="status">
     <span>Latest draw</span> <b>{"BINGO"[Math.floor((data.lastDraw-1)/15)]}{data.lastDraw}</b>
     <span>{data.card.includes(data.lastDraw)?"On this card":"Not on this card"}</span>
    </p>}
    {data.lastDraw==null&&<small>No draw for this card this round</small>}
-  </header>
-  <div className="cq-spot-grid" aria-label="Spotlight Bingo card">
-   {[..."BINGO"].map(l=><b key={l} className="cq-spot-letter">{l}</b>)}
-   {data.card.map((n,i)=><span key={n} data-line={line?.cells.includes(i)??false} data-marked={marked.has(n)} data-latest={n===data.lastDraw} aria-label={n+(n===data.lastDraw?", latest draw":marked.has(n)?", marked":"")}>{n}</span>)}
   </div>
-  <small>{marked.size} marked numbers · game display name only</small>
+  <div className="bingo-card">
+   <BingoPaperGrid card={data.card} marked={marked} spotlight={{line:line?.cells, latest:data.lastDraw}}/>
+  </div>
+  <small>{marked.size} {marked.size===1?"number":"numbers"} marked</small>
  </aside>;
 }
 export function BingoLeaderboardFrame({options,children,controls}:{options:BingoBoardOptions;children:ReactNode;controls?:ReactNode}){

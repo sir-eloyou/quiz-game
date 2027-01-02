@@ -4,7 +4,7 @@ import { registerHooks } from "node:module";
 const hooks = registerHooks({
   resolve(specifier, context, next) {
     return next(
-      specifier === "../lib/scriptureDemo" ? specifier + ".ts" : specifier,
+      ["../lib/scriptureDemo","../lib/spotlightLook","./characters","./scriptureHeroes"].includes(specifier) ? specifier + ".ts" : specifier,
       context,
     );
   },
@@ -104,9 +104,10 @@ test("spotlight follows the leading line from 20% to 100%, never zero", () => {
  assert.equal(bingoView({...s,gradedRounds:[]},layout,false).spotlight,null);
  for(let count=1;count<=5;count++){
   const state={...s,idx:count-1,gradedRounds:Array.from({length:count},(_,i)=>i),
-   board:[{...s.board[0],rounds:Object.fromEntries(Array.from({length:count},(_,i)=>[i,[true,500,800]]))}]};
+   board:[{...s.board[0],look:{characterId:"fox",color:"blue",item:"hat",student:"private"},rounds:Object.fromEntries(Array.from({length:count},(_,i)=>[i,[true,500,800]]))}]};
   const b=bingoView(state,layout,false);
   assert.equal(b.spotlight.away,5-count);
+  assert.equal(b.spotlight.look.characterId,"fox");assert.equal(b.spotlight.look.student,undefined);
   assert.equal(b.signal.progress,count*20);
   assert.deepEqual(b.spotlight.marked,card.slice(0,count));
  }

@@ -1,3 +1,4 @@
+import {spotlightLook} from "../lib/spotlightLook";
 import type { State } from "./model";
 import { demoRandom } from "../lib/scriptureDemo";
 
@@ -50,7 +51,7 @@ export function bingoView(
   let near = 0, progress = 0;
   const nearLetters = new Set<string>();
   let seat: NonNullable<State["bingo"]>["seat"] = null;
-  const spotlightCandidates:{card:number[];marked:number[];away:number;name:string;lastDraw:number|null}[]=[];
+  const spotlightCandidates:{card:number[];marked:number[];away:number;look?:ReturnType<typeof spotlightLook>;name:string;lastDraw:number|null}[]=[];
   // One room-wide bag and at most one released draw per round. Every card
   // uses the same marks, even when its owner did not answer correctly.
   const drawn:number[]=[];
@@ -74,7 +75,7 @@ export function bingoView(
       for(const missing of gaps)if(!won&&missing.length===1){close=true;nearLetters.add("BINGO"[missing[0]%5]);}
       // Only display cards with at least one marked square in a line.
       if((s.phase==="reveal"||s.phase==="finished")&&gap>=0&&gap<=4){
-        spotlightCandidates.push({card:[...card],marked:card.filter(n=>drawn.includes(n)),away:gap,name:teamCount?"Team "+(i+1):s.board[i].name,lastDraw});
+        spotlightCandidates.push({card:[...card],marked:card.filter(n=>drawn.includes(n)),away:gap,look:teamCount?undefined:spotlightLook(s.board[i].look),name:teamCount?"Team "+(i+1):s.board[i].name,lastDraw});
       }
     }
     if(won)winners.push(teamCount?"Team "+(i+1):s.board[i].name);

@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import type {State} from "./model";
 import {BingoCelebration} from "@/components/BingoSignal";
-import "./bingo-stage.css";
+import {BingoPaperGrid} from "@/components/BingoPaperGrid";
 const letters="BINGO";
 const ball=(n:number)=>letters[Math.floor((n-1)/15)]+"-"+n;
 export function BingoStage({s,send,busy=false,demo=false,roomCode,sound=false}:{demo?:boolean;s:State;send:(op:string)=>void;busy?:boolean;roomCode?:string;sound?:boolean}){
@@ -36,10 +36,7 @@ export function BingoStage({s,send,busy=false,demo=false,roomCode,sound=false}:{
    {me&&<p className="bingo-win">Your score: {me.points} points · {me.correct} correct</p>}
    <div className="bingo-draw" role="status">Last number drawn <strong className="bingo-orb" data-pop={fresh!==null&&fresh===latest}>{latest!=null?ball(latest):"—"}</strong></div>
    <div className="bingo-cards">{seat.cards.map((card,ci)=><section key={ci} className="bingo-card" aria-label={"Bingo card "+(ci+1)}>
-    <small>{seat.team!=null?"Team card":"Card "+(ci+1)}</small><div className="bingo-grid">
-     {[...letters].map(l=><b className="bingo-letter" key={l}>{l}</b>)}
-     {card.map((n,i)=><span key={i} data-marked={drawn.has(n)} data-burst={fresh===n&&drawn.has(n)} aria-label={n+(drawn.has(n)?", marked":"")}><b>{n}</b>{drawn.has(n)&&<small aria-hidden>✓</small>}{fresh===n&&<i className="bingo-sparks" aria-hidden><i/><i/><i/><i/></i>}</span>)}
-    </div></section>)}</div>
+    <small>{seat.team!=null?"Team card":"Card "+(ci+1)}</small><BingoPaperGrid card={card} marked={drawn} fresh={fresh}/></section>)}</div>
    {seat.lastDraw==null&&s.phase==="reveal"&&<small>No new number this round.</small>}
    {seat.won&&<p className="bingo-win" role="status">Bingo! {practice?"You completed a line.":"Your line was verified by the server."}</p>}
    {seat.bonusAwarded&&<p className="bingo-win" role="status">+{b.winnerBonus} bonus coins credited.</p>}

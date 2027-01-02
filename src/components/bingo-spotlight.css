@@ -6,11 +6,6 @@
 .cq-bingo-spotlight small{font-size:11px;color:#c8bfdf}
 .cq-bingo-spotlight .cq-spot-eyebrow{font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#c9adff}
 .cq-spot-distance{font-size:14px;font-weight:800;color:#ffdd91}
-.cq-spot-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px;border:1px solid #75e8d1;border-radius:10px;background:#19243a;box-shadow:inset 0 0 9px #68d9c22a}
-.cq-spot-grid>*{display:grid;place-items:center;min-width:0;border-radius:5px;font-size:clamp(12px,1.2vw,17px);font-weight:750}
-.cq-spot-grid .cq-spot-letter{background:#303d58;color:#ffdb91;padding:3px}
-.cq-spot-grid span{aspect-ratio:1;background:#29364f;border:1px solid #43516e;color:#e2eafa}
-.cq-spot-grid span[data-marked=true]{background:#286253;border:1px solid #83ecd4;color:#d0fff0;box-shadow:0 0 5px #83ecd455}
 @media(max-width:760px){.cq-bingo-leader-layout{grid-template-columns:1fr}.cq-bingo-spotlight{max-width:360px;width:100%;justify-self:center}}
 /* Keep the spotlight and standings reachable in the full-screen reveal,
    including narrow/short phones where the card stacks above the ranks. */
@@ -30,14 +25,6 @@
  .rank-ceremony .cq-bingo-rank-content .ceremony-scroll{height:auto;max-height:none;overflow:visible}
 }
 .cq-spot-draw{margin:0;padding:6px 8px;border:1px solid #ffd573;border-radius:8px;background:#49381f;color:#ffedb7;font-size:13px}
-.cq-spot-grid span{position:relative}
-.cq-spot-grid span[data-marked=true]::after{content:"✓";position:absolute;top:1px;right:2px;font-size:9px;color:#a6ffe0}
-.cq-spot-grid span[data-latest=true]{border:2px solid #ffd573;background:#705121;color:#fff0a6;box-shadow:inset 0 0 0 1px #ffd573}
-
-/* Outline the actual five positions used by the B-I-N-G-O line indicator.
-   Only drawn numbers receive the filled mark; outlines do not imply a draw. */
-.cq-spot-grid span[data-line=true]{border:2px dashed #e1b85d}
-.cq-spot-grid span[data-line=true][data-marked=true]{border:2px solid #ffd573;background:#705121;color:#fff0a6;box-shadow:0 0 7px #ffcc5666}
 
 /* A completed line is a winner, not an approaching card. */
 .cq-bingo-spotlight[data-winner="true"]{border-color:#ffd573;box-shadow:0 0 14px #ffcc5638}
@@ -49,7 +36,7 @@
   gap:12px; box-sizing:border-box;
 }
 .cq-bingo-spotlight .cq-spot-header {
-  display:grid; justify-items:center; gap:7px; text-align:center;
+  display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; gap:7px; text-align:center;
   min-width:0; padding:4px 0 2px;
 }
 .cq-spot-header .cq-spot-eyebrow {
@@ -79,3 +66,19 @@
 .cq-spot-draw b {color:#ffe19a; font-weight:900; font-variant-numeric:tabular-nums;}
 .cq-bingo-spotlight > small:last-child {text-align:center; font-size:12px; line-height:1.4;}
 .cq-bingo-signal p {text-align:center;}
+
+.cq-bingo-spotlight .cq-spot-owner {
+ display:flex;justify-content:center;align-items:center;gap:9px;min-width:0;max-width:100%;
+}
+.cq-spot-owner .cq-spot-portrait {
+ width:clamp(46px,5vw,64px);aspect-ratio:1;flex:none;display:grid;place-items:center;
+ border-radius:50%;background:#282742;border:2px solid #ffdc8b;color:#c2bfda;
+}
+.cq-spot-portrait svg {width:100%;height:100%;display:block}
+.cq-bingo-spotlight .bingo-card {width:100%;box-sizing:border-box;max-width:400px;justify-self:center}
+.cq-bingo-spotlight .bingo-card .cq-spot-grid {margin:0;gap:clamp(3px,.4vw,5px)}
+.cq-bingo-spotlight .cq-spot-grid>span {font-size:clamp(14px,1.4vw,22px)}
+/* Dashed outlines show the closest line. Only called numbers get glass markers. */
+.cq-bingo-spotlight .cq-spot-grid>span[data-line=true] {outline:2px dashed #966514;outline-offset:-2px}
+.cq-bingo-spotlight .cq-spot-grid>span[data-line=true][data-marked=true] {outline-style:solid}
+.cq-bingo-spotlight .cq-spot-grid>span[data-latest=true] {outline:3px solid #147283;outline-offset:-3px}
