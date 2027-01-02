@@ -2,7 +2,7 @@ import {clickHostSecondary} from "./host-control-helpers.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import {chromium} from "playwright";
-await fs.mkdir("podium-audit",{recursive:true});const browser=await chromium.launch({args:["--no-sandbox"]}),base="http://127.0.0.1:3000";
+await fs.mkdir("podium-audit",{recursive:true});const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--no-sandbox"]}),base=process.env.TEST_BASE_URL||"http://127.0.0.1:3000";
 try{
  for(const [width,height] of [[375,900],[622,420],[768,900],[1440,900]].filter(([w])=>!process.env.STADIUM_WIDTH||String(w)===process.env.STADIUM_WIDTH))for(const mode of ["classic","racing","boss","tug"]){
   const ctx=await browser.newContext({viewport:{width,height},reducedMotion:"no-preference",...(width===1440?{recordVideo:{dir:"podium-audit/video-"+mode,size:{width,height}}}:{})});

@@ -6,7 +6,7 @@ import "./host-room-toolbar.css";
 
 type Props={
  title:string;homeHref:string;homeLabel:string;
- autoNext?:ReactNode;fullscreenLabel:string;toggleFullscreen:()=>void;
+ autoNext?:ReactNode;demoTv?:ReactNode;fullscreenLabel:string;toggleFullscreen:()=>void;
  cinematic?:boolean;toggleCinematic:()=>void;restart?:()=>void;
  audio:AudioControls;phase:MusicPhase;urgency:number;bingo?:boolean;fullscreenNote?:string;
 };
@@ -15,7 +15,7 @@ function Icon({name}:{name:"more"|"view"}){
 }
 
 /** Only hosts see these controls. The audio controller stays mounted when the menu is hidden. */
-export function HostRoomToolbar({title,homeHref,homeLabel,autoNext,fullscreenLabel,toggleFullscreen,cinematic,toggleCinematic,restart,audio,phase,urgency,bingo,fullscreenNote}:Props){
+export function HostRoomToolbar({title,homeHref,homeLabel,autoNext,demoTv,fullscreenLabel,toggleFullscreen,cinematic,toggleCinematic,restart,audio,phase,urgency,bingo,fullscreenNote}:Props){
  const [open,setOpen]=useState(false),id=useId();
  const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),secondary=useRef<HTMLDivElement>(null);
  useEffect(()=>{
@@ -34,6 +34,7 @@ export function HostRoomToolbar({title,homeHref,homeLabel,autoNext,fullscreenLab
   </div>
   <div className="host-room-tools" role="group" aria-label="Host game controls">
    {autoNext}
+   {demoTv}
    <button type="button" className="host-room-fullscreen" aria-label={fullscreenLabel} title={fullscreenLabel} onClick={toggleFullscreen}><Icon name="view"/><span>{fullscreenLabel}</span></button>
    <button ref={trigger} type="button" className="host-room-more" aria-label="More host controls" title="More host controls" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(v=>!v)}><Icon name="more"/></button>
    <div ref={secondary} id={id} className="host-room-secondary" data-open={open} role="group" aria-label="Display, audio and demo controls">

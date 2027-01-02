@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import {chromium} from "playwright";
 await fs.mkdir("podium-audit",{recursive:true});
-const browser=await chromium.launch({args:["--no-sandbox"]}),base="http://127.0.0.1:3000";
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--no-sandbox"]}),base=process.env.TEST_BASE_URL||"http://127.0.0.1:3000";
 try{
- for(const width of [375,768,1440]){
+ for(const width of (process.env.REDUCED_ONLY==="1"?[]:[375,768,1440])){
   const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:"no-preference",recordVideo:{dir:"podium-audit",size:{width:Math.min(width,1440),height:900}}});
   await ctx.addInitScript(()=>{
     const created=new WeakSet();window.__podiumAudio={count:0,block:false,stops:0};
@@ -112,6 +112,6 @@ try{
  const d=p.locator('.podium-cinema[open][data-stage="complete"]');await d.waitFor();
  assert.equal(await d.locator(".direct-podium-character").count(),3);assert.equal(await d.locator(".direct-podium-pop").evaluateAll(rows=>rows.some(r=>r.getAnimations().length)),false);assert.equal(await d.locator(".podium-confetti").count(),0);
  assert.equal(await d.locator(".reveal-podium-seat[data-visible=true]").count(),3);
- await p.screenshot({path:"podium-audit/375-reduced-motion.png"});await d.getByRole("button",{name:"Return to results"}).click();await d.waitFor({state:"hidden"});await reduced.close();
+ await p.screenshot({timeout:90000,path:"podium-audit/375-reduced-motion.png"});await d.getByRole("button",{name:"Return to results"}).click();await d.waitFor({state:"hidden"});await reduced.close();
 }finally{await browser.close();}
 

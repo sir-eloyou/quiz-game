@@ -1,8 +1,9 @@
+import {enterJoinPicker} from "./entry-controls.mjs";
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { SCRIPTURE_HEROES as roster, HERO_CATEGORIES } from '../src/lib/scriptureHeroes.ts';
-const origin='http://127.0.0.1:3000';
-const browser=await chromium.launch({headless:true});
+const origin=process.env.TEST_BASE_URL||'http://127.0.0.1:3000';
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -65,7 +66,7 @@ try {
  assert.notEqual(await page.locator('[data-home-hero]').getAttribute('data-home-hero'),'nt-mary-magdalene');
  await page.getByRole('button',{name:'Previous hero',exact:true}).click();
  await page.getByRole('button',{name:'Hear Mary Magdalene and see a random move',exact:true}).waitFor();
- await page.goto(origin+'/join?hero=nt-peter');
+ await page.goto(origin+'/join?hero=nt-peter');await enterJoinPicker(page);
  await page.getByRole('button',{name:'Character Peter',exact:true}).waitFor();
  await page.getByRole('button',{name:'Classic',exact:true}).click();await page.getByRole('button',{name:'Character Fox',exact:true}).waitFor();
  await page.getByRole('button',{name:'Book of Mormon',exact:true}).click();

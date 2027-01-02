@@ -14,7 +14,7 @@ type Action="host"|"match";
 const STEPS=["Play option","Game mode","Choose quiz"];
 
 export function FiveModeHome({account,initialMode}:{account?:string;initialMode?:HomeGameMode}){
- const [step,setStep]=useState(initialMode?2:1);
+ const [step,setStep]=useState(initialMode?3:1);
  const [mode,setMode]=useState<HomeGameMode>(initialMode??"classic");
  const [action,setAction]=useState<Action>("host");
  const [source,setSource]=useState<Source>("mine");
@@ -98,7 +98,7 @@ export function FiveModeHome({account,initialMode}:{account?:string;initialMode?
      <span><strong>{m.name}</strong><small>{m.description}</small></span>
     </button>)}
    </div>}
-   {step===3&&!account&&<p className="five-signin"><a href="/login?next=%2F%23game-hub">Sign in</a> to host your quizzes or open your classes.</p>}
+   {step===3&&!account&&<p className="five-signin"><a href={"/login?next="+encodeURIComponent("/?hub=host&mode="+mode+"#game-hub")}>Sign in</a> to host your quizzes or open your classes.</p>}
    {step===3&&!!account&&<>
     <div className="five-summary"><span><b>{action==="host"?"Host a game":"Find a match"}</b> · {chosen.name}</span>
      <button type="button" onClick={()=>setStep(2)}>Change mode</button></div>

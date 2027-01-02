@@ -41,20 +41,79 @@ export function unlockAudio() {
   } catch {}
 }
 
-// Original, locally synthesized Bingo backing. No network audio or speech service.
+// Original eight-bar Bingo theme: warm mallet melody, soft chord plucks,
+// rounded bass and light shaker/wood percussion. Synthesized locally so it
+// works offline and never fetches a recording. Tails wrap across the loop.
 function bingoLoop(context:AudioContext):AudioBuffer {
-  const rate=context.sampleRate,beat=60/112,seconds=beat*8;
-  const out=context.createBuffer(1,Math.round(rate*seconds),rate),data=out.getChannelData(0);
-  const notes=[0,7,12,10, 3,7,15,12, 5,12,17,15, 7,10,14,7];
-  for(let i=0;i<data.length;i++){
-    const t=i/rate,step=Math.floor(t/(beat/2)),local=t-step*beat/2;
-    const hz=220*Math.pow(2,notes[step%notes.length]/12);
-    const envelope=Math.min(1,local/.012)*Math.exp(-local*10);
-    const pluck=(Math.sin(2*Math.PI*hz*local)+.25*Math.sin(4*Math.PI*hz*local))*envelope;
-    const pulse=t%beat,bassHz=110*Math.pow(2,[0,3,5,7][Math.floor(t/(beat*2))%4]/12);
-    const bass=Math.sin(2*Math.PI*bassHz*pulse)*Math.min(1,pulse/.018)*Math.exp(-pulse*7);
-    data[i]=.12*pluck+.07*bass;
+  const rate=context.sampleRate, beat=60/108, seconds=beat*32;
+  const frames=Math.round(rate*seconds);
+  const out=context.createBuffer(2,frames,rate);
+  const left=out.getChannelData(0), right=out.getChannelData(1);
+  const tau=2*Math.PI;
+  const hz=(midi:number)=>440*Math.pow(2,(midi-69)/12);
+  function add(start:number,duration:number,pan:number,voice:(t:number,n:number)=>number){
+    const first=Math.round(start*rate), length=Math.ceil(duration*rate);
+    const l=Math.sqrt((1-pan)/2), r=Math.sqrt((1+pan)/2);
+    for(let n=0;n<length;n++){
+      const i=(first+n)%frames, v=voice(n/rate,n);
+      left[i]+=v*l;right[i]+=v*r;
+    }
   }
+  function mallet(at:number,note:number,volume:number,pan:number){
+    const f=hz(note);
+    add(at,.85,pan,t=>{
+      const env=Math.min(1,t/.008)*Math.exp(-t*6.5)*Math.min(1,(.85-t)/.06);
+      return volume*env*(Math.sin(tau*f*t)+.31*Math.sin(tau*f*3.01*t)*Math.exp(-t*8)
+        +.10*Math.sin(tau*f*5.04*t)*Math.exp(-t*12));
+    });
+  }
+  function bass(at:number,note:number){
+    const f=hz(note);
+    add(at,.66,0,t=>.105*Math.min(1,t/.018)*Math.exp(-t*4.8)*Math.min(1,(.66-t)/.06)*
+      (Math.sin(tau*f*t)+.18*Math.sin(tau*f*2*t)));
+  }
+  // D major, with a gentle minor turn before the final resolution.
+  const chords=[
+    [50,57,62,66],[47,54,59,62],[43,50,55,59],[45,52,57,61],
+    [50,57,62,66],[42,49,54,57],[43,50,55,59],[45,52,57,61],
+  ];
+  // [beat within bar, MIDI note, strength]; rests leave room for questions.
+  const melody=[
+    [[0,74,.9],[.75,78,.65],[1.5,81,.85],[2.5,76,.7],[3.25,74,.65]],
+    [[0,71,.85],[1,74,.65],[1.75,78,.8],[3,76,.65]],
+    [[0,74,.85],[.75,71,.6],[1.5,67,.8],[2.5,71,.65],[3.25,74,.75]],
+    [[0,76,.8],[1,73,.7],[2,69,.8],[3,73,.6]],
+    [[0,78,.85],[.75,81,.7],[1.5,83,.8],[2.5,81,.65],[3.25,78,.7]],
+    [[0,73,.8],[1,69,.7],[1.75,66,.8],[3,69,.65]],
+    [[0,71,.8],[.75,74,.65],[1.5,79,.85],[2.5,78,.65],[3.25,74,.7]],
+    [[0,76,.8],[1,73,.7],[2,69,.65],[3,73,.55]],
+  ];
+  let seed=9271;
+  for(let bar=0;bar<8;bar++){
+    const start=bar*4*beat, chord=chords[bar];
+    bass(start,chord[0]);bass(start+2*beat,chord[0]+7);
+    [1,2,3].forEach((n,j)=>mallet(start+(1.5+j*.03)*beat,chord[n],.023,-.65+j*.24));
+    [1,2,3].forEach((n,j)=>mallet(start+(3.5+j*.03)*beat,chord[n],.019,.55-j*.2));
+    for(const [offset,note,strength] of melody[bar]){
+      mallet(start+offset*beat,note,.082*strength,.22);
+    }
+    for(let step=0;step<8;step++){
+      const at=start+step*beat/2;
+      let prev=0;
+      add(at,.055,step%2?-.5:.5,t=>{
+        seed=(seed*1664525+1013904223)>>>0;
+        const noise=seed/2147483648-1, high=noise-prev;prev=noise;
+        return .012*(step%2?.85:.5)*high*Math.min(1,t/.003)*Math.exp(-t*85);
+      });
+      if(step===2||step===6){
+        const f=step===2?720:880;
+        add(at,.10,.08,t=>.024*Math.min(1,t/.004)*Math.exp(-t*45)*Math.sin(tau*f*t));
+      }
+    }
+  }
+  let peak=0;
+  for(let i=0;i<frames;i++)peak=Math.max(peak,Math.abs(left[i]),Math.abs(right[i]));
+  if(peak>0){const scale=.58/peak;for(let i=0;i<frames;i++){left[i]*=scale;right[i]*=scale;}}
   return out;
 }
 
@@ -231,13 +290,16 @@ export type AudioControls = Pick<
 
 export function useMusic(music: boolean, phase: MusicPhase, urgency = 0, bingo=false) {
   const track = useRef<AudioBufferSourceNode | null>(null);
-  const speed =
+  // Keep Bingo's theme running across question/reveal transitions rather than
+  // restarting the melody each round. Other modes retain their existing cues.
+  const musicPhase=bingo&&phase!=="off"&&phase!=="victory"?"question":phase;
+  const speed = bingo?1:
     phase === "final" ? 1.14 : phase === "question" ? 1 + 0.09 * Math.min(1, Math.max(0, urgency)) : 1;
   useEffect(() => {
-    if (!music || phase === "off") return;
-    const clip:Clip = bingo&&phase!=="victory"?"bingo-loop":phase==="final"?"board":phase === "board" || phase === "victory" ? phase : "loop";
-    const level = { lobby: 0.28, question: 0.52, final:0.55, board: 0.63, victory: 0.8 }[
-      phase
+    if (!music || musicPhase === "off") return;
+    const clip:Clip = bingo&&musicPhase!=="victory"?"bingo-loop":musicPhase==="final"?"board":musicPhase === "board" || musicPhase === "victory" ? musicPhase : "loop";
+    const level = bingo&&musicPhase!=="victory"?.42:{ lobby: 0.28, question: 0.52, final:0.55, board: 0.63, victory: 0.8 }[
+      musicPhase
     ];
     let source: AudioBufferSourceNode | undefined;
     let gain: GainNode;
@@ -257,14 +319,14 @@ export function useMusic(music: boolean, phase: MusicPhase, urgency = 0, bingo=f
         stop();
         return;
       }
-      if (source || (played && phase === "victory")) return;
+      if (source || (played && musicPhase === "victory")) return;
       unlockAudio();
-      if (!ctx || (phase === "victory" && ctx.state !== "running")) return;
+      if (!ctx || (musicPhase === "victory" && ctx.state !== "running")) return;
       const context = ctx;
       gain = context.createGain();
       gain.gain.value = 0;
       const node = (source = context.createBufferSource());
-      node.loop = phase !== "victory";
+      node.loop = musicPhase !== "victory";
       track.current = node;
       node.connect(gain).connect(mix);
       buffer(clip)
@@ -289,7 +351,7 @@ export function useMusic(music: boolean, phase: MusicPhase, urgency = 0, bingo=f
       document.removeEventListener("visibilitychange", start);
       stop();
     };
-  }, [music, phase, bingo]);
+  }, [music, musicPhase, bingo]);
   useEffect(() => {
     if (ctx)
       track.current?.playbackRate.setTargetAtTime(speed, ctx.currentTime, 0.3);

@@ -437,7 +437,7 @@ export function Library({
               </div>
               <PublicQuizRewardCard value={reward.data[code]} status={reward.status} loginNext={"/library#quiz="+code}/>
               <div className="cq-public-detail-footer">
-                {signedIn&&account?<QuizReportDialog key={code+account} code={code} title={quiz.title} account={account} disabled={busy}/>:<a className="cq-public-report-action" href={login}>Sign in to report</a>}
+                <QuizReportDialog key={code+(account??"")} code={code} title={quiz.title} account={signedIn?account:undefined} disabled={busy} resumeFromSignIn/>
               </div>
             </>
           ) : quiz ? (

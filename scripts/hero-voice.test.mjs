@@ -1,3 +1,4 @@
+import {enterJoinPicker} from "./entry-controls.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import {voices} from "../src/lib/heroVoices.ts";
@@ -7,8 +8,8 @@ const roster=new Set([...SCRIPTURE_HEROES.map(h=>h.id),"fox","panda","dino","rob
 assert.equal(new Set(Object.values(HERO_LINES).map(l=>l.text)).size,52);
 for(const h of SCRIPTURE_HEROES){const line=HERO_LINES[h.id];assert.ok(line.reference&&line.source?.startsWith("https://")&&line.kind!=="Original hero encouragement");assert.ok(line.text.split(/\s+/).length<=18);}
 for(const [id,line] of Object.entries(HERO_LINES)){if(!SCRIPTURE_HEROES.some(h=>h.id===id))assert.equal(line.kind,"Original hero encouragement")}
-const browser=await chromium.launch({args:["--no-sandbox","--disable-webgl"]});
-const root="http://127.0.0.1:3000";
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--no-sandbox","--disable-webgl"]});
+const root=(process.env.TEST_BASE_URL||"http://127.0.0.1:3000");
 try{
 for(const width of [320,390,768,1440]){
  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
@@ -49,10 +50,10 @@ for(const width of [320,390,768,1440]){
  if(width===390||width===1440)await page.locator(".studio-stage").screenshot({path:`hero-voice-scripture-${width}.png`});
  await page.getByRole("button",{name:"Old Testament",exact:true}).click();await page.locator(".studio-grid button").filter({has:page.getByRole("img",{name:"Ruth",exact:true})}).click();
  assert.ok(await page.evaluate(()=>window.__speech.cancels)>=2);assert.equal(await panel.locator(".hero-voice-line").count(),0);
- await page.goto(root+"/join?hero=ot-ruth");await page.getByRole("button",{name:"Hear hero message"}).click();await page.waitForFunction(()=>window.__speech.calls.length>0);assert.equal(await page.locator(".hero-voice-line").count(),0);
+ await page.goto(root+"/join?hero=ot-ruth");await enterJoinPicker(page);await page.getByRole("button",{name:"Hear hero message"}).click();await page.waitForFunction(()=>window.__speech.calls.length>0);assert.equal(await page.locator(".hero-voice-line").count(),0);
  assert.equal(await page.evaluate(()=>window.__speech.calls.length),1);
  await page.evaluate(()=>localStorage.setItem("quiz.studio.look.v1",JSON.stringify({characterId:"fox",color:"orange",item:"none"})));
- await page.goto(root);const homePanel=page.getByRole("region",{name:"Hero voice"});const homeHero=page.getByRole("button",{name:"Hear Fox and see a random move",exact:true});await homeHero.waitFor();assert.equal(await homePanel.locator("button").count(),0);await homeHero.click();await homePanel.locator(".cq-voice-announcement").filter({hasText:/Be curious and keep exploring/}).waitFor({state:"attached"});
+ await page.goto(root);const homePanel=page.getByRole("region",{name:"Hero voice"});const homeHero=page.getByRole("button",{name:"Hear Fox and see a random move",exact:true});await homeHero.waitFor();assert.equal(await homePanel.locator("button").count(),0);await homeHero.click();await page.waitForFunction(()=>window.__speech.calls.length>0);assert.equal(await page.evaluate(()=>window.__speech.calls[0].text),voices.fox.line);assert.equal(await homePanel.locator(".cq-voice-announcement").textContent(),voices.fox.line);
  assert.equal(await homePanel.locator(".hero-voice-line").count(),0);assert.equal(await homePanel.locator("a").count(),0);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  assert.deepEqual(errs,[]);await context.close();console.log("PASS caption, local-preferred/default browser speech, global mute, selection cleanup, replay and Classic at",width)
 }
@@ -80,7 +81,7 @@ for(const width of [320,390,768,1440]){
  await recorded.locator(".studio-grid button").filter({has:recorded.getByRole("img",{name:"Panda",exact:true})}).click();
  assert.ok(await recorded.evaluate(()=>window.plays[1].paused));assert.equal(await recorded.getByRole("region",{name:"Hero voice"}).locator(".hero-voice-line").count(),0);
  // The Join picker is not the edited surface; its speaker/stop controls remain.
- await recorded.goto(root+"/join?hero=fox");await recorded.getByRole("button",{name:"Hear hero message",exact:true}).click();await recorded.waitForFunction(()=>window.plays[0]?.currentTime>0);await recorded.getByRole("button",{name:"Stop hero message",exact:true}).click();assert.ok(await recorded.evaluate(()=>window.plays[0].paused));
+ await recorded.goto(root+"/join?hero=fox");await enterJoinPicker(recorded);await recorded.getByRole("button",{name:"Hear hero message",exact:true}).click();await recorded.waitForFunction(()=>window.plays[0]?.currentTime>0);await recorded.getByRole("button",{name:"Stop hero message",exact:true}).click();assert.ok(await recorded.evaluate(()=>window.plays[0].paused));
  await recorded.close();
  console.log("PASS Studio model playback, matching greeting, replay and selection stop; Join speaker/stop preserved");
  // Test actual browser, no fake speech engine. Native local English voice may be missing in headless CI.

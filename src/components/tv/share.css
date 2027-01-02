@@ -191,20 +191,82 @@
   accent-color: #67efd1;
 }
 
-/* Keep the demo broadcast mounted across phases, beside Start in the lobby. */
-.demo-host-actionbar,.demo-tv-compact{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
-.demo-host-actionbar>.stage-tools{flex:1 1 180px;margin:0}
-.demo-host-actionbar .demo-tv-compact{width:auto;flex:0 1 auto}
-.demo-host-actionbar .stage-tools .primary{min-height:46px}
-.demo-tv-settings{position:relative;min-width:0}
-.demo-tv-settings summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:6px 10px;border:1px solid #536580;border-radius:10px;font-size:.8rem;font-weight:750}
-.demo-tv-settings[open]{flex-basis:100%}
-.demo-tv-settings .cq-prompt{margin:8px 0}
-@media(max-width:540px){
- .demo-host-actionbar>.stage-tools{flex-basis:100%}
- .demo-host-actionbar .demo-tv-compact{width:100%}
+/* The TV menu stays out of the action bar layout when expanded. */
+.demo-host-actionbar {
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0;
 }
-/* The compact row must retain its intrinsic width despite the share container's size containment. */
-.demo-host-actionbar .demo-tv-compact{container-type:normal;flex:0 1 auto;max-width:100%;width:auto}
-.demo-host-actionbar>.stage-tools{min-width:0}
-@media(max-width:540px){.demo-host-actionbar .demo-tv-compact{width:100%}}
+.demo-host-actionbar>.stage-tools {flex:1 1 180px; min-width:0; margin:0}
+.demo-host-actionbar .stage-tools .primary {min-height:46px}
+.demo-tv-menu {position:relative; flex:0 0 auto; min-width:0}
+.demo-tv-trigger {display:inline-flex; align-items:center; gap:7px; min-height:44px}
+.demo-tv-popover {
+  position:absolute; z-index:30; top:calc(100% + 8px); right:0;
+  width:min(290px,calc(100vw - 42px)); padding:14px;
+  display:grid; gap:10px; background:#202b42; color:#f1f5ff;
+  border:1px solid #657694; border-radius:14px; box-shadow:0 12px 32px #090e1c80;
+  text-align:left;
+}
+.demo-tv-popover strong {font-size:1rem}
+.demo-tv-popover .cq-prompt {margin:0; font-size:.88rem; line-height:1.4}
+.demo-tv-popover .cq-tv,.demo-tv-popover .cq-stop {justify-content:center; width:100%}
+.demo-tv-popover small {font-size:.75rem; color:#c2cde1; line-height:1.4}
+.demo-tv-trigger:focus-visible,.demo-tv-popover :is(button,input):focus-visible {
+  outline:3px solid #91ead4; outline-offset:2px;
+}
+@media(max-width:540px){
+  .demo-host-actionbar {flex-wrap:nowrap}
+  .demo-host-actionbar>.stage-tools {flex:1 1 0}
+}
+.demo-tv-menu .cq-share-action {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  min-height:44px; padding:8px 12px; margin:0; border-radius:11px;
+  border:1px solid #9dadde88; background:#2b3054; color:#fff;
+  font-size:.9rem; line-height:1.2; font-weight:800; cursor:pointer;
+}
+.demo-tv-menu .cq-tv {background:linear-gradient(110deg,#4936a0,#342769)}
+.demo-tv-menu .cq-stop {background:#443043}
+.demo-tv-popover .cq-prompt {
+  display:flex; align-items:flex-start; gap:9px; color:#e3ebf8;
+}
+.demo-tv-popover .cq-prompt input {
+  flex:0 0 20px; width:20px; height:20px; padding:0; accent-color:#67efd1;
+}
+
+/* A distinct, touch-friendly TV disclosure in the host action bar. */
+.demo-tv-menu .cq-tv.demo-tv-trigger {
+  min-width:98px; min-height:48px; padding:9px 12px;
+  gap:8px; border:1px solid #70d8c5; border-radius:12px;
+  background:#24474d; color:#c5ffef; box-shadow:0 2px 0 #14363b;
+  font-size:1rem; font-weight:850;
+}
+.demo-tv-trigger > svg:first-child {width:21px; height:21px; flex:none;}
+.demo-tv-trigger .demo-tv-chevron {
+  width:16px; height:16px; flex:none; color:#a9f3df;
+  transition:transform .16s ease;
+}
+.demo-tv-trigger[aria-expanded=true] .demo-tv-chevron {transform:rotate(180deg);}
+.demo-tv-menu .cq-tv.demo-tv-trigger:hover {background:#305961; border-color:#a0f4df;}
+@media (prefers-reduced-motion:reduce) {.demo-tv-trigger .demo-tv-chevron {transition:none;}}
+
+/* In the host navbar, anchor the panel to the entire bar, not the small
+   trigger. This keeps the panel within the bar's right edge at every width. */
+body .desk .host-room-toolbar .demo-tv-menu {position:static; display:flex; align-items:center;}
+body .desk .host-room-toolbar .demo-tv-popover {
+  position:absolute; inset-inline-end:0; inset-inline-start:auto; top:calc(100% + 7px);
+  width:min(290px,100%); max-width:100%; box-sizing:border-box; z-index:40;
+}
+body .desk .host-room-toolbar .host-room-tools .demo-tv-menu .demo-tv-trigger {
+  min-width:98px; min-height:48px; padding:9px 12px; gap:8px;
+  border:1px solid #70d8c5; border-radius:12px; background:#24474d; color:#c5ffef;
+  box-shadow:0 2px 0 #14363b; font-size:1rem;
+}
+body .desk .host-room-toolbar .demo-tv-popover .cq-tv {
+  background:#294d52; color:#dcfff4; border-color:#70d8c5;
+}
+@media(max-width:649px) {
+  body .desk .host-room-toolbar .host-room-tools .demo-tv-menu .demo-tv-trigger {
+    min-width:66px; min-height:44px; padding:6px; gap:3px; font-size:.875rem;
+  }
+  body .desk .host-room-toolbar .demo-tv-trigger > svg:first-child {width:18px; height:18px;}
+  body .desk .host-room-toolbar .demo-tv-trigger .demo-tv-chevron {width:13px; height:13px;}
+}

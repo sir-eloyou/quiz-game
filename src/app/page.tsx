@@ -10,9 +10,9 @@ export default async function HomePage() {
   return <>
     <Header home />
     <main className="mx-auto w-full max-w-6xl px-4 pb-14 sm:px-6">
-      <ContinuePlaying account={user?.id ?? "guest"} />
-      <GameHub account={user&&!user.is_anonymous?user.id:undefined} />
       <Arena signedIn={!!user} account={user?.id} />
+      <GameHub account={user&&!user.is_anonymous?user.id:undefined} />
+      <ContinuePlaying account={user?.id ?? "guest"} />
     </main>
   </>;
 }

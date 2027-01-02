@@ -41,3 +41,41 @@
 
 /* A completed line is a winner, not an approaching card. */
 .cq-bingo-spotlight[data-winner="true"]{border-color:#ffd573;box-shadow:0 0 14px #ffcc5638}
+
+/* Center the spotlight in its own column without moving the leaderboard.
+   The header is shared by host, player and TV views. */
+.cq-bingo-spotlight {
+  justify-self:center; margin-inline:auto; width:100%;
+  gap:12px; box-sizing:border-box;
+}
+.cq-bingo-spotlight .cq-spot-header {
+  display:grid; justify-items:center; gap:7px; text-align:center;
+  min-width:0; padding:4px 0 2px;
+}
+.cq-spot-header .cq-spot-eyebrow {
+  display:inline-flex; align-items:center; gap:5px; padding:4px 9px;
+  border:1px solid #715d98; border-radius:999px; background:#382c55;
+  font:800 clamp(11px,1vw,13px)/1.25 var(--font-sans),sans-serif;
+  letter-spacing:.07em; color:#d7bcff;
+}
+.cq-spot-header h3 {
+  margin:0; font:750 clamp(20px,2.2vw,30px)/1.15 var(--font-display),sans-serif;
+  color:#f5f3ff; letter-spacing:-.025em; text-wrap:balance;
+}
+.cq-spot-header .cq-spot-name {
+  font:850 clamp(15px,1.5vw,20px)/1.25 var(--font-sans),sans-serif;
+  color:#a9f4e1; overflow-wrap:anywhere; max-width:100%;
+}
+.cq-spot-header .cq-spot-distance {
+  display:block; color:#ffe2a1; font:800 clamp(13px,1.3vw,17px)/1.3 var(--font-sans),sans-serif;
+  text-align:center;
+}
+.cq-spot-header .cq-spot-draw {
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px 8px;
+  width:100%; margin:2px 0 0; padding:7px 9px; border:1px solid #bf9c58;
+  border-radius:10px; background:#49381f; color:#ffedb7;
+  font:700 clamp(12px,1.2vw,15px)/1.3 var(--font-sans),sans-serif;
+}
+.cq-spot-draw b {color:#ffe19a; font-weight:900; font-variant-numeric:tabular-nums;}
+.cq-bingo-spotlight > small:last-child {text-align:center; font-size:12px; line-height:1.4;}
+.cq-bingo-signal p {text-align:center;}

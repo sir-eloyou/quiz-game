@@ -7,6 +7,8 @@ import "./quest-refinements.css";
 import "./hero-selectors.css";
 import "./hero-voice.css";
 import "./responsive-review.css";
+import "./site-system.css";
+import "./game-design.css";
 import "../components/game-scene-picker.css";
 
 export const metadata: Metadata = {

@@ -1,11 +1,12 @@
+import {enterJoinPicker} from "./entry-controls.mjs";
 import {chromium} from "playwright";
 import assert from "node:assert/strict";
-const browser=await chromium.launch({args:["--no-sandbox"]});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--no-sandbox"]});
 try {
  for(const width of [320,375,768,1024,1440]){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
   const page=await context.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message));
-  await page.goto("http://127.0.0.1:3000/join?hero=ot-david");
+  await page.goto((process.env.TEST_BASE_URL??"http://127.0.0.1:3000")+"/join?hero=ot-david");await enterJoinPicker(page);
   const preview=page.locator(".join-fields .hero-preview"), roster=page.locator(".join-fields .hero-roster");
   await preview.locator("p").filter({hasText:/^David$/}).waitFor();
   async function layout(){

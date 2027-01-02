@@ -45,12 +45,17 @@ export function BingoSpotlight({code,ticket,revision,local,showEmpty=false}:{cod
  const marked=new Set(data.marked);
  const line=spotlightLine(data);
  return <aside className="cq-bingo-spotlight" data-winner={data.away===0} aria-label="Bingo card spotlight">
-  <small className="cq-spot-eyebrow">✦ Random spotlight</small>
-  <strong>{data.away===0?"Bingo!":data.away<=2?"Near Bingo":"Bingo progress"}</strong>
-  {data.name&&<span className="cq-spot-name">{data.name}</span>}
-  <span className="cq-spot-distance">{line?line.filled.length:0} of 5 on the closest line · {line?.percent??0}%</span>
-  {data.lastDraw!=null&&<p className="cq-spot-draw" role="status">Latest draw: <b>{"BINGO"[Math.floor((data.lastDraw-1)/15)]}{data.lastDraw}</b> · {data.card.includes(data.lastDraw)?"On this card":"Not on this card"}</p>}
-  {data.lastDraw==null&&<small>No draw for this card this round</small>}
+  <header className="cq-spot-header">
+   <small className="cq-spot-eyebrow"><span aria-hidden="true">✦</span> Random spotlight</small>
+   <h3>{data.away===0?"Bingo!":data.away<=2?"Near Bingo":"Bingo progress"}</h3>
+   {data.name&&<span className="cq-spot-name">{data.name}</span>}
+   <span className="cq-spot-distance">{line?line.filled.length:0} of 5 on the closest line · {line?.percent??0}%</span>
+   {data.lastDraw!=null&&<p className="cq-spot-draw" role="status">
+    <span>Latest draw</span> <b>{"BINGO"[Math.floor((data.lastDraw-1)/15)]}{data.lastDraw}</b>
+    <span>{data.card.includes(data.lastDraw)?"On this card":"Not on this card"}</span>
+   </p>}
+   {data.lastDraw==null&&<small>No draw for this card this round</small>}
+  </header>
   <div className="cq-spot-grid" aria-label="Spotlight Bingo card">
    {[..."BINGO"].map(l=><b key={l} className="cq-spot-letter">{l}</b>)}
    {data.card.map((n,i)=><span key={n} data-line={line?.cells.includes(i)??false} data-marked={marked.has(n)} data-latest={n===data.lastDraw} aria-label={n+(n===data.lastDraw?", latest draw":marked.has(n)?", marked":"")}>{n}</span>)}

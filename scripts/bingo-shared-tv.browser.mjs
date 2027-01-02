@@ -1,6 +1,7 @@
+import {showDemoTV} from "./entry-controls.mjs";
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
-const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:["--no-sandbox"]});
 const base=process.env.BINGO_BASE||"http://127.0.0.1:3579";
 try{
  for(const width of [390,1280,1920]){
@@ -8,6 +9,7 @@ try{
   const host=await ctx.newPage();const errors=[];ctx.on("page",p=>p.on("pageerror",e=>errors.push(e.message)));
   await host.clock.install();
   await host.goto(base+"/demo?mode=bingo");
+  await showDemoTV(host);
   const [tv]=await Promise.all([ctx.waitForEvent("page"),host.getByRole("button",{name:"Open demo TV"}).click()]);
   await tv.locator(".tv-bingo").waitFor({timeout:30000});
   await host.getByRole("button",{name:/Start game/}).click();

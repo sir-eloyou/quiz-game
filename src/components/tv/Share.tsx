@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { db, type State } from "@/classroom/model";
 import { isCharacterId } from "@/lib/characters";
@@ -245,6 +245,22 @@ export function RoomShare({ pin, lobby, shortCode }: { pin: string; lobby: boole
 export function DemoTV({ state: s, compact=false }: { state: State; compact?:boolean }) {
   const [id, set] = useState("");
   const [prompt, setPrompt] = useState(!!s.bingo);
+  const [menuOpen,setMenuOpen]=useState(false);
+  const menuRef=useRef<HTMLDivElement>(null);
+  const triggerRef=useRef<HTMLButtonElement>(null);
+  const menuId=useId();
+  useEffect(()=>{
+    if(!menuOpen)return;
+    const outside=(event:PointerEvent)=>{
+      if(!menuRef.current?.contains(event.target as Node))setMenuOpen(false);
+    };
+    const escape=(event:KeyboardEvent)=>{
+      if(event.key==="Escape"){setMenuOpen(false);triggerRef.current?.focus();}
+    };
+    document.addEventListener("pointerdown",outside);
+    document.addEventListener("keydown",escape);
+    return ()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape);};
+  },[menuOpen]);
   const bingo=!!s.bingo;
   const tvKey="cq.bingo.demo.tv";
   useEffect(()=>{
@@ -302,45 +318,43 @@ export function DemoTV({ state: s, compact=false }: { state: State; compact?:boo
       channel.close();
     };
   }, [id, prompt,bingo]);
-  return (
-    <div className={"cq-share cq-actions"+(compact?" demo-tv-compact":"")}>
-      {!compact&&<PromptOption checked={prompt} disabled={!!id} change={setPrompt} />}
-      <button
-        className="cq-share-action cq-tv"
-        type="button"
-        onClick={() => {
-          const key = id || crypto.randomUUID();
-          if(bingo)try{sessionStorage.setItem(tvKey,JSON.stringify({ticket:key,show:prompt,until:Date.now()+7200000}))}catch{}
-          set(key);
-          window.open("/watch#demo:" + key, "_blank", "noopener,noreferrer");
-        }}
-      >
-        <Icon type="tv" />
-        {id ? "Reopen demo TV" : "Open demo TV"}
-      </button>
-      {id && (
-        <button
-          className="cq-share-action cq-stop"
-          type="button"
-          onClick={() => {
-            if(bingo){
-              try{sessionStorage.removeItem(tvKey)}catch{}
-              const channel=new BroadcastChannel("cq.demo."+id);
-              channel.postMessage(null);channel.close();
-            }
-            set("")
-          }}
-        >
-          Stop demo TV
-        </button>
-      )}
-      {compact?<details className="demo-tv-settings">
-        <summary>TV settings</summary>
-        <PromptOption checked={prompt} disabled={!!id} change={setPrompt}/>
-        <small>Same browser · Move the TV tab to a second screen.</small>
-      </details>:<small>Same browser · Move the TV tab to a second screen.</small>}
-    </div>
-  );
+  function openTv(){
+    const key=id||crypto.randomUUID();
+    if(bingo)try{sessionStorage.setItem(tvKey,JSON.stringify({ticket:key,show:prompt,until:Date.now()+7200000}))}catch{}
+    set(key);
+    window.open("/watch#demo:"+key,"_blank","noopener,noreferrer");
+    setMenuOpen(false);
+  }
+  function stopTv(){
+    if(bingo){
+      try{sessionStorage.removeItem(tvKey)}catch{}
+      const channel=new BroadcastChannel("cq.demo."+id);
+      channel.postMessage(null);channel.close();
+    }
+    set("");setMenuOpen(false);
+  }
+  const actions=<>
+    <PromptOption checked={prompt} disabled={!!id} change={setPrompt}/>
+    <button className="cq-share-action cq-tv" type="button" onClick={openTv}>
+      <Icon type="tv"/>{id?"Reopen demo TV":"Open demo TV"}
+    </button>
+    {id&&<button className="cq-share-action cq-stop" type="button" onClick={stopTv}>Stop demo TV</button>}
+    <small>Same browser · Move the TV tab to a second screen.</small>
+  </>;
+  if(compact)return <div ref={menuRef} className="demo-tv-menu">
+    <button ref={triggerRef} type="button" className="cq-share-action cq-tv demo-tv-trigger"
+      aria-label="TV" aria-expanded={menuOpen} aria-controls={menuId} onClick={()=>setMenuOpen(v=>!v)}>
+      <Icon type="tv"/><span>TV</span>
+      <svg className="demo-tv-chevron" viewBox="0 0 16 16" width="16" height="16"
+        fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m4 6 4 4 4-4"/>
+      </svg>
+    </button>
+    {menuOpen&&<div id={menuId} className="demo-tv-popover" role="region" aria-label="TV settings">
+      <strong>Demo TV</strong>{actions}
+    </div>}
+  </div>;
+  return <div className="cq-share cq-actions">{actions}</div>;
 }
 
 export function PracticeDisplay({ score }: { score: string }) {
